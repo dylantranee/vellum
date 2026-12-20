@@ -1,0 +1,43 @@
+"""OrthogonalRouter: edge labels are wrapped to min(180, longest segment - 20)
+and anchored at the midpoint of the longest segment, clear of nodes."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from vd.domain.layout.geometry import Rect, Size
+from vd.domain.layout.problem import LayoutEdge, TextBlock, TextLine
+from vd.domain.layout.routing import OrthogonalRouter
+
+
+class FixedLabelWrapper:
+    """A ``LabelWrapper`` that always yields a 60 x 20-per-paragraph block and
+    records the widths it was asked to wrap to."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[tuple[str, ...], float]] = []
+
+    def __call__(self, paragraphs: Sequence[str], max_width: float) -> TextBlock:
+        self.calls.append((tuple(paragraphs), max_width))
+        lines = tuple(
+            TextLine(p, "label", 12, False, baseline=20 * (n + 1) - 6)
+            for n, p in enumerate(paragraphs)
+        )
+        return TextBlock(lines, Size(60, 20 * len(paragraphs)))
+
+
+LABEL = ("Uses", "[HTTP]")  # -> a 60 x 40 block
+
+
+def test_label_is_centred_on_a_long_straight_segment_and_wrapped_to_180():
+    # Route (100,40) -> (400,40): length 300, so wrap to min(180, 280) = 180.
+    # Midpoint (250, 40); the 60 x 40 block centres on it.
+    placed = {"a": Rect(0, 0, 100, 80), "b": Rect(400, 0, 100, 80)}
+    wrapper = FixedLabelWrapper()
+
+    routes = OrthogonalRouter(wrapper).route(placed, [LayoutEdge("a", "b", LABEL)])
+
+    label = routes.routes[0].label
+    assert wrapper.calls == [(LABEL, 180)]
+    assert label.rect == Rect(220, 20, 60, 40)
+    assert [line.text for line in label.text.lines] == ["Uses", "[HTTP]"]
