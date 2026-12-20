@@ -37,28 +37,11 @@ structure and style, though not its exact pixels.
 
 ### 2.2 Grammar
 
-The grammar is `vellum/adapters/antlr/Vellum.g4` (ANTLR 4.13.2, pinned to the same version
-for the tool and the Python runtime). The generated parser is committed, so
-neither the tests nor a grader need Java.
-
-```antlr
-diagram          : statement* EOF ;
-statement        : themeDecl | personDecl | containerDecl | systemDecl | relationshipDecl ;
-themeDecl        : 'theme' kind=('person' | 'container' | 'system' | ID) attribute* ;
-personDecl       : 'person' ID STRING property* ;
-containerDecl    : 'container' ID STRING property* ;
-systemDecl       : 'system' ID STRING attribute* ( '{' containerDecl* '}' )? ;
-relationshipDecl : source=ID '->' target=ID STRING attribute* ;
-property         : attribute | placement ;
-attribute        : ID '=' value ;
-value            : STRING | ID | NUMBER | HEX ;
-placement        : AXIS NUMBER | AXIS? relation ;
-relation         : direction ID gap? | alignment ID ;
-direction        : 'right-of' | 'left-of' | 'above' | 'below' ;
-alignment        : 'align-left' | 'align-right' | 'align-center'
-                 | 'align-top' | 'align-bottom' | 'align-middle' ;
-gap              : 'gap' '=' NUMBER ;
-```
+The grammar is [`vellum/adapters/antlr/Vellum.g4`](../vellum/adapters/antlr/Vellum.g4)
+(ANTLR 4.13.2, pinned to the same version for the tool and the Python runtime).
+The generated Python parser and the JavaScript lexer used by the playground are
+committed, so neither the tests nor a grader need Java. The language itself is
+described once, in [`docs/language.md`](language.md).
 
 ### 2.3 Why it needs LL(2)
 
@@ -72,6 +55,11 @@ alone whether it is
 - another attribute of the same declaration (`ID '='`, as in `desc="..."`), or
 - the start of the next statement, a relationship (`ID '->'`).
 
+```antlr
+attribute        : ID '=' value ;
+relationshipDecl : source=ID '->' target=ID STRING attribute* ;
+```
+
 The token after the `ID` settles it, so the decision is LL(2). ANTLR's ALL(*)
 prediction handles this without changes to the grammar. Placement has the same
 shape on a smaller scale: after `x:`, a `NUMBER` means an absolute coordinate
@@ -84,18 +72,14 @@ relies on.
 
 ### 2.4 Semantics outside the grammar
 
-The grammar accepts some things the language rejects. Those checks run after
-parsing and are reported at the right token:
-
-- ids are unique, and every reference points at a declared element
-- relationship endpoints and placement targets are persons or containers (a
-  system is drawn as a boundary, not a node)
-- no element relates to itself
-- at most one constraint per axis, and no placement cycles
-- attribute names are valid for the declaration kind and appear at most once
-- enum values (`shape`, `from`, `to`) and colors are valid
-- `gap` is at most 10000
-- after layout: nodes don't overlap, and a non-member doesn't overlap a boundary
+The grammar accepts some things the language rejects. Unique and declared ids,
+attribute names and values, placement targets and cycles, relationship
+endpoints and the `gap` limit either need the whole file (an id may be used
+before it is declared) or would make the grammar much larger. These checks
+therefore run after parsing, in the parser
+adapter and the domain model, and are still reported at the token they concern.
+Overlaps can only be found after layout. The rules themselves are listed with
+the statements they apply to in [`docs/language.md`](language.md).
 
 ## 3. Design decisions
 
@@ -211,8 +195,9 @@ than by convention:
 ### 4.3 Domain model
 
 - **Aggregate root `C4Model`.** Its commands are `add_person`, `add_system`,
-  `add_container`, `relate`, `define_theme` and `place`. Every invariant listed
-  in section 2.4 that does not need geometry is enforced here.
+  `add_container`, `relate`, `define_theme` and `place`. Every rule in
+  [`docs/language.md`](language.md) that does not need geometry is enforced
+  here.
 - **Entities:** `Person`, `Container`, `SoftwareSystem`, `Relationship`.
 - **Value objects:** `ElementId`, `Name`, `Description`, `Technology`, `Color`,
   `Length`, `Theme`, `Placement` (per axis, one of `Directional`, `Aligned` or
