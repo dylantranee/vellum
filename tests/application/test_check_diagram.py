@@ -13,7 +13,6 @@ def check_diagram():
     return CheckDiagram(parser=AntlrModelSourceParser(), text_layout=FixedWidthTextLayout())
 
 
-@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
 def test_valid_source_checks_clean(check_diagram):
     result = check_diagram.execute('person a "A"\nperson b "B" right-of a\na -> b "uses"\n')
 

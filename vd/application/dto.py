@@ -53,3 +53,13 @@ class SourceError(Exception):
     def __init__(self, errors: tuple[VDError, ...]) -> None:
         super().__init__("; ".join(f"{e.line}:{e.col} {e.message}" for e in errors))
         self.errors = errors
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    warnings: tuple[str, ...] = ()
+    errors: tuple[VDError, ...] = ()
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors

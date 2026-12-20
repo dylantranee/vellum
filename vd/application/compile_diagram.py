@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from vd.application.dto import CompileResult, ParsedDiagram, SourceError, VDError
 from vd.application.snippets import snippet
@@ -32,21 +32,40 @@ class CompileDiagram:
         self._renderer = renderer
 
     def execute(self, source: str) -> CompileResult:
-        try:
-            parsed = self._parser.parse(source)
-        except SourceError as error:
-            return CompileResult(svg=None, errors=error.errors)
-        problem = to_layout_problem(parsed.model, self._text)
-        try:
-            placements = PlacementSolver().solve(problem)
-        except LayoutError as error:
-            return CompileResult(svg=None, errors=(_locate(error, parsed),))
-        scene = _compose(problem, placements)
-        routes = OrthogonalRouter(label_wrapper(self._text)).route(
-            {n.id: n.rect for n in scene.nodes}, problem.edges
+        outcome = lay_out(self._parser, self._text, source)
+        if outcome.scene is None:
+            return CompileResult(svg=None, errors=outcome.errors)
+        return CompileResult(
+            svg=self._renderer.render(outcome.scene), warnings=outcome.warnings
         )
-        scene = _fit_labels(replace(scene, edges=routes.routes))
-        return CompileResult(svg=self._renderer.render(scene), warnings=routes.warnings)
+
+
+@dataclass(frozen=True)
+class LayoutOutcome:
+    """A laid-out scene and its warnings, or the errors that stopped layout."""
+
+    scene: Scene | None
+    warnings: tuple[str, ...] = ()
+    errors: tuple[VDError, ...] = ()
+
+
+def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutOutcome:
+    """Parse, size, place and route ``source``."""
+    try:
+        parsed = parser.parse(source)
+    except SourceError as error:
+        return LayoutOutcome(None, errors=error.errors)
+    problem = to_layout_problem(parsed.model, text)
+    try:
+        placements = PlacementSolver().solve(problem)
+    except LayoutError as error:
+        return LayoutOutcome(None, errors=(_locate(error, parsed),))
+    scene = _compose(problem, placements)
+    routes = OrthogonalRouter(label_wrapper(text)).route(
+        {n.id: n.rect for n in scene.nodes}, problem.edges
+    )
+    scene = _fit_labels(replace(scene, edges=routes.routes))
+    return LayoutOutcome(scene, routes.warnings)
 
 
 def _locate(error: LayoutError, parsed: ParsedDiagram) -> VDError:
