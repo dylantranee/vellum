@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+import pytest
+
 from vd.domain.layout.geometry import Point, Rect, Side, Size
 from vd.domain.layout.problem import LayoutEdge, TextBlock
 from vd.domain.layout.routing import OrthogonalRouter
@@ -70,3 +72,22 @@ def test_a_spread_port_outside_the_overlap_is_clamped_so_the_edge_stays_straight
 
     assert to_b.points == (Point(250, 50), Point(250, 150))
     assert to_c.points == (Point(100, 50), Point(100, 175), Point(-100, 175))
+
+
+@pytest.mark.xfail(strict=True)
+def test_a_straight_edge_points_at_the_target_centre_when_it_lies_in_the_overlap():
+    # a's bottom runs x 0..200 at y 50; b (x 120..200, cx 160) sits below it.
+    # The overlap is x 120..200, which holds b's centre, so the edge runs at x 160
+    # instead of the overlap midpoint (also 160 here) or a spread port.
+    # c shares a's bottom, so without the rule a -> b would take a spread port:
+    # thirds of 0..200 are x 66.67 (c, cx -50) and 133.33 (b).
+    placed = {
+        "a": Rect(0, 0, 200, 50),
+        "b": Rect(120, 150, 80, 50),
+        "c": Rect(-100, 150, 100, 50),
+    }
+    edges = [LayoutEdge("a", "b"), LayoutEdge("a", "c", from_side=Side.BOTTOM)]
+
+    to_b, _ = OrthogonalRouter(no_wrap).route(placed, edges).routes
+
+    assert to_b.points == (Point(160, 50), Point(160, 150))
