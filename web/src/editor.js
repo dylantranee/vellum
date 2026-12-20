@@ -12,7 +12,13 @@ import {
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { bracketMatching, indentUnit } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
+import { lintGutter } from "@codemirror/lint";
 import { grammarHighlighting } from "./highlight.js";
+
+// Redline markup for errors: a wavy underline and a gutter tick, both in --redline.
+const REDLINE = "%23c8322b";
+const squiggle = `url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3"><path d="M0 2.5 L1.5 0.5 L3 2.5 L4.5 0.5 L6 2.5" fill="none" stroke="${REDLINE}" stroke-width="1"/></svg>')`;
+const tick = `url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><path d="M2 8 L8 2 M2 2 L8 8" stroke="${REDLINE}" stroke-width="1.6" stroke-linecap="round"/></svg>')`;
 
 const theme = EditorView.theme({
   "&": { height: "100%", backgroundColor: "var(--paper)", color: "var(--graphite)" },
@@ -34,6 +40,18 @@ const theme = EditorView.theme({
   "&.cm-focused .cm-cursor": { borderLeftColor: "var(--graphite)" },
   ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground":
     { backgroundColor: "color-mix(in srgb, var(--blue) 22%, transparent)" },
+  ".cm-lintRange-error": { backgroundImage: squiggle, paddingBottom: "1px" },
+  ".cm-lint-marker": { width: "10px", height: "10px" },
+  ".cm-lint-marker-error": { content: tick },
+  ".cm-gutter-lint": { width: "14px" },
+  ".cm-tooltip": {
+    border: "1px solid var(--lead)",
+    borderRadius: "var(--radius)",
+    backgroundColor: "var(--paper)",
+    fontFamily: "var(--ui)",
+    fontSize: "var(--small)",
+  },
+  ".cm-diagnostic-error": { borderLeft: "3px solid var(--redline)" },
   ".cm-matchingBracket, &.cm-focused .cm-matchingBracket": {
     backgroundColor: "transparent",
     outline: "1px solid var(--blue)",
@@ -48,6 +66,7 @@ export function createEditor(parent, { doc = "", onChange = () => {}, extensions
       doc,
       extensions: [
         lineNumbers(),
+        lintGutter(),
         highlightActiveLineGutter(),
         highlightActiveLine(),
         history(),

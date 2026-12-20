@@ -5,13 +5,30 @@ import "@fontsource/overpass-mono/latin-400.css";
 import "@fontsource/overpass-mono/latin-700.css";
 import "./style.css";
 import { createEditor } from "./editor.js";
+import { createCompileLoop } from "./compile.js";
+import { createPreview } from "./preview.js";
 
-const editor = createEditor(document.getElementById("editor"));
+const $ = (id) => document.getElementById(id);
+
+const sheet = $("sheet");
+const preview = createPreview(sheet);
+
+let loop = null;
+const editor = createEditor($("editor"), { onChange: () => loop.schedule() });
+
+loop = createCompileLoop({
+  view: editor,
+  status: $("status"),
+  problems: $("problems"),
+  sheet,
+  onDrawing: (svg, summary) => preview.show(svg, summary),
+});
 
 fetch("/example")
   .then((res) => res.json())
   .then(({ source }) => {
     editor.dispatch({ changes: { from: 0, insert: source } });
+    loop.now();
   });
 
 document.documentElement.dataset.ready = "true";

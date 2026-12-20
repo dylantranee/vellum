@@ -27,8 +27,14 @@
 <main class="workspace">
   <section class="source" aria-label="Source">
     <div id="editor" class="editor"></div>
+    <ul id="problems" class="problems" aria-label="Problems" aria-live="polite"></ul>
   </section>
-  <section class="sheet" aria-label="Drawing"></section>
+  <section id="sheet" class="sheet" aria-label="Drawing">
+    <div class="sheet-viewport">
+      <div class="sheet-canvas"></div>
+    </div>
+    <p class="sheet-empty" hidden>Add a person or container to start drawing.</p>
+  </section>
 </main>
 </body>
 </html>

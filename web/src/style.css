@@ -115,3 +115,91 @@ body {
   .workspace { flex-direction: column; }
   .source { flex: 0 0 50vh; border-right: none; border-bottom: var(--hairline); }
 }
+
+/* Status: "Up to date", "Compiling", "2 errors", or the server is unreachable */
+.status[data-state="error"],
+.status[data-state="offline"] { color: var(--redline); }
+.status code { font-family: var(--mono); font-size: 12px; }
+
+/* The sheet: the drawing sits on the dot grid at its own scale */
+.sheet-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.sheet-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  transition: opacity 180ms ease-out;
+}
+
+.sheet-canvas svg {
+  display: block;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--lead) 40%, transparent);
+}
+
+.is-stale .sheet-canvas { opacity: 0.4; }
+
+.sheet-empty {
+  position: absolute;
+  top: 32px;
+  left: 32px;
+  margin: 0;
+  max-width: 28em;
+  padding: 8px 12px;
+  background: var(--paper);
+  border: var(--hairline);
+  border-radius: var(--radius);
+}
+
+/* Problems: redline markup under the editor */
+.problems {
+  flex: 0 1 auto;
+  max-height: 40%;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  border-top: var(--hairline);
+  font-size: var(--small);
+}
+
+.problems:empty { display: none; }
+
+.problem + .problem { border-top: 1px solid color-mix(in srgb, var(--lead) 30%, transparent); }
+
+.problem button,
+.problem-warning {
+  display: block;
+  width: 100%;
+  padding: 8px 16px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+}
+
+.problem button { cursor: pointer; }
+.problem button:hover { background: color-mix(in srgb, var(--redline) 6%, transparent); }
+.problem-error { border-left: 3px solid var(--redline); }
+.problem-warning { border-left: 3px solid var(--lead); }
+
+.problem-pos {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.problem-error .problem-pos { color: var(--redline); }
+
+.problem-hint {
+  display: block;
+  color: var(--lead);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-canvas { transition: none; }
+}
