@@ -64,6 +64,16 @@ _CHOICES = {
 }
 
 
+# Attribute names each declaration kind accepts.
+_ATTRIBUTES = {
+    VDParser.PersonDeclContext: ("person", ("desc", "color")),
+    VDParser.ContainerDeclContext: ("container", ("desc", "tech", "shape", "color")),
+    VDParser.SystemDeclContext: ("system", ("desc", "color")),
+    VDParser.ThemeDeclContext: ("theme", ("color",)),
+    VDParser.RelationshipDeclContext: ("relationship", ("tech", "from", "to")),
+}
+
+
 def _opt(cls, value: str | None):
     return cls(value) if value is not None else None
 
@@ -101,6 +111,24 @@ class _Translator:
             self.errors.append(self.error(str(error), token, suggestion))
             return False
         return True
+
+    def valid_attributes(self, decl) -> bool:
+        """Report every attribute name the declaration kind does not accept."""
+        kind, allowed = _ATTRIBUTES[type(decl)]
+        ok = True
+        for attribute in _attribute_contexts(decl):
+            name = attribute.ID().getText()
+            if name not in allowed:
+                self.errors.append(
+                    self.error(
+                        f"unknown attribute '{name}' for a {kind};"
+                        f" expected one of {', '.join(allowed)}",
+                        attribute.ID().getSymbol(),
+                        suggest(name, allowed),
+                    )
+                )
+                ok = False
+        return ok
 
     def valid_choices(self, decl) -> bool:
         """Report every enum-valued attribute whose value is not allowed."""
@@ -141,7 +169,7 @@ class _Translator:
             step = lambda: self._system(decl)  # noqa: E731
         else:
             step = lambda: self._container(decl, system)  # noqa: E731
-        if self.valid_choices(decl) and self.run(step, token):
+        if self.valid_attributes(decl) and self.valid_choices(decl) and self.run(step, token):
             self.spans[ElementId(token.text)] = SourceSpan(
                 token.line, token.column, len(token.text)
             )
@@ -175,12 +203,14 @@ class _Translator:
             )
 
     def theme(self, decl) -> None:
+        if not self.valid_attributes(decl):
+            return
         color = _attributes(decl).get("color")
         if color is not None:
             self.run(lambda: self.model.define_theme(decl.kind.text, Color(color)), decl.kind)
 
     def relate(self, decl) -> None:
-        if not self.valid_choices(decl):
+        if not (self.valid_attributes(decl) and self.valid_choices(decl)):
             return
         attrs = _attributes(decl)
         source, target = decl.source, decl.target
