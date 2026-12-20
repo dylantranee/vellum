@@ -120,8 +120,10 @@ class OrthogonalRouter:
         return Routes(routes=tuple(routes))
 
     def _place_label(self, edge: LayoutEdge, points: Sequence[Point]) -> PlacedLabel:
-        p, q = points[0], points[1]
-        length = abs(q.x - p.x) + abs(q.y - p.y)
+        length, p, q = max(
+            ((abs(q.x - p.x) + abs(q.y - p.y), p, q) for p, q in zip(points, points[1:])),
+            key=lambda s: s[0],
+        )
         block = self._wrap_label(edge.label, min(MAX_LABEL_WIDTH, length - 20))
         w, h = block.size.w, block.size.h
         mid = Point((p.x + q.x) / 2, (p.y + q.y) / 2)
