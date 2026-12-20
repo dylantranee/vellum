@@ -1,4 +1,4 @@
-"""OrthogonalRouter: edge labels are wrapped to min(180, longest segment - 20)
+"""OrthogonalRouter: edge labels are wrapped to min(180, longest segment - 40)
 and anchored at the midpoint of the longest segment, clear of nodes."""
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ LABEL = ("Uses", "[HTTP]")  # 40 and 60 px wide -> a 60 x 40 block
 
 
 def test_label_is_centred_on_a_long_straight_segment_and_wrapped_to_180():
-    # Route (100,40) -> (400,40): length 300, so wrap to min(180, 280) = 180.
+    # Route (100,40) -> (400,40): length 300, so wrap to min(180, 260) = 180.
     # Midpoint (250, 40); the 60 x 40 block centres on it.
     placed = {"a": Rect(0, 0, 100, 80), "b": Rect(400, 0, 100, 80)}
     wrapper = FixedLabelWrapper()
@@ -63,19 +63,9 @@ def test_label_is_centred_on_a_long_straight_segment_and_wrapped_to_180():
     assert [line.text for line in label.text.lines] == ["Uses", "[HTTP]"]
 
 
-def test_label_on_a_short_segment_wraps_to_the_segment_length_less_20():
-    # Route (100,40) -> (200,40): length 100, so wrap to min(180, 80) = 80.
-    placed = {"a": Rect(0, 0, 100, 80), "b": Rect(200, 0, 100, 80)}
-    wrapper = FixedLabelWrapper()
-
-    OrthogonalRouter(wrapper).route(placed, [LayoutEdge("a", "b", LABEL)])
-
-    assert wrapper.calls == [(LABEL, 80)]
-
-
 def test_label_on_an_l_route_sits_on_its_longest_segment():
     # Route (100,25) -> (350,25) -> (350,200): legs of 250 and 175.
-    # The 250 leg wins: wrap to min(180, 230) = 180, midpoint (225, 25).
+    # The 250 leg wins: wrap to min(180, 210) = 180, midpoint (225, 25).
     placed = {"a": Rect(0, 0, 100, 50), "b": Rect(300, 200, 100, 60)}
     wrapper = FixedLabelWrapper()
 
@@ -87,7 +77,7 @@ def test_label_on_an_l_route_sits_on_its_longest_segment():
 
 def test_label_on_an_l_route_whose_second_leg_is_longer_sits_on_that_leg():
     # Route (100,25) -> (150,25) -> (150,300): legs of 50 and 275.
-    # Wrap to min(180, 255) = 180, midpoint (150, 162.5).
+    # Wrap to min(180, 235) = 180, midpoint (150, 162.5).
     placed = {"a": Rect(0, 0, 100, 50), "b": Rect(120, 300, 60, 60)}
     wrapper = FixedLabelWrapper()
 
@@ -184,7 +174,6 @@ def test_label_on_a_short_vertical_segment_still_wraps_to_180():
     assert wrapper.calls == [(LABEL, 180)]
 
 
-@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
 def test_label_on_a_short_segment_leaves_the_arrowhead_and_a_stub_visible():
     # Route (100,40) -> (200,40): length 100. The white background reaches 4 px
     # past the text on each side, and the 12 px arrowhead plus a 4 px stub must
