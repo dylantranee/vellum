@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from importlib.resources import files
 
 from vellum.adapters.antlr.catalog import AntlrLanguageCatalog
 from vellum.adapters.antlr.parser import AntlrModelSourceParser
@@ -14,7 +14,8 @@ from vellum.adapters.web.server import run as run_server
 from vellum.application.check_diagram import CheckDiagram
 from vellum.application.compile_diagram import CompileDiagram
 
-EXAMPLE = Path(__file__).resolve().parent.parent / "examples" / "mangahub.c4"
+# A link to examples/mangahub.c4, shipped as package data.
+EXAMPLE = files("vellum").joinpath("examples", "mangahub.c4")
 
 
 def build_compile_diagram() -> CompileDiagram:
@@ -30,10 +31,7 @@ def build_check_diagram() -> CheckDiagram:
 
 
 def _example_source() -> str:
-    try:
-        return EXAMPLE.read_text(encoding="utf-8")
-    except OSError:
-        return ""
+    return EXAMPLE.read_text(encoding="utf-8")
 
 
 def build_app():

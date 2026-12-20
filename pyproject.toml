@@ -28,6 +28,8 @@ vellum = "vellum.bootstrap:main"
 include = ["vellum*"]
 
 [tool.setuptools.package-data]
+# examples/mangahub.c4 is linked in, so installs without the checkout serve it too.
+"vellum" = ["examples/*.c4"]
 "vellum.adapters.web" = ["static/**/*"]
 
 [tool.pytest.ini_options]
