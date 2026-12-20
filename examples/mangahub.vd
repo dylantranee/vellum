@@ -21,7 +21,8 @@ system mangahub "MangaHub" {
   container catalog "Catalog service" tech="Go, gRPC" shape=terminal
       desc="Owns manga data and serves it over gRPC." right-of backend gap=200
   container backend_db "backend.db" tech="SQLite" shape=database
-      desc="Stores users, library entries, and chat history." below backend gap=80
+      desc="Stores users, library entries, and chat history."
+      x: right-of release gap=320  y: below backend gap=80
   container catalog_db "catalog.db" tech="SQLite" shape=database
       desc="Stores the manga catalog." below catalog gap=80
 }
