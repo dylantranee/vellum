@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from vd.domain.layout.geometry import Rect
 from vd.domain.layout.problem import (
+    AbsoluteConstraint,
     AlignedConstraint,
     Alignment,
     Axis,
@@ -67,11 +68,17 @@ class _Solver:
             if d is Direction.BELOW:
                 return target.bottom + gap
             return target.top - gap - size
+        if isinstance(constraint, AbsoluteConstraint):
+            return constraint.value
         target = self.rect(constraint.target)
-        a = constraint.alignment
-        if a is Alignment.CENTER:
-            return target.center.x - size / 2
-        return target.center.y - size / 2
+        return {
+            Alignment.LEFT: target.left,
+            Alignment.RIGHT: target.right - size,
+            Alignment.CENTER: target.center.x - size / 2,
+            Alignment.TOP: target.top,
+            Alignment.BOTTOM: target.bottom - size,
+            Alignment.MIDDLE: target.center.y - size / 2,
+        }[constraint.alignment]
 
 
 class PlacementSolver:

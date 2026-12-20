@@ -26,3 +26,29 @@ def test_unconstrained_nodes_flow_left_to_right_with_a_root_gap():
     assert placed["a"] == Rect(0, 0, 100, 50)
     # a ends at x=100; the root gap is 80, so b starts at 180, top-aligned.
     assert placed["b"] == Rect(180, 0, 60, 40)
+
+
+# Anchor a is the root at (0, 0), 100 x 50. Node b is 60 x 40 and sits
+# 20px below a (so its y is 70) while one alignment fixes its x, or
+# 20px right of a (so its x is 120) while one alignment fixes its y.
+@pytest.mark.parametrize(
+    ("alignment", "expected"),
+    [
+        (Alignment.LEFT, Rect(0, 70, 60, 40)),
+        (Alignment.RIGHT, Rect(40, 70, 60, 40)),  # 100 - 60
+        (Alignment.CENTER, Rect(20, 70, 60, 40)),  # 50 - 30
+        (Alignment.TOP, Rect(120, 0, 60, 40)),
+        (Alignment.BOTTOM, Rect(120, 10, 60, 40)),  # 50 - 40
+        (Alignment.MIDDLE, Rect(120, 5, 60, 40)),  # 25 - 20
+    ],
+)
+def test_alignment_fixes_one_axis_against_the_target(alignment, expected):
+    aligned = AlignedConstraint(alignment, "a")
+    if alignment in (Alignment.LEFT, Alignment.RIGHT, Alignment.CENTER):
+        b = node("b", 60, 40, x=aligned, y=DirectionalConstraint(Direction.BELOW, "a", 20))
+    else:
+        b = node("b", 60, 40, x=DirectionalConstraint(Direction.RIGHT_OF, "a", 20), y=aligned)
+
+    placed = solve(node("a", 100, 50), b)
+
+    assert placed["b"] == expected
