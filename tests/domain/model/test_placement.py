@@ -1,7 +1,7 @@
 import pytest
 
 from vd.domain.model.c4model import C4Model
-from vd.domain.model.errors import ConflictingPlacement
+from vd.domain.model.errors import ConflictingPlacement, UnknownElement
 from vd.domain.model.values import (
     Absolute,
     Axis,
@@ -74,3 +74,19 @@ def test_two_constraints_on_the_y_axis_conflict(model):
 
     assert caught.value.axis is Axis.Y
     assert model.placement_of(eid("tui")) == Placement(y=below_reader)
+
+
+def test_placing_an_undeclared_element_is_an_unknown_element(model):
+    with pytest.raises(UnknownElement) as caught:
+        model.place(eid("ghost"), Directional(Direction.BELOW, eid("reader"), Length(80)))
+
+    assert caught.value.element_id == eid("ghost")
+
+
+def test_placing_relative_to_an_undeclared_target_is_an_unknown_reference(model):
+    with pytest.raises(UnknownElement) as caught:
+        model.place(eid("tui"), Aligned(Alignment.TOP, eid("ghost")))
+
+    assert caught.value.element_id == eid("ghost")
+    assert caught.value.referenced_by == eid("tui")
+    assert model.placement_of(eid("tui")) == Placement()

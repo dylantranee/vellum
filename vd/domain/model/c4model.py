@@ -30,10 +30,12 @@ from vd.domain.model.errors import (
     UnknownTheme,
 )
 from vd.domain.model.values import (
+    Aligned,
     AxisPlacement,
     Color,
     ContainerShape,
     Description,
+    Directional,
     ElementId,
     ElementKind,
     Name,
@@ -129,6 +131,10 @@ class C4Model:
 
     def place(self, element: ElementId, placement: AxisPlacement) -> None:
         """Add one axis constraint (the axis is implied by ``placement``)."""
+        self.element(element)
+        target = _target_of(placement)
+        if target is not None:
+            self._ensure_declared(target, referenced_by=element)
         current = self.placement_of(element)
         if getattr(current, placement.axis.value) is not None:
             raise ConflictingPlacement(element, placement.axis)
@@ -192,3 +198,9 @@ def _kind_of(element: Element) -> ElementKind:
     if isinstance(element, SoftwareSystem):
         return ElementKind.SYSTEM
     return ElementKind.CONTAINER
+
+
+def _target_of(placement: AxisPlacement) -> ElementId | None:
+    if isinstance(placement, (Directional, Aligned)):
+        return placement.target
+    return None
