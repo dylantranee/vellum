@@ -41,3 +41,13 @@ def test_label_is_centred_on_a_long_straight_segment_and_wrapped_to_180():
     assert wrapper.calls == [(LABEL, 180)]
     assert label.rect == Rect(220, 20, 60, 40)
     assert [line.text for line in label.text.lines] == ["Uses", "[HTTP]"]
+
+
+def test_label_on_a_short_segment_wraps_to_the_segment_length_less_20():
+    # Route (100,40) -> (200,40): length 100, so wrap to min(180, 80) = 80.
+    placed = {"a": Rect(0, 0, 100, 80), "b": Rect(200, 0, 100, 80)}
+    wrapper = FixedLabelWrapper()
+
+    OrthogonalRouter(wrapper).route(placed, [LayoutEdge("a", "b", LABEL)])
+
+    assert wrapper.calls == [(LABEL, 80)]
