@@ -40,6 +40,7 @@ class C4Model:
         self._systems: dict[ElementId, SoftwareSystem] = {}
         self._containers: dict[ElementId, Container] = {}
         self._relationships: list[Relationship] = []
+        self._themes: dict[ElementKind, Theme] = {}
 
     # --- commands -------------------------------------------------------
 
@@ -104,7 +105,9 @@ class C4Model:
 
     def define_theme(self, kind: str, color: Color) -> Theme:
         """Raises ``UnknownTheme`` if ``kind`` is not an element kind."""
-        raise NotImplementedError
+        theme = Theme(ElementKind(kind), color)
+        self._themes[theme.kind] = theme
+        return theme
 
     def place(self, element: ElementId, placement: AxisPlacement) -> None:
         """Add one axis constraint (the axis is implied by ``placement``)."""
@@ -141,7 +144,7 @@ class C4Model:
 
     @property
     def themes(self) -> dict[ElementKind, Theme]:
-        raise NotImplementedError
+        return dict(self._themes)
 
     def element(self, id: ElementId) -> Element:
         """Raises ``UnknownElement`` if ``id`` is not declared."""
