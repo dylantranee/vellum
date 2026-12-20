@@ -4,13 +4,19 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from vellum.application.dto import ParsedDiagram
+from vellum.application.dto import LanguageReference, ParsedDiagram
 from vellum.domain.layout.scene import Scene
 
 
 class ModelSourceParser(Protocol):
     def parse(self, source: str) -> ParsedDiagram:
         """Raises ``SourceError`` for syntax errors and model invariant violations."""
+        ...
+
+
+class LanguageCatalog(Protocol):
+    def describe(self) -> LanguageReference:
+        """The statements, attributes and placement words the parser accepts."""
         ...
 
 

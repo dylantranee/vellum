@@ -83,3 +83,34 @@ class CheckResult:
     @property
     def ok(self) -> bool:
         return not self.errors
+
+
+@dataclass(frozen=True)
+class AttributeReference:
+    """An attribute name and, for an enum-valued one, its allowed values."""
+
+    name: str
+    choices: tuple[str, ...] | None = None
+
+
+@dataclass(frozen=True)
+class PlacementReference:
+    directions: tuple[str, ...]
+    alignments: tuple[str, ...]
+    gap: str
+    axes: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class LanguageReference:
+    """The vocabulary of the language, for the playground's cheat sheet.
+
+    ``attributes`` maps each declaration kind (the statements plus
+    ``relationship``) to the attributes it accepts.
+    """
+
+    statements: tuple[str, ...]
+    attributes: dict[str, tuple[AttributeReference, ...]]
+    placement: PlacementReference
+    relationship_arrow: str
+    theme_targets: tuple[str, ...]

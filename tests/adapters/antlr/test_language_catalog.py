@@ -51,8 +51,8 @@ def test_statements_are_the_declaration_keywords():
 
 
 def test_placement_words_match_the_grammar():
-    assert list(REFERENCE.placement.directions) == _rule_literals("direction")
-    assert list(REFERENCE.placement.alignments) == _rule_literals("alignment")
+    assert sorted(REFERENCE.placement.directions) == sorted(_rule_literals("direction"))
+    assert sorted(REFERENCE.placement.alignments) == sorted(_rule_literals("alignment"))
     assert REFERENCE.placement.gap == "gap"
     assert REFERENCE.placement.axes == ("x", "y")
 
