@@ -18,6 +18,7 @@ from vd.domain.model.entities import (
     Relationship,
     SoftwareSystem,
 )
+from vd.domain.model.errors import DuplicateElement
 from vd.domain.model.values import (
     AxisPlacement,
     Color,
@@ -46,6 +47,8 @@ class C4Model:
         description: Description | None = None,
         color: Color | None = None,
     ) -> Person:
+        if id in self._persons:
+            raise DuplicateElement(id)
         person = Person(id, name, description, color)
         self._persons[id] = person
         return person
