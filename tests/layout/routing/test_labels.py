@@ -75,3 +75,21 @@ def test_label_on_an_l_route_whose_second_leg_is_longer_sits_on_that_leg():
 
     assert wrapper.calls == [(LABEL, 180)]
     assert routes.routes[0].label.rect == Rect(120, 142.5, 60, 40)
+
+
+# Route (100,40) -> (400,40), midpoint (250, 40). Candidates for the 60 x 40
+# label, 8px clear of the anchor when offset:
+#   centred (220, 20), left (182, 20), right (258, 20), above (220, -8), below (220, 48)
+STRAIGHT = {"a": Rect(0, 0, 100, 80), "b": Rect(400, 0, 100, 80)}
+
+
+def test_label_moves_left_when_a_node_covers_the_midpoint_slot():
+    # The node spans x 243..340, y 0..30: it hits the centred slot (x 220..280)
+    # but clears the left one (x 182..242).
+    placed = {**STRAIGHT, "n": Rect(243, 0, 97, 30)}
+
+    routes = OrthogonalRouter(FixedLabelWrapper()).route(
+        placed, [LayoutEdge("a", "b", LABEL)]
+    )
+
+    assert routes.routes[0].label.rect == Rect(182, 20, 60, 40)

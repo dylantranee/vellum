@@ -9,6 +9,7 @@ from vd.domain.layout.problem import LabelWrapper, LayoutEdge
 from vd.domain.layout.scene import PlacedLabel, Route, Routes
 
 MAX_LABEL_WIDTH = 180.0
+LABEL_GAP = 8.0
 
 
 def _on_side(rect: Rect, side: Side, coord: float) -> Point:
@@ -76,6 +77,10 @@ def _crosses(p: Point, q: Point, rect: Rect) -> bool:
     )
 
 
+def _overlaps(r: Rect, s: Rect) -> bool:
+    return r.left < s.right and s.left < r.right and r.top < s.bottom and s.top < r.bottom
+
+
 def _path_crosses(points: Sequence[Point], obstacles: Sequence[Rect]) -> bool:
     return any(
         _crosses(p, q, r) for p, q in zip(points, points[1:]) for r in obstacles
@@ -115,11 +120,13 @@ class OrthogonalRouter:
                     ports.get((i, "source")),
                     ports.get((i, "target")),
                 )
-            label = self._place_label(edge, points) if edge.label else None
+            label = self._place_label(edge, points, list(placed.values())) if edge.label else None
             routes.append(Route(edge.source, edge.target, points, label))
         return Routes(routes=tuple(routes))
 
-    def _place_label(self, edge: LayoutEdge, points: Sequence[Point]) -> PlacedLabel:
+    def _place_label(
+        self, edge: LayoutEdge, points: Sequence[Point], nodes: Sequence[Rect]
+    ) -> PlacedLabel:
         length, p, q = max(
             ((abs(q.x - p.x) + abs(q.y - p.y), p, q) for p, q in zip(points, points[1:])),
             key=lambda s: s[0],
@@ -127,7 +134,14 @@ class OrthogonalRouter:
         block = self._wrap_label(edge.label, min(MAX_LABEL_WIDTH, length - 20))
         w, h = block.size.w, block.size.h
         mid = Point((p.x + q.x) / 2, (p.y + q.y) / 2)
-        return PlacedLabel(Rect(mid.x - w / 2, mid.y - h / 2, w, h), block)
+        candidates = (
+            Rect(mid.x - w / 2, mid.y - h / 2, w, h),
+            Rect(mid.x - w - LABEL_GAP, mid.y - h / 2, w, h),
+        )
+        for rect in candidates:
+            if not any(_overlaps(rect, node) for node in nodes):
+                return PlacedLabel(rect, block)
+        return PlacedLabel(candidates[0], block)
 
     def _plan(self, placed: Mapping[str, Rect], edge: LayoutEdge) -> _Plan:
         """Decide whether ``edge`` is straight, and the sides it attaches to."""
