@@ -92,3 +92,26 @@ def test_a_straight_edge_points_at_the_target_centre_when_it_lies_in_the_overlap
     to_b, _ = OrthogonalRouter(no_wrap).route(placed, edges).routes
 
     assert to_b.points == (Point(160, 50), Point(160, 150))
+
+
+@pytest.mark.xfail(strict=True)
+def test_ports_on_a_shared_side_spread_evenly_over_its_middle_two_thirds():
+    # a's bottom runs x 0..300 at y 50. Three edges leave it, ordered by target cx
+    # (m -950, l -150, r 450): ports at 1/6, 1/2 and 5/6 of the side -> x 50, 150, 250.
+    placed = {
+        "a": Rect(0, 0, 300, 50),
+        "l": Rect(-200, 200, 100, 50),
+        "m": Rect(-1000, 400, 100, 50),
+        "r": Rect(400, 200, 100, 50),
+    }
+    edges = [
+        LayoutEdge("a", "l", from_side=Side.BOTTOM, to_side=Side.RIGHT),
+        LayoutEdge("a", "r", from_side=Side.BOTTOM, to_side=Side.LEFT),
+        LayoutEdge("a", "m", from_side=Side.BOTTOM, to_side=Side.RIGHT),
+    ]
+
+    to_l, to_r, to_m = OrthogonalRouter(no_wrap).route(placed, edges).routes
+
+    assert to_m.points[0] == Point(50, 50)
+    assert to_l.points[0] == Point(150, 50)
+    assert to_r.points[0] == Point(250, 50)
