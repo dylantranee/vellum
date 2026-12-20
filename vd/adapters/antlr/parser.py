@@ -153,7 +153,8 @@ class _Translator:
                 from_side=_opt(Side, attrs.get("from")),
                 to_side=_opt(Side, attrs.get("to")),
             ),
-            source,
+            # Report an unknown endpoint at its own token.
+            target if source.text in self._declared_ids() else source,
         )
 
     def _named(self, decl) -> tuple[ElementId, Name, dict[str, str]]:

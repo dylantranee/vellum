@@ -24,3 +24,14 @@ def test_misspelled_placement_target_suggests_the_declared_id_with_a_snippet():
         'person admin "Admin" below reder\n'
         + " " * 27 + "^^^^^"
     )
+
+
+def test_misspelled_relationship_target_is_reported_at_the_target():
+    error = _error(
+        'person reader "Reader"\ncontainer tui "TUI client"\nreader -> tiu "Uses"\n'
+    )
+
+    # 'reader -> ' is 10 characters: 'tiu' starts at col 11.
+    assert (error.line, error.col) == (3, 11)
+    assert error.suggestion == "tui"
+    assert error.snippet == 'reader -> tiu "Uses"\n' + " " * 10 + "^^^"
