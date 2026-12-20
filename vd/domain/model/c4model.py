@@ -11,6 +11,9 @@ Invariants (enforced here, tested at this seam):
 
 from __future__ import annotations
 
+import re
+from dataclasses import replace
+
 from vd.domain.model.entities import (
     Container,
     Element,
@@ -18,11 +21,22 @@ from vd.domain.model.entities import (
     Relationship,
     SoftwareSystem,
 )
+from vd.domain.model.errors import (
+    ConflictingPlacement,
+    DuplicateElement,
+    InvalidColor,
+    PlacementCycle,
+    SelfRelationship,
+    UnknownElement,
+    UnknownTheme,
+)
 from vd.domain.model.values import (
+    Aligned,
     AxisPlacement,
     Color,
     ContainerShape,
     Description,
+    Directional,
     ElementId,
     ElementKind,
     Name,
@@ -33,9 +47,17 @@ from vd.domain.model.values import (
 )
 
 
+_HEX_COLOR = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})")
+
+
 class C4Model:
     def __init__(self) -> None:
         self._persons: dict[ElementId, Person] = {}
+        self._systems: dict[ElementId, SoftwareSystem] = {}
+        self._containers: dict[ElementId, Container] = {}
+        self._relationships: list[Relationship] = []
+        self._themes: dict[ElementKind, Theme] = {}
+        self._placements: dict[ElementId, Placement] = {}
 
     # --- commands -------------------------------------------------------
 
@@ -46,6 +68,7 @@ class C4Model:
         description: Description | None = None,
         color: Color | None = None,
     ) -> Person:
+        self._ensure_new(id)
         person = Person(id, name, description, color)
         self._persons[id] = person
         return person
@@ -57,7 +80,10 @@ class C4Model:
         description: Description | None = None,
         color: Color | None = None,
     ) -> SoftwareSystem:
-        raise NotImplementedError
+        self._ensure_new(id)
+        system = SoftwareSystem(id, name, description, color)
+        self._systems[id] = system
+        return system
 
     def add_container(
         self,
@@ -70,7 +96,12 @@ class C4Model:
         shape: ContainerShape = ContainerShape.BOX,
         color: Color | None = None,
     ) -> Container:
-        raise NotImplementedError
+        self._ensure_new(id)
+        if system is not None and system not in self._systems:
+            raise UnknownElement(system, referenced_by=id)
+        container = Container(id, name, system, technology, description, shape, color)
+        self._containers[id] = container
+        return container
 
     def relate(
         self,
@@ -81,15 +112,71 @@ class C4Model:
         from_side: Side | None = None,
         to_side: Side | None = None,
     ) -> Relationship:
-        raise NotImplementedError
+        self._ensure_declared(source, referenced_by=target)
+        self._ensure_declared(target, referenced_by=source)
+        if source == target:
+            raise SelfRelationship(source)
+        relationship = Relationship(source, target, description, technology, from_side, to_side)
+        self._relationships.append(relationship)
+        return relationship
 
     def define_theme(self, kind: str, color: Color) -> Theme:
         """Raises ``UnknownTheme`` if ``kind`` is not an element kind."""
-        raise NotImplementedError
+        if kind not in {k.value for k in ElementKind}:
+            raise UnknownTheme(kind)
+        if not _HEX_COLOR.fullmatch(color.value):
+            raise InvalidColor(color)
+        theme = Theme(ElementKind(kind), color)
+        self._themes[theme.kind] = theme
+        return theme
 
     def place(self, element: ElementId, placement: AxisPlacement) -> None:
         """Add one axis constraint (the axis is implied by ``placement``)."""
-        raise NotImplementedError
+        self.element(element)
+        target = _target_of(placement)
+        if target is not None:
+            self._ensure_declared(target, referenced_by=element)
+            path = self._placement_path(target, element)
+            if path is not None:
+                raise PlacementCycle((element, *path))
+        current = self.placement_of(element)
+        if getattr(current, placement.axis.value) is not None:
+            raise ConflictingPlacement(element, placement.axis)
+        self._placements[element] = replace(current, **{placement.axis.value: placement})
+
+    def _ensure_new(self, id: ElementId) -> None:
+        if id in self._persons or id in self._systems or id in self._containers:
+            raise DuplicateElement(id)
+
+    def _ensure_declared(self, id: ElementId, referenced_by: ElementId) -> None:
+        if not self._is_declared(id):
+            raise UnknownElement(id, referenced_by=referenced_by)
+
+    def _is_declared(self, id: ElementId) -> bool:
+        return id in self._persons or id in self._systems or id in self._containers
+
+    def _placement_path(
+        self, start: ElementId, goal: ElementId
+    ) -> tuple[ElementId, ...] | None:
+        """A path from ``start`` to ``goal`` following placement targets, if any."""
+        stack: list[tuple[ElementId, ...]] = [(start,)]
+        visited: set[ElementId] = set()
+        while stack:
+            path = stack.pop()
+            current = path[-1]
+            if current == goal:
+                return path
+            if current in visited:
+                continue
+            visited.add(current)
+            placement = self.placement_of(current)
+            for axis_placement in (placement.x, placement.y):
+                if axis_placement is None:
+                    continue
+                target = _target_of(axis_placement)
+                if target is not None:
+                    stack.append((*path, target))
+        return None
 
     # --- queries --------------------------------------------------------
 
@@ -99,27 +186,48 @@ class C4Model:
 
     @property
     def systems(self) -> tuple[SoftwareSystem, ...]:
-        raise NotImplementedError
+        return tuple(self._systems.values())
 
     @property
     def containers(self) -> tuple[Container, ...]:
-        raise NotImplementedError
+        return tuple(self._containers.values())
 
     @property
     def relationships(self) -> tuple[Relationship, ...]:
-        raise NotImplementedError
+        return tuple(self._relationships)
 
     @property
     def themes(self) -> dict[ElementKind, Theme]:
-        raise NotImplementedError
+        return dict(self._themes)
 
     def element(self, id: ElementId) -> Element:
         """Raises ``UnknownElement`` if ``id`` is not declared."""
-        raise NotImplementedError
+        for elements in (self._persons, self._systems, self._containers):
+            if id in elements:
+                return elements[id]
+        raise UnknownElement(id)
 
     def placement_of(self, id: ElementId) -> Placement:
-        raise NotImplementedError
+        return self._placements.get(id, Placement())
 
     def color_of(self, id: ElementId) -> Color | None:
         """Inline color, else the theme color for the element's kind, else None."""
-        raise NotImplementedError
+        element = self.element(id)
+        if element.color is not None:
+            return element.color
+        theme = self._themes.get(_kind_of(element))
+        return theme.color if theme is not None else None
+
+
+def _kind_of(element: Element) -> ElementKind:
+    if isinstance(element, Person):
+        return ElementKind.PERSON
+    if isinstance(element, SoftwareSystem):
+        return ElementKind.SYSTEM
+    return ElementKind.CONTAINER
+
+
+def _target_of(placement: AxisPlacement) -> ElementId | None:
+    if isinstance(placement, (Directional, Aligned)):
+        return placement.target
+    return None
