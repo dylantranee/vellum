@@ -164,7 +164,6 @@ def test_arrows_on_backend_bottom_sit_symmetric_about_its_centre():
     assert centre - into[0] == pytest.approx(out[0] - centre, abs=2)
 
 
-@pytest.mark.xfail(strict=True)
 def test_labels_of_arrows_from_persons_sit_outside_the_boundary(doc):
     boundary = doc.boundary("mangahub")
     labels = doc.labels()

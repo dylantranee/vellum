@@ -8,7 +8,7 @@ C4 container diagrams are usually drawn by hand in a vector editor, or written i
 a text tool that either needs absolute coordinates or lays everything out
 automatically and gives you little control. `vd` sits between those two options.
 The author states what each element is and where it sits relative to its
-neighbours (`right-of reader gap=140`, `y: align-top tui`). The compiler sizes
+neighbours (`right-of reader gap=230`, `y: align-top tui`). The compiler sizes
 every box from its text, solves the positions, draws the system boundary and
 routes the relationships.
 
@@ -106,7 +106,7 @@ parsing and are reported at the right token:
 | Boundary = members' bounding box + 80 px | Explicitly sized systems | Nothing extra to write. 80 px is less than the 140 px person-to-container gap, so persons stay outside. |
 | Orthogonal routing: straight, then L, then Z, with side hints | General shortest-path routing | It covers C4 diagrams with a simple, testable algorithm. Hints (`from=`, `to=`) let the author override it where it matters. |
 | Text measured by estimation (`0.55 em` per Latin glyph, `1 em` for East Asian wide glyphs, bold ×1.1) | Real font metrics | No font files and no native dependencies. Measuring sits behind the `TextLayout` port, so a real-metrics adapter can replace it. |
-| Labels: description plus `[tech]`, wrapped to ≤ 180 px, white background | Labels along the line | This matches the reference. The white background also hides boundary lines behind the label. |
+| Labels: description plus `[tech]`, wrapped to ≤ 180 px, white background | Labels along the line | The white background keeps the line from running through the text. Labels never straddle a boundary line; on an arrow that crosses one, the label sits on the source side. |
 | A frozen SVG contract (`docs/svg-contract.md`) | Snapshot tests of whole SVG files | Tests read `data-*` attributes and classes, so renderer styling can change without breaking them. |
 | Hand-written SVG writer | An SVG library | The output is small and fully specified, so a library would not save anything. |
 | Generated parser committed | Generate at install time | Graders and CI don't need Java. |

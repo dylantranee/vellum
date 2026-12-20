@@ -62,7 +62,9 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
         return LayoutOutcome(None, errors=(_locate(error, parsed),))
     scene = _compose(problem, placements)
     routes = OrthogonalRouter(label_wrapper(text)).route(
-        {n.id: n.rect for n in scene.nodes}, problem.edges
+        {n.id: n.rect for n in scene.nodes},
+        problem.edges,
+        boundaries=[b.rect for b in scene.boundaries],
     )
     scene = _fit_labels(replace(scene, edges=routes.routes))
     return LayoutOutcome(scene, routes.warnings)

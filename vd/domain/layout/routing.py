@@ -6,7 +6,7 @@ from collections.abc import Mapping, Sequence
 
 from vd.domain.layout.geometry import Point, Rect, Side
 from vd.domain.layout.metrics import LABEL_PADDING
-from vd.domain.layout.problem import LabelWrapper, LayoutEdge
+from vd.domain.layout.problem import LabelWrapper, LayoutEdge, TextBlock
 from vd.domain.layout.scene import PlacedLabel, Route, Routes
 
 MAX_LABEL_WIDTH = 180.0
@@ -110,6 +110,36 @@ def _overlaps(r: Rect, s: Rect) -> bool:
     return r.left < s.right and s.left < r.right and r.top < s.bottom and s.top < r.bottom
 
 
+def _straddles(rect: Rect, area: Rect) -> bool:
+    """Whether ``rect`` lies across ``area``'s outline: overlapping it, not inside it."""
+    inside = (
+        area.left <= rect.left
+        and rect.right <= area.right
+        and area.top <= rect.top
+        and rect.bottom <= area.bottom
+    )
+    return _overlaps(rect, area) and not inside
+
+
+def _pieces(p: Point, q: Point, boundaries: Sequence[Rect]) -> list[tuple[Point, Point]]:
+    """Segment ``p``-``q`` cut where it crosses a boundary line, in order from ``p``."""
+    horizontal = p.y == q.y
+    lo, hi = sorted((p.x, q.x) if horizontal else (p.y, q.y))
+    fixed = p.y if horizontal else p.x
+    cuts = set()
+    for b in boundaries:
+        span = (b.top, b.bottom) if horizontal else (b.left, b.right)
+        if not span[0] < fixed < span[1]:
+            continue
+        for c in (b.left, b.right) if horizontal else (b.top, b.bottom):
+            if lo < c < hi:
+                cuts.add(c)
+    start, stop = (p.x, q.x) if horizontal else (p.y, q.y)
+    coords = [start, *sorted(cuts, reverse=start > stop), stop]
+    point = (lambda c: Point(c, fixed)) if horizontal else (lambda c: Point(fixed, c))
+    return [(point(a), point(b)) for a, b in zip(coords, coords[1:])]
+
+
 def _path_crosses(points: Sequence[Point], obstacles: Sequence[Rect]) -> bool:
     return any(
         _crosses(p, q, r) for p, q in zip(points, points[1:]) for r in obstacles
@@ -120,8 +150,14 @@ class OrthogonalRouter:
     def __init__(self, wrap_label: LabelWrapper) -> None:
         self._wrap_label = wrap_label
 
-    def route(self, placed: Mapping[str, Rect], edges: Sequence[LayoutEdge]) -> Routes:
-        """Route ``edges`` between the ``placed`` node rects (also the obstacles)."""
+    def route(
+        self,
+        placed: Mapping[str, Rect],
+        edges: Sequence[LayoutEdge],
+        boundaries: Sequence[Rect] = (),
+    ) -> Routes:
+        """Route ``edges`` between the ``placed`` node rects (also the obstacles).
+        Labels never straddle a ``boundaries`` outline."""
         plans = [self._plan(placed, edge) for edge in edges]
         ports = _spread_ports(placed, edges, plans)
         routes = []
@@ -169,7 +205,7 @@ class OrthogonalRouter:
             label = None
             if edge.label:
                 label, clear = self._place_label(
-                    edge, points, [*placed.values(), *label_rects]
+                    edge, points, [*placed.values(), *label_rects], boundaries
                 )
                 label_rects.append(label.rect)
                 if not clear:
@@ -180,14 +216,38 @@ class OrthogonalRouter:
         return Routes(routes=tuple(routes), warnings=tuple(warnings))
 
     def _place_label(
-        self, edge: LayoutEdge, points: Sequence[Point], nodes: Sequence[Rect]
+        self,
+        edge: LayoutEdge,
+        points: Sequence[Point],
+        nodes: Sequence[Rect],
+        boundaries: Sequence[Rect] = (),
     ) -> tuple[PlacedLabel, bool]:
         """The label and whether it found a slot clear of every obstacle
-        (nodes and labels placed before it)."""
-        length, p, q = max(
+        (nodes and labels placed before it) that straddles no boundary line."""
+        _, p, q = max(
             ((abs(q.x - p.x) + abs(q.y - p.y), p, q) for p, q in zip(points, points[1:])),
             key=lambda s: s[0],
         )
+        # Boundary lines cut the segment into pieces; try them from the source
+        # side on, so an arrow from a person keeps its label outside the system.
+        pieces = _pieces(p, q, boundaries)
+        for a, b in pieces:
+            block, candidates = self._label_slots(edge, a, b)
+            for rect in candidates:
+                if not any(_overlaps(rect, n) for n in nodes) and not any(
+                    _straddles(rect, area) for area in boundaries
+                ):
+                    return PlacedLabel(rect, block), True
+        if len(pieces) > 1:
+            # No piece has a clear slot: centre on the whole segment.
+            block, candidates = self._label_slots(edge, p, q)
+        return PlacedLabel(candidates[0], block), False
+
+    def _label_slots(
+        self, edge: LayoutEdge, p: Point, q: Point
+    ) -> tuple[TextBlock, tuple[Rect, ...]]:
+        """The wrapped label for segment ``p``-``q`` and its slots, best first."""
+        length = abs(q.x - p.x) + abs(q.y - p.y)
         # A label lies across a vertical segment, so only a horizontal one
         # bounds its width. Round away float noise (358.9 - 158.9 != 200).
         horizontal = p.y == q.y
@@ -200,17 +260,13 @@ class OrthogonalRouter:
         block = self._wrap_label(edge.label, round(width, 6))
         w, h = block.size.w, block.size.h
         mid = Point((p.x + q.x) / 2, (p.y + q.y) / 2)
-        candidates = (
+        return block, (
             Rect(mid.x - w / 2, mid.y - h / 2, w, h),
             Rect(mid.x - w - LABEL_GAP, mid.y - h / 2, w, h),
             Rect(mid.x + LABEL_GAP, mid.y - h / 2, w, h),
             Rect(mid.x - w / 2, mid.y - h - LABEL_GAP, w, h),
             Rect(mid.x - w / 2, mid.y + LABEL_GAP, w, h),
         )
-        for rect in candidates:
-            if not any(_overlaps(rect, node) for node in nodes):
-                return PlacedLabel(rect, block), True
-        return PlacedLabel(candidates[0], block), False
 
     def _plan(self, placed: Mapping[str, Rect], edge: LayoutEdge) -> _Plan:
         """Decide whether ``edge`` is straight, and the sides it attaches to."""

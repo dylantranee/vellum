@@ -2,7 +2,7 @@
 
 `vd` is a small declarative language for C4 container diagrams, compiled to SVG.
 You say what each element is and where it sits relative to the others
-(`right-of reader gap=140`). vd works out the coordinates, sizes each box from its
+(`right-of reader gap=230`). vd works out the coordinates, sizes each box from its
 text, draws the software-system boundary and routes the relationships as
 orthogonal dashed arrows with labels.
 
@@ -193,7 +193,10 @@ itself. Routing is automatic:
 The label is the description followed by `[tech]`. It is wrapped to at most
 180 px, narrower on a short horizontal segment so the arrowhead stays visible.
 It is placed on the longest segment, moved aside if it would cover a node or an
-earlier label, and drawn on a white background.
+earlier label, and drawn on a white background. A label never sits across a
+system boundary line: when an arrow crosses the boundary, the label goes on the
+part of the segment on the source side, so arrows from persons keep their
+labels outside the system.
 
 ### Grammar
 
@@ -236,9 +239,9 @@ person admin  "Admin"  desc="Publishes chapter counts." below reader gap=320
 system mangahub "MangaHub" {
   container tui "TUI client" tech="Go, tview" shape=browser
       desc="Lets readers browse, track progress, chat, and get alerts."
-      right-of reader gap=140
+      right-of reader gap=230
   container release "Release CLI" tech="Go" shape=terminal
-      desc="Posts a new chapter count as the admin." right-of admin gap=140
+      desc="Posts a new chapter count as the admin." right-of admin gap=230
   container backend "Backend" tech="Go, Gin" shape=terminal
       desc="Serves the REST API and pushes progress, alerts, and chat."
       x: right-of tui gap=190   y: below tui gap=80

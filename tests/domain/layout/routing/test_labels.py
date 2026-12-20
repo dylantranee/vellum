@@ -222,7 +222,6 @@ def test_a_label_moves_off_a_label_placed_before_it():
     assert routes.warnings == ()
 
 
-@pytest.mark.xfail(strict=True)
 def test_a_label_sits_on_the_source_side_of_a_boundary_line_it_would_straddle():
     # Like Reader -> TUI client: a is outside a boundary whose left edge is x 260,
     # b is inside it. The segment (100,40) -> (400,40) has its midpoint at x 250,
