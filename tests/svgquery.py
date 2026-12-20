@@ -1,0 +1,129 @@
+"""Read the frozen SVG contract (docs/svg-contract.md) out of rendered SVG."""
+
+from __future__ import annotations
+
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+
+SVG_NS = "http://www.w3.org/2000/svg"
+_NS = {"s": SVG_NS}
+
+
+def _classes(el: ET.Element) -> list[str]:
+    return el.get("class", "").split()
+
+
+def _num(el: ET.Element, attr: str) -> float:
+    return float(el.attrib[attr])
+
+
+@dataclass
+class Box:
+    """A vd-node or vd-boundary group."""
+
+    el: ET.Element
+
+    @property
+    def id(self) -> str:
+        return self.el.attrib["data-id"]
+
+    @property
+    def kind(self) -> str:
+        return self.el.attrib["data-kind"]
+
+    @property
+    def shape(self) -> str:
+        return self.el.attrib["data-shape"]
+
+    @property
+    def x(self) -> float:
+        return _num(self.el, "data-x")
+
+    @property
+    def y(self) -> float:
+        return _num(self.el, "data-y")
+
+    @property
+    def w(self) -> float:
+        return _num(self.el, "data-w")
+
+    @property
+    def h(self) -> float:
+        return _num(self.el, "data-h")
+
+    @property
+    def right(self) -> float:
+        return self.x + self.w
+
+    @property
+    def bottom(self) -> float:
+        return self.y + self.h
+
+    def lines(self, role: str | None = None) -> list[str]:
+        """Text of every tspan line, optionally only those with class vd-<role>."""
+        return tspan_lines(self.el, role)
+
+
+@dataclass
+class Edge:
+    el: ET.Element
+
+    @property
+    def source(self) -> str:
+        return self.el.attrib["data-from"]
+
+    @property
+    def target(self) -> str:
+        return self.el.attrib["data-to"]
+
+    @property
+    def bends(self) -> int:
+        return int(self.el.attrib["data-bends"])
+
+    @property
+    def d(self) -> str:
+        return self.el.attrib["d"]
+
+
+def tspan_lines(el: ET.Element, role: str | None = None) -> list[str]:
+    out = []
+    for t in el.iter(f"{{{SVG_NS}}}tspan"):
+        if role is None or f"vd-{role}" in _classes(t):
+            out.append("".join(t.itertext()))
+    return out
+
+
+@dataclass
+class SvgDoc:
+    root: ET.Element
+
+    def _groups(self, cls: str) -> list[ET.Element]:
+        return [el for el in self.root.iter() if cls in _classes(el)]
+
+    def nodes(self) -> list[Box]:
+        return [Box(el) for el in self._groups("vd-node")]
+
+    def node(self, id: str) -> Box:
+        matches = [n for n in self.nodes() if n.id == id]
+        assert len(matches) == 1, f"expected one vd-node '{id}', found {len(matches)}"
+        return matches[0]
+
+    def boundaries(self) -> list[Box]:
+        return [Box(el) for el in self._groups("vd-boundary")]
+
+    def boundary(self, id: str) -> Box:
+        matches = [b for b in self.boundaries() if b.id == id]
+        assert len(matches) == 1, f"expected one vd-boundary '{id}', found {len(matches)}"
+        return matches[0]
+
+    def edges(self) -> list[Edge]:
+        return [Edge(el) for el in self._groups("vd-edge")]
+
+    def labels(self) -> dict[str, ET.Element]:
+        return {el.attrib["data-edge"]: el for el in self._groups("vd-label")}
+
+
+def parse_svg(svg: str) -> SvgDoc:
+    root = ET.fromstring(svg)
+    assert root.tag == f"{{{SVG_NS}}}svg", f"root is {root.tag}, not svg"
+    return SvgDoc(root)

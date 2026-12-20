@@ -1,0 +1,11 @@
+# Note: vd/adapters/antlr/generated/ is committed on purpose; do not ignore it.
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.import_linter_cache/
+build/
+dist/
+.DS_Store
+/*.svg

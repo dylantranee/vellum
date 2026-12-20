@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vd"
+version = "0.1.0"
+description = "A declarative C4 diagram DSL compiled to SVG"
+requires-python = ">=3.12"
+dependencies = [
+    "antlr4-python3-runtime==4.13.2",
+    "flask",
+]
+
+[project.optional-dependencies]
+dev = [
+    "antlr4-tools",
+    "pytest",
+    "import-linter",
+]
+
+[project.scripts]
+vd = "vd.bootstrap:main"
+
+[tool.setuptools.packages.find]
+include = ["vd*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.importlinter]
+root_package = "vd"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers: bootstrap > adapters > application > domain"
+type = "layers"
+layers = [
+    "vd.bootstrap",
+    "vd.adapters",
+    "vd.application",
+    "vd.domain",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain is pure"
+type = "forbidden"
+source_modules = ["vd.domain"]
+forbidden_modules = ["vd.application", "vd.adapters", "antlr4", "flask"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Model and layout are independent"
+type = "independence"
+modules = ["vd.domain.model", "vd.domain.layout"]
+
+[[tool.importlinter.contracts]]
+name = "Adapters are independent"
+type = "independence"
+modules = [
+    "vd.adapters.antlr",
+    "vd.adapters.svg",
+    "vd.adapters.text",
+    "vd.adapters.cli",
+    "vd.adapters.web",
+]

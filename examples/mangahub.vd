@@ -1,0 +1,38 @@
+// themes apply by element kind; inline color= overrides
+theme person    color=#3b7a1e
+theme container color=#2f62b8
+theme system    color=#2f62b8
+
+person reader "Reader" desc="Tracks manga and chats."
+person admin  "Admin"  desc="Publishes chapter counts." below reader gap=320
+
+system mangahub "MangaHub" {
+  container tui "TUI client" tech="Go, tview" shape=browser
+      desc="Lets readers browse, track progress, chat, and get alerts."
+      right-of reader gap=140
+  container release "Release CLI" tech="Go" shape=terminal
+      desc="Posts a new chapter count as the admin." right-of admin gap=140
+  container backend "Backend" tech="Go, Gin" shape=terminal
+      desc="Serves the REST API and pushes progress, alerts, and chat."
+      x: right-of tui gap=190   y: below tui gap=80
+  container redis "Redis" tech="Redis" shape=database
+      desc="Caches manga details for 30 seconds."
+      x: right-of backend gap=200  y: align-top tui
+  container catalog "Catalog service" tech="Go, gRPC" shape=terminal
+      desc="Owns manga data and serves it over gRPC." right-of backend gap=200
+  container backend_db "backend.db" tech="SQLite" shape=database
+      desc="Stores users, library entries, and chat history." below backend gap=80
+  container catalog_db "catalog.db" tech="SQLite" shape=database
+      desc="Stores the manga catalog." below catalog gap=80
+}
+
+reader  -> tui        "Uses the terminal UI"
+admin   -> release    "Runs releases with"
+tui     -> backend    "Calls the API and receives progress, alerts, and chat"
+                      tech="HTTP :8080, TCP :9090, UDP :9091, WS" from=right to=top
+release -> backend    "Publishes a chapter release via" tech="HTTP, admin JWT"
+                      from=right to=bottom
+backend -> redis      "Caches manga details in" tech="Redis protocol" from=top to=left
+backend -> catalog    "Queries and updates manga" tech="gRPC :9092, 2 s deadline"
+backend -> backend_db "Reads and writes" tech="SQL"
+catalog -> catalog_db "Reads and writes" tech="SQL"

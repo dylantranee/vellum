@@ -1,0 +1,120 @@
+"""The ``C4Model`` aggregate root.
+
+Invariants (enforced here, tested at this seam):
+- ids are unique
+- relationship and boundary references exist; no element relates to itself
+- each container belongs to at most one system
+- themes are valid
+- each element has at most one constraint per axis
+- placement has no cycles
+"""
+
+from __future__ import annotations
+
+from vd.domain.model.entities import (
+    Container,
+    Element,
+    Person,
+    Relationship,
+    SoftwareSystem,
+)
+from vd.domain.model.values import (
+    AxisPlacement,
+    Color,
+    ContainerShape,
+    Description,
+    ElementId,
+    ElementKind,
+    Name,
+    Placement,
+    Side,
+    Technology,
+    Theme,
+)
+
+
+class C4Model:
+    # --- commands -------------------------------------------------------
+
+    def add_person(
+        self,
+        id: ElementId,
+        name: Name,
+        description: Description | None = None,
+        color: Color | None = None,
+    ) -> Person:
+        raise NotImplementedError
+
+    def add_system(
+        self,
+        id: ElementId,
+        name: Name,
+        description: Description | None = None,
+        color: Color | None = None,
+    ) -> SoftwareSystem:
+        raise NotImplementedError
+
+    def add_container(
+        self,
+        id: ElementId,
+        name: Name,
+        *,
+        system: ElementId | None = None,
+        technology: Technology | None = None,
+        description: Description | None = None,
+        shape: ContainerShape = ContainerShape.BOX,
+        color: Color | None = None,
+    ) -> Container:
+        raise NotImplementedError
+
+    def relate(
+        self,
+        source: ElementId,
+        target: ElementId,
+        description: Description,
+        technology: Technology | None = None,
+        from_side: Side | None = None,
+        to_side: Side | None = None,
+    ) -> Relationship:
+        raise NotImplementedError
+
+    def define_theme(self, kind: str, color: Color) -> Theme:
+        """Raises ``UnknownTheme`` if ``kind`` is not an element kind."""
+        raise NotImplementedError
+
+    def place(self, element: ElementId, placement: AxisPlacement) -> None:
+        """Add one axis constraint (the axis is implied by ``placement``)."""
+        raise NotImplementedError
+
+    # --- queries --------------------------------------------------------
+
+    @property
+    def persons(self) -> tuple[Person, ...]:
+        raise NotImplementedError
+
+    @property
+    def systems(self) -> tuple[SoftwareSystem, ...]:
+        raise NotImplementedError
+
+    @property
+    def containers(self) -> tuple[Container, ...]:
+        raise NotImplementedError
+
+    @property
+    def relationships(self) -> tuple[Relationship, ...]:
+        raise NotImplementedError
+
+    @property
+    def themes(self) -> dict[ElementKind, Theme]:
+        raise NotImplementedError
+
+    def element(self, id: ElementId) -> Element:
+        """Raises ``UnknownElement`` if ``id`` is not declared."""
+        raise NotImplementedError
+
+    def placement_of(self, id: ElementId) -> Placement:
+        raise NotImplementedError
+
+    def color_of(self, id: ElementId) -> Color | None:
+        """Inline color, else the theme color for the element's kind, else None."""
+        raise NotImplementedError
