@@ -19,3 +19,15 @@ def test_valid_source_checks_clean(check_diagram):
     assert result.ok
     assert result.errors == ()
     assert result.warnings == ()
+
+
+def test_layout_errors_are_reported_with_their_position(check_diagram):
+    result = check_diagram.execute(
+        'person a "A"\n'
+        'person b "B" right-of a gap=10\n'
+        'person c "C" right-of a gap=10\n'
+    )
+
+    assert not result.ok
+    [error] = result.errors
+    assert (error.line, error.col) == (3, 8)
