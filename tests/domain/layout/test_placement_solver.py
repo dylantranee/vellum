@@ -52,3 +52,20 @@ def test_alignment_fixes_one_axis_against_the_target(alignment, expected):
     placed = solve(node("a", 100, 50), b)
 
     assert placed["b"] == expected
+
+
+def test_boundary_is_the_members_bounding_box_plus_80px_padding():
+    from vd.domain.layout.problem import LayoutBoundary
+
+    problem = LayoutProblem(
+        nodes=(
+            node("a", 100, 50),
+            node("b", 60, 40, x=DirectionalConstraint(Direction.RIGHT_OF, "a", 20)),
+        ),
+        boundaries=(LayoutBoundary("s", members=("a", "b")),),
+    )
+
+    boundaries = PlacementSolver().solve(problem).boundaries
+
+    # Members span x 0..180 (b: 120..180) and y 0..50; pad 80 on every side.
+    assert boundaries["s"] == Rect(-80, -80, 340, 210)
