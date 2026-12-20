@@ -86,6 +86,6 @@ The label sits at the bottom-left inside the boundary.
 ## Styling (fixed; themes change only the element color)
 
 - Nodes and boundaries: white fill; stroke and text in the element color.
-- Edges: grey dashed stroke, open chevron arrowhead.
+- Edges: dark grey (#444444) dashed stroke, open chevron arrowhead.
 - Labels: dark grey (#444444) text on a white rect.
 - Font stack: `Inter, Helvetica, Arial, sans-serif`.
