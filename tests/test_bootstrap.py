@@ -40,3 +40,11 @@ def test_vd_check_exits_0_for_the_example_and_1_with_an_error(tmp_path, capsys):
     assert main(["check", str(EXAMPLE)]) == 0
     assert main(["check", str(bad)]) == 1
     assert f"{bad}:2:6: error: unknown element 'b'" in capsys.readouterr().err
+
+
+def test_the_example_ships_inside_the_package_so_a_non_editable_install_serves_it():
+    from importlib.resources import files
+
+    shipped = files("vellum").joinpath("examples", "mangahub.c4")
+
+    assert shipped.read_text(encoding="utf-8") == EXAMPLE.read_text(encoding="utf-8")
