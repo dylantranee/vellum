@@ -47,3 +47,21 @@ def test_system_theme_colors_the_boundary(compile_diagram):
 
     assert result.errors == ()
     assert _colors(parse_svg(result.svg).boundary("s")) == {"#123456"}
+
+
+def test_unknown_theme_kind_is_an_error_at_the_kind(compile_diagram):
+    result = compile_diagram.execute('person a "A"\ntheme database color=#123456\n')
+
+    assert result.svg is None
+    [error] = result.errors
+    assert (error.line, error.col) == (2, 7)
+    assert "database" in error.message
+
+
+def test_invalid_theme_color_is_an_error(compile_diagram):
+    result = compile_diagram.execute("theme person color=#12345\n")
+
+    assert result.svg is None
+    [error] = result.errors
+    assert error.line == 1
+    assert "#12345" in error.message
