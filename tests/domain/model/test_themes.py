@@ -50,3 +50,30 @@ def test_a_short_hex_theme_color_is_valid():
     theme = model.define_theme("person", Color("#3b7"))
 
     assert theme == Theme(ElementKind.PERSON, Color("#3b7"))
+
+
+def test_an_element_takes_the_theme_color_of_its_kind():
+    model = C4Model()
+    model.define_theme("person", Color("#3b7a1e"))
+    model.define_theme("container", Color("#2f62b8"))
+    model.add_person(eid("reader"), Name("Reader"))
+    model.add_container(eid("tui"), Name("TUI client"))
+
+    assert model.color_of(eid("reader")) == Color("#3b7a1e")
+    assert model.color_of(eid("tui")) == Color("#2f62b8")
+
+
+def test_an_inline_color_overrides_the_theme():
+    model = C4Model()
+    model.define_theme("system", Color("#2f62b8"))
+    model.add_system(eid("mangahub"), Name("MangaHub"), color=Color("#aa0000"))
+
+    assert model.color_of(eid("mangahub")) == Color("#aa0000")
+
+
+def test_an_element_without_theme_or_inline_color_has_no_color():
+    model = C4Model()
+    model.define_theme("person", Color("#3b7a1e"))
+    model.add_container(eid("tui"), Name("TUI client"))
+
+    assert model.color_of(eid("tui")) is None

@@ -173,4 +173,16 @@ class C4Model:
 
     def color_of(self, id: ElementId) -> Color | None:
         """Inline color, else the theme color for the element's kind, else None."""
-        raise NotImplementedError
+        element = self.element(id)
+        if element.color is not None:
+            return element.color
+        theme = self._themes.get(_kind_of(element))
+        return theme.color if theme is not None else None
+
+
+def _kind_of(element: Element) -> ElementKind:
+    if isinstance(element, Person):
+        return ElementKind.PERSON
+    if isinstance(element, SoftwareSystem):
+        return ElementKind.SYSTEM
+    return ElementKind.CONTAINER
