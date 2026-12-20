@@ -78,9 +78,10 @@ class OrthogonalRouter:
         routes = []
         for edge in edges:
             a, b = placed[edge.source], placed[edge.target]
-            if edge.from_side:
-                to_side = edge.to_side or _facing(b, a, _perpendicular(edge.from_side))
-                path = _l_path(a, b, edge.from_side, to_side)
+            if edge.from_side or edge.to_side:
+                from_side = edge.from_side or _facing(a, b, _perpendicular(edge.to_side))
+                to_side = edge.to_side or _facing(b, a, _perpendicular(from_side))
+                path = _l_path(a, b, from_side, to_side)
                 routes.append(Route(edge.source, edge.target, path))
                 continue
             if max(a.left, b.left) < min(a.right, b.right):

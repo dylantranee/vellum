@@ -35,3 +35,11 @@ def test_from_hint_alone_enters_the_target_on_the_perpendicular_side_facing_the_
     routes = OrthogonalRouter(no_wrap).route({"a": A, "b": B}, [edge])
 
     assert routes.routes[0].points == (Point(50, 50), Point(50, 230), Point(300, 230))
+
+
+def test_to_hint_alone_leaves_the_source_on_the_perpendicular_side_facing_the_target():
+    edge = LayoutEdge("b", "a", to_side=Side.RIGHT)
+
+    routes = OrthogonalRouter(no_wrap).route({"a": A, "b": B}, [edge])
+
+    assert routes.routes[0].points == (Point(350, 200), Point(350, 25), Point(100, 25))
