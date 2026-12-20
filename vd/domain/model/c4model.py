@@ -18,7 +18,12 @@ from vd.domain.model.entities import (
     Relationship,
     SoftwareSystem,
 )
-from vd.domain.model.errors import DuplicateElement, SelfRelationship, UnknownElement
+from vd.domain.model.errors import (
+    DuplicateElement,
+    SelfRelationship,
+    UnknownElement,
+    UnknownTheme,
+)
 from vd.domain.model.values import (
     AxisPlacement,
     Color,
@@ -105,6 +110,8 @@ class C4Model:
 
     def define_theme(self, kind: str, color: Color) -> Theme:
         """Raises ``UnknownTheme`` if ``kind`` is not an element kind."""
+        if kind not in {k.value for k in ElementKind}:
+            raise UnknownTheme(kind)
         theme = Theme(ElementKind(kind), color)
         self._themes[theme.kind] = theme
         return theme
