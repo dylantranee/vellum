@@ -3,7 +3,7 @@ ANTLR_VERSION := 4.13.2
 GRAMMAR_DIR := vellum/adapters/antlr
 WEB_GENERATED := $(CURDIR)/web/src/generated
 
-.PHONY: gen test lint-arch
+.PHONY: gen test lint-arch web-build
 
 # Python parser for the compiler, JavaScript lexer for the playground's highlighter.
 gen:
@@ -16,3 +16,7 @@ test:
 
 lint-arch:
 	$(VENV)/lint-imports
+
+# Bundle the playground frontend (CodeMirror, fonts, styles) into the web adapter's static/dist/.
+web-build:
+	cd web && npm ci && npm run build

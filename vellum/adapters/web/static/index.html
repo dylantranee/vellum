@@ -2,9 +2,27 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vellum playground</title>
+<link rel="stylesheet" href="/static/dist/app.css">
+<style>
+  /* Only for the notice, which must work when the bundle (and its CSS) is missing. */
+  .build-notice { display: none; }
+  .unbuilt body > :not(.build-notice) { display: none; }
+  .unbuilt .build-notice { display: block; max-width: 36em; margin: 48px 24px; font: 15px/1.5 system-ui, sans-serif; color: #2b2f33; }
+  .build-notice code { font-family: ui-monospace, monospace; }
+</style>
+<script type="module" src="/static/dist/app.js"
+        onerror="document.documentElement.classList.add('unbuilt')"></script>
 </head>
 <body>
-<p>Vellum playground placeholder. The editor UI replaces this page.</p>
+<p class="build-notice">
+  The playground's frontend is not built yet. Run <code>make web-build</code>,
+  then reload this page.
+</p>
+<header class="bar">
+  <h1>Vellum</h1>
+  <p id="status" class="status" role="status"></p>
+</header>
 </body>
 </html>

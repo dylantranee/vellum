@@ -1,0 +1,68 @@
+/* Vellum playground: the "drafting sheet" direction.
+   The preview is a sheet of drafting vellum; errors are redline markup. */
+
+:root {
+  --vellum: #eef1ee;   /* the sheet */
+  --paper: #f7f8f6;    /* the editor and the chrome around the sheet */
+  --graphite: #2b2f33; /* text */
+  --lead: #6b7378;     /* secondary text, hairlines, the dot grid */
+  --blue: #1168bd;     /* the one accent: focus, selection, the active control */
+  --redline: #c8322b;  /* errors only */
+
+  --hairline: 1px solid var(--lead);
+  --radius: 3px;
+  --ui: "Overpass", system-ui, sans-serif;
+  --mono: "Overpass Mono", ui-monospace, monospace;
+  --small: 13px;
+  --body: 15px;
+  --large: 18px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--vellum);
+  color: var(--graphite);
+  font: 400 var(--body) / 1.4 var(--ui);
+  text-align: left;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+/* Top bar */
+.bar {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  padding: 10px 16px 8px;
+  background: var(--paper);
+  border-bottom: var(--hairline);
+}
+
+.bar h1 {
+  margin: 0;
+  font-size: var(--large);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.status {
+  margin: 0 0 0 auto;
+  font-size: var(--small);
+  color: var(--lead);
+}

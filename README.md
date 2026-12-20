@@ -80,6 +80,20 @@ POST /compile  {"source": "..."}
 400 for a body without a "source" string
 ```
 
+## Playground development
+
+The playground's frontend lives in `web/`: plain JavaScript modules, CodeMirror 6
+and a stylesheet, bundled by esbuild. The bundle is not committed. Build it once
+after checking out, and again after changing anything in `web/src/`:
+
+```sh
+make web-build   # npm ci and esbuild, into vellum/adapters/web/static/dist/ (needs Node)
+```
+
+Without the bundle, the page tells you to run `make web-build`. The highlighter
+uses the JavaScript lexer that `make gen` writes to `web/src/generated/`, so a
+grammar change reaches the editor after `make gen` and `make web-build`.
+
 ## Language
 
 A Vellum file declares people, containers and systems, places each one relative
