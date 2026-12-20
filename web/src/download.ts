@@ -1,5 +1,5 @@
 // Save a Blob as a file through a temporary link.
-export function download(blob, filename) {
+export function download(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

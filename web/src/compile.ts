@@ -2,13 +2,16 @@
 // A sequence number drops answers that a newer request has overtaken. Errors become
 // lint diagnostics in the editor and entries in the problem list; the last good
 // drawing stays on the sheet, dimmed, until the source compiles again.
-import { setDiagnostics } from "@codemirror/lint";
-import { moveCursor, offsetAt } from "./editor.js";
+import type { EditorState } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
+import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
+import { fetchJson, type CompileResponse, type DiagramSummary, type SourceError } from "./api";
+import { moveCursor, offsetAt } from "./editor";
 
 const DELAY_MS = 300;
 
 /** The word at `from`, so the squiggle covers the whole offending token. */
-function diagnosticRange(state, line, col) {
+function diagnosticRange(state: EditorState, line: number, col: number): { from: number; to: number } {
   let from = offsetAt(state, line, col);
   const end = state.doc.lineAt(from).to;
   let to = from;
@@ -21,13 +24,30 @@ function diagnosticRange(state, line, col) {
   return { from, to };
 }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-export function createCompileLoop({ view, status, problems, sheet, onDrawing, onEmpty }) {
-  let timer = null;
+export interface CompileLoopOptions {
+  view: EditorView;
+  status: HTMLElement;
+  problems: HTMLElement;
+  sheet: HTMLElement;
+  onDrawing: (svg: string, summary: DiagramSummary | null) => void;
+}
+
+export interface CompileLoop {
+  /** Compile after the user pauses typing. */
+  schedule(): void;
+  /** Compile right away (on load, open and reset). */
+  now(): Promise<void>;
+}
+
+type StatusState = "busy" | "ok" | "error" | "offline";
+
+export function createCompileLoop({ view, status, problems, sheet, onDrawing }: CompileLoopOptions): CompileLoop {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   let seq = 0;
 
-  function setStatus(text, state, code) {
+  function setStatus(text: string, state: StatusState, code?: { text: string; after: string }): void {
     status.replaceChildren(text);
     if (code) {
       const c = document.createElement("code");
@@ -37,7 +57,7 @@ export function createCompileLoop({ view, status, problems, sheet, onDrawing, on
     status.dataset.state = state;
   }
 
-  function listErrors(errors) {
+  function listErrors(errors: SourceError[]): void {
     problems.replaceChildren(
       ...errors.map((e) => {
         const li = document.createElement("li");
@@ -61,7 +81,7 @@ export function createCompileLoop({ view, status, problems, sheet, onDrawing, on
     );
   }
 
-  function listWarnings(warnings) {
+  function listWarnings(warnings: string[]): void {
     problems.replaceChildren(
       ...warnings.map((w) => {
         const li = document.createElement("li");
@@ -75,11 +95,11 @@ export function createCompileLoop({ view, status, problems, sheet, onDrawing, on
     );
   }
 
-  function showErrors(errors) {
+  function showErrors(errors: SourceError[]): void {
     const state = view.state;
     const diagnostics = errors
       .filter((e) => e.line > 0)
-      .map((e) => ({
+      .map((e): Diagnostic => ({
         ...diagnosticRange(state, e.line, e.col),
         severity: "error",
         message: e.suggestion ? `${e.message}. Did you mean '${e.suggestion}'?` : e.message,
@@ -90,18 +110,17 @@ export function createCompileLoop({ view, status, problems, sheet, onDrawing, on
     setStatus(plural(errors.length, "error"), "error");
   }
 
-  async function run() {
+  async function run(): Promise<void> {
     const mine = ++seq;
     const source = view.state.doc.toString();
     setStatus("Compiling", "busy");
-    let data;
+    let data: CompileResponse;
     try {
-      const res = await fetch("/compile", {
+      data = await fetchJson<CompileResponse>("/compile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ source }),
       });
-      data = await res.json();
     } catch {
       if (mine !== seq) return;
       sheet.classList.add("is-stale");
@@ -109,7 +128,7 @@ export function createCompileLoop({ view, status, problems, sheet, onDrawing, on
       return;
     }
     if (mine !== seq) return; // a newer request superseded this one
-    if (data.errors) {
+    if ("errors" in data) {
       showErrors(data.errors);
       return;
     }
@@ -121,12 +140,10 @@ export function createCompileLoop({ view, status, problems, sheet, onDrawing, on
   }
 
   return {
-    /** Compile after the user pauses typing. */
     schedule() {
       clearTimeout(timer);
       timer = setTimeout(run, DELAY_MS);
     },
-    /** Compile right away (on load, open and reset). */
     now() {
       clearTimeout(timer);
       return run();

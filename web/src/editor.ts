@@ -1,6 +1,6 @@
 // The source editor: CodeMirror 6 with line numbers, bracket and quote pairing,
 // two-space indentation on Tab and grammar-driven highlighting.
-import { EditorState } from "@codemirror/state";
+import { EditorState, type Extension } from "@codemirror/state";
 import {
   EditorView,
   drawSelection,
@@ -13,7 +13,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirro
 import { bracketMatching, indentUnit } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { lintGutter } from "@codemirror/lint";
-import { grammarHighlighting } from "./highlight.js";
+import { grammarHighlighting } from "./highlight";
 
 // Redline markup for errors: a wavy underline and a gutter tick, both in --redline.
 const REDLINE = "%23c8322b";
@@ -60,8 +60,18 @@ const paperLook = EditorView.theme({
   },
 });
 
+export interface EditorOptions {
+  doc?: string;
+  /** Runs after every document change, with the whole text. */
+  onChange?: (text: string) => void;
+  extensions?: Extension[];
+}
+
 /** Mount the editor in `parent`. `onChange(text)` runs after every document change. */
-export function createEditor(parent, { doc = "", onChange = () => {}, extensions = [] } = {}) {
+export function createEditor(
+  parent: HTMLElement,
+  { doc = "", onChange = () => {}, extensions = [] }: EditorOptions = {},
+): EditorView {
   return new EditorView({
     parent,
     state: EditorState.create({
@@ -91,18 +101,18 @@ export function createEditor(parent, { doc = "", onChange = () => {}, extensions
 }
 
 /** Replace the whole document as one undoable transaction. */
-export function replaceSource(view, text) {
+export function replaceSource(view: EditorView, text: string): void {
   view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
 }
 
 /** Offset of a 1-based line and 1-based column, clamped to the document. */
-export function offsetAt(state, line, col) {
+export function offsetAt(state: EditorState, line: number, col: number): number {
   const l = state.doc.line(Math.min(Math.max(line, 1), state.doc.lines));
   return Math.min(l.from + Math.max(col - 1, 0), l.to);
 }
 
 /** Put the cursor at a 1-based line and column, scrolled into view. */
-export function moveCursor(view, line, col) {
+export function moveCursor(view: EditorView, line: number, col: number): void {
   const pos = offsetAt(view.state, line, col);
   view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
   view.focus();

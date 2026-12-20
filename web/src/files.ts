@@ -2,27 +2,47 @@
 // and Reset to example. Open and Reset replace the document in one CodeMirror
 // transaction, so Ctrl-Z brings back what was there before.
 import { Transaction } from "@codemirror/state";
-import { replaceSource } from "./editor.js";
-import { download } from "./download.js";
+import type { EditorView } from "@codemirror/view";
+import { fetchJson, type ExampleResponse } from "./api";
+import { replaceSource } from "./editor";
+import { download } from "./download";
 
 const SOURCE_KEY = "vellum.source";
 const NAME_KEY = "vellum.name";
 const EXTENSION = ".c4";
 
-export function createFiles({ view, input, exampleName, onName, onReplaced }) {
-  let name = exampleName;
-  let example = null;
+export interface FilesOptions {
+  view: EditorView;
+  input: HTMLInputElement;
+  exampleName: string;
+  onName: (name: string) => void;
+  onReplaced: () => void;
+}
 
-  function setName(next) {
+export interface Files {
+  readonly name: string;
+  /** Save the source on every change, so closing the tab loses nothing. */
+  autosave(text: string): void;
+  /** Restore the autosaved source, or load the example on a first visit. */
+  restore(): Promise<void>;
+  open(): void;
+  save(): void;
+  resetToExample(): Promise<void>;
+}
+
+export function createFiles({ view, input, exampleName, onName, onReplaced }: FilesOptions): Files {
+  let name = exampleName;
+  let example: string | null = null;
+
+  function setName(next: string): void {
     name = next;
     localStorage.setItem(NAME_KEY, name);
     onName(name);
   }
 
-  async function exampleSource() {
+  async function exampleSource(): Promise<string> {
     if (example === null) {
-      const res = await fetch("/example");
-      example = (await res.json()).source;
+      example = (await fetchJson<ExampleResponse>("/example")).source;
     }
     return example;
   }
@@ -41,12 +61,10 @@ export function createFiles({ view, input, exampleName, onName, onReplaced }) {
       return name;
     },
 
-    /** Save the source on every change, so closing the tab loses nothing. */
     autosave(text) {
       localStorage.setItem(SOURCE_KEY, text);
     },
 
-    /** Restore the autosaved source, or load the example on a first visit. */
     async restore() {
       const saved = localStorage.getItem(SOURCE_KEY);
       const text = saved ?? (await exampleSource().catch(() => ""));
