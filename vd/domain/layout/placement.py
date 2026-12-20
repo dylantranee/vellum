@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from vd.domain.layout.errors import BoundaryOverlap
 from vd.domain.layout.geometry import Rect
 from vd.domain.layout.problem import (
     AbsoluteConstraint,
@@ -91,7 +92,18 @@ class PlacementSolver:
             for b in problem.boundaries
             if b.members
         }
+        for boundary in problem.boundaries:
+            area = boundaries.get(boundary.id)
+            if area is None:
+                continue
+            for id, rect in nodes.items():
+                if id not in boundary.members and _overlaps(rect, area):
+                    raise BoundaryOverlap(id, boundary.id)
         return Placements(nodes=nodes, boundaries=boundaries)
+
+
+def _overlaps(r: Rect, s: Rect) -> bool:
+    return r.left < s.right and s.left < r.right and r.top < s.bottom and s.top < r.bottom
 
 
 def _enclose(rects: list[Rect]) -> Rect:

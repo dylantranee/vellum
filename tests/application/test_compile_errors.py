@@ -55,3 +55,19 @@ def test_second_constraint_on_one_axis_is_reported_as_a_conflict(compile_diagram
     assert "x axis" in error.message
     # 'person c "C" right-of a left-of ' is 32 characters: column 33.
     assert (error.line, error.col) == (3, 33)
+
+
+def test_person_overlapping_a_boundary_is_reported_at_its_declaration(compile_diagram):
+    result = compile_diagram.execute(
+        'system s "S" {\n'
+        '  container a "A"\n'
+        '}\n'
+        'person p "P" right-of a gap=20\n'
+    )
+
+    # The boundary reaches 80px right of a, so p (20px right of a) is inside it.
+    assert result.svg is None
+    assert len(result.errors) == 1
+    error = result.errors[0]
+    assert "'p'" in error.message and "'s'" in error.message
+    assert (error.line, error.col) == (4, 8)

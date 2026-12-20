@@ -4,14 +4,16 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from vd.application.dto import CompileResult, SourceError
+from vd.application.dto import CompileResult, ParsedDiagram, SourceError, VDError
 from vd.application.ports import ModelSourceParser, SceneRenderer, TextLayout
 from vd.application.translators import to_layout_problem
+from vd.domain.layout.errors import LayoutError
 from vd.domain.layout.geometry import Rect
 from vd.domain.layout.placement import PlacementSolver
 from vd.domain.layout.problem import LayoutProblem, TextBlock
 from vd.domain.layout.routing import OrthogonalRouter
 from vd.domain.layout.scene import Placements, Routes, Scene, SceneBoundary, SceneNode
+from vd.domain.model.values import ElementId
 
 MARGIN = 40.0
 
@@ -33,13 +35,25 @@ class CompileDiagram:
         except SourceError as error:
             return CompileResult(svg=None, errors=error.errors)
         problem = to_layout_problem(parsed.model, self._text)
-        placements = PlacementSolver().solve(problem)
+        try:
+            placements = PlacementSolver().solve(problem)
+        except LayoutError as error:
+            return CompileResult(svg=None, errors=(_locate(error, parsed),))
         routes = OrthogonalRouter(self._wrap_label).route(placements.nodes, problem.edges)
         scene = _compose(problem, placements, routes)
         return CompileResult(svg=self._renderer.render(scene), warnings=routes.warnings)
 
     def _wrap_label(self, paragraphs: Sequence[str], max_width: float) -> TextBlock:
         raise NotImplementedError
+
+
+def _locate(error: LayoutError, parsed: ParsedDiagram) -> VDError:
+    """Map a layout error to the declaration of the first element it names."""
+    for id in error.element_ids:
+        span = parsed.spans.get(ElementId(id))
+        if span is not None:
+            return VDError(str(error), span.line, span.col + 1)
+    return VDError(str(error), 1, 1)
 
 
 def _compose(problem: LayoutProblem, placements: Placements, routes: Routes) -> Scene:
