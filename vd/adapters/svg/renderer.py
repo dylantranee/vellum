@@ -11,9 +11,10 @@ from vd.domain.layout.metrics import (
     PERSON_HEAD_DIAMETER,
     body_top,
 )
-from vd.domain.layout.scene import Scene, SceneNode
+from vd.domain.layout.scene import Scene, SceneBoundary, SceneNode
 
 FONT_STACK = "Inter, Helvetica, Arial, sans-serif"
+BOUNDARY_LABEL_INSET = 20.0
 
 
 def _n(v: float) -> str:
@@ -117,10 +118,32 @@ def _node(node: SceneNode) -> str:
     )
 
 
+def _boundary(boundary: SceneBoundary) -> str:
+    r = boundary.rect
+    c = quoteattr(boundary.color)
+    left = r.x + BOUNDARY_LABEL_INSET
+    top = r.bottom - BOUNDARY_LABEL_INSET - boundary.text.size.h
+    spans = "".join(
+        f'<tspan class="vd-{line.role}" x="{_n(left)}" y="{_n(top + line.baseline)}"'
+        f' font-size="{_n(line.font_size)}"'
+        + (' font-weight="bold"' if line.bold else "")
+        + f">{escape(line.text)}</tspan>"
+        for line in boundary.text.lines
+    )
+    return (
+        f'<g class="vd-boundary" data-id={quoteattr(boundary.id)} data-kind="system"'
+        f' data-x="{_n(r.x)}" data-y="{_n(r.y)}" data-w="{_n(r.w)}" data-h="{_n(r.h)}">'
+        f'<rect x="{_n(r.x)}" y="{_n(r.y)}" width="{_n(r.w)}" height="{_n(r.h)}" rx="12"'
+        f' fill="none" stroke={c} stroke-width="2"/>'
+        f'<text text-anchor="start" fill={c}>{spans}</text></g>'
+    )
+
+
 class SvgSceneRenderer:
     def render(self, scene: Scene) -> str:
         w, h = _n(scene.width), _n(scene.height)
-        body = "".join(_node(n) for n in scene.nodes)
+        body = "".join(_boundary(b) for b in scene.boundaries)
+        body += "".join(_node(n) for n in scene.nodes)
         return (
             f'<svg xmlns="http://www.w3.org/2000/svg" class="vd-diagram" width="{w}"'
             f' height="{h}" viewBox="0 0 {w} {h}" font-family={quoteattr(FONT_STACK)}>'

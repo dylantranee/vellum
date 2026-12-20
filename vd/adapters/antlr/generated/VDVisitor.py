@@ -29,6 +29,11 @@ class VDVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by VDParser#systemDecl.
+    def visitSystemDecl(self, ctx:VDParser.SystemDeclContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by VDParser#property.
     def visitProperty(self, ctx:VDParser.PropertyContext):
         return self.visitChildren(ctx)

@@ -6,11 +6,14 @@ diagram       : statement* EOF ;
 
 statement     : personDecl
               | containerDecl
+              | systemDecl
               ;
 
 personDecl    : 'person' ID STRING property* ;
 
 containerDecl : 'container' ID STRING property* ;
+
+systemDecl    : 'system' ID STRING attribute* ( '{' containerDecl* '}' )? ;
 
 property      : attribute
               | placement

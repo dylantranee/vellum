@@ -44,6 +44,15 @@ class VDListener(ParseTreeListener):
         pass
 
 
+    # Enter a parse tree produced by VDParser#systemDecl.
+    def enterSystemDecl(self, ctx:VDParser.SystemDeclContext):
+        pass
+
+    # Exit a parse tree produced by VDParser#systemDecl.
+    def exitSystemDecl(self, ctx:VDParser.SystemDeclContext):
+        pass
+
+
     # Enter a parse tree produced by VDParser#property.
     def enterProperty(self, ctx:VDParser.PropertyContext):
         pass

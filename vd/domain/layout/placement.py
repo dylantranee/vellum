@@ -86,4 +86,18 @@ class PlacementSolver:
         """Raises ``BoundaryOverlap`` when a non-member intersects a boundary."""
         solver = _Solver(problem)
         nodes = {n.id: solver.rect(n.id) for n in problem.nodes}
-        return Placements(nodes=nodes, boundaries={})
+        boundaries = {
+            b.id: _enclose([nodes[m] for m in b.members])
+            for b in problem.boundaries
+            if b.members
+        }
+        return Placements(nodes=nodes, boundaries=boundaries)
+
+
+def _enclose(rects: list[Rect]) -> Rect:
+    """The members' bounding box grown by the boundary padding on every side."""
+    left = min(r.left for r in rects) - BOUNDARY_PADDING
+    top = min(r.top for r in rects) - BOUNDARY_PADDING
+    right = max(r.right for r in rects) + BOUNDARY_PADDING
+    bottom = max(r.bottom for r in rects) + BOUNDARY_PADDING
+    return Rect(left, top, right - left, bottom - top)

@@ -38,11 +38,11 @@ def _value(ctx) -> str:
 
 
 def _attributes(decl) -> dict[str, str]:
-    return {
-        p.attribute().ID().getText(): _value(p.attribute().value())
-        for p in decl.property_()
-        if p.attribute() is not None
-    }
+    if isinstance(decl, VDParser.SystemDeclContext):
+        attributes = decl.attribute()
+    else:
+        attributes = [p.attribute() for p in decl.property_() if p.attribute() is not None]
+    return {a.ID().getText(): _value(a.value()) for a in attributes}
 
 
 def _opt(cls, value: str | None):
@@ -75,18 +75,22 @@ class _Translator:
             return False
         return True
 
-    def declare(self, decl) -> None:
+    def declare(self, decl, system: ElementId | None) -> None:
         token = decl.ID().getSymbol()
         if isinstance(decl, VDParser.PersonDeclContext):
             step = lambda: self._person(decl)  # noqa: E731
+        elif isinstance(decl, VDParser.SystemDeclContext):
+            step = lambda: self._system(decl)  # noqa: E731
         else:
-            step = lambda: self._container(decl)  # noqa: E731
+            step = lambda: self._container(decl, system)  # noqa: E731
         if self.run(step, token):
             self.spans[ElementId(token.text)] = SourceSpan(
                 token.line, token.column, len(token.text)
             )
 
     def place(self, decl) -> None:
+        if isinstance(decl, VDParser.SystemDeclContext):
+            return
         element_id = ElementId(decl.ID().getText())
         for prop in decl.property_():
             placement = prop.placement()
@@ -123,19 +127,32 @@ class _Translator:
         element_id, name, attrs = self._named(decl)
         self.model.add_person(element_id, name, _opt(Description, attrs.get("desc")))
 
-    def _container(self, decl) -> None:
+    def _system(self, decl) -> None:
+        element_id, name, attrs = self._named(decl)
+        self.model.add_system(element_id, name, _opt(Description, attrs.get("desc")))
+
+    def _container(self, decl, system: ElementId | None) -> None:
         element_id, name, attrs = self._named(decl)
         self.model.add_container(
             element_id,
             name,
+            system=system,
             technology=_opt(Technology, attrs.get("tech")),
             description=_opt(Description, attrs.get("desc")),
             shape=ContainerShape(attrs.get("shape", "box")),
         )
 
 
-def _declarations(tree) -> list:
-    return [s.personDecl() or s.containerDecl() for s in tree.statement()]
+def _declarations(tree) -> list[tuple[object, ElementId | None]]:
+    """Every declaration in source order, with the system that encloses it."""
+    out: list[tuple[object, ElementId | None]] = []
+    for statement in tree.statement():
+        decl = statement.personDecl() or statement.containerDecl() or statement.systemDecl()
+        out.append((decl, None))
+        if isinstance(decl, VDParser.SystemDeclContext):
+            system = ElementId(decl.ID().getText())
+            out.extend((member, system) for member in decl.containerDecl())
+    return out
 
 
 class AntlrModelSourceParser:
@@ -153,9 +170,9 @@ class AntlrModelSourceParser:
 
         translator = _Translator()
         declarations = _declarations(tree)
-        for decl in declarations:
-            translator.declare(decl)
-        for decl in declarations:
+        for decl, system in declarations:
+            translator.declare(decl, system)
+        for decl, _ in declarations:
             translator.place(decl)
         if translator.errors:
             raise SourceError(tuple(translator.errors))

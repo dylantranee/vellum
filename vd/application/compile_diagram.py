@@ -11,7 +11,7 @@ from vd.domain.layout.geometry import Rect
 from vd.domain.layout.placement import PlacementSolver
 from vd.domain.layout.problem import LayoutProblem, TextBlock
 from vd.domain.layout.routing import OrthogonalRouter
-from vd.domain.layout.scene import Placements, Routes, Scene, SceneNode
+from vd.domain.layout.scene import Placements, Routes, Scene, SceneBoundary, SceneNode
 
 MARGIN = 40.0
 
@@ -57,8 +57,14 @@ def _compose(problem: LayoutProblem, placements: Placements, routes: Routes) -> 
         SceneNode(n.id, n.kind, n.shape, shift(placements.nodes[n.id]), n.color, n.text)
         for n in problem.nodes
     )
+    boundaries = tuple(
+        SceneBoundary(b.id, shift(placements.boundaries[b.id]), b.color, b.text)
+        for b in problem.boundaries
+        if b.id in placements.boundaries
+    )
     return Scene(
         width=max_x - min_x + 2 * MARGIN,
         height=max_y - min_y + 2 * MARGIN,
         nodes=nodes,
+        boundaries=boundaries,
     )

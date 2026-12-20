@@ -13,6 +13,7 @@ from vd.domain.layout.problem import (
     AxisConstraint,
     Direction,
     DirectionalConstraint,
+    LayoutBoundary,
     LayoutNode,
     LayoutProblem,
     TextBlock,
@@ -29,6 +30,7 @@ DESC_WRAP = 200.0
 MIN_NODE_WIDTH = 160.0
 PERSON_COLOR = "#3b7a1e"
 CONTAINER_COLOR = "#2f62b8"
+SYSTEM_COLOR = "#2f62b8"
 
 
 def _text_block(
@@ -110,4 +112,15 @@ def to_layout_problem(model: C4Model, text: TextLayout) -> LayoutProblem:
                 **_constraints(model, container.id),
             )
         )
-    return LayoutProblem(nodes=tuple(nodes))
+    boundaries = []
+    for system in model.systems:
+        members = tuple(
+            c.id.value for c in model.containers if c.system == system.id
+        )
+        block, _ = _text_block(text, system.name.value, "[Software System]", None)
+        boundaries.append(
+            LayoutBoundary(
+                id=system.id.value, members=members, color=SYSTEM_COLOR, text=block
+            )
+        )
+    return LayoutProblem(nodes=tuple(nodes), boundaries=tuple(boundaries))
