@@ -87,5 +87,5 @@ The label sits at the bottom-left inside the boundary.
 
 - Nodes and boundaries: white fill; stroke and text in the element color.
 - Edges: grey dashed stroke, open chevron arrowhead.
-- Labels: grey text on a white rect.
+- Labels: black text on a white rect.
 - Font stack: `Inter, Helvetica, Arial, sans-serif`.
