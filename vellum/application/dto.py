@@ -34,12 +34,32 @@ class ParsedDiagram:
 
 
 @dataclass(frozen=True)
+class DiagramSummary:
+    """How many of each model element a compiled diagram holds."""
+
+    people: int
+    systems: int
+    containers: int
+    relationships: int
+
+    @classmethod
+    def of(cls, model: C4Model) -> DiagramSummary:
+        return cls(
+            people=len(model.persons),
+            systems=len(model.systems),
+            containers=len(model.containers),
+            relationships=len(model.relationships),
+        )
+
+
+@dataclass(frozen=True)
 class CompileResult:
-    """``svg`` is None when ``errors`` is non-empty."""
+    """``svg`` and ``summary`` are None when ``errors`` is non-empty."""
 
     svg: str | None
     warnings: tuple[str, ...] = ()
     errors: tuple[DiagramError, ...] = ()
+    summary: DiagramSummary | None = None
 
     @property
     def ok(self) -> bool:
