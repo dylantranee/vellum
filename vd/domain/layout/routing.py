@@ -99,6 +99,7 @@ class OrthogonalRouter:
                 else:
                     lo, hi = max(a.top, b.top), min(a.bottom, b.bottom)
                 coord = ports.get((i, "source"), ports.get((i, "target"), (lo + hi) / 2))
+                coord = min(max(coord, lo), hi)
                 points = (
                     _on_side(a, source_side, coord),
                     _on_side(b, target_side, coord),

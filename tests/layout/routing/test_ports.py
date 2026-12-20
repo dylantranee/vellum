@@ -54,3 +54,19 @@ def test_a_straight_edge_sharing_a_side_takes_its_spread_port_at_both_ends():
 
     assert from_release.points == (Point(100, 425), Point(340, 425), Point(340, 260))
     assert to_db.points == (Point(380, 260), Point(380, 340))
+
+
+def test_a_spread_port_outside_the_overlap_is_clamped_so_the_edge_stays_straight():
+    # a's bottom runs x 0..300 at y 50. Ports: c (cx -150) -> x 100, b (cx 300) -> x 200.
+    # a and b overlap only on x 250..300, so b's port is clamped to 250.
+    placed = {
+        "a": Rect(0, 0, 300, 50),
+        "b": Rect(250, 150, 100, 50),
+        "c": Rect(-200, 150, 100, 50),
+    }
+    edges = [LayoutEdge("a", "b"), LayoutEdge("a", "c", from_side=Side.BOTTOM)]
+
+    to_b, to_c = OrthogonalRouter(no_wrap).route(placed, edges).routes
+
+    assert to_b.points == (Point(250, 50), Point(250, 150))
+    assert to_c.points == (Point(100, 50), Point(100, 175), Point(-100, 175))
