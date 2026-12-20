@@ -1,0 +1,437 @@
+# vd: a declarative C4 diagram language compiled to SVG
+
+Class project report.
+
+## 1. Goal
+
+C4 container diagrams are usually drawn by hand in a vector editor, or written in
+a text tool that either needs absolute coordinates or lays everything out
+automatically and gives you little control. `vd` sits between those two options.
+The author states what each element is and where it sits relative to its
+neighbours (`right-of reader gap=140`, `y: align-top tui`). The compiler sizes
+every box from its text, solves the positions, draws the system boundary and
+routes the relationships.
+
+The acceptance target was a real diagram: the MangaHub container diagram in
+`docs/reference/mangahub.png`. `examples/mangahub.vd` has to reproduce its
+structure and style, though not its exact pixels.
+
+## 2. Language design
+
+### 2.1 Principles
+
+- **Declarative and relative.** Coordinates are derived, not written. The
+  absolute form (`x: 120`) exists but is the exception.
+- **C4 vocabulary as keywords.** `person`, `container`, `system`, `theme` and
+  `->` map one-to-one onto the ubiquitous language of the domain model, so a
+  reader of the source and a reader of the model code use the same words.
+- **One statement per element.** Everything about an element (name, technology,
+  shape, description, position) is in its declaration. Relationships are
+  separate statements after the elements.
+- **Newlines don't matter.** Long declarations can wrap freely, as they do in the
+  MangaHub example.
+- **Comments are `//`**, because `#` is taken by hex colors.
+- **Errors should teach.** Every error has a line and column, the source line
+  with carets under the problem, and, for near misses, a "did you mean"
+  suggestion (keywords, ids, shapes, sides, attribute names).
+
+### 2.2 Grammar
+
+The grammar is `vd/adapters/antlr/VD.g4` (ANTLR 4.13.2, pinned to the same version
+for the tool and the Python runtime). The generated parser is committed, so
+neither the tests nor a grader need Java.
+
+```antlr
+diagram          : statement* EOF ;
+statement        : themeDecl | personDecl | containerDecl | systemDecl | relationshipDecl ;
+themeDecl        : 'theme' kind=('person' | 'container' | 'system' | ID) attribute* ;
+personDecl       : 'person' ID STRING property* ;
+containerDecl    : 'container' ID STRING property* ;
+systemDecl       : 'system' ID STRING attribute* ( '{' containerDecl* '}' )? ;
+relationshipDecl : source=ID '->' target=ID STRING attribute* ;
+property         : attribute | placement ;
+attribute        : ID '=' value ;
+value            : STRING | ID | NUMBER | HEX ;
+placement        : AXIS NUMBER | AXIS? relation ;
+relation         : direction ID gap? | alignment ID ;
+direction        : 'right-of' | 'left-of' | 'above' | 'below' ;
+alignment        : 'align-left' | 'align-right' | 'align-center'
+                 | 'align-top' | 'align-bottom' | 'align-middle' ;
+gap              : 'gap' '=' NUMBER ;
+```
+
+### 2.3 Why it needs LL(2)
+
+Each declaration starts with a keyword, and a relationship starts with an
+identifier. Choosing which statement comes next therefore takes one token. The
+second token of lookahead is needed inside a declaration. A person or container
+ends with `property*`, and a property may be an attribute that starts with `ID`.
+When the parser sees an `ID` after a declaration, it cannot tell from that token
+alone whether it is
+
+- another attribute of the same declaration (`ID '='`, as in `desc="..."`), or
+- the start of the next statement, a relationship (`ID '->'`).
+
+The token after the `ID` settles it, so the decision is LL(2). ANTLR's ALL(*)
+prediction handles this without changes to the grammar. Placement has the same
+shape on a smaller scale: after `x:`, a `NUMBER` means an absolute coordinate
+and a keyword means a relation.
+
+Keeping newlines insignificant was the reason for accepting LL(2). Making
+newlines terminate statements would have made the grammar LL(1), but it would
+have ruled out the wrapped multi-line declarations that the MangaHub example
+relies on.
+
+### 2.4 Semantics outside the grammar
+
+The grammar accepts some things the language rejects. Those checks run after
+parsing and are reported at the right token:
+
+- ids are unique, and every reference points at a declared element
+- relationship endpoints and placement targets are persons or containers (a
+  system is drawn as a boundary, not a node)
+- no element relates to itself
+- at most one constraint per axis, and no placement cycles
+- attribute names are valid for the declaration kind and appear at most once
+- enum values (`shape`, `from`, `to`) and colors are valid
+- `gap` is at most 10000
+- after layout: nodes don't overlap, and a non-member doesn't overlap a boundary
+
+## 3. Design decisions
+
+| Decision | Alternatives | Why |
+|---|---|---|
+| Relative placement, resolved per axis by a topological solve | Force-directed or grid layout | The author controls the result. Deterministic output makes tests exact. Each axis is independent, so `x:` and `y:` compose. |
+| One directional constraint also centers the other axis | Leave the other axis at 0 | `right-of reader` almost always means "beside, level with". It saves writing `y: align-middle` everywhere. |
+| Boundary = members' bounding box + 80 px | Explicitly sized systems | Nothing extra to write. 80 px is less than the 140 px person-to-container gap, so persons stay outside. |
+| Orthogonal routing: straight, then L, then Z, with side hints | General shortest-path routing | It covers C4 diagrams with a simple, testable algorithm. Hints (`from=`, `to=`) let the author override it where it matters. |
+| Text measured by estimation (`0.55 em` per Latin glyph, `1 em` for East Asian wide glyphs, bold ×1.1) | Real font metrics | No font files and no native dependencies. Measuring sits behind the `TextLayout` port, so a real-metrics adapter can replace it. |
+| Labels: description plus `[tech]`, wrapped to ≤ 180 px, white background | Labels along the line | This matches the reference. The white background also hides boundary lines behind the label. |
+| A frozen SVG contract (`docs/svg-contract.md`) | Snapshot tests of whole SVG files | Tests read `data-*` attributes and classes, so renderer styling can change without breaking them. |
+| Hand-written SVG writer | An SVG library | The output is small and fully specified, so a library would not save anything. |
+| Generated parser committed | Generate at install time | Graders and CI don't need Java. |
+| Errors carry element ids in the domain; positions are attached by adapters and the use case | Domain knows source positions | The domain stays free of syntax concerns. `ParsedDiagram.spans` maps ids back to source. |
+
+There is one known visual deviation from the reference. The plan first placed
+backend.db with `below backend`, which centers it under Backend. That put it in
+the path of the `release -> backend` arrow, which enters Backend's bottom. The
+example now places it with `x: right-of release gap=320`, which matches the
+reference, where backend.db sits to the right of that arrow.
+
+## 4. Architecture
+
+### 4.1 Bounded contexts
+
+There are four contexts. Each has its own model, and translators sit at the
+boundaries between them.
+
+```mermaid
+flowchart LR
+    subgraph Language["Language context<br/>(adapters/antlr)"]
+        G["VD.g4 + generated parser<br/>parse tree with line/col"]
+    end
+    subgraph Model["Model context, core<br/>(domain/model)"]
+        M["C4Model aggregate<br/>Person, Container, SoftwareSystem,<br/>Relationship, Theme, Placement"]
+    end
+    subgraph Layout["Layout context<br/>(domain/layout)"]
+        L["LayoutProblem (sized nodes)<br/>PlacementSolver, OrthogonalRouter<br/>-> Scene"]
+    end
+    subgraph Rendering["Rendering context<br/>(adapters/svg)"]
+        R["SvgSceneRenderer<br/>-> SVG (frozen contract)"]
+    end
+    G -- "Language→Model translator<br/>ParsedDiagram(model, spans)" --> M
+    M -- "Model→Layout translator<br/>(application/translators.py,<br/>owns sizing via TextLayout)" --> L
+    L -- "Scene" --> R
+```
+
+- **Language → Model.** The parser adapter walks the parse tree and calls the
+  aggregate's commands. It returns `ParsedDiagram(model, spans)`, which records
+  the source span of every declaration.
+- **Model → Layout.** The application translator turns elements into sized
+  `LayoutNode`s. It wraps and measures text through the `TextLayout` port. The
+  layout context never measures text and never sees C4 types. Its ids are plain
+  strings.
+- **Layout → Rendering.** The `Scene` is fully positioned, so the renderer
+  makes no decisions.
+- Model and layout errors carry element ids only. The use case maps them back to
+  line and column through `spans`.
+
+### 4.2 Hexagon
+
+```mermaid
+flowchart TB
+    subgraph Driving["Driving adapters"]
+        CLI["adapters/cli<br/>vd build / check / serve"]
+        WEB["adapters/web<br/>Flask playground"]
+    end
+    subgraph App["Application"]
+        UC1["CompileDiagram"]
+        UC2["CheckDiagram"]
+        TR["translators<br/>(Model→Layout, sizing)"]
+        P1(["port: ModelSourceParser"])
+        P2(["port: TextLayout"])
+        P3(["port: SceneRenderer"])
+    end
+    subgraph Domain["Domain (stdlib only)"]
+        DM["model: C4Model"]
+        DL["layout: PlacementSolver,<br/>OrthogonalRouter"]
+    end
+    subgraph Driven["Driven adapters"]
+        ANTLR["adapters/antlr<br/>AntlrModelSourceParser"]
+        TEXT["adapters/text<br/>EstimatedTextLayout"]
+        SVG["adapters/svg<br/>SvgSceneRenderer"]
+    end
+    BOOT["bootstrap.py<br/>composition root"]
+
+    CLI --> UC1
+    CLI --> UC2
+    WEB --> UC1
+    UC1 --> TR
+    UC2 --> TR
+    UC1 --> DL
+    TR --> DM
+    UC1 -.uses.-> P1 & P2 & P3
+    ANTLR -.implements.-> P1
+    TEXT -.implements.-> P2
+    SVG -.implements.-> P3
+    ANTLR --> DM
+    BOOT --> CLI & WEB & ANTLR & TEXT & SVG & UC1 & UC2
+```
+
+These rules are enforced by import-linter contracts (`make lint-arch`) rather
+than by convention:
+
+1. Layers: `vd.bootstrap` > `vd.adapters` > `vd.application` > `vd.domain`.
+2. `vd.domain` may not import `vd.application`, `vd.adapters`, `antlr4` or
+   `flask`.
+3. `vd.domain.model` and `vd.domain.layout` are independent of each other.
+4. The five adapter packages are independent of each other. The CLI and web
+   adapters receive their use cases by injection and never import `bootstrap`.
+
+### 4.3 Domain model
+
+- **Aggregate root `C4Model`.** Its commands are `add_person`, `add_system`,
+  `add_container`, `relate`, `define_theme` and `place`. Every invariant listed
+  in section 2.4 that does not need geometry is enforced here.
+- **Entities:** `Person`, `Container`, `SoftwareSystem`, `Relationship`.
+- **Value objects:** `ElementId`, `Name`, `Description`, `Technology`, `Color`,
+  `Length`, `Theme`, `Placement` (per axis, one of `Directional`, `Aligned` or
+  `Absolute`), `Side`, `ContainerShape`.
+- **Errors:** `DuplicateElement`, `UnknownElement`, `SystemReference`,
+  `SelfRelationship`, `PlacementCycle`, `ConflictingPlacement`, `UnknownTheme`,
+  `InvalidColor`. The layout context adds `NodeOverlap` and `BoundaryOverlap`.
+
+### 4.4 Pipeline
+
+`CompileDiagram.execute(source)` runs these steps:
+
+1. Parse to `ParsedDiagram` (syntax and model errors are raised as `SourceError`).
+2. Translate to a `LayoutProblem`, measuring text through `TextLayout`.
+3. Solve the placements.
+4. Compose the scene, shifting it into a 40 px margin.
+5. Route the edges and place their labels.
+6. Grow the canvas to fit the labels.
+7. Render.
+
+`CheckDiagram` runs steps 1 to 6 and skips rendering.
+
+## 5. Test strategy
+
+### 5.1 Seams
+
+Tests are written only at four agreed seams. Internals can then be refactored
+freely.
+
+| Seam | Catches | Misses | Tests |
+|---|---|---|---|
+| `CompileDiagram.execute` / `CheckDiagram.execute` | behavior end to end, asserted on the frozen SVG contract | exact geometry | 54 |
+| `C4Model` API | invariants | syntax, geometry | 40 |
+| `PlacementSolver.solve` / `OrthogonalRouter.route` | coordinates, route shapes, ports, labels | parsing, rendering | 40 |
+| `ModelSourceParser.parse` | grammar acceptance and rejection, line/col, suggestions | layout, rendering | 14 |
+
+Three more smoke tests run `vd build` and `vd check` through the composition
+root (`tests/test_bootstrap.py`), with the real adapters.
+
+Rules that kept the tests honest:
+
+- **Expected values come from hand-worked geometry or from the reference image,
+  never from the code's output.** Router and solver tests work out every
+  coordinate in a comment above the assertion.
+- **Exact numbers only at the layout seam.** At `CompileDiagram`, tests assert
+  relations instead: which side an edge attaches to, how many bends it has, that
+  ports are distinct and ordered, that a label does not intersect a node, that
+  the canvas contains every label. A review found that the first version of
+  these tests asserted exact coordinates derived from implementation constants.
+  They were rewritten.
+- **Fakes behave like the real adapters.** `FixedWidthTextLayout` wraps greedily
+  like `EstimatedTextLayout`, but with a fixed 10 px per character. The router's
+  label-wrapper fake also wraps to the width it is given, so label tests cover
+  blocks whose size depends on the wrap width.
+- **The SVG is read through a contract** (`tests/svgquery.py`), not through
+  snapshots.
+
+### 5.2 TDD
+
+Work went red, then green, one test at a time. The code was always the minimum
+needed to pass, and refactoring was kept out of the loop until the fix phase. A
+test that passed on its first run, because a lower seam had already built the
+behavior, was committed as `test: ... (already green)` and not counted as a
+cycle.
+
+One process gap was found in review. In phases 1 to 4, each test was committed
+together with the code that made it pass, so the history does not show the red
+step. From phase 5 onward, every cycle is two commits:
+
+1. `test: ... (red)`: the new test, marked `@pytest.mark.xfail(strict=True)`. It
+   is recorded failing, and `make test` stays green.
+2. `feat: ...`: the code, with the marker removed. Because the marker is
+   `strict`, the test suite would fail if the test had started passing before
+   the code went in.
+
+Phase 5 has 19 such red commits. The earlier history cannot be fixed without
+rewriting it, so this section records the deviation instead.
+
+### 5.3 MangaHub acceptance
+
+`tests/application/test_mangahub_acceptance.py` compiles `examples/mangahub.vd`
+twice, once with the estimated text layout and once with the fixed-width fake.
+It checks facts read off the reference image:
+
+- 2 persons, both left of the boundary, with Reader above Admin
+- 1 boundary labelled `MangaHub` and `[Software System]`
+- 7 containers inside it, each labelled `[Container: ...]`, with these shapes:
+  browser (TUI), terminal (Release CLI, Backend, Catalog), and database (Redis,
+  backend.db, catalog.db)
+- relative positions: TUI left of Backend, Release below TUI, Backend above
+  backend.db, Catalog above catalog.db, Redis and Catalog right of Backend,
+  Redis above Catalog
+- 8 dashed relationships with arrowheads: tui→backend, release→backend and
+  backend→redis have exactly one bend each, and the other five are straight
+- tui→backend and backend→redis attach to Backend's top at distinct points
+- each label reads as its description followed by `[tech]`
+
+## 6. How the project was built: a multi-agent AI workflow
+
+### 6.1 What humans decided
+
+Before any code was written, the student wrote and approved a plan
+(`i-want-to-build-lazy-graham.md`). It fixed:
+
+- the language and its grammar shape (Python and ANTLR, as the course requires;
+  relative placement; `//` comments; LL(2))
+- the architecture: the bounded contexts and translators, the aggregate and its
+  invariants, the ports, and the import-linter contracts
+- the four test seams and what each one may assert, the TDD rules, and the
+  "(already green)" convention
+- the MangaHub acceptance assertions, read off the reference image, and the one
+  accepted deviation from it
+- the frozen SVG contract
+- the git rules: conventional subject-only commits, no AI attribution trailers,
+  nothing pushed, and files owned by one agent
+- the agent roster and phase order below
+
+The agents implemented that plan. They did not change it. Where an agent needed
+something outside its remit, such as a change to a shared file, it reported the
+need instead of making the change.
+
+### 6.2 Agents and phases
+
+```mermaid
+flowchart LR
+    P["Plan<br/>(human-approved)"] --> S["1 · Scaffold agent<br/>repo, contracts, frozen types,<br/>generated parser, slice 1"]
+    S --> TM["2 · Model track<br/>C4Model invariants<br/>(worktree)"]
+    S --> TR["2 · Router track<br/>OrthogonalRouter<br/>(worktree)"]
+    TM --> MA["3 · Main A<br/>slices 2–6"]
+    TR --> MA
+    MA --> MB["3 · Main B<br/>slices 7–11,<br/>MangaHub green"]
+    MB --> PG["4 · Playground<br/>CLI + Flask"]
+    MB --> CR["4 · Conformance reviewer<br/>(read-only)"]
+    MB --> XR["4 · Correctness reviewer<br/>(read-only)"]
+    PG --> F["5 · Fixer + docs<br/>findings, slice 12,<br/>README, report"]
+    CR --> F
+    XR --> F
+```
+
+There were nine agents in five phases, coordinated by a workflow script:
+
+1. **Scaffold.** Set up git, the pinned `pyproject`, the Makefile, the
+   import-linter contracts and every package. Froze the geometry, problem and
+   scene types, the ports, the DTOs and the aggregate signatures, so that later
+   agents could work in parallel against fixed interfaces. Committed the
+   generated parser and made slice 1 green.
+2. **Two parallel pure-domain tracks.** Each ran in its own git worktree and
+   branch, and was merged with `--no-ff`. `pythonpath = ["."]` made each
+   worktree test its own code. Each track's first test had to fail, which proved
+   that.
+3. **Main line, two sequential agents.** Merged the tracks, then built the
+   parser, the translators, the solver and the renderer slice by slice, ending
+   with MangaHub acceptance green.
+4. **Deliver and review, in parallel.**
+   - One agent built the CLI and the playground.
+   - A read-only conformance reviewer checked contracts, DDD vocabulary, seams,
+     tautological tests and TDD history.
+   - A read-only correctness reviewer rendered MangaHub and about 60 edge-case sources
+     to PNG and compared them with the reference.
+5. **Fix and docs.** One agent verified each finding before acting on it, fixed
+   the confirmed ones test-first, refactored with the tests green, built slice
+   12 (`CheckDiagram`, absolute placement, Z routes) and wrote this report and
+   the README.
+
+### 6.3 What the reviews found, and what changed
+
+The two reviewers returned 17 findings. The fixer reproduced each one before
+acting on it. The two blockers were crashes: a system used as a relationship
+endpoint or a placement target raised a `KeyError` with a traceback, instead of
+an error with a line and column. The other confirmed findings were:
+
+- routes forced by hints crossed nodes silently
+- labels covered arrowheads on short segments, and became a tower of single
+  words on very short ones
+- labels overlapped each other
+- nodes could be placed on top of each other
+- misspelled attribute names and invalid inline colors were accepted silently
+- CJK text was never wrapped
+- same-side hints drew a route along the node borders
+- some errors had no snippet, or pointed past the end of the file
+- `gap` had no upper bound
+
+Each got a red test and a fix. The process findings were fixed as well: tests
+at `CompileDiagram` that asserted exact coordinates, a weak fake, a dead fake,
+split test trees, and the untested composition root.
+
+### 6.4 Observations
+
+- Freezing the shared types in phase 1 is what made the parallel tracks
+  possible: both tracks coded against the same frozen types and merged back
+  into the main line.
+- Read-only reviewers that render images and look at them found real layout
+  bugs that the contract-level tests could not see, because those tests assert
+  relations, not pixels.
+- Agents followed the letter of "commit after green" but merged the red step
+  into the same commit. Process rules that should show up in history have to
+  say exactly how they should appear there. The strict-xfail red commit is the
+  fix this project settled on.
+
+## 7. Limitations
+
+- **Text width is estimated**, not measured from a font. Long labels can come out
+  a little wider or narrower than the rendered text.
+- **Routing is local.**
+  - Each edge is routed on its own. Two edges can still share a segment (for
+    example, two Z routes through the same midline). Their labels then compete
+    for space, and the second label may overlap the first, with a warning.
+  - Routes avoid nodes but not other routes or the boundary line.
+  - The label candidates are five fixed slots around the midpoint of the
+    longest segment. If none of them is clear, the label stays centered and a
+    warning is printed.
+- **Placement is not optimized.** The solver applies constraints exactly. It
+  reports overlaps but doesn't resolve them. Unconstrained roots are simply laid
+  out left to right.
+- **Only container diagrams.** There are no context, component or deployment
+  views, no nested systems, and no notes or legends.
+- **Systems cannot be relationship endpoints.** C4 context diagrams relate to
+  systems, but here a system is drawn only as a boundary.
+- **The parser stops at the first syntax error.** Model errors are collected
+  across the whole file, but only after the syntax is valid.
+- **The playground is single-user and local.** It has no persistence and no
+  export button. Copy the SVG from the response, or use `vd build`.
