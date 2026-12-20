@@ -6,7 +6,13 @@ from collections.abc import Sequence
 
 from vd.application.ports import TextLayout
 from vd.domain.layout.geometry import Side, Size
-from vd.domain.layout.metrics import NODE_PADDING, body_top
+from vd.domain.layout.metrics import (
+    NODE_PADDING,
+    PERSON_MIN_WIDTH,
+    body_top,
+    person_height,
+    person_text_area,
+)
 from vd.domain.layout.problem import (
     AbsoluteConstraint,
     AlignedConstraint,
@@ -39,7 +45,11 @@ SYSTEM_COLOR = "#2f62b8"
 
 
 def _text_block(
-    text: TextLayout, name: str, meta: str, description: str | None
+    text: TextLayout,
+    name: str,
+    meta: str,
+    description: str | None,
+    wrap: float = DESC_WRAP,
 ) -> tuple[TextBlock, float]:
     """Return the block and its widest line."""
     rows: list[tuple[str, str, float, bool]] = [
@@ -47,7 +57,7 @@ def _text_block(
         (meta, "meta", META_SIZE, False),
     ]
     if description:
-        for line in text.wrap(description, DESC_WRAP, DESC_SIZE):
+        for line in text.wrap(description, wrap, DESC_SIZE):
             rows.append((line, "desc", DESC_SIZE, False))
 
     lines: list[TextLine] = []
@@ -58,6 +68,20 @@ def _text_block(
         lines.append(TextLine(content, role, size, bold, baseline=y - size * 0.3))
         widest = max(widest, text.measure(content, size, bold))
     return TextBlock(tuple(lines), Size(widest, y)), widest
+
+
+def _person_size(
+    text: TextLayout, name: str, description: str | None
+) -> tuple[float, TextBlock]:
+    """Smallest width (from PERSON_MIN_WIDTH, in 10px steps) whose text fits the body."""
+    width = PERSON_MIN_WIDTH
+    while True:
+        inner = width - 2 * NODE_PADDING
+        block, widest = _text_block(text, name, "[Person]", description, wrap=inner)
+        top, bottom = person_text_area(width)
+        if widest <= inner and block.size.h <= bottom - top:
+            return width, block
+        width += 10
 
 
 def _constraint(placement: values.AxisPlacement | None) -> AxisConstraint | None:
@@ -86,9 +110,8 @@ def to_layout_problem(model: C4Model, text: TextLayout) -> LayoutProblem:
     nodes: list[LayoutNode] = []
     for person in model.persons:
         description = person.description.value if person.description else None
-        block, widest = _text_block(text, person.name.value, "[Person]", description)
-        width = max(MIN_NODE_WIDTH, widest + 2 * NODE_PADDING)
-        height = body_top("person") + block.size.h + 2 * NODE_PADDING
+        width, block = _person_size(text, person.name.value, description)
+        height = person_height(width)
         nodes.append(
             LayoutNode(
                 id=person.id.value,

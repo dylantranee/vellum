@@ -1,7 +1,8 @@
 """Person proportions come from c4model.com, as written down in the c4-editorial
 skill: for a person of width w, head radius 0.224w, body top 0.174w below the
 head's centre, body height 0.6w (so the whole figure is about w tall), body
-corner radius 0.174w, and two thin arm lines at 0.2w and 0.8w."""
+corner radius 0.174w. The skill also draws two faint arm lines; the MangaHub
+reference has none, and they run through the description text, so vd omits them."""
 
 import pytest
 
@@ -14,7 +15,6 @@ def _children(node, tag):
     return [el for el in node.el if el.tag == f"{{{SVG_NS}}}{tag}"]
 
 
-@pytest.mark.xfail(strict=True)
 def test_person_uses_c4model_proportions(compile_diagram):
     reader = parse_svg(compile_diagram.execute(SOURCE).svg).node("reader")
     w, x, y = reader.w, reader.x, reader.y
@@ -31,12 +31,9 @@ def test_person_uses_c4model_proportions(compile_diagram):
     assert float(body.get("y")) == near(y + 0.398 * w)
     assert float(body.get("height")) == near(0.6 * w)
     assert float(body.get("rx")) == near(0.174 * w)
-
-    arms = _children(reader, "line")
-    assert sorted(float(a.get("x1")) for a in arms) == [near(x + 0.2 * w), near(x + 0.8 * w)]
+    assert _children(reader, "line") == []  # no arm lines, as in the reference
 
 
-@pytest.mark.xfail(strict=True)
 def test_person_text_sits_below_the_head_inside_the_body(compile_diagram):
     reader = parse_svg(compile_diagram.execute(SOURCE).svg).node("reader")
     head_bottom = reader.y + 0.448 * reader.w

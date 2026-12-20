@@ -9,8 +9,12 @@ from vd.domain.layout.metrics import (
     DATABASE_CAP_RY,
     LABEL_PADDING,
     NODE_PADDING,
-    PERSON_HEAD_DIAMETER,
+    PERSON_BODY_HEIGHT,
+    PERSON_CORNER_RADIUS,
+    PERSON_HEAD_RADIUS,
     body_top,
+    person_body_top,
+    person_text_area,
 )
 from vd.domain.layout.scene import Route, Scene, SceneBoundary, SceneNode
 
@@ -38,7 +42,12 @@ def _n(v: float) -> str:
 
 def _text(node: SceneNode) -> str:
     cx = node.rect.center.x
-    top = node.rect.y + body_top(node.shape) + NODE_PADDING
+    if node.shape == "person":
+        area_top, area_bottom = person_text_area(node.rect.w)
+        slack = area_bottom - area_top - node.text.size.h
+        top = node.rect.y + area_top + max(0.0, slack) / 2
+    else:
+        top = node.rect.y + body_top(node.shape) + NODE_PADDING
     spans = []
     for line in node.text.lines:
         weight = ' font-weight="bold"' if line.bold else ""
@@ -53,13 +62,15 @@ def _text(node: SceneNode) -> str:
 
 def _person(node: SceneNode) -> str:
     r = node.rect
-    head_r = PERSON_HEAD_DIAMETER / 2
-    body_y = r.y + body_top("person")
+    head_r = PERSON_HEAD_RADIUS * r.w
+    body_y = r.y + person_body_top(r.w)
+    body_h = PERSON_BODY_HEIGHT * r.w
+    stroke = quoteattr(node.color)
     return (
-        f'<rect x="{_n(r.x)}" y="{_n(body_y)}" width="{_n(r.w)}" height="{_n(r.bottom - body_y)}"'
-        f' rx="28" fill="#ffffff" stroke={quoteattr(node.color)} stroke-width="2"/>'
+        f'<rect x="{_n(r.x)}" y="{_n(body_y)}" width="{_n(r.w)}" height="{_n(body_h)}"'
+        f' rx="{_n(PERSON_CORNER_RADIUS * r.w)}" fill="#ffffff" stroke={stroke} stroke-width="2"/>'
         f'<circle cx="{_n(r.center.x)}" cy="{_n(r.y + head_r)}" r="{_n(head_r)}"'
-        f' fill="#ffffff" stroke={quoteattr(node.color)} stroke-width="2"/>'
+        f' fill="#ffffff" stroke={stroke} stroke-width="2"/>'
     )
 
 

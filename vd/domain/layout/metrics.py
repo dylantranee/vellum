@@ -4,9 +4,27 @@ from __future__ import annotations
 
 NODE_PADDING = 16.0
 
-# A person is a head circle above a rounded body; the head overlaps the body.
-PERSON_HEAD_DIAMETER = 56.0
-PERSON_BODY_TOP = 44.0  # body starts this far below the node's top
+# A person uses c4model.com proportions for its width w: head radius 0.224w,
+# body top 0.174w below the head's centre, body height 0.6w, corner radius 0.174w.
+PERSON_HEAD_RADIUS = 0.224
+PERSON_BODY_OFFSET = 0.174
+PERSON_BODY_HEIGHT = 0.6
+PERSON_CORNER_RADIUS = 0.174
+PERSON_MIN_WIDTH = 180.0
+PERSON_TEXT_GAP = 6.0  # space between the head and the text, and under the text
+
+
+def person_body_top(w: float) -> float:
+    return (PERSON_HEAD_RADIUS + PERSON_BODY_OFFSET) * w
+
+
+def person_height(w: float) -> float:
+    return person_body_top(w) + PERSON_BODY_HEIGHT * w
+
+
+def person_text_area(w: float) -> tuple[float, float]:
+    """(top, bottom) offsets from the node's top between which a person's text fits."""
+    return 2 * PERSON_HEAD_RADIUS * w + PERSON_TEXT_GAP, person_height(w) - PERSON_TEXT_GAP - 4
 
 # A terminal draws a ">_" prompt in its top-left corner, above the text.
 TERMINAL_PROMPT_BAND = 20.0
@@ -20,8 +38,6 @@ DATABASE_CAP_RY = 10.0
 
 def body_top(shape: str) -> float:
     """Offset from the node's top to the top of the shape's text area."""
-    if shape == "person":
-        return PERSON_BODY_TOP
     if shape == "database":
         return 2 * DATABASE_CAP_RY
     if shape == "browser":
