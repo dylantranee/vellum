@@ -1,0 +1,99 @@
+"""The language catalog describes the vocabulary the parser accepts, for the
+playground's cheat sheet. It is built from the generated parser and the
+parser's own attribute tables, so it cannot drift from what parses."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+from vellum.adapters.antlr.catalog import AntlrLanguageCatalog
+from vellum.adapters.antlr.parser import AntlrModelSourceParser
+from vellum.application.dto import AttributeReference, SourceError
+
+ROOT = Path(__file__).parents[3]
+GRAMMAR = (ROOT / "vellum" / "adapters" / "antlr" / "Vellum.g4").read_text(encoding="utf-8")
+LANGUAGE_DOC = (ROOT / "docs" / "language.md").read_text(encoding="utf-8")
+
+REFERENCE = AntlrLanguageCatalog().describe()
+
+# Every declared id the sources below refer to.
+PRELUDE = 'person a "A"\nperson b "B"\n'
+
+
+def _rule_literals(rule: str) -> list[str]:
+    body = re.search(rf"^{rule}\s*:(.*?);", GRAMMAR, re.S | re.M).group(1)
+    return re.findall(r"'([^']*)'", body)
+
+
+def _value(attribute: AttributeReference) -> str:
+    if attribute.choices:
+        return attribute.choices[-1]
+    return "#123456" if attribute.name == "color" else '"text"'
+
+
+def _source(kind: str, attribute: str) -> str:
+    if kind == "relationship":
+        return f'{PRELUDE}a -> b "uses" {attribute}\n'
+    if kind == "theme":
+        return f"theme person {attribute}\n"
+    return f'{PRELUDE}{kind} c "C" {attribute}\n'
+
+
+def test_container_attributes_include_shape_with_its_choices():
+    shape = next(a for a in REFERENCE.attributes["container"] if a.name == "shape")
+
+    assert shape.choices == ("box", "terminal", "browser", "database")
+
+
+def test_statements_are_the_declaration_keywords():
+    assert set(REFERENCE.statements) == {"person", "container", "system", "theme"}
+
+
+def test_placement_words_match_the_grammar():
+    assert list(REFERENCE.placement.directions) == _rule_literals("direction")
+    assert list(REFERENCE.placement.alignments) == _rule_literals("alignment")
+    assert REFERENCE.placement.gap == "gap"
+    assert REFERENCE.placement.axes == ("x", "y")
+
+
+def test_relationship_arrow_and_theme_targets():
+    assert REFERENCE.relationship_arrow == "->"
+    assert REFERENCE.theme_targets == ("person", "system", "container")
+
+
+@pytest.mark.parametrize(
+    "kind, attribute",
+    [(kind, a) for kind, attrs in REFERENCE.attributes.items() for a in attrs],
+    ids=lambda v: v if isinstance(v, str) else v.name,
+)
+def test_every_listed_attribute_parses(kind, attribute):
+    AntlrModelSourceParser().parse(_source(kind, f"{attribute.name}={_value(attribute)}"))
+
+
+@pytest.mark.parametrize("kind", list(REFERENCE.attributes))
+def test_an_attribute_the_catalog_does_not_list_is_rejected(kind):
+    with pytest.raises(SourceError) as caught:
+        AntlrModelSourceParser().parse(_source(kind, 'unlisted="x"'))
+
+    assert "unknown attribute 'unlisted'" in caught.value.errors[0].message
+
+
+def test_the_language_doc_mentions_every_word_in_the_reference():
+    words = {
+        *REFERENCE.statements,
+        *REFERENCE.theme_targets,
+        *(a.name for attrs in REFERENCE.attributes.values() for a in attrs),
+        *(c for attrs in REFERENCE.attributes.values() for a in attrs for c in a.choices or ()),
+        *REFERENCE.placement.directions,
+        *REFERENCE.placement.alignments,
+        REFERENCE.placement.gap,
+        *REFERENCE.placement.axes,
+        REFERENCE.relationship_arrow,
+    }
+
+    def mentioned(word: str) -> bool:
+        return re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", LANGUAGE_DOC) is not None
+
+    missing = sorted(w for w in words if not mentioned(w))
+    assert missing == []
