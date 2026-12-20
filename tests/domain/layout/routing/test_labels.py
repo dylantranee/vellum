@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+import pytest
+
 from vd.domain.layout.geometry import Rect, Size
 from vd.domain.layout.problem import LayoutEdge, TextBlock, TextLine
 from vd.domain.layout.routing import OrthogonalRouter
@@ -180,3 +182,19 @@ def test_label_on_a_short_vertical_segment_still_wraps_to_180():
     OrthogonalRouter(wrapper).route(placed, [LayoutEdge("a", "b", LABEL)])
 
     assert wrapper.calls == [(LABEL, 180)]
+
+
+@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
+def test_label_on_a_short_segment_leaves_the_arrowhead_and_a_stub_visible():
+    # Route (100,40) -> (200,40): length 100. The white background reaches 4 px
+    # past the text on each side, and the 12 px arrowhead plus a 4 px stub must
+    # stay visible at each end: wrap to 100 - 2 * (4 + 16) = 60.
+    placed = {"a": Rect(0, 0, 100, 80), "b": Rect(200, 0, 100, 80)}
+    wrapper = FixedLabelWrapper()
+
+    routes = OrthogonalRouter(wrapper).route(placed, [LayoutEdge("a", "b", LABEL)])
+
+    assert wrapper.calls == [(LABEL, 60)]
+    label = routes.routes[0].label.rect
+    assert label.right + 4 <= 200 - 16
+    assert label.left - 4 >= 100 + 16
