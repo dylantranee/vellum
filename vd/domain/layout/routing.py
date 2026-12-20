@@ -10,6 +10,7 @@ from vd.domain.layout.scene import PlacedLabel, Route, Routes
 
 MAX_LABEL_WIDTH = 180.0
 LABEL_GAP = 8.0
+U_OFFSET = 20.0
 
 
 def _on_side(rect: Rect, side: Side, coord: float) -> Point:
@@ -48,7 +49,7 @@ def _midpoint_coord(rect: Rect, side: Side) -> float:
     return rect.center.x if side in (Side.TOP, Side.BOTTOM) else rect.center.y
 
 
-def _l_path(
+def _path(
     a: Rect,
     b: Rect,
     source_side: Side,
@@ -56,15 +57,40 @@ def _l_path(
     exit_coord: float | None = None,
     entry_coord: float | None = None,
 ) -> tuple[Point, ...]:
+    """An orthogonal path from ``source_side`` of ``a`` to ``target_side`` of
+    ``b``: an L for perpendicular sides, a Z through the midline for opposite
+    sides, and a U offset outwards for the same side."""
     if exit_coord is None:
         exit_coord = _midpoint_coord(a, source_side)
     if entry_coord is None:
         entry_coord = _midpoint_coord(b, target_side)
-    exit_ = _on_side(a, source_side, exit_coord)
-    entry = _on_side(b, target_side, entry_coord)
-    if source_side in (Side.TOP, Side.BOTTOM):
-        return (exit_, Point(exit_.x, entry.y), entry)
-    return (exit_, Point(entry.x, exit_.y), entry)
+    p = _on_side(a, source_side, exit_coord)
+    q = _on_side(b, target_side, entry_coord)
+    leaves_vertically = source_side in (Side.TOP, Side.BOTTOM)
+    if leaves_vertically != (target_side in (Side.TOP, Side.BOTTOM)):
+        corner = Point(p.x, q.y) if leaves_vertically else Point(q.x, p.y)
+        return (p, corner, q)
+    if source_side is target_side:
+        if source_side is Side.LEFT:
+            x = min(a.left, b.left) - U_OFFSET
+            return (p, Point(x, p.y), Point(x, q.y), q)
+        if source_side is Side.RIGHT:
+            x = max(a.right, b.right) + U_OFFSET
+            return (p, Point(x, p.y), Point(x, q.y), q)
+        if source_side is Side.TOP:
+            y = min(a.top, b.top) - U_OFFSET
+            return (p, Point(p.x, y), Point(q.x, y), q)
+        y = max(a.bottom, b.bottom) + U_OFFSET
+        return (p, Point(p.x, y), Point(q.x, y), q)
+    if leaves_vertically:
+        if p.x == q.x:
+            return (p, q)
+        mid = (p.y + q.y) / 2
+        return (p, Point(p.x, mid), Point(q.x, mid), q)
+    if p.y == q.y:
+        return (p, q)
+    mid = (p.x + q.x) / 2
+    return (p, Point(mid, p.y), Point(mid, q.y), q)
 
 
 def _crosses(p: Point, q: Point, rect: Rect) -> bool:
@@ -113,7 +139,7 @@ class OrthogonalRouter:
                     _on_side(b, target_side, coord),
                 )
             else:
-                points = _l_path(
+                points = _path(
                     a,
                     b,
                     source_side,
@@ -183,9 +209,17 @@ class OrthogonalRouter:
         obstacles = [r for k, r in placed.items() if k not in (edge.source, edge.target)]
         horizontal = _facing(a, b, "x")
         vertical = _facing(a, b, "y")
-        if _path_crosses(_l_path(a, b, horizontal, _opposite(vertical)), obstacles):
-            return (False, vertical, _opposite(horizontal))
-        return (False, horizontal, _opposite(vertical))
+        # L routes first (one bend), then Z routes through the midline (two).
+        candidates = (
+            (horizontal, _opposite(vertical)),
+            (vertical, _opposite(horizontal)),
+            (horizontal, _opposite(horizontal)),
+            (vertical, _opposite(vertical)),
+        )
+        for sides in candidates:
+            if not _path_crosses(_path(a, b, *sides), obstacles):
+                return (False, *sides)
+        return (False, *candidates[0])
 
 
 # (straight, source side, target side)

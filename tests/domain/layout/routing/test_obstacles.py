@@ -36,7 +36,6 @@ def test_a_hinted_route_that_crosses_a_node_keeps_its_sides_and_warns():
     assert routes.warnings == ("route of a -> b crosses obstacle",)
 
 
-@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
 def test_when_both_l_routes_cross_a_node_route_a_z_through_the_vertical_midline():
     # The gap between a (right 100) and b (left 300) has its midline at x 200.
     # (100,25) -> (200,25) -> (200,230) -> (300,230) clears both obstacles.
