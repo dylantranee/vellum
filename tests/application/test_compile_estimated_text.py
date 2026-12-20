@@ -27,3 +27,11 @@ def test_full_width_characters_are_estimated_wider_than_latin_ones():
     cjk = _node('container c "漫画漫画漫画漫画漫画漫画"', "c")
 
     assert cjk.w > latin.w
+
+
+def test_a_bold_name_is_estimated_wider_than_plain_text_of_the_same_length():
+    # The plan's estimate for 20 plain characters at the 20 px name size is
+    # 20 * 20 * 0.55 = 220, plus 16 px padding each side = 252. Bold is heavier.
+    node = _node('container c "abcdefghijklmnopqrst"', "c")
+
+    assert node.w > 252
