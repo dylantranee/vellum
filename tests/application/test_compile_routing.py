@@ -59,3 +59,31 @@ def test_edges_sharing_a_side_spread_their_ports_ordered_by_the_other_end(
     into_k, out_of_k = parse_svg(result.svg).edges()
     assert _points(into_k.d) == [(200, 99.45), (353.33, 99.45), (353.33, 258.9)]
     assert _points(out_of_k.d) == [(406.67, 258.9), (406.67, 99.45), (560, 99.45)]
+
+
+def test_label_moves_off_the_midpoint_when_a_node_is_in_the_way(compile_diagram):
+    # a: (0, 0); b below a gap=200 -> (0, 318.9); c: x = 0 - 5 - 160 = -165,
+    # y = 118.9 + 60 = 178.9. Shifting by (205, 40): a spans x 205..365,
+    # c spans x 40..200 and y 218.9..337.8. The edge runs straight down
+    # x = 285 from y 158.9 to 358.9, midpoint (285, 258.9).
+    # The label is one 180 x 16.9 line (18 chars, wrapped to min(180, 200 - 20)).
+    # Centered (x 195..375) and left (x 97..277) both hit c; right of the
+    # midpoint (x 293..473) is clear. The white rect pads it by 4 px.
+    result = compile_diagram.execute(
+        'person a "A"\n'
+        'person b "B" below a gap=200\n'
+        'person c "C" x: left-of b gap=5 y: below a gap=60\n'
+        'a -> b "Reads and writes x"\n'
+    )
+
+    assert result.errors == ()
+    doc = parse_svg(result.svg)
+    [edge] = doc.edges()
+    assert edge.d == "M 285 158.9 L 285 358.9"
+    background = doc.labels()["a->b"].find("{http://www.w3.org/2000/svg}rect")
+    assert [float(background.get(k)) for k in ("x", "y", "width", "height")] == [
+        289,
+        246.45,
+        188,
+        24.9,
+    ]
