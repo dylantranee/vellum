@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from antlr4 import CommonTokenStream, InputStream
 
+from vd.adapters.antlr.diagnostics import snippet, suggest
 from vd.adapters.antlr.errors import CollectingErrorListener
 from vd.adapters.antlr.generated.VDLexer import VDLexer
 from vd.adapters.antlr.generated.VDParser import VDParser
 from vd.application.dto import ParsedDiagram, SourceError, SourceSpan, VDError
 from vd.domain.model.c4model import C4Model
-from vd.domain.model.errors import ModelError
+from vd.domain.model.errors import ModelError, UnknownElement
 from vd.domain.model.values import (
     Aligned,
     Alignment,
@@ -66,7 +67,8 @@ def _axis_placement(relation) -> AxisPlacement:
 class _Translator:
     """Language -> Model: walks the parse tree and builds the aggregate."""
 
-    def __init__(self) -> None:
+    def __init__(self, source: str) -> None:
+        self.source = source
         self.model = C4Model()
         self.spans: dict[ElementId, SourceSpan] = {}
         self.errors: list[VDError] = []
@@ -76,9 +78,22 @@ class _Translator:
         try:
             step()
         except ModelError as error:
-            self.errors.append(VDError(str(error), token.line, token.column + 1))
+            suggestion = None
+            if isinstance(error, UnknownElement):
+                suggestion = suggest(error.element_id.value, self._declared_ids())
+            self.errors.append(self.error(str(error), token, suggestion))
             return False
         return True
+
+    def error(self, message: str, token, suggestion: str | None = None) -> VDError:
+        line, col = token.line, token.column + 1
+        return VDError(
+            message, line, col, snippet(self.source, line, col, len(token.text)), suggestion
+        )
+
+    def _declared_ids(self) -> list[str]:
+        m = self.model
+        return [e.id.value for e in (*m.persons, *m.systems, *m.containers)]
 
     def declare(self, decl, system: ElementId | None) -> None:
         token = decl.ID().getSymbol()
@@ -206,7 +221,7 @@ class AntlrModelSourceParser:
         if listener.errors:
             raise SourceError(tuple(listener.errors[:1]))  # later ones cascade
 
-        translator = _Translator()
+        translator = _Translator(source)
         for statement in tree.statement():
             if statement.themeDecl() is not None:
                 translator.theme(statement.themeDecl())

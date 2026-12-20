@@ -1,0 +1,26 @@
+"""Errors carry a source snippet (the line plus carets under the offending
+token) and, for a near-miss name, a "did you mean" suggestion."""
+
+import pytest
+
+from vd.adapters.antlr.parser import AntlrModelSourceParser
+from vd.application.dto import SourceError
+
+
+def _error(source: str):
+    with pytest.raises(SourceError) as caught:
+        AntlrModelSourceParser().parse(source)
+    [error] = caught.value.errors
+    return error
+
+
+def test_misspelled_placement_target_suggests_the_declared_id_with_a_snippet():
+    error = _error('person reader "Reader"\nperson admin "Admin" below reder\n')
+
+    # 'person admin "Admin" below ' is 27 characters: 'reder' starts at col 28.
+    assert (error.line, error.col) == (2, 28)
+    assert error.suggestion == "reader"
+    assert error.snippet == (
+        'person admin "Admin" below reder\n'
+        + " " * 27 + "^^^^^"
+    )
