@@ -1,0 +1,153 @@
+"""OrthogonalRouter: edge labels are wrapped to min(180, longest segment - 20)
+and anchored at the midpoint of the longest segment, clear of nodes."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from vd.domain.layout.geometry import Rect, Size
+from vd.domain.layout.problem import LayoutEdge, TextBlock, TextLine
+from vd.domain.layout.routing import OrthogonalRouter
+
+
+class FixedLabelWrapper:
+    """A ``LabelWrapper`` that always yields a 60 x 20-per-paragraph block and
+    records the widths it was asked to wrap to."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[tuple[str, ...], float]] = []
+
+    def __call__(self, paragraphs: Sequence[str], max_width: float) -> TextBlock:
+        self.calls.append((tuple(paragraphs), max_width))
+        lines = tuple(
+            TextLine(p, "label", 12, False, baseline=20 * (n + 1) - 6)
+            for n, p in enumerate(paragraphs)
+        )
+        return TextBlock(lines, Size(60, 20 * len(paragraphs)))
+
+
+LABEL = ("Uses", "[HTTP]")  # -> a 60 x 40 block
+
+
+def test_label_is_centred_on_a_long_straight_segment_and_wrapped_to_180():
+    # Route (100,40) -> (400,40): length 300, so wrap to min(180, 280) = 180.
+    # Midpoint (250, 40); the 60 x 40 block centres on it.
+    placed = {"a": Rect(0, 0, 100, 80), "b": Rect(400, 0, 100, 80)}
+    wrapper = FixedLabelWrapper()
+
+    routes = OrthogonalRouter(wrapper).route(placed, [LayoutEdge("a", "b", LABEL)])
+
+    label = routes.routes[0].label
+    assert wrapper.calls == [(LABEL, 180)]
+    assert label.rect == Rect(220, 20, 60, 40)
+    assert [line.text for line in label.text.lines] == ["Uses", "[HTTP]"]
+
+
+def test_label_on_a_short_segment_wraps_to_the_segment_length_less_20():
+    # Route (100,40) -> (200,40): length 100, so wrap to min(180, 80) = 80.
+    placed = {"a": Rect(0, 0, 100, 80), "b": Rect(200, 0, 100, 80)}
+    wrapper = FixedLabelWrapper()
+
+    OrthogonalRouter(wrapper).route(placed, [LayoutEdge("a", "b", LABEL)])
+
+    assert wrapper.calls == [(LABEL, 80)]
+
+
+def test_label_on_an_l_route_sits_on_its_longest_segment():
+    # Route (100,25) -> (350,25) -> (350,200): legs of 250 and 175.
+    # The 250 leg wins: wrap to min(180, 230) = 180, midpoint (225, 25).
+    placed = {"a": Rect(0, 0, 100, 50), "b": Rect(300, 200, 100, 60)}
+    wrapper = FixedLabelWrapper()
+
+    routes = OrthogonalRouter(wrapper).route(placed, [LayoutEdge("a", "b", LABEL)])
+
+    assert wrapper.calls == [(LABEL, 180)]
+    assert routes.routes[0].label.rect == Rect(195, 5, 60, 40)
+
+
+def test_label_on_an_l_route_whose_second_leg_is_longer_sits_on_that_leg():
+    # Route (100,25) -> (150,25) -> (150,300): legs of 50 and 275.
+    # Wrap to min(180, 255) = 180, midpoint (150, 162.5).
+    placed = {"a": Rect(0, 0, 100, 50), "b": Rect(120, 300, 60, 60)}
+    wrapper = FixedLabelWrapper()
+
+    routes = OrthogonalRouter(wrapper).route(placed, [LayoutEdge("a", "b", LABEL)])
+
+    assert wrapper.calls == [(LABEL, 180)]
+    assert routes.routes[0].label.rect == Rect(120, 142.5, 60, 40)
+
+
+# Route (100,40) -> (400,40), midpoint (250, 40). Candidates for the 60 x 40
+# label, 8px clear of the anchor when offset:
+#   centred (220, 20), left (182, 20), right (258, 20), above (220, -8), below (220, 48)
+STRAIGHT = {"a": Rect(0, 0, 100, 80), "b": Rect(400, 0, 100, 80)}
+
+
+def test_label_moves_left_when_a_node_covers_the_midpoint_slot():
+    # The node spans x 243..340, y 0..30: it hits the centred slot (x 220..280)
+    # but clears the left one (x 182..242).
+    placed = {**STRAIGHT, "n": Rect(243, 0, 97, 30)}
+
+    routes = OrthogonalRouter(FixedLabelWrapper()).route(
+        placed, [LayoutEdge("a", "b", LABEL)]
+    )
+
+    assert routes.routes[0].label.rect == Rect(182, 20, 60, 40)
+
+
+def test_label_moves_right_when_nodes_cover_the_centred_and_left_slots():
+    # The node spans x 150..257, y 0..30: it hits the centred (x 220..280) and
+    # left (x 182..242) slots but clears the right one (x 258..318).
+    placed = {**STRAIGHT, "n": Rect(150, 0, 107, 30)}
+
+    routes = OrthogonalRouter(FixedLabelWrapper()).route(
+        placed, [LayoutEdge("a", "b", LABEL)]
+    )
+
+    assert routes.routes[0].label.rect == Rect(258, 20, 60, 40)
+
+
+def test_label_moves_above_when_a_node_below_the_line_covers_the_side_slots():
+    # The node spans x 150..350, y 50..150: it hits the centred, left and right
+    # slots (all y 20..60) but clears the one above (y -8..32).
+    placed = {**STRAIGHT, "n": Rect(150, 50, 200, 100)}
+
+    routes = OrthogonalRouter(FixedLabelWrapper()).route(
+        placed, [LayoutEdge("a", "b", LABEL)]
+    )
+
+    assert routes.routes[0].label.rect == Rect(220, -8, 60, 40)
+
+
+def test_label_moves_below_when_a_node_above_the_line_covers_the_other_slots():
+    # The node spans x 150..350, y -100..30: it hits the centred, left, right
+    # (y 20..60) and above (y -8..32) slots but clears the one below (y 48..88).
+    placed = {**STRAIGHT, "n": Rect(150, -100, 200, 130)}
+
+    routes = OrthogonalRouter(FixedLabelWrapper()).route(
+        placed, [LayoutEdge("a", "b", LABEL)]
+    )
+
+    assert routes.routes[0].label.rect == Rect(220, 48, 60, 40)
+
+
+def test_edge_without_a_label_gets_none_and_wraps_nothing():
+    wrapper = FixedLabelWrapper()
+
+    routes = OrthogonalRouter(wrapper).route(STRAIGHT, [LayoutEdge("a", "b")])
+
+    assert routes.routes[0].label is None
+    assert wrapper.calls == []
+
+
+def test_label_stays_centred_with_a_warning_when_every_slot_hits_a_node():
+    # The node spans x 150..350, y -100..150 and covers all five slots.
+    placed = {**STRAIGHT, "n": Rect(150, -100, 200, 250)}
+
+    routes = OrthogonalRouter(FixedLabelWrapper()).route(
+        placed, [LayoutEdge("a", "b", LABEL)]
+    )
+
+    assert routes.routes[0].label.rect == Rect(220, 20, 60, 40)
+    assert len(routes.warnings) == 1
+    assert "a -> b" in routes.warnings[0]

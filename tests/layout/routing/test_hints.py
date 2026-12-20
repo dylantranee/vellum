@@ -1,0 +1,45 @@
+"""OrthogonalRouter: from/to side hints force the attachment sides."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from vd.domain.layout.geometry import Point, Rect, Side, Size
+from vd.domain.layout.problem import LayoutEdge, TextBlock
+from vd.domain.layout.routing import OrthogonalRouter
+
+
+def no_wrap(paragraphs: Sequence[str], max_width: float) -> TextBlock:
+    return TextBlock((), Size(0, 0))
+
+
+def test_from_top_to_left_hints_route_up_then_right():
+    # Like Backend -> Redis: the source sits below-left of the target.
+    # a centre (50, 230), b centre (350, 25).
+    placed = {"a": Rect(0, 200, 100, 60), "b": Rect(300, 0, 100, 50)}
+    edge = LayoutEdge("a", "b", from_side=Side.TOP, to_side=Side.LEFT)
+
+    routes = OrthogonalRouter(no_wrap).route(placed, [edge])
+
+    assert routes.routes[0].points == (Point(50, 200), Point(50, 25), Point(300, 25))
+
+
+# a centre (50, 25); b centre (350, 230). Unhinted this routes right-then-down.
+A = Rect(0, 0, 100, 50)
+B = Rect(300, 200, 100, 60)
+
+
+def test_from_hint_alone_enters_the_target_on_the_perpendicular_side_facing_the_source():
+    edge = LayoutEdge("a", "b", from_side=Side.BOTTOM)
+
+    routes = OrthogonalRouter(no_wrap).route({"a": A, "b": B}, [edge])
+
+    assert routes.routes[0].points == (Point(50, 50), Point(50, 230), Point(300, 230))
+
+
+def test_to_hint_alone_leaves_the_source_on_the_perpendicular_side_facing_the_target():
+    edge = LayoutEdge("b", "a", to_side=Side.RIGHT)
+
+    routes = OrthogonalRouter(no_wrap).route({"a": A, "b": B}, [edge])
+
+    assert routes.routes[0].points == (Point(350, 200), Point(350, 25), Point(100, 25))
