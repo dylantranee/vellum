@@ -101,18 +101,14 @@ class _Translator:
         self.spans: dict[ElementId, SourceSpan] = {}
         self.errors: list[VDError] = []
 
-    def run(self, step, token, tokens_by_id: dict | None = None) -> bool:
-        """Apply one translation step; a model error is reported at ``token``,
-        or at the token in ``tokens_by_id`` for the id (or, for an invalid
-        color, the "color" attribute) the error is about."""
+    def run(self, step, token, locate=None) -> bool:
+        """Apply one translation step. A model error is reported at the token
+        ``locate(error)`` returns, else at ``token``."""
         try:
             step()
         except ModelError as error:
-            key = getattr(error, "element_id", None)
-            if isinstance(error, InvalidColor):
-                key = "color"
-            if tokens_by_id and key is not None:
-                token = tokens_by_id.get(getattr(key, "value", key), token)
+            if locate is not None:
+                token = locate(error) or token
             suggestion = None
             if isinstance(error, UnknownElement):
                 suggestion = suggest(error.element_id.value, self._declared_ids())
@@ -187,7 +183,12 @@ class _Translator:
             step = lambda: self._container(decl, system)  # noqa: E731
         if not (self.valid_attributes(decl) and self.valid_choices(decl)):
             return
-        if self.run(step, token, _value_tokens(decl)):
+        values = _value_tokens(decl)
+
+        def locate(error: ModelError):
+            return values.get("color") if isinstance(error, InvalidColor) else None
+
+        if self.run(step, token, locate):
             self.spans[ElementId(token.text)] = SourceSpan(
                 token.line, token.column, len(token.text)
             )
@@ -243,7 +244,9 @@ class _Translator:
             ),
             # Report a bad endpoint at its own token.
             target if source.text in self._declared_ids() else source,
-            {source.text: source, target.text: target},
+            lambda error: {source.text: source, target.text: target}.get(
+                getattr(getattr(error, "element_id", None), "value", None)
+            ),
         )
 
     def _named(self, decl) -> tuple[ElementId, Name, dict[str, str]]:
