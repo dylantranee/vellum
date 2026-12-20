@@ -10,7 +10,7 @@ const el = (tag, className, ...children) => {
 };
 const code = (text) => el("code", "", text);
 
-/** "relationship_arrow" reads "Relationship arrow". */
+/** A JSON key as a sentence-case label: "some_key" reads "Some key". */
 const label = (key) => {
   const words = key.replaceAll("_", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);

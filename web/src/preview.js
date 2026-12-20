@@ -29,9 +29,9 @@ export function createPreview(sheet) {
   function drawingSize() {
     const el = canvas.querySelector("svg");
     if (!el) return null;
-    const box = el.viewBox?.baseVal;
-    const width = parseFloat(el.getAttribute("width")) || box?.width || 0;
-    const height = parseFloat(el.getAttribute("height")) || box?.height || 0;
+    const frame = el.viewBox?.baseVal;
+    const width = parseFloat(el.getAttribute("width")) || frame?.width || 0;
+    const height = parseFloat(el.getAttribute("height")) || frame?.height || 0;
     return width && height ? { width, height } : null;
   }
 
@@ -100,10 +100,11 @@ export function createPreview(sheet) {
     show(markup, summary) {
       canvas.innerHTML = markup;
       svg = markup;
-      const drawn = summary ? summary.people + summary.systems + summary.containers : 1;
-      empty.hidden = drawn > 0;
-      canvas.hidden = drawn === 0;
-      if (!placed && drawn > 0) {
+      // Every count in the summary is zero only when there is nothing to draw.
+      const drawn = summary ? Object.values(summary).some((n) => n > 0) : true;
+      empty.hidden = drawn;
+      canvas.hidden = !drawn;
+      if (!placed && drawn) {
         placed = true;
         fit();
       }

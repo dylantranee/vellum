@@ -20,7 +20,7 @@ const REDLINE = "%23c8322b";
 const squiggle = `url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3"><path d="M0 2.5 L1.5 0.5 L3 2.5 L4.5 0.5 L6 2.5" fill="none" stroke="${REDLINE}" stroke-width="1"/></svg>')`;
 const tick = `url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><path d="M2 8 L8 2 M2 2 L8 8" stroke="${REDLINE}" stroke-width="1.6" stroke-linecap="round"/></svg>')`;
 
-const theme = EditorView.theme({
+const paperLook = EditorView.theme({
   "&": { height: "100%", backgroundColor: "var(--paper)", color: "var(--graphite)" },
   ".cm-scroller": {
     fontFamily: "var(--mono)", fontSize: "var(--small)", lineHeight: "1.65",
@@ -77,7 +77,7 @@ export function createEditor(parent, { doc = "", onChange = () => {}, extensions
         EditorState.tabSize.of(2),
         keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
         grammarHighlighting,
-        theme,
+        paperLook,
         EditorView.contentAttributes.of({ "aria-label": "Diagram source" }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) onChange(update.state.doc.toString());
