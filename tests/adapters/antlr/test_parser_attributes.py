@@ -21,3 +21,12 @@ def test_misspelled_attribute_is_reported_at_its_name_with_a_suggestion():
     assert "unknown attribute 'dsc'" in error.message
     assert error.suggestion == "desc"
     assert error.snippet == 'person a "A" dsc="hello"\n' + " " * 13 + "^^^"
+
+
+@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
+def test_repeated_attribute_is_reported_at_its_second_name():
+    error = _error('person a "A" desc="a" desc="b"\n')
+
+    # 'person a "A" desc="a" ' is 22 characters: the second 'desc' is at column 23.
+    assert (error.line, error.col) == (1, 23)
+    assert "duplicate attribute 'desc'" in error.message
