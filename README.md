@@ -108,6 +108,18 @@ above:
 vellum build examples/mangahub.c4 -o mangahub.svg
 ```
 
+## Docker
+
+The image builds the playground frontend and serves it on port 5050:
+
+```sh
+docker build -t vellum .
+docker run --rm -p 5050:5050 vellum
+```
+
+Then open http://localhost:5050. CI builds the same image on every push and
+pull request, and publishes it to `ghcr.io/<owner>/vellum` on pushes to `main`.
+
 ## Project layout
 
 ```
