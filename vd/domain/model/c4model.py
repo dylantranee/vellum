@@ -22,6 +22,7 @@ from vd.domain.model.entities import (
     SoftwareSystem,
 )
 from vd.domain.model.errors import (
+    ConflictingPlacement,
     DuplicateElement,
     InvalidColor,
     SelfRelationship,
@@ -129,6 +130,8 @@ class C4Model:
     def place(self, element: ElementId, placement: AxisPlacement) -> None:
         """Add one axis constraint (the axis is implied by ``placement``)."""
         current = self.placement_of(element)
+        if getattr(current, placement.axis.value) is not None:
+            raise ConflictingPlacement(element, placement.axis)
         self._placements[element] = replace(current, **{placement.axis.value: placement})
 
     def _ensure_new(self, id: ElementId) -> None:

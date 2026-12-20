@@ -1,7 +1,10 @@
 import pytest
 
 from vd.domain.model.c4model import C4Model
+from vd.domain.model.errors import ConflictingPlacement
 from vd.domain.model.values import (
+    Absolute,
+    Axis,
     Aligned,
     Alignment,
     Direction,
@@ -48,3 +51,26 @@ def test_an_element_can_be_placed_on_both_axes(model):
 
     assert model.placement_of(eid("backend")) == Placement(x=right_of_tui, y=below_tui)
     assert model.placement_of(eid("redis")) == Placement(y=align_top_tui)
+
+
+def test_two_constraints_on_the_x_axis_conflict(model):
+    right_of_reader = Directional(Direction.RIGHT_OF, eid("reader"), Length(140))
+    model.place(eid("tui"), right_of_reader)
+
+    with pytest.raises(ConflictingPlacement) as caught:
+        model.place(eid("tui"), Aligned(Alignment.LEFT, eid("backend")))
+
+    assert caught.value.element_id == eid("tui")
+    assert caught.value.axis is Axis.X
+    assert model.placement_of(eid("tui")) == Placement(x=right_of_reader)
+
+
+def test_two_constraints_on_the_y_axis_conflict(model):
+    below_reader = Directional(Direction.BELOW, eid("reader"), Length(320))
+    model.place(eid("tui"), below_reader)
+
+    with pytest.raises(ConflictingPlacement) as caught:
+        model.place(eid("tui"), Absolute(Axis.Y, Length(40)))
+
+    assert caught.value.axis is Axis.Y
+    assert model.placement_of(eid("tui")) == Placement(y=below_reader)
