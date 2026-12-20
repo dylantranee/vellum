@@ -52,3 +52,20 @@ def test_when_both_l_routes_cross_a_node_route_a_z_through_the_vertical_midline(
     assert route.points == (Point(100, 25), Point(200, 25), Point(200, 230), Point(300, 230))
     assert route.bends == 2
     assert routes.warnings == ()
+
+
+def test_when_every_route_crosses_a_node_keep_the_first_l_and_warn():
+    # A third node on the midlines blocks both Z routes: x=200 between y 25..230
+    # and y=125 between x 50..350.
+    placed = {
+        "a": A,
+        "b": B,
+        "n1": ON_HORIZONTAL_FIRST,
+        "n2": ON_VERTICAL_FIRST,
+        "n3": Rect(150, 100, 100, 50),
+    }
+
+    routes = OrthogonalRouter(no_wrap).route(placed, [LayoutEdge("a", "b")])
+
+    assert routes.routes[0].points == (Point(100, 25), Point(350, 25), Point(350, 200))
+    assert routes.warnings == ("route of a -> b crosses n1",)
