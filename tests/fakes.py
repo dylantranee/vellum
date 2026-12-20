@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from vd.domain.layout.scene import Scene
-
 
 class FixedWidthTextLayout:
     """``TextLayout`` where every character is ``char_width`` px wide, whatever
@@ -31,13 +29,3 @@ class FixedWidthTextLayout:
             lines.append(current)
         return lines
 
-
-class RecordingRenderer:
-    """``SceneRenderer`` that keeps the last scene and returns a stub document."""
-
-    def __init__(self) -> None:
-        self.scenes: list[Scene] = []
-
-    def render(self, scene: Scene) -> str:
-        self.scenes.append(scene)
-        return "<svg xmlns=\"http://www.w3.org/2000/svg\"/>"
