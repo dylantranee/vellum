@@ -2,9 +2,75 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vellum playground</title>
+<link rel="stylesheet" href="/static/dist/app.css">
+<style>
+  /* Only for the notice, which must work when the bundle (and its CSS) is missing. */
+  .build-notice { display: none; }
+  .unbuilt body > :not(.build-notice) { display: none; }
+  .unbuilt .build-notice { display: block; max-width: 36em; margin: 48px 24px; font: 15px/1.5 system-ui, sans-serif; color: #2b2f33; }
+  .build-notice code { font-family: ui-monospace, monospace; }
+</style>
+<script type="module" src="/static/dist/app.js"
+        onerror="document.documentElement.classList.add('unbuilt')"></script>
 </head>
 <body>
-<p>Vellum playground placeholder. The editor UI replaces this page.</p>
+<p class="build-notice">
+  The playground's frontend is not built yet. Run <code>make web-build</code>,
+  then reload this page.
+</p>
+<header class="bar">
+  <h1>Vellum</h1>
+  <nav class="actions" aria-label="File">
+    <button id="open" class="button" type="button">Open</button>
+    <button id="save" class="button" type="button">Save</button>
+    <button id="reset" class="button" type="button">Reset to example</button>
+    <input id="open-input" type="file" accept=".c4,text/plain" hidden>
+  </nav>
+  <button id="syntax" class="button" type="button" aria-controls="cheatsheet" aria-expanded="false">Syntax</button>
+  <p id="status" class="status" role="status"></p>
+</header>
+<main id="workspace" class="workspace">
+  <section class="source" aria-label="Source">
+    <div id="editor" class="editor"></div>
+    <aside id="cheatsheet" class="cheatsheet" aria-label="Syntax"
+           data-unreachable="Can't load the syntax. Is the server running?">
+      <div class="cs-body" tabindex="0"></div>
+      <p class="cs-footer">Each part is explained in <code>docs/language.md</code>.</p>
+    </aside>
+    <ul id="problems" class="problems" aria-label="Problems" aria-live="polite"></ul>
+  </section>
+  <div id="divider" class="divider" role="separator" tabindex="0" aria-orientation="vertical"
+       aria-label="Editor width" aria-valuemin="20" aria-valuemax="80" aria-valuenow="40"></div>
+  <section id="sheet" class="sheet" aria-label="Drawing">
+    <div class="sheet-viewport">
+      <div class="sheet-canvas"></div>
+    </div>
+    <p class="sheet-empty" hidden>Add a person or container to start drawing.</p>
+    <div class="sheet-tools" role="toolbar" aria-label="Drawing tools">
+      <span class="tool-group">
+        <button id="zoom-out" class="button" type="button" aria-label="Zoom out">−</button>
+        <button id="zoom-in" class="button" type="button" aria-label="Zoom in">+</button>
+        <button id="zoom-actual" class="button" type="button" aria-label="Zoom to 100%">100%</button>
+        <button id="zoom-fit" class="button" type="button" aria-label="Fit the drawing to the sheet">Fit</button>
+      </span>
+      <span class="tools-rule" aria-hidden="true"></span>
+      <span class="tool-group">
+        <button id="download-svg" class="button" type="button">Download SVG</button>
+        <button id="download-png" class="button" type="button">Download PNG</button>
+      </span>
+    </div>
+    <div id="title-block" class="title-block" aria-label="Title block" role="group">
+      <p class="tb-name"></p>
+      <p class="tb-counts">
+        <span data-count="people" data-one="person" data-many="people"></span>
+        <span data-count="containers" data-one="container" data-many="containers"></span>
+        <span data-count="relationships" data-one="relationship" data-many="relationships"></span>
+      </p>
+      <p class="tb-row"><span class="tb-label">Scale</span> <span class="tb-scale"></span></p>
+    </div>
+  </section>
+</main>
 </body>
 </html>

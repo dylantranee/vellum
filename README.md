@@ -83,6 +83,25 @@ POST /compile  {"source": "..."}
 400 for a body without a "source" string
 ```
 
+## Playground development
+
+The playground's frontend lives in `web/`: TypeScript modules (`strict`), CodeMirror 6
+and a stylesheet, type-checked by `tsc` and bundled by esbuild. The bundle is not
+committed. Build it once after checking out, and again after changing anything in
+`web/src/`:
+
+```sh
+make web-build   # npm ci, tsc --noEmit and esbuild, into vellum/adapters/web/static/dist/ (needs Node)
+```
+
+`web/src/api.ts` types the JSON of `/example`, `/language` and `/compile`; keep it
+in step with the FastAPI adapter.
+
+Without the bundle, the page tells you to run `make web-build`. The highlighter
+uses the JavaScript lexer that `make gen` writes to `web/src/generated/` (typed by
+`web/src/generated.d.ts`), so a grammar change reaches the editor after `make gen`
+and `make web-build`.
+
 ## Language
 
 A Vellum file declares people, containers and systems, places each one relative
