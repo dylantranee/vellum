@@ -158,3 +158,14 @@ def test_persons_are_added_in_declaration_order_with_description_and_color():
         Person(eid("reader"), Name("Reader"), Description("Tracks manga and chats.")),
         Person(eid("admin"), Name("Admin"), color=Color("#3b7a1e")),
     )
+
+
+def test_a_container_cannot_reuse_a_system_id():
+    model = C4Model()
+    model.add_system(eid("mangahub"), Name("MangaHub"))
+
+    with pytest.raises(DuplicateElement) as caught:
+        model.add_container(eid("mangahub"), Name("MangaHub"), system=eid("mangahub"))
+
+    assert caught.value.element_id == eid("mangahub")
+    assert model.containers == ()
