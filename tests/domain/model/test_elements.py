@@ -36,3 +36,14 @@ def test_a_software_system_is_added_with_its_name_description_and_color():
             eid("mangahub"), Name("MangaHub"), Description("Tracks manga."), Color("#2f62b8")
         ),
     )
+
+
+def test_a_system_cannot_reuse_a_person_id():
+    model = C4Model()
+    model.add_person(eid("reader"), Name("Reader"))
+
+    with pytest.raises(DuplicateElement) as caught:
+        model.add_system(eid("reader"), Name("Reader system"))
+
+    assert caught.value.element_id == eid("reader")
+    assert model.systems == ()

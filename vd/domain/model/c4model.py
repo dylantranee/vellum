@@ -48,8 +48,7 @@ class C4Model:
         description: Description | None = None,
         color: Color | None = None,
     ) -> Person:
-        if id in self._persons:
-            raise DuplicateElement(id)
+        self._ensure_new(id)
         person = Person(id, name, description, color)
         self._persons[id] = person
         return person
@@ -61,6 +60,7 @@ class C4Model:
         description: Description | None = None,
         color: Color | None = None,
     ) -> SoftwareSystem:
+        self._ensure_new(id)
         system = SoftwareSystem(id, name, description, color)
         self._systems[id] = system
         return system
@@ -96,6 +96,10 @@ class C4Model:
     def place(self, element: ElementId, placement: AxisPlacement) -> None:
         """Add one axis constraint (the axis is implied by ``placement``)."""
         raise NotImplementedError
+
+    def _ensure_new(self, id: ElementId) -> None:
+        if id in self._persons or id in self._systems:
+            raise DuplicateElement(id)
 
     # --- queries --------------------------------------------------------
 
