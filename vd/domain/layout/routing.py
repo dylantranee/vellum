@@ -121,6 +121,15 @@ class OrthogonalRouter:
                     ports.get((i, "source")),
                     ports.get((i, "target")),
                 )
+            crossed = [
+                k
+                for k, r in placed.items()
+                if k not in (edge.source, edge.target) and _path_crosses(points, [r])
+            ]
+            if crossed:
+                warnings.append(
+                    f"route of {edge.source} -> {edge.target} crosses {', '.join(crossed)}"
+                )
             label = None
             if edge.label:
                 label, clear = self._place_label(edge, points, list(placed.values()))

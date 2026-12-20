@@ -149,8 +149,8 @@ def test_label_stays_centred_with_a_warning_when_every_slot_hits_a_node():
     )
 
     assert routes.routes[0].label.rect == Rect(220, 20, 60, 40)
-    assert len(routes.warnings) == 1
-    assert "a -> b" in routes.warnings[0]
+    [warning] = [w for w in routes.warnings if w.startswith("label")]
+    assert "a -> b" in warning
 
 
 def test_label_on_a_short_vertical_segment_still_wraps_to_180():
