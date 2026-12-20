@@ -51,6 +51,19 @@ def _attributes(decl) -> dict[str, str]:
     return {a.ID().getText(): _value(a.value()) for a in attributes}
 
 
+def _attribute_contexts(decl) -> list:
+    if isinstance(decl, (VDParser.PersonDeclContext, VDParser.ContainerDeclContext)):
+        return [p.attribute() for p in decl.property_() if p.attribute() is not None]
+    return list(decl.attribute())
+
+
+# Attributes whose value must be one of an enum's values, by declaration kind.
+_CHOICES = {
+    VDParser.ContainerDeclContext: {"shape": ContainerShape},
+    VDParser.RelationshipDeclContext: {"from": Side, "to": Side},
+}
+
+
 def _opt(cls, value: str | None):
     return cls(value) if value is not None else None
 
@@ -85,6 +98,27 @@ class _Translator:
             return False
         return True
 
+    def valid_choices(self, decl) -> bool:
+        """Report every enum-valued attribute whose value is not allowed."""
+        choices = _CHOICES.get(type(decl), {})
+        ok = True
+        for attribute in _attribute_contexts(decl):
+            enum = choices.get(attribute.ID().getText())
+            value = _value(attribute.value())
+            allowed = [e.value for e in enum] if enum else []
+            if enum and value not in allowed:
+                token = attribute.value().start
+                self.errors.append(
+                    self.error(
+                        f"unknown {attribute.ID().getText()} '{value}';"
+                        f" expected one of {', '.join(allowed)}",
+                        token,
+                        suggest(value, allowed),
+                    )
+                )
+                ok = False
+        return ok
+
     def error(self, message: str, token, suggestion: str | None = None) -> VDError:
         line, col = token.line, token.column + 1
         return VDError(
@@ -103,7 +137,7 @@ class _Translator:
             step = lambda: self._system(decl)  # noqa: E731
         else:
             step = lambda: self._container(decl, system)  # noqa: E731
-        if self.run(step, token):
+        if self.valid_choices(decl) and self.run(step, token):
             self.spans[ElementId(token.text)] = SourceSpan(
                 token.line, token.column, len(token.text)
             )
@@ -142,6 +176,8 @@ class _Translator:
             self.run(lambda: self.model.define_theme(decl.kind.text, Color(color)), decl.kind)
 
     def relate(self, decl) -> None:
+        if not self.valid_choices(decl):
+            return
         attrs = _attributes(decl)
         source, target = decl.source, decl.target
         self.run(

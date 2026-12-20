@@ -35,3 +35,13 @@ def test_misspelled_relationship_target_is_reported_at_the_target():
     assert (error.line, error.col) == (3, 11)
     assert error.suggestion == "tui"
     assert error.snippet == 'reader -> tiu "Uses"\n' + " " * 10 + "^^^"
+
+
+def test_misspelled_shape_suggests_the_shape():
+    error = _error('container c "C" shape=terminl\n')
+
+    # 'container c "C" shape=' is 22 characters: the value starts at col 23.
+    assert (error.line, error.col) == (1, 23)
+    assert error.suggestion == "terminal"
+    assert "terminl" in error.message
+    assert error.snippet == 'container c "C" shape=terminl\n' + " " * 22 + "^" * 7
