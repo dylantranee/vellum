@@ -117,3 +117,15 @@ def test_label_moves_above_when_a_node_below_the_line_covers_the_side_slots():
     )
 
     assert routes.routes[0].label.rect == Rect(220, -8, 60, 40)
+
+
+def test_label_moves_below_when_a_node_above_the_line_covers_the_other_slots():
+    # The node spans x 150..350, y -100..30: it hits the centred, left, right
+    # (y 20..60) and above (y -8..32) slots but clears the one below (y 48..88).
+    placed = {**STRAIGHT, "n": Rect(150, -100, 200, 130)}
+
+    routes = OrthogonalRouter(FixedLabelWrapper()).route(
+        placed, [LayoutEdge("a", "b", LABEL)]
+    )
+
+    assert routes.routes[0].label.rect == Rect(220, 48, 60, 40)
