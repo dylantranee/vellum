@@ -142,3 +142,23 @@ def test_backend_to_backend_db_points_straight_at_the_db_centre(doc):
     assert edge.bends == 0
     assert x0 == x1 == pytest.approx(db.x + db.w / 2)
     assert y1 == pytest.approx(db.y)
+
+
+def test_arrows_on_backend_bottom_sit_symmetric_about_its_centre():
+    # release -> Backend comes in and Backend -> backend.db goes out on Backend's
+    # bottom, the same distance either side of its centre (user request). The
+    # example's backend.db gap is tuned to real text widths, so this runs with
+    # the real EstimatedTextLayout only, not the fixed-width fake.
+    result = CompileDiagram(
+        parser=AntlrModelSourceParser(),
+        text_layout=EstimatedTextLayout(),
+        renderer=SvgSceneRenderer(),
+    ).execute(SOURCE)
+    doc = parse_svg(result.svg)
+    edges = {f"{e.source}->{e.target}": e for e in doc.edges()}
+    backend = doc.node("backend")
+    centre = backend.x + backend.w / 2
+    into = _points(edges["release->backend"].d)[-1]
+    out = _points(edges["backend->backend_db"].d)[0]
+    assert into[1] == out[1] == pytest.approx(backend.bottom)
+    assert centre - into[0] == pytest.approx(out[0] - centre, abs=2)

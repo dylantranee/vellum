@@ -186,7 +186,9 @@ itself. Routing is automatic:
 - `from=` and `to=` force the sides. Perpendicular sides give an L, opposite
   sides a Z, and the same side a U that runs 20 px outside it.
 - When several arrows use the same side of a box, their attachment points are
-  spread evenly along it, ordered by where the other end is.
+  spread evenly over its middle two thirds, symmetric about its centre (two
+  arrows sit at 1/6 and 5/6, three at 1/6, 1/2 and 5/6), ordered by where the
+  other end is.
 
 The label is the description followed by `[tech]`. It is wrapped to at most
 180 px, narrower on a short horizontal segment so the arrowhead stays visible.
@@ -247,7 +249,7 @@ system mangahub "MangaHub" {
       desc="Owns manga data and serves it over gRPC." right-of backend gap=200
   container backend_db "backend.db" tech="SQLite" shape=database
       desc="Stores users, library entries, and chat history."
-      x: right-of release gap=296  y: below backend gap=80
+      x: right-of release gap=274  y: below backend gap=80
   container catalog_db "catalog.db" tech="SQLite" shape=database
       desc="Stores the manga catalog." below catalog gap=80
 }

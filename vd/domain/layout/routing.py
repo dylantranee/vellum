@@ -248,8 +248,8 @@ _Plan = tuple[bool, Side, Side]
 def _spread_ports(
     placed: Mapping[str, Rect], edges: Sequence[LayoutEdge], plans: Sequence[_Plan]
 ) -> dict[tuple[int, str], float]:
-    """Spread the route ends that share a node side evenly along it,
-    ordered by the position of the other end. Returns coords by (edge, end)."""
+    """Spread the route ends that share a node side evenly over its middle two
+    thirds (1/6 to 5/6), ordered by the position of the other end. Returns coords by (edge, end)."""
     groups: dict[tuple[str, Side], list[tuple[float, int, str]]] = {}
     for i, (edge, (_, source_side, target_side)) in enumerate(zip(edges, plans)):
         ends = (
@@ -267,6 +267,9 @@ def _spread_ports(
         start, length = (
             (rect.left, rect.w) if side in (Side.TOP, Side.BOTTOM) else (rect.top, rect.h)
         )
+        # Evenly over the side's middle two thirds: 1/6 .. 5/6, symmetric about its centre.
+        gaps = len(members) - 1
         for n, (_, i, end) in enumerate(sorted(members, key=lambda m: (m[0], m[1]))):
-            ports[(i, end)] = start + length * (n + 1) / (len(members) + 1)
+            # 1/6 + n * (2/3) / gaps, kept as one division to avoid float noise
+            ports[(i, end)] = start + length * (gaps + 4 * n) / (6 * gaps)
     return ports

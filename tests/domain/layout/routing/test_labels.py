@@ -204,17 +204,19 @@ def test_label_too_wide_for_a_very_short_segment_wraps_to_180_and_sits_beside_it
 
 
 def test_a_label_moves_off_a_label_placed_before_it():
-    # a -> b and b -> a share a's right and b's left side, so their ports
-    # spread to y 80/3 and 160/3. The first label centres on (250, 26.67):
-    # x 220..280, y 6.67..46.67. The second one's centred, left, right and
-    # above slots all hit it; the slot below the line, y 61.33.., is clear.
+    # a -> b and b -> a share a's right and b's left side (y 0..48), so their
+    # ports spread to 1/6 and 5/6: y 8 and 40. The first label centres on
+    # (250, 8): x 220..280, y -12..28. The second one's centred (y 20..60), left
+    # (x 182..242), right (x 258..318) and above (y -8..32) slots all hit it;
+    # the slot below the line, y 48..88, is clear.
+    placed = {"a": Rect(0, 0, 100, 48), "b": Rect(400, 0, 100, 48)}
     wrapper = FixedLabelWrapper()
 
     routes = OrthogonalRouter(wrapper).route(
-        STRAIGHT, [LayoutEdge("a", "b", LABEL), LayoutEdge("b", "a", LABEL)]
+        placed, [LayoutEdge("a", "b", LABEL), LayoutEdge("b", "a", LABEL)]
     )
 
     first, second = (r.label.rect for r in routes.routes)
-    assert first == Rect(220, pytest.approx(80 / 3 - 20), 60, 40)
-    assert second == Rect(220, pytest.approx(160 / 3 + 8), 60, 40)
+    assert first == Rect(220, -12, 60, 40)
+    assert second == Rect(220, 48, 60, 40)
     assert routes.warnings == ()

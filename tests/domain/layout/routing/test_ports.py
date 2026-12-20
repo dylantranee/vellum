@@ -20,9 +20,9 @@ def no_wrap(paragraphs: Sequence[str], max_width: float) -> TextBlock:
 BACKEND = Rect(300, 200, 120, 60)
 
 
-def test_two_edges_on_a_top_side_split_it_in_thirds_ordered_by_the_other_end():
+def test_two_edges_on_a_top_side_sit_at_one_and_five_sixths_ordered_by_the_other_end():
     # Like TUI -> Backend and Backend -> Redis, both on Backend's top.
-    # Thirds of 300..420 are x 340 (for tui, cx 50) and 380 (for redis, cx 650).
+    # 1/6 and 5/6 of 300..420 are x 320 (for tui, cx 50) and 400 (for redis, cx 650).
     placed = {
         "backend": BACKEND,
         "tui": Rect(0, 0, 100, 50),
@@ -35,15 +35,15 @@ def test_two_edges_on_a_top_side_split_it_in_thirds_ordered_by_the_other_end():
 
     to_redis, from_tui = OrthogonalRouter(no_wrap).route(placed, edges).routes
 
-    assert from_tui.points == (Point(100, 25), Point(340, 25), Point(340, 200))
-    assert to_redis.points == (Point(380, 200), Point(380, 25), Point(600, 25))
+    assert from_tui.points == (Point(100, 25), Point(320, 25), Point(320, 200))
+    assert to_redis.points == (Point(400, 200), Point(400, 25), Point(600, 25))
 
 
 def test_a_straight_edge_sharing_only_its_source_side_points_at_the_target_centre():
     # Like Release CLI -> Backend (to=bottom) and Backend -> backend.db, both on
-    # Backend's bottom (x 300..420, y 260). release cx 50 -> spread port x 340.
+    # Backend's bottom (x 300..420, y 260). release cx 50 -> spread port x 320 (1/6).
     # db's top is not shared and its centre, x 360, lies in the overlap, so the
-    # straight edge runs at x 360 rather than at its spread port, x 380.
+    # straight edge runs at x 360 rather than at its spread port, x 400 (5/6).
     placed = {
         "backend": BACKEND,
         "release": Rect(0, 400, 100, 50),
@@ -56,24 +56,25 @@ def test_a_straight_edge_sharing_only_its_source_side_points_at_the_target_centr
 
     to_db, from_release = OrthogonalRouter(no_wrap).route(placed, edges).routes
 
-    assert from_release.points == (Point(100, 425), Point(340, 425), Point(340, 260))
+    assert from_release.points == (Point(100, 425), Point(320, 425), Point(320, 260))
     assert to_db.points == (Point(360, 260), Point(360, 340))
 
 
 def test_a_spread_port_outside_the_overlap_is_clamped_so_the_edge_stays_straight():
-    # a's bottom runs x 0..300 at y 50. Ports: c (cx -150) -> x 100, b (cx 300) -> x 200.
-    # a and b overlap only on x 250..300, so b's port is clamped to 250.
+    # a's bottom runs x 0..300 at y 50. Ports: c (cx -150) -> x 50, b (cx 320) -> x 250.
+    # a and b overlap only on x 270..300, and b's centre (320) lies outside it,
+    # so b's port is clamped to 270.
     placed = {
         "a": Rect(0, 0, 300, 50),
-        "b": Rect(250, 150, 100, 50),
+        "b": Rect(270, 150, 100, 50),
         "c": Rect(-200, 150, 100, 50),
     }
     edges = [LayoutEdge("a", "b"), LayoutEdge("a", "c", from_side=Side.BOTTOM)]
 
     to_b, to_c = OrthogonalRouter(no_wrap).route(placed, edges).routes
 
-    assert to_b.points == (Point(250, 50), Point(250, 150))
-    assert to_c.points == (Point(100, 50), Point(100, 175), Point(-100, 175))
+    assert to_b.points == (Point(270, 50), Point(270, 150))
+    assert to_c.points == (Point(50, 50), Point(50, 175), Point(-100, 175))
 
 
 def test_a_straight_edge_points_at_the_target_centre_when_it_lies_in_the_overlap():
@@ -94,7 +95,6 @@ def test_a_straight_edge_points_at_the_target_centre_when_it_lies_in_the_overlap
     assert to_b.points == (Point(160, 50), Point(160, 150))
 
 
-@pytest.mark.xfail(strict=True)
 def test_ports_on_a_shared_side_spread_evenly_over_its_middle_two_thirds():
     # a's bottom runs x 0..300 at y 50. Three edges leave it, ordered by target cx
     # (m -950, l -150, r 450): ports at 1/6, 1/2 and 5/6 of the side -> x 50, 150, 250.
