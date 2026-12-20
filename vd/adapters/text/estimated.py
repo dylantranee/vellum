@@ -2,13 +2,20 @@
 
 from __future__ import annotations
 
+import unicodedata
+
 CHAR_FACTOR = 0.55
+WIDE_FACTOR = 1.0  # East Asian wide and full-width characters are about 1 em
 BOLD_FACTOR = 1.1
+
+
+def _char_factor(char: str) -> float:
+    return WIDE_FACTOR if unicodedata.east_asian_width(char) in ("W", "F") else CHAR_FACTOR
 
 
 class EstimatedTextLayout:
     def measure(self, text: str, font_size: float, bold: bool = False) -> float:
-        width = len(text) * font_size * CHAR_FACTOR
+        width = sum(_char_factor(c) for c in text) * font_size
         return width * BOLD_FACTOR if bold else width
 
     def wrap(

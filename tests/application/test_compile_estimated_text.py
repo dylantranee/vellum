@@ -22,7 +22,6 @@ def test_a_description_without_spaces_wraps_between_cjk_characters():
     assert "".join(lines) == CJK
 
 
-@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
 def test_full_width_characters_are_estimated_wider_than_latin_ones():
     latin = _node('container c "MMMMMMMMMMMM"', "c")
     cjk = _node('container c "漫画漫画漫画漫画漫画漫画"', "c")
