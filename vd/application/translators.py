@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from vd.application.ports import TextLayout
-from vd.domain.layout.geometry import Size
+from vd.domain.layout.geometry import Side, Size
 from vd.domain.layout.metrics import NODE_PADDING, body_top
 from vd.domain.layout.problem import (
     AbsoluteConstraint,
@@ -13,7 +15,9 @@ from vd.domain.layout.problem import (
     AxisConstraint,
     Direction,
     DirectionalConstraint,
+    LabelWrapper,
     LayoutBoundary,
+    LayoutEdge,
     LayoutNode,
     LayoutProblem,
     TextBlock,
@@ -26,6 +30,7 @@ NAME_SIZE = 20.0
 META_SIZE = 13.0
 DESC_SIZE = 14.0
 LINE_HEIGHT = 1.3
+LABEL_SIZE = 13.0
 DESC_WRAP = 200.0
 MIN_NODE_WIDTH = 160.0
 PERSON_COLOR = "#3b7a1e"
@@ -123,4 +128,34 @@ def to_layout_problem(model: C4Model, text: TextLayout) -> LayoutProblem:
                 id=system.id.value, members=members, color=SYSTEM_COLOR, text=block
             )
         )
-    return LayoutProblem(nodes=tuple(nodes), boundaries=tuple(boundaries))
+    edges = tuple(
+        LayoutEdge(
+            source=r.source.value,
+            target=r.target.value,
+            label=(r.description.value,)
+            + ((f"[{r.technology.value}]",) if r.technology else ()),
+            from_side=Side(r.from_side.value) if r.from_side else None,
+            to_side=Side(r.to_side.value) if r.to_side else None,
+        )
+        for r in model.relationships
+    )
+    return LayoutProblem(nodes=tuple(nodes), boundaries=tuple(boundaries), edges=edges)
+
+
+def label_wrapper(text: TextLayout) -> LabelWrapper:
+    """Wrap each label paragraph to ``max_width`` into one block of label lines."""
+
+    def wrap(paragraphs: Sequence[str], max_width: float) -> TextBlock:
+        lines: list[TextLine] = []
+        y = 0.0
+        widest = 0.0
+        for paragraph in paragraphs:
+            for content in text.wrap(paragraph, max_width, LABEL_SIZE):
+                y += LABEL_SIZE * LINE_HEIGHT
+                lines.append(
+                    TextLine(content, "label", LABEL_SIZE, False, baseline=y - LABEL_SIZE * 0.3)
+                )
+                widest = max(widest, text.measure(content, LABEL_SIZE))
+        return TextBlock(tuple(lines), Size(widest, y))
+
+    return wrap

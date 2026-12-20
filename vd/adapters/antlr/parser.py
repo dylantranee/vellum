@@ -21,6 +21,7 @@ from vd.domain.model.values import (
     ElementId,
     Length,
     Name,
+    Side,
     Technology,
 )
 
@@ -38,7 +39,7 @@ def _value(ctx) -> str:
 
 
 def _attributes(decl) -> dict[str, str]:
-    if isinstance(decl, VDParser.SystemDeclContext):
+    if isinstance(decl, (VDParser.SystemDeclContext, VDParser.RelationshipDeclContext)):
         attributes = decl.attribute()
     else:
         attributes = [p.attribute() for p in decl.property_() if p.attribute() is not None]
@@ -116,6 +117,21 @@ class _Translator:
                 relation.ID().getSymbol(),
             )
 
+    def relate(self, decl) -> None:
+        attrs = _attributes(decl)
+        source, target = decl.source, decl.target
+        self.run(
+            lambda: self.model.relate(
+                ElementId(source.text),
+                ElementId(target.text),
+                Description(_unquote(decl.STRING().getText())),
+                technology=_opt(Technology, attrs.get("tech")),
+                from_side=_opt(Side, attrs.get("from")),
+                to_side=_opt(Side, attrs.get("to")),
+            ),
+            source,
+        )
+
     def _named(self, decl) -> tuple[ElementId, Name, dict[str, str]]:
         return (
             ElementId(decl.ID().getText()),
@@ -148,6 +164,8 @@ def _declarations(tree) -> list[tuple[object, ElementId | None]]:
     out: list[tuple[object, ElementId | None]] = []
     for statement in tree.statement():
         decl = statement.personDecl() or statement.containerDecl() or statement.systemDecl()
+        if decl is None:
+            continue
         out.append((decl, None))
         if isinstance(decl, VDParser.SystemDeclContext):
             system = ElementId(decl.ID().getText())
@@ -174,6 +192,9 @@ class AntlrModelSourceParser:
             translator.declare(decl, system)
         for decl, _ in declarations:
             translator.place(decl)
+        for statement in tree.statement():
+            if statement.relationshipDecl() is not None:
+                translator.relate(statement.relationshipDecl())
         if translator.errors:
             raise SourceError(tuple(translator.errors))
         return ParsedDiagram(translator.model, translator.spans, source)

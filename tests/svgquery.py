@@ -120,7 +120,12 @@ class SvgDoc:
         return [Edge(el) for el in self._groups("vd-edge")]
 
     def labels(self) -> dict[str, ET.Element]:
-        return {el.attrib["data-edge"]: el for el in self._groups("vd-label")}
+        # The contract uses class vd-label on the <g> and on its tspans.
+        return {
+            el.attrib["data-edge"]: el
+            for el in self._groups("vd-label")
+            if el.tag == f"{{{SVG_NS}}}g"
+        }
 
 
 def parse_svg(svg: str) -> SvgDoc:

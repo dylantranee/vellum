@@ -53,6 +53,15 @@ class VDListener(ParseTreeListener):
         pass
 
 
+    # Enter a parse tree produced by VDParser#relationshipDecl.
+    def enterRelationshipDecl(self, ctx:VDParser.RelationshipDeclContext):
+        pass
+
+    # Exit a parse tree produced by VDParser#relationshipDecl.
+    def exitRelationshipDecl(self, ctx:VDParser.RelationshipDeclContext):
+        pass
+
+
     # Enter a parse tree produced by VDParser#property.
     def enterProperty(self, ctx:VDParser.PropertyContext):
         pass

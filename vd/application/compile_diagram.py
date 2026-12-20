@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from dataclasses import replace
 
 from vd.application.dto import CompileResult, ParsedDiagram, SourceError, VDError
 from vd.application.ports import ModelSourceParser, SceneRenderer, TextLayout
-from vd.application.translators import to_layout_problem
+from vd.application.translators import label_wrapper, to_layout_problem
 from vd.domain.layout.errors import LayoutError
 from vd.domain.layout.geometry import Rect
 from vd.domain.layout.placement import PlacementSolver
-from vd.domain.layout.problem import LayoutProblem, TextBlock
+from vd.domain.layout.problem import LayoutProblem
 from vd.domain.layout.routing import OrthogonalRouter
-from vd.domain.layout.scene import Placements, Routes, Scene, SceneBoundary, SceneNode
+from vd.domain.layout.scene import Placements, Scene, SceneBoundary, SceneNode
 from vd.domain.model.values import ElementId
 
 MARGIN = 40.0
@@ -39,12 +39,12 @@ class CompileDiagram:
             placements = PlacementSolver().solve(problem)
         except LayoutError as error:
             return CompileResult(svg=None, errors=(_locate(error, parsed),))
-        routes = OrthogonalRouter(self._wrap_label).route(placements.nodes, problem.edges)
-        scene = _compose(problem, placements, routes)
+        scene = _compose(problem, placements)
+        routes = OrthogonalRouter(label_wrapper(self._text)).route(
+            {n.id: n.rect for n in scene.nodes}, problem.edges
+        )
+        scene = replace(scene, edges=routes.routes)
         return CompileResult(svg=self._renderer.render(scene), warnings=routes.warnings)
-
-    def _wrap_label(self, paragraphs: Sequence[str], max_width: float) -> TextBlock:
-        raise NotImplementedError
 
 
 def _locate(error: LayoutError, parsed: ParsedDiagram) -> VDError:
@@ -56,7 +56,7 @@ def _locate(error: LayoutError, parsed: ParsedDiagram) -> VDError:
     return VDError(str(error), 1, 1)
 
 
-def _compose(problem: LayoutProblem, placements: Placements, routes: Routes) -> Scene:
+def _compose(problem: LayoutProblem, placements: Placements) -> Scene:
     rects = list(placements.nodes.values()) + list(placements.boundaries.values())
     min_x = min((r.left for r in rects), default=0.0)
     min_y = min((r.top for r in rects), default=0.0)

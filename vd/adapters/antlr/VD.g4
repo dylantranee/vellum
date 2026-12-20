@@ -7,6 +7,7 @@ diagram       : statement* EOF ;
 statement     : personDecl
               | containerDecl
               | systemDecl
+              | relationshipDecl
               ;
 
 personDecl    : 'person' ID STRING property* ;
@@ -14,6 +15,9 @@ personDecl    : 'person' ID STRING property* ;
 containerDecl : 'container' ID STRING property* ;
 
 systemDecl    : 'system' ID STRING attribute* ( '{' containerDecl* '}' )? ;
+
+// A relationship starts with ID '->', so it needs two tokens of lookahead.
+relationshipDecl : source=ID '->' target=ID STRING attribute* ;
 
 property      : attribute
               | placement

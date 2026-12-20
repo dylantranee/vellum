@@ -11,10 +11,24 @@ from vd.domain.layout.metrics import (
     PERSON_HEAD_DIAMETER,
     body_top,
 )
-from vd.domain.layout.scene import Scene, SceneBoundary, SceneNode
+from vd.domain.layout.scene import Route, Scene, SceneBoundary, SceneNode
 
 FONT_STACK = "Inter, Helvetica, Arial, sans-serif"
 BOUNDARY_LABEL_INSET = 20.0
+EDGE_COLOR = "#8a8a8a"
+LABEL_COLOR = "#6b6b6b"
+LABEL_PADDING = 4.0
+
+# An open chevron: two strokes meeting at the tip, nothing filled.
+_DEFS = (
+    "<defs>"
+    '<marker id="vd-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12"'
+    ' markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">'
+    f'<path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="{EDGE_COLOR}" stroke-width="1.5"'
+    ' stroke-linecap="round" stroke-linejoin="round"/>'
+    "</marker>"
+    "</defs>"
+)
 
 
 def _n(v: float) -> str:
@@ -139,15 +153,61 @@ def _boundary(boundary: SceneBoundary) -> str:
     )
 
 
+def _edge(route: Route) -> str:
+    d = " ".join(
+        f"{'M' if i == 0 else 'L'} {_n(p.x)} {_n(p.y)}" for i, p in enumerate(route.points)
+    )
+    return (
+        f'<path class="vd-edge" data-from={quoteattr(route.source)}'
+        f' data-to={quoteattr(route.target)} data-bends="{route.bends}" d="{d}"'
+        f' fill="none" stroke="{EDGE_COLOR}" stroke-width="1.5" stroke-dasharray="6 4"'
+        ' marker-end="url(#vd-arrow)"/>'
+    )
+
+
+def _label(key: str, route: Route) -> str:
+    if route.label is None:
+        return ""
+    r = route.label.rect
+    p = LABEL_PADDING
+    spans = "".join(
+        f'<tspan class="vd-label" x="{_n(r.center.x)}" y="{_n(r.y + line.baseline)}"'
+        f' font-size="{_n(line.font_size)}">{escape(line.text)}</tspan>'
+        for line in route.label.text.lines
+    )
+    return (
+        f'<g class="vd-label" data-edge={quoteattr(key)}>'
+        f'<rect x="{_n(r.x - p)}" y="{_n(r.y - p)}" width="{_n(r.w + 2 * p)}"'
+        f' height="{_n(r.h + 2 * p)}" fill="#ffffff"/>'
+        f'<text text-anchor="middle" fill="{LABEL_COLOR}">{spans}</text></g>'
+    )
+
+
+def _label_keys(routes: tuple[Route, ...]) -> list[str]:
+    """``SRC->DST``, with ``#n`` appended from the second repeat of a pair on."""
+    seen: dict[str, int] = {}
+    keys = []
+    for route in routes:
+        base = f"{route.source}->{route.target}"
+        seen[base] = seen.get(base, 0) + 1
+        keys.append(base if seen[base] == 1 else f"{base}#{seen[base]}")
+    return keys
+
+
 class SvgSceneRenderer:
     def render(self, scene: Scene) -> str:
         w, h = _n(scene.width), _n(scene.height)
         body = "".join(_boundary(b) for b in scene.boundaries)
+        body += "".join(_edge(e) for e in scene.edges)
         body += "".join(_node(n) for n in scene.nodes)
+        body += "".join(
+            _label(key, e) for key, e in zip(_label_keys(scene.edges), scene.edges)
+        )
         return (
             f'<svg xmlns="http://www.w3.org/2000/svg" class="vd-diagram" width="{w}"'
             f' height="{h}" viewBox="0 0 {w} {h}" font-family={quoteattr(FONT_STACK)}>'
-            '<rect width="100%" height="100%" fill="#ffffff"/>'
+            + _DEFS
+            + '<rect width="100%" height="100%" fill="#ffffff"/>'
             + body
             + "</svg>"
         )
