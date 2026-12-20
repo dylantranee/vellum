@@ -1,3 +1,5 @@
+import pytest
+
 from tests.svgquery import SVG_NS, parse_svg, tspan_lines
 
 # b sits right of a with the same top, so the two overlap on the y axis.
@@ -33,3 +35,12 @@ def test_straight_relationship_renders_dashed_edge_with_arrowhead_and_label(
     assert " ".join(tspan_lines(label, "label")) == "Uses [HTTP]"
     [background] = [el for el in label if el.tag == f"{{{SVG_NS}}}rect"]
     assert background.get("fill") == "#ffffff"
+
+
+@pytest.mark.xfail(strict=True)
+def test_relationship_label_text_is_black(compile_diagram):
+    result = compile_diagram.execute(STRAIGHT)
+
+    label = parse_svg(result.svg).labels()["a->b"]
+    [text] = [el for el in label if el.tag == f"{{{SVG_NS}}}text"]
+    assert text.get("fill") == "#000000"
