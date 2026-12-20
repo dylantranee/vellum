@@ -1,3 +1,5 @@
+import pytest
+
 from tests.svgquery import parse_svg
 
 
@@ -29,3 +31,17 @@ def test_axis_prefixed_constraints_set_x_and_y_independently(compile_diagram):
     assert backend.y == tui.bottom + 80
     assert redis.x == backend.right + 200
     assert redis.y == tui.y
+
+
+@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
+def test_absolute_coordinates_place_a_node_relative_to_the_origin(compile_diagram):
+    # a is an unconstrained root at the origin; b sits at (500, 300).
+    result = compile_diagram.execute(
+        'person a "A"\n'
+        'person b "B" x: 500 y: 300\n'
+    )
+
+    assert result.errors == ()
+    doc = parse_svg(result.svg)
+    a, b = doc.node("a"), doc.node("b")
+    assert (b.x - a.x, b.y - a.y) == (500, 300)
