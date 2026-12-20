@@ -30,3 +30,13 @@ def test_l_route_towards_the_upper_left_leaves_left_and_enters_from_below():
     routes = OrthogonalRouter(no_wrap).route({"a": A, "b": B}, [LayoutEdge("b", "a")])
 
     assert routes.routes[0].points == (Point(300, 230), Point(50, 230), Point(50, 50))
+
+
+def test_l_route_goes_vertical_first_when_the_horizontal_leg_would_cross_a_node():
+    # The obstacle sits on y=25 between x 300..400, right where the
+    # horizontal-first leg (100,25)->(350,25) would run.
+    placed = {"a": A, "b": B, "obstacle": Rect(300, 0, 100, 50)}
+
+    routes = OrthogonalRouter(no_wrap).route(placed, [LayoutEdge("a", "b")])
+
+    assert routes.routes[0].points == (Point(50, 50), Point(50, 230), Point(300, 230))
