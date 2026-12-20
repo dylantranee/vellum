@@ -19,7 +19,7 @@ def _num(el: ET.Element, attr: str) -> float:
 
 @dataclass
 class Box:
-    """A vd-node or vd-boundary group."""
+    """A vellum-node or vellum-boundary group."""
 
     el: ET.Element
 
@@ -60,7 +60,7 @@ class Box:
         return self.y + self.h
 
     def lines(self, role: str | None = None) -> list[str]:
-        """Text of every tspan line, optionally only those with class vd-<role>."""
+        """Text of every tspan line, optionally only those with class vellum-<role>."""
         return tspan_lines(self.el, role)
 
 
@@ -94,7 +94,7 @@ class Edge:
 def tspan_lines(el: ET.Element, role: str | None = None) -> list[str]:
     out = []
     for t in el.iter(f"{{{SVG_NS}}}tspan"):
-        if role is None or f"vd-{role}" in _classes(t):
+        if role is None or f"vellum-{role}" in _classes(t):
             out.append("".join(t.itertext()))
     return out
 
@@ -107,35 +107,35 @@ class SvgDoc:
         return [el for el in self.root.iter() if cls in _classes(el)]
 
     def nodes(self) -> list[Box]:
-        return [Box(el) for el in self._groups("vd-node")]
+        return [Box(el) for el in self._groups("vellum-node")]
 
     def node(self, id: str) -> Box:
         matches = [n for n in self.nodes() if n.id == id]
-        assert len(matches) == 1, f"expected one vd-node '{id}', found {len(matches)}"
+        assert len(matches) == 1, f"expected one vellum-node '{id}', found {len(matches)}"
         return matches[0]
 
     def boundaries(self) -> list[Box]:
-        return [Box(el) for el in self._groups("vd-boundary")]
+        return [Box(el) for el in self._groups("vellum-boundary")]
 
     def boundary(self, id: str) -> Box:
         matches = [b for b in self.boundaries() if b.id == id]
-        assert len(matches) == 1, f"expected one vd-boundary '{id}', found {len(matches)}"
+        assert len(matches) == 1, f"expected one vellum-boundary '{id}', found {len(matches)}"
         return matches[0]
 
     def edges(self) -> list[Edge]:
-        return [Edge(el) for el in self._groups("vd-edge")]
+        return [Edge(el) for el in self._groups("vellum-edge")]
 
     def labels(self) -> dict[str, ET.Element]:
-        # The contract uses class vd-label on the <g> and on its tspans.
+        # The contract uses class vellum-label on the <g> and on its tspans.
         return {
             el.attrib["data-edge"]: el
-            for el in self._groups("vd-label")
+            for el in self._groups("vellum-label")
             if el.tag == f"{{{SVG_NS}}}g"
         }
 
 
 def label_rect(label: ET.Element) -> tuple[float, float, float, float]:
-    """(x, y, w, h) of a vd-label group's white background rect."""
+    """(x, y, w, h) of a vellum-label group's white background rect."""
     [rect] = [el for el in label if el.tag == f"{{{SVG_NS}}}rect"]
     return tuple(float(rect.get(k)) for k in ("x", "y", "width", "height"))
 

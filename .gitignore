@@ -1,4 +1,4 @@
-# Note: vd/adapters/antlr/generated/ is committed on purpose; do not ignore it.
+# Note: vellum/adapters/antlr/generated/ is committed on purpose; do not ignore it.
 .venv/
 __pycache__/
 *.py[cod]

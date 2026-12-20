@@ -8,9 +8,9 @@ from collections.abc import Sequence
 
 import pytest
 
-from vd.domain.layout.geometry import Point, Rect, Side, Size
-from vd.domain.layout.problem import LayoutEdge, TextBlock
-from vd.domain.layout.routing import OrthogonalRouter
+from vellum.domain.layout.geometry import Point, Rect, Side, Size
+from vellum.domain.layout.problem import LayoutEdge, TextBlock
+from vellum.domain.layout.routing import OrthogonalRouter
 
 
 def no_wrap(paragraphs: Sequence[str], max_width: float) -> TextBlock:

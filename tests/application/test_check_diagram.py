@@ -3,12 +3,12 @@
 import pytest
 
 from tests.fakes import FixedWidthTextLayout
-from vd.adapters.antlr.parser import AntlrModelSourceParser
+from vellum.adapters.antlr.parser import AntlrModelSourceParser
 
 
 @pytest.fixture
 def check_diagram():
-    from vd.application.check_diagram import CheckDiagram
+    from vellum.application.check_diagram import CheckDiagram
 
     return CheckDiagram(parser=AntlrModelSourceParser(), text_layout=FixedWidthTextLayout())
 

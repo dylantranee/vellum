@@ -2,7 +2,7 @@
 skill: for a person of width w, head radius 0.224w, body top 0.174w below the
 head's centre, body height 0.6w (so the whole figure is about w tall), body
 corner radius 0.174w. The skill also draws two faint arm lines; the MangaHub
-reference has none, and they run through the description text, so vd omits them."""
+reference has none, and they run through the description text, so Vellum omits them."""
 
 import pytest
 

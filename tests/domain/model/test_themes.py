@@ -1,8 +1,8 @@
 import pytest
 
-from vd.domain.model.c4model import C4Model
-from vd.domain.model.errors import InvalidColor, UnknownTheme
-from vd.domain.model.values import Color, ElementId, ElementKind, Name, Theme
+from vellum.domain.model.c4model import C4Model
+from vellum.domain.model.errors import InvalidColor, UnknownTheme
+from vellum.domain.model.values import Color, ElementId, ElementKind, Name, Theme
 
 
 def eid(value: str) -> ElementId:

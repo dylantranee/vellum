@@ -8,10 +8,10 @@ origin top-left, written as plain numbers.
 ## Document
 
 ```xml
-<svg xmlns="http://www.w3.org/2000/svg" class="vd-diagram"
+<svg xmlns="http://www.w3.org/2000/svg" class="vellum-diagram"
      width="W" height="H" viewBox="0 0 W H">
   <defs>
-    <marker id="vd-arrow" ...>...</marker>   <!-- open chevron -->
+    <marker id="vellum-arrow" ...>...</marker>   <!-- open chevron -->
   </defs>
   ...boundaries, then edges, then nodes, then labels...
 </svg>
@@ -20,14 +20,14 @@ origin top-left, written as plain numbers.
 ## Nodes (persons and containers)
 
 ```xml
-<g class="vd-node" data-id="ID" data-kind="KIND" data-shape="SHAPE"
+<g class="vellum-node" data-id="ID" data-kind="KIND" data-shape="SHAPE"
    data-x="X" data-y="Y" data-w="W" data-h="H">
   ...shape drawing...
   <text>
-    <tspan class="vd-name">Name</tspan>
-    <tspan class="vd-meta">[Person]</tspan>          <!-- or [Container: tech] / [Container] -->
-    <tspan class="vd-desc">first description line</tspan>
-    <tspan class="vd-desc">next line</tspan>
+    <tspan class="vellum-name">Name</tspan>
+    <tspan class="vellum-meta">[Person]</tspan>          <!-- or [Container: tech] / [Container] -->
+    <tspan class="vellum-desc">first description line</tspan>
+    <tspan class="vellum-desc">next line</tspan>
   </text>
 </g>
 ```
@@ -36,18 +36,18 @@ origin top-left, written as plain numbers.
 - `data-shape`: `person` | `box` | `terminal` | `browser` | `database`.
 - `data-x`, `data-y`, `data-w`, `data-h`: the node's bounding rect (for a
   person this includes the head).
-- Each wrapped line is one `<tspan>`; a role class is one of `vd-name`,
-  `vd-meta`, `vd-desc`.
+- Each wrapped line is one `<tspan>`; a role class is one of `vellum-name`,
+  `vellum-meta`, `vellum-desc`.
 
 ## Boundaries (software systems)
 
 ```xml
-<g class="vd-boundary" data-id="ID" data-kind="system"
+<g class="vellum-boundary" data-id="ID" data-kind="system"
    data-x="X" data-y="Y" data-w="W" data-h="H">
   <rect .../>
   <text>
-    <tspan class="vd-name">MangaHub</tspan>
-    <tspan class="vd-meta">[Software System]</tspan>
+    <tspan class="vellum-name">MangaHub</tspan>
+    <tspan class="vellum-meta">[Software System]</tspan>
   </text>
 </g>
 ```
@@ -57,23 +57,23 @@ The label sits at the bottom-left inside the boundary.
 ## Edges (relationships)
 
 ```xml
-<path class="vd-edge" data-from="SRC" data-to="DST" data-bends="N"
-      d="M x0 y0 L x1 y1 ..." stroke-dasharray="..." marker-end="url(#vd-arrow)"/>
+<path class="vellum-edge" data-from="SRC" data-to="DST" data-bends="N"
+      d="M x0 y0 L x1 y1 ..." stroke-dasharray="..." marker-end="url(#vellum-arrow)"/>
 ```
 
 - `d` uses only absolute `M` and `L` commands; the first point is on the
   source border and the last on the target border.
 - `data-bends` = number of points in `d` minus 2.
-- Every edge is dashed and has `marker-end="url(#vd-arrow)"`.
+- Every edge is dashed and has `marker-end="url(#vellum-arrow)"`.
 
 ## Edge labels
 
 ```xml
-<g class="vd-label" data-edge="SRC->DST">
+<g class="vellum-label" data-edge="SRC->DST">
   <rect .../>   <!-- white background -->
   <text>
-    <tspan class="vd-label">Calls the API and receives</tspan>
-    <tspan class="vd-label">[HTTP :8080]</tspan>
+    <tspan class="vellum-label">Calls the API and receives</tspan>
+    <tspan class="vellum-label">[HTTP :8080]</tspan>
   </text>
 </g>
 ```

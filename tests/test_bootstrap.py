@@ -1,4 +1,4 @@
-"""Smoke test of the composition root: ``vd build`` wired by ``vd.bootstrap``
+"""Smoke test of the composition root: ``vellum build`` wired by ``vellum.bootstrap``
 with the real adapters, on the MangaHub example."""
 
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from tests.svgquery import parse_svg
-from vd.bootstrap import main
+from vellum.bootstrap import main
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "mangahub.vd"
 

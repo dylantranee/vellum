@@ -1,0 +1,56 @@
+grammar Vellum;
+
+// Newlines are insignificant. Comments start with // (# is for hex colors).
+
+diagram       : statement* EOF ;
+
+statement     : themeDecl
+              | personDecl
+              | containerDecl
+              | systemDecl
+              | relationshipDecl
+              ;
+
+themeDecl     : 'theme' kind=( 'person' | 'container' | 'system' | ID ) attribute* ;
+
+personDecl    : 'person' ID STRING property* ;
+
+containerDecl : 'container' ID STRING property* ;
+
+systemDecl    : 'system' ID STRING attribute* ( '{' containerDecl* '}' )? ;
+
+// A relationship starts with ID '->', so it needs two tokens of lookahead.
+relationshipDecl : source=ID '->' target=ID STRING attribute* ;
+
+property      : attribute
+              | placement
+              ;
+
+attribute     : ID '=' value ;
+
+value         : STRING | ID | NUMBER | HEX ;
+
+// x: 120 pins a coordinate; anything else is relative to another element.
+placement     : AXIS NUMBER
+              | AXIS? relation
+              ;
+
+relation      : direction ID gap?
+              | alignment ID
+              ;
+
+direction     : 'right-of' | 'left-of' | 'above' | 'below' ;
+
+alignment     : 'align-left' | 'align-right' | 'align-center'
+              | 'align-top' | 'align-bottom' | 'align-middle'
+              ;
+
+gap           : 'gap' '=' NUMBER ;
+
+AXIS         : [xy] ':' ;
+HEX          : '#' [0-9a-zA-Z]+ ;
+NUMBER       : [0-9]+ ( '.' [0-9]+ )? ;
+ID           : [a-zA-Z_] [a-zA-Z0-9_]* ;
+STRING       : '"' ( ~["\\\r\n] | '\\' . )* '"' ;
+LINE_COMMENT : '//' ~[\r\n]* -> skip ;
+WS           : [ \t\r\n]+ -> skip ;

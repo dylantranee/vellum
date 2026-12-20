@@ -1,7 +1,7 @@
 import pytest
 
-from vd.adapters.antlr.parser import AntlrModelSourceParser
-from vd.application.dto import SourceError
+from vellum.adapters.antlr.parser import AntlrModelSourceParser
+from vellum.application.dto import SourceError
 
 
 def test_missing_quotes_around_a_name_is_a_syntax_error_at_the_name():

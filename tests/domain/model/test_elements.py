@@ -1,9 +1,9 @@
 import pytest
 
-from vd.domain.model.c4model import C4Model
-from vd.domain.model.errors import DuplicateElement, UnknownElement
-from vd.domain.model.entities import Container, Person, SoftwareSystem
-from vd.domain.model.values import (
+from vellum.domain.model.c4model import C4Model
+from vellum.domain.model.errors import DuplicateElement, UnknownElement
+from vellum.domain.model.entities import Container, Person, SoftwareSystem
+from vellum.domain.model.values import (
     Color,
     ContainerShape,
     Description,

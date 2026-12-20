@@ -1,11 +1,14 @@
 VENV := .venv/bin
 ANTLR_VERSION := 4.13.2
-GRAMMAR_DIR := vd/adapters/antlr
+GRAMMAR_DIR := vellum/adapters/antlr
+WEB_GENERATED := $(CURDIR)/web/src/generated
 
 .PHONY: gen test lint-arch
 
+# Python parser for the compiler, JavaScript lexer for the playground's highlighter.
 gen:
-	cd $(GRAMMAR_DIR) && $(CURDIR)/$(VENV)/antlr4 -v $(ANTLR_VERSION) -Dlanguage=Python3 -visitor -o generated VD.g4
+	cd $(GRAMMAR_DIR) && $(CURDIR)/$(VENV)/antlr4 -v $(ANTLR_VERSION) -Dlanguage=Python3 -visitor -o generated Vellum.g4
+	cd $(GRAMMAR_DIR) && $(CURDIR)/$(VENV)/antlr4 -v $(ANTLR_VERSION) -Dlanguage=JavaScript -o $(WEB_GENERATED) Vellum.g4
 
 # pytest exits 5 when no tests are collected; treat that as green.
 test:

@@ -1,9 +1,9 @@
 import pytest
 
-from vd.domain.model.c4model import C4Model
-from vd.domain.model.entities import Relationship
-from vd.domain.model.errors import SelfRelationship, UnknownElement
-from vd.domain.model.values import Description, ElementId, Name, Side, Technology
+from vellum.domain.model.c4model import C4Model
+from vellum.domain.model.entities import Relationship
+from vellum.domain.model.errors import SelfRelationship, UnknownElement
+from vellum.domain.model.values import Description, ElementId, Name, Side, Technology
 
 
 def eid(value: str) -> ElementId:

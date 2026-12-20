@@ -1,4 +1,4 @@
-# vd: a declarative C4 diagram language compiled to SVG
+# Vellum: a declarative C4 diagram language compiled to SVG
 
 Class project report.
 
@@ -6,7 +6,7 @@ Class project report.
 
 C4 container diagrams are usually drawn by hand in a vector editor, or written in
 a text tool that either needs absolute coordinates or lays everything out
-automatically and gives you little control. `vd` sits between those two options.
+automatically and gives you little control. Vellum sits between those two options.
 The author states what each element is and where it sits relative to its
 neighbours (`right-of reader gap=230`, `y: align-top tui`). The compiler sizes
 every box from its text, solves the positions, draws the system boundary and
@@ -37,7 +37,7 @@ structure and style, though not its exact pixels.
 
 ### 2.2 Grammar
 
-The grammar is `vd/adapters/antlr/VD.g4` (ANTLR 4.13.2, pinned to the same version
+The grammar is `vellum/adapters/antlr/Vellum.g4` (ANTLR 4.13.2, pinned to the same version
 for the tool and the Python runtime). The generated parser is committed, so
 neither the tests nor a grader need Java.
 
@@ -128,7 +128,7 @@ boundaries between them.
 ```mermaid
 flowchart LR
     subgraph Language["Language context<br/>(adapters/antlr)"]
-        G["VD.g4 + generated parser<br/>parse tree with line/col"]
+        G["Vellum.g4 + generated parser<br/>parse tree with line/col"]
     end
     subgraph Model["Model context, core<br/>(domain/model)"]
         M["C4Model aggregate<br/>Person, Container, SoftwareSystem,<br/>Relationship, Theme, Placement"]
@@ -161,7 +161,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph Driving["Driving adapters"]
-        CLI["adapters/cli<br/>vd build / check / serve"]
+        CLI["adapters/cli<br/>vellum build / check / serve"]
         WEB["adapters/web<br/>Flask playground"]
     end
     subgraph App["Application"]
@@ -201,10 +201,10 @@ flowchart TB
 These rules are enforced by import-linter contracts (`make lint-arch`) rather
 than by convention:
 
-1. Layers: `vd.bootstrap` > `vd.adapters` > `vd.application` > `vd.domain`.
-2. `vd.domain` may not import `vd.application`, `vd.adapters`, `antlr4` or
+1. Layers: `vellum.bootstrap` > `vellum.adapters` > `vellum.application` > `vellum.domain`.
+2. `vellum.domain` may not import `vellum.application`, `vellum.adapters`, `antlr4` or
    `flask`.
-3. `vd.domain.model` and `vd.domain.layout` are independent of each other.
+3. `vellum.domain.model` and `vellum.domain.layout` are independent of each other.
 4. The five adapter packages are independent of each other. The CLI and web
    adapters receive their use cases by injection and never import `bootstrap`.
 
@@ -249,7 +249,7 @@ freely.
 | `PlacementSolver.solve` / `OrthogonalRouter.route` | coordinates, route shapes, ports, labels | parsing, rendering | 40 |
 | `ModelSourceParser.parse` | grammar acceptance and rejection, line/col, suggestions | layout, rendering | 14 |
 
-Three more smoke tests run `vd build` and `vd check` through the composition
+Three more smoke tests run `vellum build` and `vellum check` through the composition
 root (`tests/test_bootstrap.py`), with the real adapters.
 
 Rules that kept the tests honest:
@@ -434,4 +434,4 @@ split test trees, and the untested composition root.
 - **The parser stops at the first syntax error.** Model errors are collected
   across the whole file, but only after the syntax is valid.
 - **The playground is single-user and local.** It has no persistence and no
-  export button. Copy the SVG from the response, or use `vd build`.
+  export button. Copy the SVG from the response, or use `vellum build`.

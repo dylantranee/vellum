@@ -1,8 +1,8 @@
-# vd
+# Vellum
 
-`vd` is a small declarative language for C4 container diagrams, compiled to SVG.
+Vellum is a small declarative language for C4 container diagrams, compiled to SVG.
 You say what each element is and where it sits relative to the others
-(`right-of reader gap=230`). vd works out the coordinates, sizes each box from its
+(`right-of reader gap=230`). Vellum works out the coordinates, sizes each box from its
 text, draws the software-system boundary and routes the relationships as
 orthogonal dashed arrows with labels.
 
@@ -25,26 +25,26 @@ python -m venv .venv
 .venv/bin/pip install -e '.[dev]'
 ```
 
-This installs the `vd` command into `.venv/bin`.
+This installs the `vellum` command into `.venv/bin`.
 
 Development tasks:
 
 ```sh
 make test        # pytest
 make lint-arch   # import-linter: layer and independence contracts
-make gen         # regenerate vd/adapters/antlr/generated from VD.g4 (needs Java)
+make gen         # regenerate vellum/adapters/antlr/generated from Vellum.g4 (needs Java)
 ```
 
 ## CLI
 
 ```sh
-vd build examples/mangahub.vd -o mangahub.svg   # write an SVG file
-vd build examples/mangahub.vd > mangahub.svg    # or write to stdout
-vd check examples/mangahub.vd                   # validate without writing SVG
-vd serve --port 5000 --host 127.0.0.1           # start the playground
+vellum build examples/mangahub.vd -o mangahub.svg   # write an SVG file
+vellum build examples/mangahub.vd > mangahub.svg    # or write to stdout
+vellum check examples/mangahub.vd                   # validate without writing SVG
+vellum serve --port 5000 --host 127.0.0.1           # start the playground
 ```
 
-`python -m vd ...` works the same way.
+`python -m vellum ...` works the same way.
 
 Errors go to stderr as `file:line:col: error: message`, followed by the source
 line with carets under the problem and, where one exists, a "did you mean"
@@ -65,7 +65,7 @@ file could not be read.
 
 ## Playground
 
-`vd serve` starts a local web page with an editor on the left and the rendered
+`vellum serve` starts a local web page with an editor on the left and the rendered
 diagram on the right. It is preloaded with the MangaHub example. The preview
 updates 300 ms after you stop typing. Errors and warnings are listed under the
 editor with their snippets and suggestions, and clicking an error moves the
@@ -181,7 +181,7 @@ itself. Routing is automatic:
 - **L-shape** (one bend) otherwise, choosing the variant that does not cross
   another node.
 - **Z-shape** (two bends) through the midline between the two boxes, when both
-  L-shapes would cross a node. If every option crosses a node, vd keeps the
+  L-shapes would cross a node. If every option crosses a node, Vellum keeps the
   first L and prints a warning.
 - `from=` and `to=` force the sides. Perpendicular sides give an L, opposite
   sides a Z, and the same side a U that runs 20 px outside it.
@@ -200,7 +200,7 @@ labels outside the system.
 
 ### Grammar
 
-The full grammar is [`vd/adapters/antlr/VD.g4`](vd/adapters/antlr/VD.g4).
+The full grammar is [`vellum/adapters/antlr/Vellum.g4`](vellum/adapters/antlr/Vellum.g4).
 In short:
 
 ```antlr
@@ -270,21 +270,21 @@ catalog -> catalog_db "Reads and writes" tech="SQL"
 ```
 
 ```sh
-vd build examples/mangahub.vd -o mangahub.svg
+vellum build examples/mangahub.vd -o mangahub.svg
 ```
 
 ## Project layout
 
 ```
-vd/domain/model     C4 model aggregate, entities, value objects, invariants
-vd/domain/layout    placement solver, orthogonal router, geometry, scene
-vd/application      CompileDiagram and CheckDiagram use cases, ports, DTOs, translators
-vd/adapters/antlr   grammar, generated parser, Language -> Model translator, diagnostics
-vd/adapters/svg     SVG renderer (frozen contract: docs/svg-contract.md)
-vd/adapters/text    estimated text measurement
-vd/adapters/cli     vd build / check / serve
-vd/adapters/web     Flask playground
-vd/bootstrap.py     composition root
+vellum/domain/model     C4 model aggregate, entities, value objects, invariants
+vellum/domain/layout    placement solver, orthogonal router, geometry, scene
+vellum/application      CompileDiagram and CheckDiagram use cases, ports, DTOs, translators
+vellum/adapters/antlr   grammar, generated parser, Language -> Model translator, diagnostics
+vellum/adapters/svg     SVG renderer (frozen contract: docs/svg-contract.md)
+vellum/adapters/text    estimated text measurement
+vellum/adapters/cli     vellum build / check / serve
+vellum/adapters/web     Flask playground
+vellum/bootstrap.py     composition root
 ```
 
 See [`docs/report.md`](docs/report.md) for the design, the architecture and the

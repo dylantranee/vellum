@@ -1,8 +1,8 @@
 import pytest
 
-from vd.domain.model.c4model import C4Model
-from vd.domain.model.errors import ConflictingPlacement, PlacementCycle, UnknownElement
-from vd.domain.model.values import (
+from vellum.domain.model.c4model import C4Model
+from vellum.domain.model.errors import ConflictingPlacement, PlacementCycle, UnknownElement
+from vellum.domain.model.values import (
     Absolute,
     Axis,
     Aligned,

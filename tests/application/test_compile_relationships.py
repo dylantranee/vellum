@@ -22,9 +22,9 @@ def test_straight_relationship_renders_dashed_edge_with_arrowhead_and_label(
     assert (x0, x1) == (a.right, b.x)  # from a's right side to b's left side
     assert y0 == y1 and max(a.y, b.y) < y0 < min(a.bottom, b.bottom)
     assert edge.el.get("stroke-dasharray")
-    assert edge.el.get("marker-end") == "url(#vd-arrow)"
+    assert edge.el.get("marker-end") == "url(#vellum-arrow)"
 
-    markers = [m for m in doc.root.iter(f"{{{SVG_NS}}}marker") if m.get("id") == "vd-arrow"]
+    markers = [m for m in doc.root.iter(f"{{{SVG_NS}}}marker") if m.get("id") == "vellum-arrow"]
     assert len(markers) == 1
     [chevron] = list(markers[0])
     assert chevron.get("fill") == "none"  # open chevron, not a filled triangle
@@ -48,6 +48,6 @@ def test_relationship_line_and_arrowhead_are_dark_grey_444(compile_diagram):
 
     [edge] = doc.edges()
     assert edge.el.get("stroke") == "#444444"  # c4-editorial line colour
-    [marker] = [m for m in doc.root.iter(f"{{{SVG_NS}}}marker") if m.get("id") == "vd-arrow"]
+    [marker] = [m for m in doc.root.iter(f"{{{SVG_NS}}}marker") if m.get("id") == "vellum-arrow"]
     [chevron] = list(marker)
     assert chevron.get("stroke") == "#444444"

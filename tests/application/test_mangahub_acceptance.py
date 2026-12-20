@@ -7,10 +7,10 @@ import pytest
 
 from tests.fakes import FixedWidthTextLayout
 from tests.svgquery import label_rect, parse_svg, tspan_lines
-from vd.adapters.antlr.parser import AntlrModelSourceParser
-from vd.adapters.svg.renderer import SvgSceneRenderer
-from vd.adapters.text.estimated import EstimatedTextLayout
-from vd.application.compile_diagram import CompileDiagram
+from vellum.adapters.antlr.parser import AntlrModelSourceParser
+from vellum.adapters.svg.renderer import SvgSceneRenderer
+from vellum.adapters.text.estimated import EstimatedTextLayout
+from vellum.application.compile_diagram import CompileDiagram
 
 SOURCE = (Path(__file__).parents[2] / "examples" / "mangahub.vd").read_text(encoding="utf-8")
 
@@ -109,7 +109,7 @@ def test_eight_dashed_relationships_with_arrowheads_and_expected_bends(doc):
     assert set(edges) == set(LABELS)
     for edge in edges.values():
         assert edge.el.get("stroke-dasharray")
-        assert edge.el.get("marker-end") == "url(#vd-arrow)"
+        assert edge.el.get("marker-end") == "url(#vellum-arrow)"
     one_bend = {"tui->backend", "release->backend", "backend->redis"}
     for key, edge in edges.items():
         assert edge.bends == (1 if key in one_bend else 0), key
