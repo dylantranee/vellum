@@ -1,52 +1,64 @@
-"""Routing through the full pipeline. Persons without a description are
-160 x 118.9 under FixedWidthTextLayout (see test_compile_relationships.py), and
-the 40 px margin shifts the top-left-most node to (40, 40)."""
+"""Routing through the full pipeline, asserted as relations between the
+rendered nodes and paths. Exact coordinates are the router's tests' job
+(tests/domain/layout/routing)."""
 
-from tests.svgquery import parse_svg
+import pytest
+
+from tests.svgquery import label_rect, parse_svg
+
+# b is right of and below a, with no overlap on either axis.
+DIAGONAL = (
+    'person a "A"\n'
+    'person b "B" x: right-of a gap=200 y: below a gap=100\n'
+)
 
 
-def test_diagonal_relationship_routes_as_an_l_with_one_bend(compile_diagram):
-    # a: (40, 40)..(200, 158.9). b: x = 200 + 200 = 400, y = 158.9 + 100 = 258.9.
-    # No overlap on either axis: leave a's right side at its middle (y 99.45),
-    # turn under b's center (x 480) and enter b's top.
-    result = compile_diagram.execute(
-        'person a "A"\n'
-        'person b "B" x: right-of a gap=200 y: below a gap=100\n'
-        'a -> b "Uses"\n'
-    )
+def _on_right(point, box) -> bool:
+    x, y = point
+    return x == pytest.approx(box.right) and box.y <= y <= box.bottom
+
+
+def _on_left(point, box) -> bool:
+    x, y = point
+    return x == pytest.approx(box.x) and box.y <= y <= box.bottom
+
+
+def _on_top(point, box) -> bool:
+    x, y = point
+    return y == pytest.approx(box.y) and box.x <= x <= box.right
+
+
+def _on_bottom(point, box) -> bool:
+    x, y = point
+    return y == pytest.approx(box.bottom) and box.x <= x <= box.right
+
+
+def test_diagonal_relationship_routes_as_an_l_from_the_side_into_the_top(compile_diagram):
+    result = compile_diagram.execute(DIAGONAL + 'a -> b "Uses"\n')
 
     assert result.errors == ()
-    [edge] = parse_svg(result.svg).edges()
+    doc = parse_svg(result.svg)
+    [edge] = doc.edges()
     assert edge.bends == 1
-    assert edge.d == "M 200 99.45 L 480 99.45 L 480 258.9"
+    assert _on_right(edge.points[0], doc.node("a"))
+    assert _on_top(edge.points[-1], doc.node("b"))
 
 
 def test_from_and_to_hints_force_the_attachment_sides(compile_diagram):
-    # Same placement as above, but leave a's bottom (x 120) and enter b's left
-    # side at its middle (y 258.9 + 59.45 = 318.35).
-    result = compile_diagram.execute(
-        'person a "A"\n'
-        'person b "B" x: right-of a gap=200 y: below a gap=100\n'
-        'a -> b "Uses" from=bottom to=left\n'
-    )
+    result = compile_diagram.execute(DIAGONAL + 'a -> b "Uses" from=bottom to=left\n')
 
     assert result.errors == ()
-    [edge] = parse_svg(result.svg).edges()
-    assert edge.d == "M 120 158.9 L 120 318.35 L 400 318.35"
+    doc = parse_svg(result.svg)
+    [edge] = doc.edges()
+    assert edge.bends == 1
+    assert _on_bottom(edge.points[0], doc.node("a"))
+    assert _on_left(edge.points[-1], doc.node("b"))
 
 
-def _points(d: str) -> list[tuple[float, float]]:
-    tokens = d.split()
-    return [(float(tokens[i + 1]), float(tokens[i + 2])) for i in range(0, len(tokens), 3)]
-
-
-def test_edges_sharing_a_side_spread_their_ports_ordered_by_the_other_end(
+def test_edges_sharing_a_side_get_distinct_ports_ordered_by_the_other_end(
     compile_diagram,
 ):
-    # t: (40, 40). k: x = 200 + 100 = 300, y = 158.9 + 100 = 258.9.
-    # r: x = 460 + 100 = 560, top aligned with t (y 40).
-    # Both edges use k's top (x 300..460): two ports at 300 + 160/3 and
-    # 300 + 320/3, t's end (center x 120) first, then r's (center x 640).
+    # Both edges use k's top; t sits left of r, so t's port comes first.
     result = compile_diagram.execute(
         'person t "T"\n'
         'person k "K" x: right-of t gap=100 y: below t gap=100\n'
@@ -56,47 +68,43 @@ def test_edges_sharing_a_side_spread_their_ports_ordered_by_the_other_end(
     )
 
     assert result.errors == ()
-    into_k, out_of_k = parse_svg(result.svg).edges()
-    assert _points(into_k.d) == [(200, 99.45), (353.33, 99.45), (353.33, 258.9)]
-    assert _points(out_of_k.d) == [(406.67, 258.9), (406.67, 99.45), (560, 99.45)]
+    doc = parse_svg(result.svg)
+    into_k, out_of_k = doc.edges()
+    k = doc.node("k")
+    port_in, port_out = into_k.points[-1], out_of_k.points[0]
+    assert _on_top(port_in, k) and _on_top(port_out, k)
+    assert port_in[0] < port_out[0]
 
 
-def test_label_moves_off_the_midpoint_when_a_node_is_in_the_way(compile_diagram):
-    # a: (0, 0); b below a gap=200 -> (0, 318.9); c: x = 0 - 5 - 160 = -165,
-    # y = 118.9 + 60 = 178.9. Shifting by (205, 40): a spans x 205..365,
-    # c spans x 40..200 and y 218.9..337.8. The edge runs straight down
-    # x = 285 from y 158.9 to 358.9, midpoint (285, 258.9).
-    # The label is one 180 x 16.9 line (18 chars, wrapped to min(180, 200 - 20)).
-    # Centered (x 195..375) and left (x 97..277) both hit c; right of the
-    # midpoint (x 293..473) is clear. The white rect pads it by 4 px.
-    result = compile_diagram.execute(
-        'person a "A"\n'
-        'person b "B" below a gap=200\n'
-        'person c "C" x: left-of b gap=5 y: below a gap=60\n'
-        'a -> b "Reads and writes x"\n'
-    )
+# c sits beside the edge's midpoint, where a centred label would land.
+CROWDED = (
+    'person a "A"\n'
+    'person b "B" below a gap=200\n'
+    'person c "C" x: left-of b gap=5 y: below a gap=60\n'
+    'a -> b "Reads and writes x"\n'
+)
+
+
+def _intersects(rect, box) -> bool:
+    x, y, w, h = rect
+    return x < box.right and box.x < x + w and y < box.bottom and box.y < y + h
+
+
+def test_label_moves_clear_of_a_node_in_the_way(compile_diagram):
+    result = compile_diagram.execute(CROWDED)
 
     assert result.errors == ()
+    assert result.warnings == ()
     doc = parse_svg(result.svg)
-    [edge] = doc.edges()
-    assert edge.d == "M 285 158.9 L 285 358.9"
-    background = doc.labels()["a->b"].find("{http://www.w3.org/2000/svg}rect")
-    assert [float(background.get(k)) for k in ("x", "y", "width", "height")] == [
-        289,
-        246.45,
-        188,
-        24.9,
-    ]
+    rect = label_rect(doc.labels()["a->b"])
+    for node in doc.nodes():
+        assert not _intersects(rect, node), node.id
 
 
-def test_canvas_grows_to_fit_a_label_beyond_the_nodes(compile_diagram):
-    # Same diagram: nodes end at x 365, but the label background ends at
-    # 289 + 188 = 477, so the canvas is 477 + 40 margin = 517 wide.
-    result = compile_diagram.execute(
-        'person a "A"\n'
-        'person b "B" below a gap=200\n'
-        'person c "C" x: left-of b gap=5 y: below a gap=60\n'
-        'a -> b "Reads and writes x"\n'
-    )
+def test_canvas_contains_every_label(compile_diagram):
+    result = compile_diagram.execute(CROWDED)
 
-    assert float(parse_svg(result.svg).root.get("width")) == 517
+    doc = parse_svg(result.svg)
+    x, y, w, h = label_rect(doc.labels()["a->b"])
+    assert x + w <= float(doc.root.get("width"))
+    assert y + h <= float(doc.root.get("height"))

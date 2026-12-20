@@ -84,6 +84,12 @@ class Edge:
     def d(self) -> str:
         return self.el.attrib["d"]
 
+    @property
+    def points(self) -> list[tuple[float, float]]:
+        """The vertices of the ``M x y L x y ...`` path."""
+        tokens = self.d.split()
+        return [(float(tokens[i + 1]), float(tokens[i + 2])) for i in range(0, len(tokens), 3)]
+
 
 def tspan_lines(el: ET.Element, role: str | None = None) -> list[str]:
     out = []
@@ -126,6 +132,12 @@ class SvgDoc:
             for el in self._groups("vd-label")
             if el.tag == f"{{{SVG_NS}}}g"
         }
+
+
+def label_rect(label: ET.Element) -> tuple[float, float, float, float]:
+    """(x, y, w, h) of a vd-label group's white background rect."""
+    [rect] = [el for el in label if el.tag == f"{{{SVG_NS}}}rect"]
+    return tuple(float(rect.get(k)) for k in ("x", "y", "width", "height"))
 
 
 def parse_svg(svg: str) -> SvgDoc:
