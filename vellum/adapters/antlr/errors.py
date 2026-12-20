@@ -17,6 +17,9 @@ KEYWORDS = [
 ]
 
 
+_LEXER_ERROR = "token recognition error at: "
+
+
 def _previous_default(stream, token):
     """The nearest token before ``token`` on the default channel, skipping
     hidden ones such as comments, or None at the start of input."""
@@ -63,6 +66,9 @@ class CollectingErrorListener(ErrorListener):
 
     def syntaxError(self, recognizer, offendingSymbol, line, column, msg, e) -> None:  # noqa: N802
         length = len(offendingSymbol.text) if offendingSymbol is not None else 1
+        if offendingSymbol is None and msg.startswith(_LEXER_ERROR):
+            # The lexer reports the text it consumed; the first character is the stray one.
+            msg = f"unexpected character '{msg[len(_LEXER_ERROR) + 1 : -1][:1]}'"
         previous = _before_eof(recognizer, offendingSymbol)
         if previous is not None:
             # Point just after the last real token, not at a line past the end.
