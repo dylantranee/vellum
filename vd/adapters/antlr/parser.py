@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from antlr4 import CommonTokenStream, InputStream
 
+from vd.adapters.antlr.errors import CollectingErrorListener
 from vd.adapters.antlr.generated.VDLexer import VDLexer
 from vd.adapters.antlr.generated.VDParser import VDParser
 from vd.application.dto import ParsedDiagram, SourceError, SourceSpan, VDError
@@ -126,9 +127,16 @@ def _declarations(tree) -> list:
 
 class AntlrModelSourceParser:
     def parse(self, source: str) -> ParsedDiagram:
+        listener = CollectingErrorListener()
         lexer = VDLexer(InputStream(source))
+        lexer.removeErrorListeners()
+        lexer.addErrorListener(listener)
         parser = VDParser(CommonTokenStream(lexer))
+        parser.removeErrorListeners()
+        parser.addErrorListener(listener)
         tree = parser.diagram()
+        if listener.errors:
+            raise SourceError(tuple(listener.errors[:1]))  # later ones cascade
 
         translator = _Translator()
         declarations = _declarations(tree)
