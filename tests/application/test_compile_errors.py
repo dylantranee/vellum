@@ -71,3 +71,15 @@ def test_person_overlapping_a_boundary_is_reported_at_its_declaration(compile_di
     error = result.errors[0]
     assert "'p'" in error.message and "'s'" in error.message
     assert (error.line, error.col) == (4, 8)
+
+
+def test_layout_error_carries_a_snippet_of_the_declaration(compile_diagram):
+    result = compile_diagram.execute(
+        'system s "S" {\n'
+        '  container a "A"\n'
+        '}\n'
+        'person p "P" right-of a gap=20\n'
+    )
+
+    [error] = result.errors
+    assert error.snippet == 'person p "P" right-of a gap=20\n' + " " * 7 + "^"

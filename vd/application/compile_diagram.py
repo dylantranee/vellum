@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from vd.application.dto import CompileResult, ParsedDiagram, SourceError, VDError
+from vd.application.snippets import snippet
 from vd.application.ports import ModelSourceParser, SceneRenderer, TextLayout
 from vd.application.translators import label_wrapper, to_layout_problem
 from vd.domain.layout.errors import LayoutError
@@ -53,7 +54,10 @@ def _locate(error: LayoutError, parsed: ParsedDiagram) -> VDError:
     for id in error.element_ids:
         span = parsed.spans.get(ElementId(id))
         if span is not None:
-            return VDError(str(error), span.line, span.col + 1)
+            col = span.col + 1
+            return VDError(
+                str(error), span.line, col, snippet(parsed.source, span.line, col, span.length)
+            )
     return VDError(str(error), 1, 1)
 
 

@@ -1,18 +1,13 @@
-"""Error polish: source snippets with carets, and "did you mean" suggestions."""
+"""Error polish: "did you mean" suggestions (snippets come from the application)."""
 
 from __future__ import annotations
 
 import difflib
 from collections.abc import Iterable
 
+from vd.application.snippets import snippet
 
-def snippet(source: str, line: int, col: int, length: int) -> str:
-    """The 1-based ``line`` of ``source`` with carets under ``length`` chars
-    starting at the 1-based ``col``."""
-    lines = source.splitlines()
-    if not 1 <= line <= len(lines):
-        return ""
-    return f"{lines[line - 1]}\n{' ' * (col - 1)}{'^' * max(length, 1)}"
+__all__ = ["snippet", "suggest"]
 
 
 def suggest(word: str, candidates: Iterable[str]) -> str | None:
