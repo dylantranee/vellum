@@ -407,8 +407,18 @@ body {
   .workspace { flex-direction: column; }
   .source { flex: 0 0 50vh; border-bottom: var(--hairline); }
   .divider { display: none; }
-  .sheet-tools { left: 8px; bottom: 8px; max-width: calc(100% - 16px); }
-  .title-block { top: 8px; right: 8px; min-width: 0; font-size: var(--small); }
+  /* The tools and the title block leave the drawing and sit in a strip under it,
+     so they never cover it and Fit uses only the space the drawing really has. */
+  .sheet { display: flex; flex-direction: column; }
+  .sheet-viewport { position: relative; inset: auto; flex: 1; min-height: 0; }
+  .sheet-tools,
+  .title-block { position: static; margin: 0 8px 8px; }
+  .sheet-tools { order: 1; align-self: flex-start; max-width: calc(100% - 16px); }
+  .title-block { order: 2; display: flex; flex-wrap: wrap; min-width: 0; font-size: var(--small); }
   .title-block p { padding: 4px 8px 3px; }
+  .title-block p + p { border-top: 0; border-left: 1px solid var(--graphite); }
+  .tb-counts { display: flex; flex-wrap: wrap; }
+  .tb-counts span:not([hidden]) ~ span:not([hidden])::before { content: ", "; }
+  .tb-row { flex: 1; }
   .tb-name { font-size: var(--body); }
 }
