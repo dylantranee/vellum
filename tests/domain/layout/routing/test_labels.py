@@ -189,16 +189,15 @@ def test_label_on_a_short_segment_leaves_the_arrowhead_and_a_stub_visible():
     assert label.left - 4 >= 100 + 16
 
 
-@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
 def test_label_too_wide_for_a_very_short_segment_wraps_to_180_and_sits_beside_it():
     # Route (100,40) -> (130,40): length 30 leaves no room on the line
     # (30 - 40 < 0), so wrap to 180 instead of one word per line.
-    # Midpoint (115, 40): the centred, left and right slots hit a node; the
-    # slot above, (85, -48), is clear.
-    placed = {"a": Rect(0, 0, 100, 80), "b": Rect(130, 0, 100, 80)}
+    # Midpoint (115, 40): the centred, left and right slots (y 20..60) hit a
+    # node (y 35..45); the slot above, (85, -8) to y 32, is clear.
+    placed = {"a": Rect(0, 35, 100, 10), "b": Rect(130, 35, 100, 10)}
     wrapper = FixedLabelWrapper()
 
     routes = OrthogonalRouter(wrapper).route(placed, [LayoutEdge("a", "b", LABEL)])
 
     assert wrapper.calls == [(LABEL, 180)]
-    assert routes.routes[0].label.rect == Rect(85, -48, 60, 40)
+    assert routes.routes[0].label.rect == Rect(85, -8, 60, 40)

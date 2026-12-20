@@ -10,6 +10,7 @@ from vd.domain.layout.problem import LabelWrapper, LayoutEdge
 from vd.domain.layout.scene import PlacedLabel, Route, Routes
 
 MAX_LABEL_WIDTH = 180.0
+MIN_LABEL_WIDTH = 60.0
 LABEL_GAP = 8.0
 U_OFFSET = 20.0
 ARROW_CLEARANCE = 16.0  # the 12 px arrowhead plus a 4 px visible stub
@@ -182,6 +183,9 @@ class OrthogonalRouter:
         # The background must leave the arrowhead and a stub visible at both ends.
         clearance = 2 * (LABEL_PADDING + ARROW_CLEARANCE)
         width = min(MAX_LABEL_WIDTH, length - clearance) if horizontal else MAX_LABEL_WIDTH
+        if width < MIN_LABEL_WIDTH:
+            # Too short to hold the label: wrap it normally and let it sit beside.
+            width = MAX_LABEL_WIDTH
         block = self._wrap_label(edge.label, round(width, 6))
         w, h = block.size.w, block.size.h
         mid = Point((p.x + q.x) / 2, (p.y + q.y) / 2)
