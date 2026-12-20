@@ -28,6 +28,7 @@ from vd.domain.model.values import (
 )
 
 DEFAULT_GAP = 100.0
+MAX_GAP = 10000.0
 
 
 def _unquote(token_text: str) -> str:
@@ -203,6 +204,12 @@ class _Translator:
                 continue
             relation = placement.relation()
             axis_placement = _axis_placement(relation)
+            gap = relation.gap()
+            if gap is not None and float(gap.NUMBER().getText()) > MAX_GAP:
+                self.errors.append(
+                    self.error(f"gap must be at most {MAX_GAP:g}", gap.NUMBER().getSymbol())
+                )
+                continue
             prefix = placement.AXIS()
             if prefix is not None and prefix.getText()[0] != axis_placement.axis.value:
                 keyword = (relation.direction() or relation.alignment()).getText()

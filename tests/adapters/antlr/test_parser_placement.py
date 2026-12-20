@@ -26,7 +26,6 @@ def test_gap_defaults_when_omitted_and_is_read_when_given():
     )
 
 
-@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
 def test_a_gap_above_10000_is_reported_at_the_number():
     with pytest.raises(SourceError) as caught:
         AntlrModelSourceParser().parse(
