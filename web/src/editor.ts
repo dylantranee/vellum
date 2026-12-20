@@ -100,11 +100,6 @@ export function createEditor(
   });
 }
 
-/** Replace the whole document as one undoable transaction. */
-export function replaceSource(view: EditorView, text: string): void {
-  view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } });
-}
-
 /** Offset of a 1-based line and 1-based column, clamped to the document. */
 export function offsetAt(state: EditorState, line: number, col: number): number {
   const l = state.doc.line(Math.min(Math.max(line, 1), state.doc.lines));

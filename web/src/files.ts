@@ -1,10 +1,10 @@
 // The source as a file: autosave to localStorage, Open and Save of .c4 files,
-// and Reset to example. Open and Reset replace the document in one CodeMirror
-// transaction, so Ctrl-Z brings back what was there before.
-import { Transaction } from "@codemirror/state";
-import type { EditorView } from "@codemirror/view";
+// and Reset to example. Open and Reset replace the document and the file name
+// in one CodeMirror transaction, so Ctrl-Z brings back both.
+import { StateEffect, StateField, Transaction } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import { invertedEffects } from "@codemirror/commands";
 import { fetchJson, type ExampleResponse } from "./api";
-import { replaceSource } from "./editor";
 import { download } from "./download";
 
 const SOURCE_KEY = "vellum.source";
@@ -31,13 +31,38 @@ export interface Files {
 }
 
 export function createFiles({ view, input, exampleName, onName, onReplaced }: FilesOptions): Files {
-  let name = exampleName;
   let example: string | null = null;
 
-  function setName(next: string): void {
-    name = next;
-    localStorage.setItem(NAME_KEY, name);
-    onName(name);
+  // The name lives in the editor state, and undo inverts its changes like edits.
+  const setName = StateEffect.define<string>();
+  const nameField = StateField.define<string>({
+    create: () => exampleName,
+    update: (value, tr) => tr.effects.reduce((v, e) => (e.is(setName) ? e.value : v), value),
+  });
+  view.dispatch({
+    effects: StateEffect.appendConfig.of([
+      nameField,
+      invertedEffects.of((tr) =>
+        tr.effects.some((e) => e.is(setName)) ? [setName.of(tr.startState.field(nameField))] : [],
+      ),
+      EditorView.updateListener.of((update) => {
+        const before = update.startState.field(nameField, false);
+        const name = update.state.field(nameField);
+        // Adding the field is not a rename: it must not overwrite the saved name.
+        if (before !== undefined && name !== before) {
+          localStorage.setItem(NAME_KEY, name);
+          onName(name);
+        }
+      }),
+    ]),
+  });
+
+  /** Replace the whole document and the file name as one undoable transaction. */
+  function replaceFile(text: string, name: string): void {
+    view.dispatch({
+      changes: { from: 0, to: view.state.doc.length, insert: text },
+      effects: setName.of(name),
+    });
   }
 
   async function exampleSource(): Promise<string> {
@@ -51,14 +76,13 @@ export function createFiles({ view, input, exampleName, onName, onReplaced }: Fi
     const file = input.files?.[0];
     input.value = "";
     if (!file) return;
-    replaceSource(view, await file.text());
-    setName(file.name);
+    replaceFile(await file.text(), file.name);
     onReplaced();
   });
 
   return {
     get name() {
-      return name;
+      return view.state.field(nameField);
     },
 
     autosave(text) {
@@ -68,12 +92,15 @@ export function createFiles({ view, input, exampleName, onName, onReplaced }: Fi
     async restore() {
       const saved = localStorage.getItem(SOURCE_KEY);
       const text = saved ?? (await exampleSource().catch(() => ""));
-      setName(saved === null ? exampleName : (localStorage.getItem(NAME_KEY) ?? exampleName));
+      const name = saved === null ? exampleName : (localStorage.getItem(NAME_KEY) ?? exampleName);
       // The initial text is not an edit: keep it out of the undo history.
       view.dispatch({
         changes: { from: 0, to: view.state.doc.length, insert: text },
+        effects: setName.of(name),
         annotations: Transaction.addToHistory.of(false),
       });
+      localStorage.setItem(NAME_KEY, name);
+      onName(name);
     },
 
     open() {
@@ -81,13 +108,13 @@ export function createFiles({ view, input, exampleName, onName, onReplaced }: Fi
     },
 
     save() {
+      const name = view.state.field(nameField);
       const filename = name.endsWith(EXTENSION) ? name : `${name}${EXTENSION}`;
       download(new Blob([view.state.doc.toString()], { type: "text/plain;charset=utf-8" }), filename);
     },
 
     async resetToExample() {
-      replaceSource(view, await exampleSource());
-      setName(exampleName);
+      replaceFile(await exampleSource(), exampleName);
       onReplaced();
     },
   };
