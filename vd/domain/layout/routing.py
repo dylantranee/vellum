@@ -96,6 +96,7 @@ class OrthogonalRouter:
         plans = [self._plan(placed, edge) for edge in edges]
         ports = _spread_ports(placed, edges, plans)
         routes = []
+        warnings: list[str] = []
         for i, (edge, (straight, source_side, target_side)) in enumerate(
             zip(edges, plans)
         ):
@@ -120,13 +121,20 @@ class OrthogonalRouter:
                     ports.get((i, "source")),
                     ports.get((i, "target")),
                 )
-            label = self._place_label(edge, points, list(placed.values())) if edge.label else None
+            label = None
+            if edge.label:
+                label, clear = self._place_label(edge, points, list(placed.values()))
+                if not clear:
+                    warnings.append(
+                        f"label of {edge.source} -> {edge.target} overlaps a node"
+                    )
             routes.append(Route(edge.source, edge.target, points, label))
-        return Routes(routes=tuple(routes))
+        return Routes(routes=tuple(routes), warnings=tuple(warnings))
 
     def _place_label(
         self, edge: LayoutEdge, points: Sequence[Point], nodes: Sequence[Rect]
-    ) -> PlacedLabel:
+    ) -> tuple[PlacedLabel, bool]:
+        """The label and whether it found a slot clear of every node."""
         length, p, q = max(
             ((abs(q.x - p.x) + abs(q.y - p.y), p, q) for p, q in zip(points, points[1:])),
             key=lambda s: s[0],
@@ -143,8 +151,8 @@ class OrthogonalRouter:
         )
         for rect in candidates:
             if not any(_overlaps(rect, node) for node in nodes):
-                return PlacedLabel(rect, block)
-        return PlacedLabel(candidates[0], block)
+                return PlacedLabel(rect, block), True
+        return PlacedLabel(candidates[0], block), False
 
     def _plan(self, placed: Mapping[str, Rect], edge: LayoutEdge) -> _Plan:
         """Decide whether ``edge`` is straight, and the sides it attaches to."""

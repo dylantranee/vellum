@@ -138,3 +138,16 @@ def test_edge_without_a_label_gets_none_and_wraps_nothing():
 
     assert routes.routes[0].label is None
     assert wrapper.calls == []
+
+
+def test_label_stays_centred_with_a_warning_when_every_slot_hits_a_node():
+    # The node spans x 150..350, y -100..150 and covers all five slots.
+    placed = {**STRAIGHT, "n": Rect(150, -100, 200, 250)}
+
+    routes = OrthogonalRouter(FixedLabelWrapper()).route(
+        placed, [LayoutEdge("a", "b", LABEL)]
+    )
+
+    assert routes.routes[0].label.rect == Rect(220, 20, 60, 40)
+    assert len(routes.warnings) == 1
+    assert "a -> b" in routes.warnings[0]
