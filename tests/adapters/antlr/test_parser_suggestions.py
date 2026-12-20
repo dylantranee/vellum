@@ -61,3 +61,9 @@ def test_misspelled_keyword_is_reported_at_the_keyword_with_a_suggestion():
     assert (error.line, error.col) == (2, 1)
     assert error.suggestion == "person"
     assert error.snippet == 'persn admin "Admin"\n^^^^^'
+
+
+def test_every_syntax_error_carries_a_snippet():
+    error = _error('person reader "Reader"\nperson admin Admin\n')
+
+    assert error.snippet == "person admin Admin\n" + " " * 13 + "^^^^^"
