@@ -27,6 +27,7 @@ from vd.domain.model.errors import (
     InvalidColor,
     PlacementCycle,
     SelfRelationship,
+    SystemReference,
     UnknownElement,
     UnknownTheme,
 )
@@ -112,8 +113,8 @@ class C4Model:
         from_side: Side | None = None,
         to_side: Side | None = None,
     ) -> Relationship:
-        self._ensure_declared(source, referenced_by=target)
-        self._ensure_declared(target, referenced_by=source)
+        self._ensure_node(source, referenced_by=target)
+        self._ensure_node(target, referenced_by=source)
         if source == target:
             raise SelfRelationship(source)
         relationship = Relationship(source, target, description, technology, from_side, to_side)
@@ -151,6 +152,12 @@ class C4Model:
     def _ensure_declared(self, id: ElementId, referenced_by: ElementId) -> None:
         if not self._is_declared(id):
             raise UnknownElement(id, referenced_by=referenced_by)
+
+    def _ensure_node(self, id: ElementId, referenced_by: ElementId) -> None:
+        """``id`` is a declared person or container (a system is a boundary)."""
+        self._ensure_declared(id, referenced_by)
+        if id in self._systems:
+            raise SystemReference(id, referenced_by)
 
     def _is_declared(self, id: ElementId) -> bool:
         return id in self._persons or id in self._systems or id in self._containers

@@ -29,6 +29,19 @@ class UnknownElement(ModelError):
         self.referenced_by = referenced_by
 
 
+class SystemReference(ModelError):
+    """A system is a boundary, not a node: it cannot be related or placed against."""
+
+    def __init__(self, system_id: ElementId, referenced_by: ElementId) -> None:
+        super().__init__(
+            f"'{system_id}' is a system boundary; only persons and containers"
+            " can be related or used as a placement target",
+            (referenced_by, system_id),
+        )
+        self.element_id = system_id
+        self.referenced_by = referenced_by
+
+
 class SelfRelationship(ModelError):
     def __init__(self, element_id: ElementId) -> None:
         super().__init__(f"element '{element_id}' cannot relate to itself", (element_id,))

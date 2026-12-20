@@ -86,11 +86,15 @@ class _Translator:
         self.spans: dict[ElementId, SourceSpan] = {}
         self.errors: list[VDError] = []
 
-    def run(self, step, token) -> bool:
-        """Apply one translation step; a model error is reported at ``token``."""
+    def run(self, step, token, tokens_by_id: dict | None = None) -> bool:
+        """Apply one translation step; a model error is reported at ``token``,
+        or at the token in ``tokens_by_id`` for the id the error is about."""
         try:
             step()
         except ModelError as error:
+            element_id = getattr(error, "element_id", None)
+            if tokens_by_id and element_id is not None:
+                token = tokens_by_id.get(element_id.value, token)
             suggestion = None
             if isinstance(error, UnknownElement):
                 suggestion = suggest(error.element_id.value, self._declared_ids())
@@ -189,8 +193,9 @@ class _Translator:
                 from_side=_opt(Side, attrs.get("from")),
                 to_side=_opt(Side, attrs.get("to")),
             ),
-            # Report an unknown endpoint at its own token.
+            # Report a bad endpoint at its own token.
             target if source.text in self._declared_ids() else source,
+            {source.text: source, target.text: target},
         )
 
     def _named(self, decl) -> tuple[ElementId, Name, dict[str, str]]:
