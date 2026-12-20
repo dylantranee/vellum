@@ -53,3 +53,11 @@ def test_misspelled_side_hint_suggests_the_side():
     # 'a -> b "Uses" from=' is 19 characters: the value starts at col 20.
     assert (error.line, error.col) == (3, 20)
     assert error.suggestion == "right"
+
+
+def test_misspelled_keyword_is_reported_at_the_keyword_with_a_suggestion():
+    error = _error('person reader "Reader"\npersn admin "Admin"\n')
+
+    assert (error.line, error.col) == (2, 1)
+    assert error.suggestion == "person"
+    assert error.snippet == 'persn admin "Admin"\n^^^^^'

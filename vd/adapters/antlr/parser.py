@@ -247,7 +247,7 @@ def _declarations(tree) -> list[tuple[object, ElementId | None]]:
 
 class AntlrModelSourceParser:
     def parse(self, source: str) -> ParsedDiagram:
-        listener = CollectingErrorListener()
+        listener = CollectingErrorListener(source)
         lexer = VDLexer(InputStream(source))
         lexer.removeErrorListeners()
         lexer.addErrorListener(listener)
