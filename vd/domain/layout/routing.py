@@ -15,4 +15,6 @@ class OrthogonalRouter:
 
     def route(self, placed: Mapping[str, Rect], edges: Sequence[LayoutEdge]) -> Routes:
         """Route ``edges`` between the ``placed`` node rects (also the obstacles)."""
+        if not edges:
+            return Routes(routes=())
         raise NotImplementedError

@@ -34,6 +34,9 @@ from vd.domain.model.values import (
 
 
 class C4Model:
+    def __init__(self) -> None:
+        self._persons: dict[ElementId, Person] = {}
+
     # --- commands -------------------------------------------------------
 
     def add_person(
@@ -43,7 +46,9 @@ class C4Model:
         description: Description | None = None,
         color: Color | None = None,
     ) -> Person:
-        raise NotImplementedError
+        person = Person(id, name, description, color)
+        self._persons[id] = person
+        return person
 
     def add_system(
         self,
@@ -90,7 +95,7 @@ class C4Model:
 
     @property
     def persons(self) -> tuple[Person, ...]:
-        raise NotImplementedError
+        return tuple(self._persons.values())
 
     @property
     def systems(self) -> tuple[SoftwareSystem, ...]:

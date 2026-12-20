@@ -2,8 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from vd.application.dto import CompileResult
 from vd.application.ports import ModelSourceParser, SceneRenderer, TextLayout
+from vd.application.translators import to_layout_problem
+from vd.domain.layout.geometry import Rect
+from vd.domain.layout.placement import PlacementSolver
+from vd.domain.layout.problem import LayoutProblem, TextBlock
+from vd.domain.layout.routing import OrthogonalRouter
+from vd.domain.layout.scene import Placements, Routes, Scene, SceneNode
+
+MARGIN = 40.0
 
 
 class CompileDiagram:
@@ -18,4 +28,34 @@ class CompileDiagram:
         self._renderer = renderer
 
     def execute(self, source: str) -> CompileResult:
+        parsed = self._parser.parse(source)
+        problem = to_layout_problem(parsed.model, self._text)
+        placements = PlacementSolver().solve(problem)
+        routes = OrthogonalRouter(self._wrap_label).route(placements.nodes, problem.edges)
+        scene = _compose(problem, placements, routes)
+        return CompileResult(svg=self._renderer.render(scene), warnings=routes.warnings)
+
+    def _wrap_label(self, paragraphs: Sequence[str], max_width: float) -> TextBlock:
         raise NotImplementedError
+
+
+def _compose(problem: LayoutProblem, placements: Placements, routes: Routes) -> Scene:
+    rects = list(placements.nodes.values()) + list(placements.boundaries.values())
+    min_x = min((r.left for r in rects), default=0.0)
+    min_y = min((r.top for r in rects), default=0.0)
+    max_x = max((r.right for r in rects), default=0.0)
+    max_y = max((r.bottom for r in rects), default=0.0)
+    dx, dy = MARGIN - min_x, MARGIN - min_y
+
+    def shift(r: Rect) -> Rect:
+        return Rect(r.x + dx, r.y + dy, r.w, r.h)
+
+    nodes = tuple(
+        SceneNode(n.id, n.kind, n.shape, shift(placements.nodes[n.id]), n.color, n.text)
+        for n in problem.nodes
+    )
+    return Scene(
+        width=max_x - min_x + 2 * MARGIN,
+        height=max_y - min_y + 2 * MARGIN,
+        nodes=nodes,
+    )

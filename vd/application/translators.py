@@ -3,9 +3,57 @@
 from __future__ import annotations
 
 from vd.application.ports import TextLayout
-from vd.domain.layout.problem import LayoutProblem
+from vd.domain.layout.geometry import Size
+from vd.domain.layout.metrics import NODE_PADDING, body_top
+from vd.domain.layout.problem import LayoutNode, LayoutProblem, TextBlock, TextLine
 from vd.domain.model.c4model import C4Model
+
+NAME_SIZE = 20.0
+META_SIZE = 13.0
+DESC_SIZE = 14.0
+LINE_HEIGHT = 1.3
+DESC_WRAP = 200.0
+MIN_NODE_WIDTH = 160.0
+PERSON_COLOR = "#3b7a1e"
+
+
+def _text_block(
+    text: TextLayout, name: str, meta: str, description: str | None
+) -> tuple[TextBlock, float]:
+    """Return the block and its widest line."""
+    rows: list[tuple[str, str, float, bool]] = [
+        (name, "name", NAME_SIZE, True),
+        (meta, "meta", META_SIZE, False),
+    ]
+    if description:
+        for line in text.wrap(description, DESC_WRAP, DESC_SIZE):
+            rows.append((line, "desc", DESC_SIZE, False))
+
+    lines: list[TextLine] = []
+    y = 0.0
+    widest = 0.0
+    for content, role, size, bold in rows:
+        y += size * LINE_HEIGHT
+        lines.append(TextLine(content, role, size, bold, baseline=y - size * 0.3))
+        widest = max(widest, text.measure(content, size, bold))
+    return TextBlock(tuple(lines), Size(widest, y)), widest
 
 
 def to_layout_problem(model: C4Model, text: TextLayout) -> LayoutProblem:
-    raise NotImplementedError
+    nodes: list[LayoutNode] = []
+    for person in model.persons:
+        description = person.description.value if person.description else None
+        block, widest = _text_block(text, person.name.value, "[Person]", description)
+        width = max(MIN_NODE_WIDTH, widest + 2 * NODE_PADDING)
+        height = body_top("person") + block.size.h + 2 * NODE_PADDING
+        nodes.append(
+            LayoutNode(
+                id=person.id.value,
+                kind="person",
+                size=Size(width, height),
+                shape="person",
+                color=PERSON_COLOR,
+                text=block,
+            )
+        )
+    return LayoutProblem(nodes=tuple(nodes))
