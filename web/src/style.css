@@ -82,7 +82,6 @@ body {
   min-width: 0;
   overflow: hidden;
   background: var(--paper);
-  border-right: var(--hairline);
 }
 
 .editor {
@@ -90,8 +89,30 @@ body {
   min-height: 0;
 }
 
+/* The divider: a hairline with a wider grip; blue while it is in use */
+.divider {
+  flex: 0 0 7px;
+  margin: 0 -3px;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+  background: linear-gradient(var(--lead), var(--lead)) center / 1px 100% no-repeat;
+}
+
+.divider:hover,
+.divider:focus-visible,
+.is-resizing .divider {
+  outline: none;
+  background-image: linear-gradient(var(--blue), var(--blue));
+  background-size: 3px 100%;
+}
+
+.is-resizing { cursor: col-resize; user-select: none; }
+.is-resizing .sheet-viewport { pointer-events: none; }
+
 .sheet {
   position: relative;
+  container-type: size;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -229,6 +250,13 @@ body {
 
 .tb-label { color: var(--lead); }
 
+/* On a narrow sheet the title block moves to the top corner, clear of the tools */
+@container (max-width: 640px) {
+  .title-block { top: 16px; bottom: auto; }
+  .sheet-tools { flex-wrap: wrap; max-width: calc(100% - 32px); }
+  .tools-rule { display: none; }
+}
+
 /* Problems: redline markup under the editor */
 .problems {
   flex: 0 1 auto;
@@ -281,10 +309,10 @@ body {
 /* Below 800 px the editor stacks above the sheet */
 @media (max-width: 799px) {
   .workspace { flex-direction: column; }
-  .source { flex: 0 0 50vh; border-right: none; border-bottom: var(--hairline); }
-  .sheet-tools { left: 8px; bottom: 8px; flex-wrap: wrap; max-width: calc(100% - 16px); }
-  .tools-rule { display: none; }
-  .title-block { top: 8px; right: 8px; bottom: auto; min-width: 0; font-size: var(--small); }
+  .source { flex: 0 0 50vh; border-bottom: var(--hairline); }
+  .divider { display: none; }
+  .sheet-tools { left: 8px; bottom: 8px; max-width: calc(100% - 16px); }
+  .title-block { top: 8px; right: 8px; min-width: 0; font-size: var(--small); }
   .title-block p { padding: 4px 8px 3px; }
   .tb-name { font-size: var(--body); }
 }

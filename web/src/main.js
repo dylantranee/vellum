@@ -9,6 +9,7 @@ import { createCompileLoop } from "./compile.js";
 import { createPreview } from "./preview.js";
 import { createTitleBlock } from "./titleblock.js";
 import { downloadPng, downloadSvg } from "./export.js";
+import { createSplit } from "./split.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -30,6 +31,8 @@ $("zoom-actual").addEventListener("click", preview.actualSize);
 $("zoom-fit").addEventListener("click", preview.fit);
 $("download-svg").addEventListener("click", () => preview.svg && downloadSvg(preview.svg, baseName()));
 $("download-png").addEventListener("click", () => preview.svg && downloadPng(preview.svg, baseName()));
+
+createSplit($("workspace"), $("divider"));
 
 let loop = null;
 const editor = createEditor($("editor"), { onChange: () => loop.schedule() });

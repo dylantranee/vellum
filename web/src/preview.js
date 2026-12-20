@@ -17,6 +17,8 @@ export function createPreview(sheet) {
   let svg = null;
   let view = { scale: 1, x: 0, y: 0 };
   let placed = false;
+  // True while the view is the fitted one; resizing the sheet then fits again.
+  let fitted = false;
 
   function apply(next) {
     view = next;
@@ -37,6 +39,7 @@ export function createPreview(sheet) {
   function zoomAt(scale, cx, cy) {
     const s = clamp(scale);
     const k = s / view.scale;
+    fitted = false;
     apply({ scale: s, x: cx - (cx - view.x) * k, y: cy - (cy - view.y) * k });
   }
 
@@ -48,6 +51,7 @@ export function createPreview(sheet) {
     const w = viewport.clientWidth - 2 * FIT_MARGIN;
     const h = viewport.clientHeight - 2 * FIT_MARGIN;
     const s = clamp(Math.min(w / size.width, h / size.height));
+    fitted = true;
     apply({
       scale: s,
       x: (viewport.clientWidth - size.width * s) / 2,
@@ -75,6 +79,7 @@ export function createPreview(sheet) {
   });
   viewport.addEventListener("pointermove", (event) => {
     if (drag?.id !== event.pointerId) return;
+    fitted = false;
     apply({ ...view, x: event.clientX - drag.x, y: event.clientY - drag.y });
   });
   const endDrag = (event) => {
@@ -84,6 +89,10 @@ export function createPreview(sheet) {
   };
   viewport.addEventListener("pointerup", endDrag);
   viewport.addEventListener("pointercancel", endDrag);
+
+  new ResizeObserver(() => {
+    if (fitted) fit();
+  }).observe(viewport);
 
   return {
     /** Put a freshly compiled drawing on the sheet; the first one is fitted. */

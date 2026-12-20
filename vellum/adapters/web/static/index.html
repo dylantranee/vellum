@@ -24,11 +24,13 @@
   <h1>Vellum</h1>
   <p id="status" class="status" role="status"></p>
 </header>
-<main class="workspace">
+<main id="workspace" class="workspace">
   <section class="source" aria-label="Source">
     <div id="editor" class="editor"></div>
     <ul id="problems" class="problems" aria-label="Problems" aria-live="polite"></ul>
   </section>
+  <div id="divider" class="divider" role="separator" tabindex="0" aria-orientation="vertical"
+       aria-label="Editor width" aria-valuemin="20" aria-valuemax="80" aria-valuenow="40"></div>
   <section id="sheet" class="sheet" aria-label="Drawing">
     <div class="sheet-viewport">
       <div class="sheet-canvas"></div>
