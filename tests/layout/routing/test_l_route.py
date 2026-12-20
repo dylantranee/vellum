@@ -1,0 +1,26 @@
+"""OrthogonalRouter: L routes when the rects overlap on neither axis."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from vd.domain.layout.geometry import Point, Rect, Size
+from vd.domain.layout.problem import LayoutEdge, TextBlock
+from vd.domain.layout.routing import OrthogonalRouter
+
+
+def no_wrap(paragraphs: Sequence[str], max_width: float) -> TextBlock:
+    return TextBlock((), Size(0, 0))
+
+
+# a centre (50, 25); b centre (350, 230): no overlap on x nor y.
+A = Rect(0, 0, 100, 50)
+B = Rect(300, 200, 100, 60)
+
+
+def test_l_route_leaves_horizontally_and_enters_the_target_from_above():
+    routes = OrthogonalRouter(no_wrap).route({"a": A, "b": B}, [LayoutEdge("a", "b")])
+
+    (route,) = routes.routes
+    assert route.points == (Point(100, 25), Point(350, 25), Point(350, 200))
+    assert route.bends == 1

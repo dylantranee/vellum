@@ -33,10 +33,17 @@ class OrthogonalRouter:
                 coord = (max(a.left, b.left) + min(a.right, b.right)) / 2
                 down = b.center.y > a.center.y
                 sides = (Side.BOTTOM, Side.TOP) if down else (Side.TOP, Side.BOTTOM)
-            else:
+            elif max(a.top, b.top) < min(a.bottom, b.bottom):
                 coord = (max(a.top, b.top) + min(a.bottom, b.bottom)) / 2
                 right = b.center.x > a.center.x
                 sides = (Side.RIGHT, Side.LEFT) if right else (Side.LEFT, Side.RIGHT)
+            else:
+                exit_ = Point(a.right, a.center.y)
+                entry = Point(b.center.x, b.top)
+                routes.append(
+                    Route(edge.source, edge.target, (exit_, Point(entry.x, exit_.y), entry))
+                )
+                continue
             points = (_on_side(a, sides[0], coord), _on_side(b, sides[1], coord))
             routes.append(Route(edge.source, edge.target, points))
         return Routes(routes=tuple(routes))
