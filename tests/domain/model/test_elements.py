@@ -146,3 +146,15 @@ def test_looking_up_an_undeclared_element_is_an_unknown_element():
         model.element(eid("ghost"))
 
     assert caught.value.element_id == eid("ghost")
+
+
+def test_persons_are_added_in_declaration_order_with_description_and_color():
+    model = C4Model()
+
+    model.add_person(eid("reader"), Name("Reader"), Description("Tracks manga and chats."))
+    model.add_person(eid("admin"), Name("Admin"), color=Color("#3b7a1e"))
+
+    assert model.persons == (
+        Person(eid("reader"), Name("Reader"), Description("Tracks manga and chats.")),
+        Person(eid("admin"), Name("Admin"), color=Color("#3b7a1e")),
+    )
