@@ -220,3 +220,22 @@ def test_a_label_moves_off_a_label_placed_before_it():
     assert first == Rect(220, -12, 60, 40)
     assert second == Rect(220, 48, 60, 40)
     assert routes.warnings == ()
+
+
+@pytest.mark.xfail(strict=True)
+def test_a_label_sits_on_the_source_side_of_a_boundary_line_it_would_straddle():
+    # Like Reader -> TUI client: a is outside a boundary whose left edge is x 260,
+    # b is inside it. The segment (100,40) -> (400,40) has its midpoint at x 250,
+    # so a centred 60 px label (x 220..280) would sit on the boundary line.
+    # The part on a's side runs x 100..260 (160 px): wrap to 160 - 40 = 120 and
+    # centre on x 180 -> x 150..210, clear of the line.
+    wrapper = FixedLabelWrapper()
+    boundary = Rect(260, -80, 320, 240)
+
+    routes = OrthogonalRouter(wrapper).route(
+        STRAIGHT, [LayoutEdge("a", "b", LABEL)], boundaries=[boundary]
+    )
+
+    assert wrapper.calls == [(LABEL, 120)]
+    assert routes.routes[0].label.rect == Rect(150, 20, 60, 40)
+    assert routes.warnings == ()

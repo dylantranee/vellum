@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from tests.fakes import FixedWidthTextLayout
-from tests.svgquery import parse_svg, tspan_lines
+from tests.svgquery import label_rect, parse_svg, tspan_lines
 from vd.adapters.antlr.parser import AntlrModelSourceParser
 from vd.adapters.svg.renderer import SvgSceneRenderer
 from vd.adapters.text.estimated import EstimatedTextLayout
@@ -162,3 +162,12 @@ def test_arrows_on_backend_bottom_sit_symmetric_about_its_centre():
     out = _points(edges["backend->backend_db"].d)[0]
     assert into[1] == out[1] == pytest.approx(backend.bottom)
     assert centre - into[0] == pytest.approx(out[0] - centre, abs=2)
+
+
+@pytest.mark.xfail(strict=True)
+def test_labels_of_arrows_from_persons_sit_outside_the_boundary(doc):
+    boundary = doc.boundary("mangahub")
+    labels = doc.labels()
+    for person, key in (("reader", "reader->tui"), ("admin", "admin->release")):
+        x, _, w, _ = label_rect(labels[key])
+        assert doc.node(person).right < x and x + w < boundary.x, key
