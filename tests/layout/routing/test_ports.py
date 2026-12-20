@@ -35,3 +35,22 @@ def test_two_edges_on_a_top_side_split_it_in_thirds_ordered_by_the_other_end():
 
     assert from_tui.points == (Point(100, 25), Point(340, 25), Point(340, 200))
     assert to_redis.points == (Point(380, 200), Point(380, 25), Point(600, 25))
+
+
+def test_a_straight_edge_sharing_a_side_takes_its_spread_port_at_both_ends():
+    # Like Release CLI -> Backend (to=bottom) and Backend -> backend.db, both on
+    # Backend's bottom (x 300..420, y 260). release cx 50 -> x 340; db cx 360 -> x 380.
+    placed = {
+        "backend": BACKEND,
+        "release": Rect(0, 400, 100, 50),
+        "db": Rect(300, 340, 120, 60),
+    }
+    edges = [
+        LayoutEdge("backend", "db"),
+        LayoutEdge("release", "backend", from_side=Side.RIGHT, to_side=Side.BOTTOM),
+    ]
+
+    to_db, from_release = OrthogonalRouter(no_wrap).route(placed, edges).routes
+
+    assert from_release.points == (Point(100, 425), Point(340, 425), Point(340, 260))
+    assert to_db.points == (Point(380, 260), Point(380, 340))

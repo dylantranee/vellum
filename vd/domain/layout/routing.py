@@ -98,7 +98,7 @@ class OrthogonalRouter:
                     lo, hi = max(a.left, b.left), min(a.right, b.right)
                 else:
                     lo, hi = max(a.top, b.top), min(a.bottom, b.bottom)
-                coord = (lo + hi) / 2
+                coord = ports.get((i, "source"), ports.get((i, "target"), (lo + hi) / 2))
                 points = (
                     _on_side(a, source_side, coord),
                     _on_side(b, target_side, coord),
@@ -143,12 +143,10 @@ _Plan = tuple[bool, Side, Side]
 def _spread_ports(
     placed: Mapping[str, Rect], edges: Sequence[LayoutEdge], plans: Sequence[_Plan]
 ) -> dict[tuple[int, str], float]:
-    """Spread the ends of L routes that share a node side evenly along it,
+    """Spread the route ends that share a node side evenly along it,
     ordered by the position of the other end. Returns coords by (edge, end)."""
     groups: dict[tuple[str, Side], list[tuple[float, int, str]]] = {}
-    for i, (edge, (straight, source_side, target_side)) in enumerate(zip(edges, plans)):
-        if straight:
-            continue
+    for i, (edge, (_, source_side, target_side)) in enumerate(zip(edges, plans)):
         ends = (
             (edge.source, source_side, edge.target, "source"),
             (edge.target, target_side, edge.source, "target"),
