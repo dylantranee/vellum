@@ -20,6 +20,27 @@ def _on_side(rect: Rect, side: Side, coord: float) -> Point:
     return Point(rect.right, coord)
 
 
+def _opposite(side: Side) -> Side:
+    return {
+        Side.TOP: Side.BOTTOM,
+        Side.BOTTOM: Side.TOP,
+        Side.LEFT: Side.RIGHT,
+        Side.RIGHT: Side.LEFT,
+    }[side]
+
+
+def _midpoint_coord(rect: Rect, side: Side) -> float:
+    return rect.center.x if side in (Side.TOP, Side.BOTTOM) else rect.center.y
+
+
+def _l_path(a: Rect, b: Rect, source_side: Side, target_side: Side) -> tuple[Point, ...]:
+    exit_ = _on_side(a, source_side, _midpoint_coord(a, source_side))
+    entry = _on_side(b, target_side, _midpoint_coord(b, target_side))
+    if source_side in (Side.TOP, Side.BOTTOM):
+        return (exit_, Point(exit_.x, entry.y), entry)
+    return (exit_, Point(entry.x, exit_.y), entry)
+
+
 def _crosses(p: Point, q: Point, rect: Rect) -> bool:
     """Whether the axis-aligned segment ``p``-``q`` enters ``rect``'s interior."""
     return (
@@ -45,6 +66,10 @@ class OrthogonalRouter:
         routes = []
         for edge in edges:
             a, b = placed[edge.source], placed[edge.target]
+            if edge.from_side and edge.to_side:
+                path = _l_path(a, b, edge.from_side, edge.to_side)
+                routes.append(Route(edge.source, edge.target, path))
+                continue
             if max(a.left, b.left) < min(a.right, b.right):
                 coord = (max(a.left, b.left) + min(a.right, b.right)) / 2
                 down = b.center.y > a.center.y
@@ -59,13 +84,11 @@ class OrthogonalRouter:
                 obstacles = [
                     r for k, r in placed.items() if k not in (edge.source, edge.target)
                 ]
-                exit_ = _on_side(a, Side.RIGHT if right else Side.LEFT, a.center.y)
-                entry = _on_side(b, Side.TOP if down else Side.BOTTOM, b.center.x)
-                path = (exit_, Point(entry.x, exit_.y), entry)
+                horizontal = Side.RIGHT if right else Side.LEFT
+                vertical = Side.BOTTOM if down else Side.TOP
+                path = _l_path(a, b, horizontal, _opposite(vertical))
                 if _path_crosses(path, obstacles):
-                    exit_ = _on_side(a, Side.BOTTOM if down else Side.TOP, a.center.x)
-                    entry = _on_side(b, Side.LEFT if right else Side.RIGHT, b.center.y)
-                    path = (exit_, Point(exit_.x, entry.y), entry)
+                    path = _l_path(a, b, vertical, _opposite(horizontal))
                 routes.append(Route(edge.source, edge.target, path))
                 continue
             points = (_on_side(a, sides[0], coord), _on_side(b, sides[1], coord))

@@ -1,0 +1,24 @@
+"""OrthogonalRouter: from/to side hints force the attachment sides."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from vd.domain.layout.geometry import Point, Rect, Side, Size
+from vd.domain.layout.problem import LayoutEdge, TextBlock
+from vd.domain.layout.routing import OrthogonalRouter
+
+
+def no_wrap(paragraphs: Sequence[str], max_width: float) -> TextBlock:
+    return TextBlock((), Size(0, 0))
+
+
+def test_from_top_to_left_hints_route_up_then_right():
+    # Like Backend -> Redis: the source sits below-left of the target.
+    # a centre (50, 230), b centre (350, 25).
+    placed = {"a": Rect(0, 200, 100, 60), "b": Rect(300, 0, 100, 50)}
+    edge = LayoutEdge("a", "b", from_side=Side.TOP, to_side=Side.LEFT)
+
+    routes = OrthogonalRouter(no_wrap).route(placed, [edge])
+
+    assert routes.routes[0].points == (Point(50, 200), Point(50, 25), Point(300, 25))
