@@ -129,3 +129,12 @@ def test_label_moves_below_when_a_node_above_the_line_covers_the_other_slots():
     )
 
     assert routes.routes[0].label.rect == Rect(220, 48, 60, 40)
+
+
+def test_edge_without_a_label_gets_none_and_wraps_nothing():
+    wrapper = FixedLabelWrapper()
+
+    routes = OrthogonalRouter(wrapper).route(STRAIGHT, [LayoutEdge("a", "b")])
+
+    assert routes.routes[0].label is None
+    assert wrapper.calls == []
