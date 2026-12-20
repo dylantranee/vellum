@@ -77,6 +77,7 @@ class C4Model:
         shape: ContainerShape = ContainerShape.BOX,
         color: Color | None = None,
     ) -> Container:
+        self._ensure_new(id)
         if system is not None and system not in self._systems:
             raise UnknownElement(system, referenced_by=id)
         container = Container(id, name, system, technology, description, shape, color)
@@ -103,7 +104,7 @@ class C4Model:
         raise NotImplementedError
 
     def _ensure_new(self, id: ElementId) -> None:
-        if id in self._persons or id in self._systems:
+        if id in self._persons or id in self._systems or id in self._containers:
             raise DuplicateElement(id)
 
     # --- queries --------------------------------------------------------

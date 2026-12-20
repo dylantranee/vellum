@@ -111,3 +111,16 @@ def test_a_container_cannot_belong_to_a_person_as_if_it_were_a_system():
 
     assert caught.value.element_id == eid("reader")
     assert caught.value.referenced_by == eid("backend")
+
+
+def test_a_container_cannot_be_declared_in_a_second_system():
+    model = C4Model()
+    model.add_system(eid("mangahub"), Name("MangaHub"))
+    model.add_system(eid("billing"), Name("Billing"))
+    model.add_container(eid("redis"), Name("Redis"), system=eid("mangahub"))
+
+    with pytest.raises(DuplicateElement) as caught:
+        model.add_container(eid("redis"), Name("Redis"), system=eid("billing"))
+
+    assert caught.value.element_id == eid("redis")
+    assert [c.system for c in model.containers] == [eid("mangahub")]
