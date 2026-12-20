@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from xml.sax.saxutils import escape, quoteattr
 
-from vd.domain.layout.metrics import NODE_PADDING, PERSON_HEAD_DIAMETER, body_top
+from vd.domain.layout.metrics import (
+    BROWSER_TITLE_BAR,
+    NODE_PADDING,
+    PERSON_HEAD_DIAMETER,
+    body_top,
+)
 from vd.domain.layout.scene import Scene, SceneNode
 
 FONT_STACK = "Inter, Helvetica, Arial, sans-serif"
@@ -58,7 +63,28 @@ def _terminal(node: SceneNode) -> str:
     )
 
 
-_SHAPES = {"person": _person, "box": _box, "terminal": _terminal}
+def _browser(node: SceneNode) -> str:
+    r = node.rect
+    c = quoteattr(node.color)
+    bar = BROWSER_TITLE_BAR
+    dots = "".join(
+        f'<circle cx="{_n(r.x + 14 + 12 * i)}" cy="{_n(r.y + bar / 2)}" r="3.5" fill="#ffffff"/>'
+        for i in range(3)
+    )
+    pill_x = r.x + 58
+    return (
+        _box(node)
+        + f'<path d="M {_n(r.x)} {_n(r.y + bar)} L {_n(r.x)} {_n(r.y + 8)}'
+        f' Q {_n(r.x)} {_n(r.y)} {_n(r.x + 8)} {_n(r.y)} L {_n(r.right - 8)} {_n(r.y)}'
+        f' Q {_n(r.right)} {_n(r.y)} {_n(r.right)} {_n(r.y + 8)} L {_n(r.right)} {_n(r.y + bar)} Z"'
+        f" fill={c} stroke={c} stroke-width=\"2\"/>"
+        + dots
+        + f'<rect x="{_n(pill_x)}" y="{_n(r.y + bar / 2 - 4)}" width="{_n(max(r.right - 12 - pill_x, 0))}"'
+        f' height="8" rx="4" fill="#ffffff"/>'
+    )
+
+
+_SHAPES = {"person": _person, "box": _box, "terminal": _terminal, "browser": _browser}
 
 
 def _node(node: SceneNode) -> str:

@@ -32,3 +32,12 @@ def test_terminal_container_keeps_terminal_shape(compile_diagram):
     assert cli.shape == "terminal"
     assert cli.lines("name") == ["Release CLI"]
     assert ">_" in "".join(cli.el.itertext())
+
+
+def test_browser_container_keeps_browser_shape(compile_diagram):
+    result = compile_diagram.execute('container tui "TUI client" tech="Go, tview" shape=browser')
+
+    assert result.errors == ()
+    tui = parse_svg(result.svg).node("tui")
+    assert tui.shape == "browser"
+    assert tui.lines("meta") == ["[Container: Go, tview]"]
