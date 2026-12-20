@@ -38,7 +38,6 @@ def test_a_gap_above_10000_is_reported_at_the_number():
     assert "10000" in error.message
 
 
-@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
 def test_the_axis_prefix_error_shows_a_snippet():
     with pytest.raises(SourceError) as caught:
         AntlrModelSourceParser().parse('person a "A"\nperson b "B" x: below a\n')
