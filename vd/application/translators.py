@@ -5,7 +5,20 @@ from __future__ import annotations
 from vd.application.ports import TextLayout
 from vd.domain.layout.geometry import Size
 from vd.domain.layout.metrics import NODE_PADDING, body_top
-from vd.domain.layout.problem import LayoutNode, LayoutProblem, TextBlock, TextLine
+from vd.domain.layout.problem import (
+    AbsoluteConstraint,
+    AlignedConstraint,
+    Alignment,
+    Axis,
+    AxisConstraint,
+    Direction,
+    DirectionalConstraint,
+    LayoutNode,
+    LayoutProblem,
+    TextBlock,
+    TextLine,
+)
+from vd.domain.model import values
 from vd.domain.model.c4model import C4Model
 
 NAME_SIZE = 20.0
@@ -40,6 +53,23 @@ def _text_block(
     return TextBlock(tuple(lines), Size(widest, y)), widest
 
 
+def _constraint(placement: values.AxisPlacement | None) -> AxisConstraint | None:
+    if isinstance(placement, values.Directional):
+        return DirectionalConstraint(
+            Direction(placement.direction.value), placement.target.value, placement.gap.value
+        )
+    if isinstance(placement, values.Aligned):
+        return AlignedConstraint(Alignment(placement.alignment.value), placement.target.value)
+    if isinstance(placement, values.Absolute):
+        return AbsoluteConstraint(Axis(placement.axis.value), placement.value.value)
+    return None
+
+
+def _constraints(m: C4Model, id: values.ElementId) -> dict[str, AxisConstraint | None]:
+    placement = m.placement_of(id)
+    return {"x": _constraint(placement.x), "y": _constraint(placement.y)}
+
+
 def to_layout_problem(model: C4Model, text: TextLayout) -> LayoutProblem:
     nodes: list[LayoutNode] = []
     for person in model.persons:
@@ -55,6 +85,7 @@ def to_layout_problem(model: C4Model, text: TextLayout) -> LayoutProblem:
                 shape="person",
                 color=PERSON_COLOR,
                 text=block,
+                **_constraints(model, person.id),
             )
         )
     for container in model.containers:
@@ -76,6 +107,7 @@ def to_layout_problem(model: C4Model, text: TextLayout) -> LayoutProblem:
                 shape=shape,
                 color=CONTAINER_COLOR,
                 text=block,
+                **_constraints(model, container.id),
             )
         )
     return LayoutProblem(nodes=tuple(nodes))

@@ -3,14 +3,73 @@
 from __future__ import annotations
 
 from vd.domain.layout.geometry import Rect
-from vd.domain.layout.problem import LayoutProblem
+from vd.domain.layout.problem import (
+    AlignedConstraint,
+    Alignment,
+    Axis,
+    AxisConstraint,
+    Direction,
+    DirectionalConstraint,
+    LayoutNode,
+    LayoutProblem,
+)
 from vd.domain.layout.scene import Placements
 
 BOUNDARY_PADDING = 80.0
 
 
+def _effective(node: LayoutNode, axis: Axis) -> AxisConstraint | None:
+    """The node's constraint on ``axis``; a lone directional constraint on the
+    other axis centers this one on the same target."""
+    own, other = (node.x, node.y) if axis is Axis.X else (node.y, node.x)
+    if own is not None:
+        return own
+    if isinstance(other, DirectionalConstraint):
+        alignment = Alignment.CENTER if axis is Axis.X else Alignment.MIDDLE
+        return AlignedConstraint(alignment, other.target)
+    return None
+
+
+class _Solver:
+    def __init__(self, problem: LayoutProblem) -> None:
+        self._nodes = {n.id: n for n in problem.nodes}
+        self._resolved: dict[tuple[str, Axis], float] = {}
+
+    def rect(self, id: str) -> Rect:
+        node = self._nodes[id]
+        return Rect(self.coord(id, Axis.X), self.coord(id, Axis.Y), node.size.w, node.size.h)
+
+    def coord(self, id: str, axis: Axis) -> float:
+        key = (id, axis)
+        if key not in self._resolved:
+            self._resolved[key] = self._solve(self._nodes[id], axis)
+        return self._resolved[key]
+
+    def _solve(self, node: LayoutNode, axis: Axis) -> float:
+        constraint = _effective(node, axis)
+        size = node.size.w if axis is Axis.X else node.size.h
+        if constraint is None:
+            return 0.0
+        if isinstance(constraint, DirectionalConstraint):
+            target = self.rect(constraint.target)
+            d, gap = constraint.direction, constraint.gap
+            if d is Direction.RIGHT_OF:
+                return target.right + gap
+            if d is Direction.LEFT_OF:
+                return target.left - gap - size
+            if d is Direction.BELOW:
+                return target.bottom + gap
+            return target.top - gap - size
+        target = self.rect(constraint.target)
+        a = constraint.alignment
+        if a is Alignment.CENTER:
+            return target.center.x - size / 2
+        return target.center.y - size / 2
+
+
 class PlacementSolver:
     def solve(self, problem: LayoutProblem) -> Placements:
         """Raises ``BoundaryOverlap`` when a non-member intersects a boundary."""
-        nodes = {n.id: Rect(0, 0, n.size.w, n.size.h) for n in problem.nodes}
+        solver = _Solver(problem)
+        nodes = {n.id: solver.rect(n.id) for n in problem.nodes}
         return Placements(nodes=nodes, boundaries={})
