@@ -18,7 +18,7 @@ dev = [
     "antlr4-tools",
     "pytest",
     "import-linter",
-    "httpx",
+    "httpx2",
 ]
 
 [project.scripts]
