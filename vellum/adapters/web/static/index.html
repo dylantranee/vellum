@@ -34,11 +34,18 @@
       <div class="sheet-canvas"></div>
     </div>
     <p class="sheet-empty" hidden>Add a person or container to start drawing.</p>
-    <div class="sheet-tools" role="toolbar" aria-label="Drawing view">
-      <button id="zoom-out" class="button" type="button" aria-label="Zoom out">−</button>
-      <button id="zoom-in" class="button" type="button" aria-label="Zoom in">+</button>
-      <button id="zoom-actual" class="button" type="button" aria-label="Zoom to 100%">100%</button>
-      <button id="zoom-fit" class="button" type="button" aria-label="Fit the drawing to the sheet">Fit</button>
+    <div class="sheet-tools" role="toolbar" aria-label="Drawing tools">
+      <span class="tool-group">
+        <button id="zoom-out" class="button" type="button" aria-label="Zoom out">−</button>
+        <button id="zoom-in" class="button" type="button" aria-label="Zoom in">+</button>
+        <button id="zoom-actual" class="button" type="button" aria-label="Zoom to 100%">100%</button>
+        <button id="zoom-fit" class="button" type="button" aria-label="Fit the drawing to the sheet">Fit</button>
+      </span>
+      <span class="tools-rule" aria-hidden="true"></span>
+      <span class="tool-group">
+        <button id="download-svg" class="button" type="button">Download SVG</button>
+        <button id="download-png" class="button" type="button">Download PNG</button>
+      </span>
     </div>
     <div id="title-block" class="title-block" aria-label="Title block" role="group">
       <p class="tb-name"></p>

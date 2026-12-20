@@ -120,6 +120,7 @@ body {
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius);
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -153,6 +154,14 @@ body {
   background: var(--paper);
   border: var(--hairline);
   border-radius: var(--radius);
+}
+
+.tool-group { display: flex; gap: 2px; }
+
+.tools-rule {
+  width: 1px;
+  margin: 4px 4px;
+  background: var(--lead);
 }
 
 .sheet-tools .button { min-width: 32px; font-variant-numeric: tabular-nums; }
@@ -273,7 +282,8 @@ body {
 @media (max-width: 799px) {
   .workspace { flex-direction: column; }
   .source { flex: 0 0 50vh; border-right: none; border-bottom: var(--hairline); }
-  .sheet-tools { left: 8px; bottom: 8px; }
+  .sheet-tools { left: 8px; bottom: 8px; flex-wrap: wrap; max-width: calc(100% - 16px); }
+  .tools-rule { display: none; }
   .title-block { top: 8px; right: 8px; bottom: auto; min-width: 0; font-size: var(--small); }
   .title-block p { padding: 4px 8px 3px; }
   .tb-name { font-size: var(--body); }

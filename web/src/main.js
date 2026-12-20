@@ -8,21 +8,28 @@ import { createEditor } from "./editor.js";
 import { createCompileLoop } from "./compile.js";
 import { createPreview } from "./preview.js";
 import { createTitleBlock } from "./titleblock.js";
+import { downloadPng, downloadSvg } from "./export.js";
 
 const $ = (id) => document.getElementById(id);
 
 // /example sends only the source; this is the name of the file it comes from.
 const EXAMPLE_NAME = "mangahub.c4";
 
+let fileName = EXAMPLE_NAME;
+/** Exports are named after the file: mangahub.c4 gives mangahub.svg. */
+const baseName = () => fileName.replace(/\.[^.]*$/, "") || "diagram";
+
 const sheet = $("sheet");
 const preview = createPreview(sheet);
 const titleBlock = createTitleBlock($("title-block"));
-titleBlock.setName(EXAMPLE_NAME);
+titleBlock.setName(fileName);
 preview.onView(titleBlock.setZoom);
 $("zoom-out").addEventListener("click", preview.zoomOut);
 $("zoom-in").addEventListener("click", preview.zoomIn);
 $("zoom-actual").addEventListener("click", preview.actualSize);
 $("zoom-fit").addEventListener("click", preview.fit);
+$("download-svg").addEventListener("click", () => preview.svg && downloadSvg(preview.svg, baseName()));
+$("download-png").addEventListener("click", () => preview.svg && downloadPng(preview.svg, baseName()));
 
 let loop = null;
 const editor = createEditor($("editor"), { onChange: () => loop.schedule() });
