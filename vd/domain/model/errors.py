@@ -1,0 +1,81 @@
+"""Domain errors. They carry element ids only; source positions are mapped later."""
+
+from __future__ import annotations
+
+from vd.domain.model.values import Axis, Color, ElementId
+
+
+class ModelError(Exception):
+    """Base class for C4 model invariant violations."""
+
+    def __init__(self, message: str, element_ids: tuple[ElementId, ...]) -> None:
+        super().__init__(message)
+        self.element_ids = element_ids
+
+
+class DuplicateElement(ModelError):
+    def __init__(self, element_id: ElementId) -> None:
+        super().__init__(f"duplicate element id '{element_id}'", (element_id,))
+        self.element_id = element_id
+
+
+class UnknownElement(ModelError):
+    """``element_id`` is referenced (by ``referenced_by``, if any) but not declared."""
+
+    def __init__(self, element_id: ElementId, referenced_by: ElementId | None = None) -> None:
+        ids = (element_id,) if referenced_by is None else (referenced_by, element_id)
+        super().__init__(f"unknown element '{element_id}'", ids)
+        self.element_id = element_id
+        self.referenced_by = referenced_by
+
+
+class SystemReference(ModelError):
+    """A system is a boundary, not a node: it cannot be related or placed against."""
+
+    def __init__(self, system_id: ElementId, referenced_by: ElementId) -> None:
+        super().__init__(
+            f"'{system_id}' is a system boundary; only persons and containers"
+            " can be related or used as a placement target",
+            (referenced_by, system_id),
+        )
+        self.element_id = system_id
+        self.referenced_by = referenced_by
+
+
+class SelfRelationship(ModelError):
+    def __init__(self, element_id: ElementId) -> None:
+        super().__init__(f"element '{element_id}' cannot relate to itself", (element_id,))
+        self.element_id = element_id
+
+
+class PlacementCycle(ModelError):
+    def __init__(self, path: tuple[ElementId, ...]) -> None:
+        joined = " -> ".join(str(p) for p in path)
+        super().__init__(f"placement cycle: {joined}", path)
+        self.path = path
+
+
+class ConflictingPlacement(ModelError):
+    def __init__(self, element_id: ElementId, axis: Axis) -> None:
+        super().__init__(
+            f"element '{element_id}' already has a placement on the {axis.value} axis",
+            (element_id,),
+        )
+        self.element_id = element_id
+        self.axis = axis
+
+
+class UnknownTheme(ModelError):
+    """A theme names an element kind that does not exist."""
+
+    def __init__(self, kind: str) -> None:
+        super().__init__(f"unknown theme kind '{kind}'", ())
+        self.kind = kind
+
+
+class InvalidColor(ModelError):
+    """A color is not a ``#rgb`` or ``#rrggbb`` hex value."""
+
+    def __init__(self, color: Color) -> None:
+        super().__init__(f"invalid color '{color}'; expected #rgb or #rrggbb", ())
+        self.color = color

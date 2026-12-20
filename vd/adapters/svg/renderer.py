@@ -1,0 +1,224 @@
+"""``SceneRenderer`` adapter: hand-written SVG honouring docs/svg-contract.md."""
+
+from __future__ import annotations
+
+from xml.sax.saxutils import escape, quoteattr
+
+from vd.domain.layout.metrics import (
+    BROWSER_TITLE_BAR,
+    DATABASE_CAP_RY,
+    LABEL_PADDING,
+    NODE_PADDING,
+    PERSON_BODY_HEIGHT,
+    PERSON_CORNER_RADIUS,
+    PERSON_HEAD_RADIUS,
+    body_top,
+    person_body_top,
+    person_text_area,
+)
+from vd.domain.layout.scene import Route, Scene, SceneBoundary, SceneNode
+
+FONT_STACK = "Inter, Helvetica, Arial, sans-serif"
+BOUNDARY_LABEL_INSET = 20.0
+EDGE_COLOR = "#444444"
+LABEL_COLOR = "#444444"
+
+# An open chevron: two strokes meeting at the tip, nothing filled.
+_DEFS = (
+    "<defs>"
+    '<marker id="vd-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12"'
+    ' markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">'
+    f'<path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="{EDGE_COLOR}" stroke-width="1.5"'
+    ' stroke-linecap="round" stroke-linejoin="round"/>'
+    "</marker>"
+    "</defs>"
+)
+
+
+def _n(v: float) -> str:
+    r = round(v, 2)
+    return str(int(r)) if r == int(r) else str(r)
+
+
+def _text(node: SceneNode) -> str:
+    cx = node.rect.center.x
+    if node.shape == "person":
+        area_top, area_bottom = person_text_area(node.rect.w)
+        slack = area_bottom - area_top - node.text.size.h
+        top = node.rect.y + area_top + max(0.0, slack) / 2
+    else:
+        top = node.rect.y + body_top(node.shape) + NODE_PADDING
+    spans = []
+    for line in node.text.lines:
+        weight = ' font-weight="bold"' if line.bold else ""
+        spans.append(
+            f'<tspan class="vd-{line.role}" x="{_n(cx)}" y="{_n(top + line.baseline)}"'
+            f' font-size="{_n(line.font_size)}"{weight}>{escape(line.text)}</tspan>'
+        )
+    return (
+        f'<text text-anchor="middle" fill={quoteattr(node.color)}>' + "".join(spans) + "</text>"
+    )
+
+
+def _person(node: SceneNode) -> str:
+    r = node.rect
+    head_r = PERSON_HEAD_RADIUS * r.w
+    body_y = r.y + person_body_top(r.w)
+    body_h = PERSON_BODY_HEIGHT * r.w
+    stroke = quoteattr(node.color)
+    return (
+        f'<rect x="{_n(r.x)}" y="{_n(body_y)}" width="{_n(r.w)}" height="{_n(body_h)}"'
+        f' rx="{_n(PERSON_CORNER_RADIUS * r.w)}" fill="#ffffff" stroke={stroke} stroke-width="2"/>'
+        f'<circle cx="{_n(r.center.x)}" cy="{_n(r.y + head_r)}" r="{_n(head_r)}"'
+        f' fill="#ffffff" stroke={stroke} stroke-width="2"/>'
+    )
+
+
+def _box(node: SceneNode) -> str:
+    r = node.rect
+    return (
+        f'<rect x="{_n(r.x)}" y="{_n(r.y)}" width="{_n(r.w)}" height="{_n(r.h)}"'
+        f' rx="8" fill="#ffffff" stroke={quoteattr(node.color)} stroke-width="2"/>'
+    )
+
+
+def _terminal(node: SceneNode) -> str:
+    r = node.rect
+    return _box(node) + (
+        f'<text x="{_n(r.x + 12)}" y="{_n(r.y + 24)}" font-size="16" font-weight="bold"'
+        f' fill={quoteattr(node.color)}>&gt;_</text>'
+    )
+
+
+def _browser(node: SceneNode) -> str:
+    r = node.rect
+    c = quoteattr(node.color)
+    bar = BROWSER_TITLE_BAR
+    dots = "".join(
+        f'<circle cx="{_n(r.x + 14 + 12 * i)}" cy="{_n(r.y + bar / 2)}" r="3.5" fill="#ffffff"/>'
+        for i in range(3)
+    )
+    pill_x = r.x + 58
+    return (
+        _box(node)
+        + f'<path d="M {_n(r.x)} {_n(r.y + bar)} L {_n(r.x)} {_n(r.y + 8)}'
+        f' Q {_n(r.x)} {_n(r.y)} {_n(r.x + 8)} {_n(r.y)} L {_n(r.right - 8)} {_n(r.y)}'
+        f' Q {_n(r.right)} {_n(r.y)} {_n(r.right)} {_n(r.y + 8)} L {_n(r.right)} {_n(r.y + bar)} Z"'
+        f" fill={c} stroke={c} stroke-width=\"2\"/>"
+        + dots
+        + f'<rect x="{_n(pill_x)}" y="{_n(r.y + bar / 2 - 4)}" width="{_n(max(r.right - 12 - pill_x, 0))}"'
+        f' height="8" rx="4" fill="#ffffff"/>'
+    )
+
+
+def _database(node: SceneNode) -> str:
+    r = node.rect
+    c = quoteattr(node.color)
+    rx, ry = r.w / 2, DATABASE_CAP_RY
+    return (
+        f'<path d="M {_n(r.x)} {_n(r.y + ry)} L {_n(r.x)} {_n(r.bottom - ry)}'
+        f' A {_n(rx)} {_n(ry)} 0 0 0 {_n(r.right)} {_n(r.bottom - ry)}'
+        f' L {_n(r.right)} {_n(r.y + ry)}" fill="#ffffff" stroke={c} stroke-width="2"/>'
+        f'<ellipse cx="{_n(r.center.x)}" cy="{_n(r.y + ry)}" rx="{_n(rx)}" ry="{_n(ry)}"'
+        f' fill="#ffffff" stroke={c} stroke-width="2"/>'
+    )
+
+
+_SHAPES = {
+    "person": _person,
+    "box": _box,
+    "terminal": _terminal,
+    "browser": _browser,
+    "database": _database,
+}
+
+
+def _node(node: SceneNode) -> str:
+    r = node.rect
+    shape = _SHAPES[node.shape](node)
+    return (
+        f'<g class="vd-node" data-id={quoteattr(node.id)} data-kind={quoteattr(node.kind)}'
+        f' data-shape={quoteattr(node.shape)} data-x="{_n(r.x)}" data-y="{_n(r.y)}"'
+        f' data-w="{_n(r.w)}" data-h="{_n(r.h)}">' + shape + _text(node) + "</g>"
+    )
+
+
+def _boundary(boundary: SceneBoundary) -> str:
+    r = boundary.rect
+    c = quoteattr(boundary.color)
+    left = r.x + BOUNDARY_LABEL_INSET
+    top = r.bottom - BOUNDARY_LABEL_INSET - boundary.text.size.h
+    spans = "".join(
+        f'<tspan class="vd-{line.role}" x="{_n(left)}" y="{_n(top + line.baseline)}"'
+        f' font-size="{_n(line.font_size)}"'
+        + (' font-weight="bold"' if line.bold else "")
+        + f">{escape(line.text)}</tspan>"
+        for line in boundary.text.lines
+    )
+    return (
+        f'<g class="vd-boundary" data-id={quoteattr(boundary.id)} data-kind="system"'
+        f' data-x="{_n(r.x)}" data-y="{_n(r.y)}" data-w="{_n(r.w)}" data-h="{_n(r.h)}">'
+        f'<rect x="{_n(r.x)}" y="{_n(r.y)}" width="{_n(r.w)}" height="{_n(r.h)}" rx="12"'
+        f' fill="none" stroke={c} stroke-width="2"/>'
+        f'<text text-anchor="start" fill={c}>{spans}</text></g>'
+    )
+
+
+def _edge(route: Route) -> str:
+    d = " ".join(
+        f"{'M' if i == 0 else 'L'} {_n(p.x)} {_n(p.y)}" for i, p in enumerate(route.points)
+    )
+    return (
+        f'<path class="vd-edge" data-from={quoteattr(route.source)}'
+        f' data-to={quoteattr(route.target)} data-bends="{route.bends}" d="{d}"'
+        f' fill="none" stroke="{EDGE_COLOR}" stroke-width="1.5" stroke-dasharray="6 4"'
+        ' marker-end="url(#vd-arrow)"/>'
+    )
+
+
+def _label(key: str, route: Route) -> str:
+    if route.label is None:
+        return ""
+    r = route.label.rect
+    p = LABEL_PADDING
+    spans = "".join(
+        f'<tspan class="vd-label" x="{_n(r.center.x)}" y="{_n(r.y + line.baseline)}"'
+        f' font-size="{_n(line.font_size)}">{escape(line.text)}</tspan>'
+        for line in route.label.text.lines
+    )
+    return (
+        f'<g class="vd-label" data-edge={quoteattr(key)}>'
+        f'<rect x="{_n(r.x - p)}" y="{_n(r.y - p)}" width="{_n(r.w + 2 * p)}"'
+        f' height="{_n(r.h + 2 * p)}" fill="#ffffff"/>'
+        f'<text text-anchor="middle" fill="{LABEL_COLOR}">{spans}</text></g>'
+    )
+
+
+def _label_keys(routes: tuple[Route, ...]) -> list[str]:
+    """``SRC->DST``, with ``#n`` appended from the second repeat of a pair on."""
+    seen: dict[str, int] = {}
+    keys = []
+    for route in routes:
+        base = f"{route.source}->{route.target}"
+        seen[base] = seen.get(base, 0) + 1
+        keys.append(base if seen[base] == 1 else f"{base}#{seen[base]}")
+    return keys
+
+
+class SvgSceneRenderer:
+    def render(self, scene: Scene) -> str:
+        w, h = _n(scene.width), _n(scene.height)
+        body = "".join(_boundary(b) for b in scene.boundaries)
+        body += "".join(_edge(e) for e in scene.edges)
+        body += "".join(_node(n) for n in scene.nodes)
+        body += "".join(
+            _label(key, e) for key, e in zip(_label_keys(scene.edges), scene.edges)
+        )
+        return (
+            f'<svg xmlns="http://www.w3.org/2000/svg" class="vd-diagram" width="{w}"'
+            f' height="{h}" viewBox="0 0 {w} {h}" font-family={quoteattr(FONT_STACK)}>'
+            + _DEFS
+            + '<rect width="100%" height="100%" fill="#ffffff"/>'
+            + body
+            + "</svg>"
+        )
