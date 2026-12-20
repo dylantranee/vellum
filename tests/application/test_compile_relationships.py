@@ -1,3 +1,5 @@
+import pytest
+
 from tests.svgquery import SVG_NS, parse_svg, tspan_lines
 
 # b sits right of a with the same top, so the two overlap on the y axis.
@@ -41,3 +43,14 @@ def test_relationship_label_text_is_dark_grey_444(compile_diagram):
     label = parse_svg(result.svg).labels()["a->b"]
     [text] = [el for el in label if el.tag == f"{{{SVG_NS}}}text"]
     assert text.get("fill") == "#444444"  # c4-editorial label colour
+
+
+@pytest.mark.xfail(strict=True)
+def test_relationship_line_and_arrowhead_are_dark_grey_444(compile_diagram):
+    doc = parse_svg(compile_diagram.execute(STRAIGHT).svg)
+
+    [edge] = doc.edges()
+    assert edge.el.get("stroke") == "#444444"  # c4-editorial line colour
+    [marker] = [m for m in doc.root.iter(f"{{{SVG_NS}}}marker") if m.get("id") == "vd-arrow"]
+    [chevron] = list(marker)
+    assert chevron.get("stroke") == "#444444"
