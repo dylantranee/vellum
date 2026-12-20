@@ -43,3 +43,17 @@ def test_to_hint_alone_leaves_the_source_on_the_perpendicular_side_facing_the_ta
     routes = OrthogonalRouter(no_wrap).route({"a": A, "b": B}, [edge])
 
     assert routes.routes[0].points == (Point(350, 200), Point(350, 25), Point(100, 25))
+
+
+def test_opposite_side_hints_route_a_z_through_the_midline():
+    # Leave a's right (100, 25), enter b's left (300, 230); midline x 200.
+    edge = LayoutEdge("a", "b", from_side=Side.RIGHT, to_side=Side.LEFT)
+
+    routes = OrthogonalRouter(no_wrap).route({"a": A, "b": B}, [edge])
+
+    assert routes.routes[0].points == (
+        Point(100, 25),
+        Point(200, 25),
+        Point(200, 230),
+        Point(300, 230),
+    )
