@@ -1,7 +1,7 @@
 import pytest
 
 from vd.domain.model.c4model import C4Model
-from vd.domain.model.errors import ConflictingPlacement, UnknownElement
+from vd.domain.model.errors import ConflictingPlacement, PlacementCycle, UnknownElement
 from vd.domain.model.values import (
     Absolute,
     Axis,
@@ -90,3 +90,32 @@ def test_placing_relative_to_an_undeclared_target_is_an_unknown_reference(model)
     assert caught.value.element_id == eid("ghost")
     assert caught.value.referenced_by == eid("tui")
     assert model.placement_of(eid("tui")) == Placement()
+
+
+def test_placing_an_element_relative_to_itself_is_a_cycle(model):
+    with pytest.raises(PlacementCycle) as caught:
+        model.place(eid("tui"), Directional(Direction.RIGHT_OF, eid("tui"), Length(10)))
+
+    assert caught.value.path == (eid("tui"), eid("tui"))
+    assert model.placement_of(eid("tui")) == Placement()
+
+
+def test_two_elements_placed_relative_to_each_other_form_a_cycle(model):
+    model.place(eid("reader"), Directional(Direction.BELOW, eid("tui"), Length(80)))
+
+    with pytest.raises(PlacementCycle) as caught:
+        model.place(eid("tui"), Directional(Direction.RIGHT_OF, eid("reader"), Length(140)))
+
+    assert caught.value.path == (eid("tui"), eid("reader"), eid("tui"))
+    assert model.placement_of(eid("tui")) == Placement()
+
+
+def test_a_longer_cycle_reports_every_element_on_its_path(model):
+    model.place(eid("tui"), Directional(Direction.RIGHT_OF, eid("reader"), Length(140)))
+    model.place(eid("backend"), Directional(Direction.RIGHT_OF, eid("tui"), Length(190)))
+
+    with pytest.raises(PlacementCycle) as caught:
+        model.place(eid("reader"), Aligned(Alignment.TOP, eid("backend")))
+
+    assert caught.value.path == (eid("reader"), eid("backend"), eid("tui"), eid("reader"))
+    assert "reader -> backend -> tui -> reader" in str(caught.value)

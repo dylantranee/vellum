@@ -25,6 +25,7 @@ from vd.domain.model.errors import (
     ConflictingPlacement,
     DuplicateElement,
     InvalidColor,
+    PlacementCycle,
     SelfRelationship,
     UnknownElement,
     UnknownTheme,
@@ -135,6 +136,9 @@ class C4Model:
         target = _target_of(placement)
         if target is not None:
             self._ensure_declared(target, referenced_by=element)
+            path = self._placement_path(target, element)
+            if path is not None:
+                raise PlacementCycle((element, *path))
         current = self.placement_of(element)
         if getattr(current, placement.axis.value) is not None:
             raise ConflictingPlacement(element, placement.axis)
@@ -150,6 +154,29 @@ class C4Model:
 
     def _is_declared(self, id: ElementId) -> bool:
         return id in self._persons or id in self._systems or id in self._containers
+
+    def _placement_path(
+        self, start: ElementId, goal: ElementId
+    ) -> tuple[ElementId, ...] | None:
+        """A path from ``start`` to ``goal`` following placement targets, if any."""
+        stack: list[tuple[ElementId, ...]] = [(start,)]
+        visited: set[ElementId] = set()
+        while stack:
+            path = stack.pop()
+            current = path[-1]
+            if current == goal:
+                return path
+            if current in visited:
+                continue
+            visited.add(current)
+            placement = self.placement_of(current)
+            for axis_placement in (placement.x, placement.y):
+                if axis_placement is None:
+                    continue
+                target = _target_of(axis_placement)
+                if target is not None:
+                    stack.append((*path, target))
+        return None
 
     # --- queries --------------------------------------------------------
 
