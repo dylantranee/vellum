@@ -418,5 +418,6 @@ split test trees, and the untested composition root.
   systems, but here a system is drawn only as a boundary.
 - **The parser stops at the first syntax error.** Model errors are collected
   across the whole file, but only after the syntax is valid.
-- **The playground is single-user and local.** It has no persistence and no
-  export button. Copy the SVG from the response, or use `vellum build`.
+- **The playground is single-user and local.** The source autosaves to the
+  browser's localStorage only, and one file is open at a time. There are no
+  accounts and no sharing by link.
