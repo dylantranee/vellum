@@ -8,14 +8,34 @@ statement     : personDecl
               | containerDecl
               ;
 
-personDecl    : 'person' ID STRING attribute* ;
+personDecl    : 'person' ID STRING property* ;
 
-containerDecl : 'container' ID STRING attribute* ;
+containerDecl : 'container' ID STRING property* ;
+
+property      : attribute
+              | placement
+              ;
 
 attribute     : ID '=' value ;
 
-value         : STRING | ID ;
+value         : STRING | ID | NUMBER ;
 
+placement     : AXIS? relation ;
+
+relation      : direction ID gap?
+              | alignment ID
+              ;
+
+direction     : 'right-of' | 'left-of' | 'above' | 'below' ;
+
+alignment     : 'align-left' | 'align-right' | 'align-center'
+              | 'align-top' | 'align-bottom' | 'align-middle'
+              ;
+
+gap           : 'gap' '=' NUMBER ;
+
+AXIS         : [xy] ':' ;
+NUMBER       : [0-9]+ ( '.' [0-9]+ )? ;
 ID           : [a-zA-Z_] [a-zA-Z0-9_]* ;
 STRING       : '"' ( ~["\\\r\n] | '\\' . )* '"' ;
 LINE_COMMENT : '//' ~[\r\n]* -> skip ;

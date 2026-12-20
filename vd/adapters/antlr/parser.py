@@ -10,12 +10,20 @@ from vd.application.dto import ParsedDiagram, SourceError, SourceSpan, VDError
 from vd.domain.model.c4model import C4Model
 from vd.domain.model.errors import ModelError
 from vd.domain.model.values import (
+    Aligned,
+    Alignment,
+    AxisPlacement,
     ContainerShape,
     Description,
+    Direction,
+    Directional,
     ElementId,
+    Length,
     Name,
     Technology,
 )
+
+DEFAULT_GAP = 100.0
 
 
 def _unquote(token_text: str) -> str:
@@ -29,11 +37,24 @@ def _value(ctx) -> str:
 
 
 def _attributes(decl) -> dict[str, str]:
-    return {a.ID().getText(): _value(a.value()) for a in decl.attribute()}
+    return {
+        p.attribute().ID().getText(): _value(p.attribute().value())
+        for p in decl.property_()
+        if p.attribute() is not None
+    }
 
 
 def _opt(cls, value: str | None):
     return cls(value) if value is not None else None
+
+
+def _axis_placement(relation) -> AxisPlacement:
+    target = ElementId(relation.ID().getText())
+    if relation.direction() is not None:
+        gap = relation.gap()
+        length = float(gap.NUMBER().getText()) if gap is not None else DEFAULT_GAP
+        return Directional(Direction(relation.direction().getText()), target, Length(length))
+    return Aligned(Alignment(relation.alignment().getText()), target)
 
 
 class _Translator:
@@ -44,25 +65,52 @@ class _Translator:
         self.spans: dict[ElementId, SourceSpan] = {}
         self.errors: list[VDError] = []
 
-    def run(self, step, decl, token) -> None:
+    def run(self, step, token) -> bool:
         """Apply one translation step; a model error is reported at ``token``."""
         try:
-            step(decl)
+            step()
         except ModelError as error:
             self.errors.append(VDError(str(error), token.line, token.column + 1))
+            return False
+        return True
 
-    def _declare(self, decl) -> tuple[ElementId, Name, dict[str, str]]:
+    def declare(self, decl) -> None:
         token = decl.ID().getSymbol()
-        element_id = ElementId(token.text)
-        self.spans.setdefault(element_id, SourceSpan(token.line, token.column, len(token.text)))
-        return element_id, Name(_unquote(decl.STRING().getText())), _attributes(decl)
+        if isinstance(decl, VDParser.PersonDeclContext):
+            step = lambda: self._person(decl)  # noqa: E731
+        else:
+            step = lambda: self._container(decl)  # noqa: E731
+        if self.run(step, token):
+            self.spans[ElementId(token.text)] = SourceSpan(
+                token.line, token.column, len(token.text)
+            )
 
-    def person(self, decl) -> None:
-        element_id, name, attrs = self._declare(decl)
+    def place(self, decl) -> None:
+        element_id = ElementId(decl.ID().getText())
+        for prop in decl.property_():
+            placement = prop.placement()
+            if placement is None:
+                continue
+            relation = placement.relation()
+            axis_placement = _axis_placement(relation)
+            self.run(
+                lambda: self.model.place(element_id, axis_placement),
+                relation.ID().getSymbol(),
+            )
+
+    def _named(self, decl) -> tuple[ElementId, Name, dict[str, str]]:
+        return (
+            ElementId(decl.ID().getText()),
+            Name(_unquote(decl.STRING().getText())),
+            _attributes(decl),
+        )
+
+    def _person(self, decl) -> None:
+        element_id, name, attrs = self._named(decl)
         self.model.add_person(element_id, name, _opt(Description, attrs.get("desc")))
 
-    def container(self, decl) -> None:
-        element_id, name, attrs = self._declare(decl)
+    def _container(self, decl) -> None:
+        element_id, name, attrs = self._named(decl)
         self.model.add_container(
             element_id,
             name,
@@ -72,6 +120,10 @@ class _Translator:
         )
 
 
+def _declarations(tree) -> list:
+    return [s.personDecl() or s.containerDecl() for s in tree.statement()]
+
+
 class AntlrModelSourceParser:
     def parse(self, source: str) -> ParsedDiagram:
         lexer = VDLexer(InputStream(source))
@@ -79,12 +131,11 @@ class AntlrModelSourceParser:
         tree = parser.diagram()
 
         translator = _Translator()
-        for statement in tree.statement():
-            if statement.personDecl() is not None:
-                decl, step = statement.personDecl(), translator.person
-            else:
-                decl, step = statement.containerDecl(), translator.container
-            translator.run(step, decl, decl.ID().getSymbol())
+        declarations = _declarations(tree)
+        for decl in declarations:
+            translator.declare(decl)
+        for decl in declarations:
+            translator.place(decl)
         if translator.errors:
             raise SourceError(tuple(translator.errors))
         return ParsedDiagram(translator.model, translator.spans, source)
