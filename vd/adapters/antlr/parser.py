@@ -12,8 +12,10 @@ from vd.application.dto import ParsedDiagram, SourceError, SourceSpan, VDError
 from vd.domain.model.c4model import C4Model
 from vd.domain.model.errors import InvalidColor, ModelError, UnknownElement
 from vd.domain.model.values import (
+    Absolute,
     Aligned,
     Alignment,
+    Axis,
     AxisPlacement,
     Color,
     ContainerShape,
@@ -201,6 +203,14 @@ class _Translator:
         for prop in decl.property_():
             placement = prop.placement()
             if placement is None:
+                continue
+            if placement.NUMBER() is not None:
+                axis = Axis(placement.AXIS().getText()[0])
+                absolute = Absolute(axis, Length(float(placement.NUMBER().getText())))
+                self.run(
+                    lambda: self.model.place(element_id, absolute),
+                    placement.AXIS().getSymbol(),
+                )
                 continue
             relation = placement.relation()
             axis_placement = _axis_placement(relation)

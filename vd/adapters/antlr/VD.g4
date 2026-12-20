@@ -30,7 +30,10 @@ attribute     : ID '=' value ;
 
 value         : STRING | ID | NUMBER | HEX ;
 
-placement     : AXIS? relation ;
+// x: 120 pins a coordinate; anything else is relative to another element.
+placement     : AXIS NUMBER
+              | AXIS? relation
+              ;
 
 relation      : direction ID gap?
               | alignment ID
