@@ -14,6 +14,7 @@ from vd.domain.model.values import (
     Aligned,
     Alignment,
     AxisPlacement,
+    Color,
     ContainerShape,
     Description,
     Direction,
@@ -39,7 +40,10 @@ def _value(ctx) -> str:
 
 
 def _attributes(decl) -> dict[str, str]:
-    if isinstance(decl, (VDParser.SystemDeclContext, VDParser.RelationshipDeclContext)):
+    if isinstance(
+        decl,
+        (VDParser.SystemDeclContext, VDParser.RelationshipDeclContext, VDParser.ThemeDeclContext),
+    ):
         attributes = decl.attribute()
     else:
         attributes = [p.attribute() for p in decl.property_() if p.attribute() is not None]
@@ -117,6 +121,11 @@ class _Translator:
                 relation.ID().getSymbol(),
             )
 
+    def theme(self, decl) -> None:
+        color = _attributes(decl).get("color")
+        if color is not None:
+            self.run(lambda: self.model.define_theme(decl.kind.text, Color(color)), decl.kind)
+
     def relate(self, decl) -> None:
         attrs = _attributes(decl)
         source, target = decl.source, decl.target
@@ -187,6 +196,9 @@ class AntlrModelSourceParser:
             raise SourceError(tuple(listener.errors[:1]))  # later ones cascade
 
         translator = _Translator()
+        for statement in tree.statement():
+            if statement.themeDecl() is not None:
+                translator.theme(statement.themeDecl())
         declarations = _declarations(tree)
         for decl, system in declarations:
             translator.declare(decl, system)

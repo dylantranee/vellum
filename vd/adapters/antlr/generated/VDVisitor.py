@@ -19,6 +19,11 @@ class VDVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by VDParser#themeDecl.
+    def visitThemeDecl(self, ctx:VDParser.ThemeDeclContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by VDParser#personDecl.
     def visitPersonDecl(self, ctx:VDParser.PersonDeclContext):
         return self.visitChildren(ctx)

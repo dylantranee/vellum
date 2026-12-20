@@ -4,11 +4,14 @@ grammar VD;
 
 diagram       : statement* EOF ;
 
-statement     : personDecl
+statement     : themeDecl
+              | personDecl
               | containerDecl
               | systemDecl
               | relationshipDecl
               ;
+
+themeDecl     : 'theme' kind=( 'person' | 'container' | 'system' | ID ) attribute* ;
 
 personDecl    : 'person' ID STRING property* ;
 
@@ -25,7 +28,7 @@ property      : attribute
 
 attribute     : ID '=' value ;
 
-value         : STRING | ID | NUMBER ;
+value         : STRING | ID | NUMBER | HEX ;
 
 placement     : AXIS? relation ;
 
@@ -42,6 +45,7 @@ alignment     : 'align-left' | 'align-right' | 'align-center'
 gap           : 'gap' '=' NUMBER ;
 
 AXIS         : [xy] ':' ;
+HEX          : '#' [0-9a-zA-Z]+ ;
 NUMBER       : [0-9]+ ( '.' [0-9]+ )? ;
 ID           : [a-zA-Z_] [a-zA-Z0-9_]* ;
 STRING       : '"' ( ~["\\\r\n] | '\\' . )* '"' ;

@@ -77,6 +77,11 @@ def _constraints(m: C4Model, id: values.ElementId) -> dict[str, AxisConstraint |
     return {"x": _constraint(placement.x), "y": _constraint(placement.y)}
 
 
+def _color(model: C4Model, id: values.ElementId, default: str) -> str:
+    color = model.color_of(id)
+    return color.value if color is not None else default
+
+
 def to_layout_problem(model: C4Model, text: TextLayout) -> LayoutProblem:
     nodes: list[LayoutNode] = []
     for person in model.persons:
@@ -90,7 +95,7 @@ def to_layout_problem(model: C4Model, text: TextLayout) -> LayoutProblem:
                 kind="person",
                 size=Size(width, height),
                 shape="person",
-                color=PERSON_COLOR,
+                color=_color(model, person.id, PERSON_COLOR),
                 text=block,
                 **_constraints(model, person.id),
             )
@@ -112,7 +117,7 @@ def to_layout_problem(model: C4Model, text: TextLayout) -> LayoutProblem:
                 kind="container",
                 size=Size(width, height),
                 shape=shape,
-                color=CONTAINER_COLOR,
+                color=_color(model, container.id, CONTAINER_COLOR),
                 text=block,
                 **_constraints(model, container.id),
             )
@@ -125,7 +130,10 @@ def to_layout_problem(model: C4Model, text: TextLayout) -> LayoutProblem:
         block, _ = _text_block(text, system.name.value, "[Software System]", None)
         boundaries.append(
             LayoutBoundary(
-                id=system.id.value, members=members, color=SYSTEM_COLOR, text=block
+                id=system.id.value,
+                members=members,
+                color=_color(model, system.id, SYSTEM_COLOR),
+                text=block,
             )
         )
     edges = tuple(

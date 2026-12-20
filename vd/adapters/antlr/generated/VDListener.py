@@ -26,6 +26,15 @@ class VDListener(ParseTreeListener):
         pass
 
 
+    # Enter a parse tree produced by VDParser#themeDecl.
+    def enterThemeDecl(self, ctx:VDParser.ThemeDeclContext):
+        pass
+
+    # Exit a parse tree produced by VDParser#themeDecl.
+    def exitThemeDecl(self, ctx:VDParser.ThemeDeclContext):
+        pass
+
+
     # Enter a parse tree produced by VDParser#personDecl.
     def enterPersonDecl(self, ctx:VDParser.PersonDeclContext):
         pass
