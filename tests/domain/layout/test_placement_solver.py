@@ -69,3 +69,38 @@ def test_boundary_is_the_members_bounding_box_plus_80px_padding():
 
     # Members span x 0..180 (b: 120..180) and y 0..50; pad 80 on every side.
     assert boundaries["s"] == Rect(-80, -80, 340, 210)
+
+
+def test_a_non_member_inside_the_padding_is_a_boundary_overlap():
+    from vd.domain.layout.errors import BoundaryOverlap
+    from vd.domain.layout.problem import LayoutBoundary
+
+    problem = LayoutProblem(
+        nodes=(
+            node("a", 100, 50),
+            # 79px right of a: inside the 80px padding by one pixel.
+            node("p", 60, 40, x=DirectionalConstraint(Direction.RIGHT_OF, "a", 79)),
+        ),
+        boundaries=(LayoutBoundary("s", members=("a",)),),
+    )
+
+    with pytest.raises(BoundaryOverlap) as caught:
+        PlacementSolver().solve(problem)
+
+    assert (caught.value.node, caught.value.boundary) == ("p", "s")
+
+
+def test_a_non_member_just_outside_the_padding_is_fine():
+    from vd.domain.layout.problem import LayoutBoundary
+
+    problem = LayoutProblem(
+        nodes=(
+            node("a", 100, 50),
+            node("p", 60, 40, x=DirectionalConstraint(Direction.RIGHT_OF, "a", 80)),
+        ),
+        boundaries=(LayoutBoundary("s", members=("a",)),),
+    )
+
+    placed = PlacementSolver().solve(problem)
+
+    assert placed.nodes["p"].x == 180
