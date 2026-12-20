@@ -201,3 +201,21 @@ def test_label_too_wide_for_a_very_short_segment_wraps_to_180_and_sits_beside_it
 
     assert wrapper.calls == [(LABEL, 180)]
     assert routes.routes[0].label.rect == Rect(85, -8, 60, 40)
+
+
+@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
+def test_a_label_moves_off_a_label_placed_before_it():
+    # a -> b and b -> a share a's right and b's left side, so their ports
+    # spread to y 80/3 and 160/3. The first label centres on (250, 26.67):
+    # x 220..280, y 6.67..46.67. The second one's centred, left, right and
+    # above slots all hit it; the slot below the line, y 61.33.., is clear.
+    wrapper = FixedLabelWrapper()
+
+    routes = OrthogonalRouter(wrapper).route(
+        STRAIGHT, [LayoutEdge("a", "b", LABEL), LayoutEdge("b", "a", LABEL)]
+    )
+
+    first, second = (r.label.rect for r in routes.routes)
+    assert first == Rect(220, pytest.approx(80 / 3 - 20), 60, 40)
+    assert second == Rect(220, pytest.approx(160 / 3 + 8), 60, 40)
+    assert routes.warnings == ()
