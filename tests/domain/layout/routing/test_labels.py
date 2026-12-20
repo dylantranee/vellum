@@ -7,9 +7,9 @@ from collections.abc import Sequence
 
 import pytest
 
-from vd.domain.layout.geometry import Rect, Size
-from vd.domain.layout.problem import LayoutEdge, TextBlock, TextLine
-from vd.domain.layout.routing import OrthogonalRouter
+from vellum.domain.layout.geometry import Rect, Size
+from vellum.domain.layout.problem import LayoutEdge, TextBlock, TextLine
+from vellum.domain.layout.routing import OrthogonalRouter
 
 
 class FixedLabelWrapper:

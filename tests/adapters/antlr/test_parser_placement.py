@@ -1,8 +1,8 @@
 import pytest
 
-from vd.adapters.antlr.parser import AntlrModelSourceParser
-from vd.application.dto import SourceError
-from vd.domain.model.values import Direction, Directional, ElementId, Length, Placement
+from vellum.adapters.antlr.parser import AntlrModelSourceParser
+from vellum.application.dto import SourceError
+from vellum.domain.model.values import Direction, Directional, ElementId, Length, Placement
 
 
 def test_axis_prefix_must_match_the_relation_axis():

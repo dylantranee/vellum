@@ -1,0 +1,52 @@
+"""``LanguageCatalog`` adapter: the language's vocabulary, read from the
+generated parser, the parser's attribute tables and the domain's enums, so no
+word is written out twice."""
+
+from __future__ import annotations
+
+from vellum.adapters.antlr.generated.VellumParser import VellumParser
+from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES, RELATIONSHIP
+from vellum.application.dto import (
+    AttributeReference,
+    LanguageReference,
+    PlacementReference,
+)
+from vellum.domain.model.values import Alignment, Axis, Direction, ElementKind
+
+_LITERALS = {name.strip("'") for name in VellumParser.literalNames}
+
+
+def _literal(text: str) -> str:
+    """``text`` as the grammar spells it; fails loudly if the grammar dropped it."""
+    if text not in _LITERALS:
+        raise LookupError(f"the grammar has no literal '{text}'")
+    return text
+
+
+def _attributes(context) -> tuple[AttributeReference, ...]:
+    _, names = ATTRIBUTES[context]
+    choices = CHOICES.get(context, {})
+    return tuple(
+        AttributeReference(
+            name,
+            tuple(e.value for e in choices[name]) if name in choices else None,
+        )
+        for name in names
+    )
+
+
+class AntlrLanguageCatalog:
+    def describe(self) -> LanguageReference:
+        kinds = [kind for kind, _ in ATTRIBUTES.values()]
+        return LanguageReference(
+            statements=tuple(_literal(k) for k in kinds if k != RELATIONSHIP),
+            attributes={kind: _attributes(context) for context, (kind, _) in ATTRIBUTES.items()},
+            placement=PlacementReference(
+                directions=tuple(_literal(d.value) for d in Direction),
+                alignments=tuple(_literal(a.value) for a in Alignment),
+                gap=_literal("gap"),
+                axes=tuple(a.value for a in Axis),
+            ),
+            relationship_arrow=_literal("->"),
+            theme_targets=tuple(_literal(k.value) for k in ElementKind),
+        )

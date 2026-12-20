@@ -1,4 +1,4 @@
-# vd: a declarative C4 diagram language compiled to SVG
+# Vellum: a declarative C4 diagram language compiled to SVG
 
 Class project report.
 
@@ -6,14 +6,14 @@ Class project report.
 
 C4 container diagrams are usually drawn by hand in a vector editor, or written in
 a text tool that either needs absolute coordinates or lays everything out
-automatically and gives you little control. `vd` sits between those two options.
+automatically and gives you little control. Vellum sits between those two options.
 The author states what each element is and where it sits relative to its
 neighbours (`right-of reader gap=230`, `y: align-top tui`). The compiler sizes
 every box from its text, solves the positions, draws the system boundary and
 routes the relationships.
 
 The acceptance target was a real diagram: the MangaHub container diagram in
-`docs/reference/mangahub.png`. `examples/mangahub.vd` has to reproduce its
+`docs/reference/mangahub.png`. `examples/mangahub.c4` has to reproduce its
 structure and style, though not its exact pixels.
 
 ## 2. Language design
@@ -37,28 +37,11 @@ structure and style, though not its exact pixels.
 
 ### 2.2 Grammar
 
-The grammar is `vd/adapters/antlr/VD.g4` (ANTLR 4.13.2, pinned to the same version
-for the tool and the Python runtime). The generated parser is committed, so
-neither the tests nor a grader need Java.
-
-```antlr
-diagram          : statement* EOF ;
-statement        : themeDecl | personDecl | containerDecl | systemDecl | relationshipDecl ;
-themeDecl        : 'theme' kind=('person' | 'container' | 'system' | ID) attribute* ;
-personDecl       : 'person' ID STRING property* ;
-containerDecl    : 'container' ID STRING property* ;
-systemDecl       : 'system' ID STRING attribute* ( '{' containerDecl* '}' )? ;
-relationshipDecl : source=ID '->' target=ID STRING attribute* ;
-property         : attribute | placement ;
-attribute        : ID '=' value ;
-value            : STRING | ID | NUMBER | HEX ;
-placement        : AXIS NUMBER | AXIS? relation ;
-relation         : direction ID gap? | alignment ID ;
-direction        : 'right-of' | 'left-of' | 'above' | 'below' ;
-alignment        : 'align-left' | 'align-right' | 'align-center'
-                 | 'align-top' | 'align-bottom' | 'align-middle' ;
-gap              : 'gap' '=' NUMBER ;
-```
+The grammar is [`vellum/adapters/antlr/Vellum.g4`](../vellum/adapters/antlr/Vellum.g4)
+(ANTLR 4.13.2, pinned to the same version for the tool and the Python runtime).
+The generated Python parser and the JavaScript lexer used by the playground are
+committed, so neither the tests nor a grader need Java. The language itself is
+described once, in [`docs/language.md`](language.md).
 
 ### 2.3 Why it needs LL(2)
 
@@ -72,6 +55,11 @@ alone whether it is
 - another attribute of the same declaration (`ID '='`, as in `desc="..."`), or
 - the start of the next statement, a relationship (`ID '->'`).
 
+```antlr
+attribute        : ID '=' value ;
+relationshipDecl : source=ID '->' target=ID STRING attribute* ;
+```
+
 The token after the `ID` settles it, so the decision is LL(2). ANTLR's ALL(*)
 prediction handles this without changes to the grammar. Placement has the same
 shape on a smaller scale: after `x:`, a `NUMBER` means an absolute coordinate
@@ -84,18 +72,14 @@ relies on.
 
 ### 2.4 Semantics outside the grammar
 
-The grammar accepts some things the language rejects. Those checks run after
-parsing and are reported at the right token:
-
-- ids are unique, and every reference points at a declared element
-- relationship endpoints and placement targets are persons or containers (a
-  system is drawn as a boundary, not a node)
-- no element relates to itself
-- at most one constraint per axis, and no placement cycles
-- attribute names are valid for the declaration kind and appear at most once
-- enum values (`shape`, `from`, `to`) and colors are valid
-- `gap` is at most 10000
-- after layout: nodes don't overlap, and a non-member doesn't overlap a boundary
+The grammar accepts some things the language rejects. Unique and declared ids,
+attribute names and values, placement targets and cycles, relationship
+endpoints and the `gap` limit either need the whole file (an id may be used
+before it is declared) or would make the grammar much larger. These checks
+therefore run after parsing, in the parser
+adapter and the domain model, and are still reported at the token they concern.
+Overlaps can only be found after layout. The rules themselves are listed with
+the statements they apply to in [`docs/language.md`](language.md).
 
 ## 3. Design decisions
 
@@ -128,7 +112,7 @@ boundaries between them.
 ```mermaid
 flowchart LR
     subgraph Language["Language context<br/>(adapters/antlr)"]
-        G["VD.g4 + generated parser<br/>parse tree with line/col"]
+        G["Vellum.g4 + generated parser<br/>parse tree with line/col"]
     end
     subgraph Model["Model context, core<br/>(domain/model)"]
         M["C4Model aggregate<br/>Person, Container, SoftwareSystem,<br/>Relationship, Theme, Placement"]
@@ -161,8 +145,8 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph Driving["Driving adapters"]
-        CLI["adapters/cli<br/>vd build / check / serve"]
-        WEB["adapters/web<br/>Flask playground"]
+        CLI["adapters/cli<br/>vellum build / check / serve"]
+        WEB["adapters/web<br/>FastAPI playground"]
     end
     subgraph App["Application"]
         UC1["CompileDiagram"]
@@ -201,18 +185,19 @@ flowchart TB
 These rules are enforced by import-linter contracts (`make lint-arch`) rather
 than by convention:
 
-1. Layers: `vd.bootstrap` > `vd.adapters` > `vd.application` > `vd.domain`.
-2. `vd.domain` may not import `vd.application`, `vd.adapters`, `antlr4` or
-   `flask`.
-3. `vd.domain.model` and `vd.domain.layout` are independent of each other.
+1. Layers: `vellum.bootstrap` > `vellum.adapters` > `vellum.application` > `vellum.domain`.
+2. `vellum.domain` may not import `vellum.application`, `vellum.adapters`, `antlr4`,
+   `fastapi`, `starlette` or `uvicorn`.
+3. `vellum.domain.model` and `vellum.domain.layout` are independent of each other.
 4. The five adapter packages are independent of each other. The CLI and web
    adapters receive their use cases by injection and never import `bootstrap`.
 
 ### 4.3 Domain model
 
 - **Aggregate root `C4Model`.** Its commands are `add_person`, `add_system`,
-  `add_container`, `relate`, `define_theme` and `place`. Every invariant listed
-  in section 2.4 that does not need geometry is enforced here.
+  `add_container`, `relate`, `define_theme` and `place`. Every rule in
+  [`docs/language.md`](language.md) that does not need geometry is enforced
+  here.
 - **Entities:** `Person`, `Container`, `SoftwareSystem`, `Relationship`.
 - **Value objects:** `ElementId`, `Name`, `Description`, `Technology`, `Color`,
   `Length`, `Theme`, `Placement` (per axis, one of `Directional`, `Aligned` or
@@ -249,7 +234,7 @@ freely.
 | `PlacementSolver.solve` / `OrthogonalRouter.route` | coordinates, route shapes, ports, labels | parsing, rendering | 40 |
 | `ModelSourceParser.parse` | grammar acceptance and rejection, line/col, suggestions | layout, rendering | 14 |
 
-Three more smoke tests run `vd build` and `vd check` through the composition
+Three more smoke tests run `vellum build` and `vellum check` through the composition
 root (`tests/test_bootstrap.py`), with the real adapters.
 
 Rules that kept the tests honest:
@@ -293,7 +278,7 @@ rewriting it, so this section records the deviation instead.
 
 ### 5.3 MangaHub acceptance
 
-`tests/application/test_mangahub_acceptance.py` compiles `examples/mangahub.vd`
+`tests/application/test_mangahub_acceptance.py` compiles `examples/mangahub.c4`
 twice, once with the estimated text layout and once with the fixed-width fake.
 It checks facts read off the reference image:
 
@@ -433,5 +418,6 @@ split test trees, and the untested composition root.
   systems, but here a system is drawn only as a boundary.
 - **The parser stops at the first syntax error.** Model errors are collected
   across the whole file, but only after the syntax is valid.
-- **The playground is single-user and local.** It has no persistence and no
-  export button. Copy the SVG from the response, or use `vd build`.
+- **The playground is single-user and local.** The source autosaves to the
+  browser's localStorage only, and one file is open at a time. There are no
+  accounts and no sharing by link.

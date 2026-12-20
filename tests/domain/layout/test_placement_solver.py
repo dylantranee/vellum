@@ -1,8 +1,8 @@
 import pytest
 
-from vd.domain.layout.geometry import Rect, Size
-from vd.domain.layout.placement import PlacementSolver
-from vd.domain.layout.problem import (
+from vellum.domain.layout.geometry import Rect, Size
+from vellum.domain.layout.placement import PlacementSolver
+from vellum.domain.layout.problem import (
     AlignedConstraint,
     Alignment,
     Direction,
@@ -55,7 +55,7 @@ def test_alignment_fixes_one_axis_against_the_target(alignment, expected):
 
 
 def test_boundary_is_the_members_bounding_box_plus_80px_padding():
-    from vd.domain.layout.problem import LayoutBoundary
+    from vellum.domain.layout.problem import LayoutBoundary
 
     problem = LayoutProblem(
         nodes=(
@@ -72,8 +72,8 @@ def test_boundary_is_the_members_bounding_box_plus_80px_padding():
 
 
 def test_a_non_member_inside_the_padding_is_a_boundary_overlap():
-    from vd.domain.layout.errors import BoundaryOverlap
-    from vd.domain.layout.problem import LayoutBoundary
+    from vellum.domain.layout.errors import BoundaryOverlap
+    from vellum.domain.layout.problem import LayoutBoundary
 
     problem = LayoutProblem(
         nodes=(
@@ -91,7 +91,7 @@ def test_a_non_member_inside_the_padding_is_a_boundary_overlap():
 
 
 def test_a_non_member_just_outside_the_padding_is_fine():
-    from vd.domain.layout.problem import LayoutBoundary
+    from vellum.domain.layout.problem import LayoutBoundary
 
     problem = LayoutProblem(
         nodes=(

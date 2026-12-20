@@ -1,0 +1,424 @@
+/* Vellum playground: the "drafting sheet" direction.
+   The preview is a sheet of drafting vellum; errors are redline markup. */
+
+:root {
+  --vellum: #eef1ee;   /* the sheet */
+  --paper: #f7f8f6;    /* the editor and the chrome around the sheet */
+  --graphite: #2b2f33; /* text */
+  --lead: #6b7378;     /* secondary text, hairlines, the dot grid */
+  --blue: #1168bd;     /* the one accent: focus, selection, the active control */
+  --redline: #c8322b;  /* errors only */
+
+  --hairline: 1px solid var(--lead);
+  --radius: 3px;
+  --ui: "Overpass", system-ui, sans-serif;
+  --mono: "Overpass Mono", ui-monospace, monospace;
+  --small: 13px;
+  --body: 15px;
+  --large: 18px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--vellum);
+  color: var(--graphite);
+  font: 400 var(--body) / 1.4 var(--ui);
+  text-align: left;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+/* Top bar */
+.bar {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  padding: 10px 16px 8px;
+  background: var(--paper);
+  border-bottom: var(--hairline);
+}
+
+.bar h1 {
+  margin: 0;
+  font-size: var(--large);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.actions {
+  display: flex;
+  gap: 2px;
+}
+
+.status {
+  margin: 0 0 0 auto;
+  font-size: var(--small);
+  color: var(--lead);
+}
+
+/* Workspace: the source pane (paper) beside the sheet (vellum) */
+.workspace {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.source {
+  position: relative;
+  flex: 0 0 var(--split, 40%);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.editor {
+  flex: 1;
+  min-height: 0;
+}
+
+/* The divider: a hairline with a wider grip; blue while it is in use */
+.divider {
+  flex: 0 0 7px;
+  margin: 0 -3px;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+  background: linear-gradient(var(--lead), var(--lead)) center / 1px 100% no-repeat;
+}
+
+.divider:hover,
+.divider:focus-visible,
+.is-resizing .divider {
+  outline: none;
+  background-image: linear-gradient(var(--blue), var(--blue));
+  background-size: 3px 100%;
+}
+
+.is-resizing { cursor: col-resize; user-select: none; }
+.is-resizing .sheet-viewport { pointer-events: none; }
+
+.sheet {
+  position: relative;
+  container-type: size;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background-color: var(--vellum);
+  background-image: radial-gradient(color-mix(in srgb, var(--lead) 45%, transparent) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+}
+
+/* Highlighting in three inks: structure in bold graphite, values in the diagram's
+   blue mixed into graphite, and punctuation, attribute names and comments in lead. */
+.tok-keyword { font-weight: 700; }
+.tok-operator,
+.tok-attribute,
+.tok-axis { color: var(--lead); }
+.tok-string,
+.tok-number,
+.tok-hex { color: color-mix(in srgb, var(--blue) 65%, var(--graphite)); }
+.tok-line-comment { color: var(--lead); font-style: italic; }
+
+
+/* Controls: quiet text buttons; the 3 px radius is kept for controls only */
+.button {
+  padding: 4px 10px 3px;
+  font: 400 var(--small) / 1.4 var(--ui);
+  color: var(--graphite);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover { border-color: var(--lead); }
+.button:active,
+.button[aria-pressed="true"] { color: var(--paper); background: var(--blue); border-color: var(--blue); }
+
+/* Status: "Up to date", "Compiling", "2 errors", or the server is unreachable */
+.status[data-state="error"],
+.status[data-state="offline"] { color: var(--redline); }
+.status code { font-family: var(--mono); font-size: 12px; }
+
+/* The sheet: the drawing sits on the dot grid at its own scale */
+.sheet-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.sheet-viewport.is-panning { cursor: grabbing; }
+
+.sheet-tools {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--paper);
+  border: var(--hairline);
+  border-radius: var(--radius);
+}
+
+.tool-group { display: flex; gap: 2px; }
+
+.tools-rule {
+  width: 1px;
+  margin: 4px 4px;
+  background: var(--lead);
+}
+
+.sheet-tools .button { min-width: 32px; font-variant-numeric: tabular-nums; }
+
+.sheet-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  transition: opacity 180ms ease-out;
+}
+
+.sheet-canvas svg {
+  display: block;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--lead) 40%, transparent);
+}
+
+.is-stale .sheet-canvas { opacity: 0.4; }
+
+.sheet-empty {
+  position: absolute;
+  top: 32px;
+  left: 32px;
+  margin: 0;
+  max-width: 28em;
+  padding: 8px 12px;
+  background: var(--paper);
+  border: var(--hairline);
+  border-radius: var(--radius);
+}
+
+/* The title block: the one bold element, drawn like an engineering drawing's */
+.title-block {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  min-width: 196px;
+  background: var(--paper);
+  border: 2px solid var(--graphite);
+  font-variant-numeric: tabular-nums;
+}
+
+.title-block p {
+  margin: 0;
+  padding: 6px 12px 5px;
+}
+
+.title-block p + p { border-top: 1px solid var(--graphite); }
+
+.tb-name {
+  font-size: var(--large);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.tb-counts span { display: block; }
+.tb-counts span[hidden] { display: none; }
+
+.tb-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: var(--small);
+}
+
+.tb-label { color: var(--lead); }
+
+/* On a narrow sheet the title block moves to the top corner, clear of the tools */
+@container (max-width: 640px) {
+  .title-block { top: 16px; bottom: auto; }
+  .sheet-tools { flex-wrap: wrap; max-width: calc(100% - 32px); }
+  .tools-rule { display: none; }
+}
+
+/* The cheat sheet slides over the editor's right edge */
+.cheatsheet {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: min(340px, 66%);
+  background: var(--paper);
+  border-left: var(--hairline);
+  font-size: var(--small);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 200ms ease-out, visibility 0s linear 200ms;
+}
+
+.cheatsheet.is-open {
+  transform: none;
+  visibility: visible;
+  transition: transform 200ms ease-out;
+}
+
+.cs-body {
+  flex: 1;
+  overflow: auto;
+  padding: 8px 16px 16px;
+}
+
+.cs-body:focus-visible { outline-offset: -2px; }
+
+.cheatsheet code {
+  font-family: var(--mono);
+  font-size: var(--small);
+  font-variant-ligatures: none;
+}
+
+.cs-group { padding: 10px 0 8px; }
+.cs-group + .cs-group { border-top: 1px solid color-mix(in srgb, var(--lead) 35%, transparent); }
+
+.cs-group h3 {
+  margin: 0 0 4px;
+  font-size: var(--body);
+  font-weight: 400;
+}
+
+.cs-keyword code { font-weight: 700; }
+.cs-heading { font-family: var(--ui); }
+
+.cs-list {
+  margin: 0;
+  padding: 0 0 0 16px;
+  list-style: none;
+}
+
+.cs-list li { padding: 1px 0; }
+.cs-name,
+.cs-any { color: var(--lead); }
+.cs-or { color: var(--lead); font-family: var(--mono); white-space: pre-wrap; }
+.cheatsheet code { white-space: nowrap; }
+
+.cs-defs {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.cs-defs dt { color: var(--lead); }
+.cs-defs dd { margin: 0; }
+
+.cs-footer {
+  margin: 0;
+  padding: 8px 16px;
+  border-top: var(--hairline);
+  color: var(--lead);
+}
+
+.cs-error { color: var(--redline); }
+
+#syntax[aria-expanded="true"] { color: var(--paper); background: var(--blue); border-color: var(--blue); }
+
+/* Problems: redline markup under the editor */
+.problems {
+  flex: 0 1 auto;
+  max-height: 40%;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  border-top: var(--hairline);
+  font-size: var(--small);
+}
+
+.problems:empty { display: none; }
+
+.problem + .problem { border-top: 1px solid color-mix(in srgb, var(--lead) 30%, transparent); }
+
+.problem button,
+.problem-warning {
+  display: block;
+  width: 100%;
+  padding: 8px 16px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+}
+
+.problem button { cursor: pointer; }
+.problem button:focus-visible { outline-offset: -2px; }
+.problem button:hover { background: color-mix(in srgb, var(--redline) 6%, transparent); }
+.problem-error { border-left: 3px solid var(--redline); }
+.problem-warning { border-left: 3px solid var(--lead); }
+
+.problem-pos {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.problem-error .problem-pos { color: var(--redline); }
+
+.problem-hint {
+  display: block;
+  color: var(--lead);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-canvas,
+  .cheatsheet,
+  .cheatsheet.is-open { transition: none; }
+}
+
+/* Below 800 px the editor stacks above the sheet */
+@media (max-width: 799px) {
+  .bar { flex-wrap: wrap; gap: 4px 2px; padding-inline: 8px; }
+  .bar h1 { margin-right: 6px; }
+  .bar .button { padding-inline: 7px; }
+  .cheatsheet { width: 92%; }
+  .status { flex-basis: 100%; margin-left: 0; }
+  .workspace { flex-direction: column; }
+  .source { flex: 0 0 50vh; border-bottom: var(--hairline); }
+  .divider { display: none; }
+  /* The tools and the title block leave the drawing and sit in a strip under it,
+     so they never cover it and Fit uses only the space the drawing really has. */
+  .sheet { display: flex; flex-direction: column; }
+  .sheet-viewport { position: relative; inset: auto; flex: 1; min-height: 0; }
+  .sheet-tools,
+  .title-block { position: static; margin: 0 8px 8px; }
+  .sheet-tools { order: 1; align-self: flex-start; max-width: calc(100% - 16px); }
+  .title-block { order: 2; display: flex; flex-wrap: wrap; min-width: 0; font-size: var(--small); }
+  .title-block p { padding: 4px 8px 3px; }
+  .title-block p + p { border-top: 0; border-left: 1px solid var(--graphite); }
+  .tb-counts { display: flex; flex-wrap: wrap; }
+  .tb-counts span:not([hidden]) ~ span:not([hidden])::before { content: ", "; }
+  .tb-row { flex: 1; }
+  .tb-name { font-size: var(--body); }
+}

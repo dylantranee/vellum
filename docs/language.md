@@ -1,0 +1,134 @@
+# Vellum language reference
+
+This is the one full reference for the Vellum language. The grammar itself is
+[`vellum/adapters/antlr/Vellum.g4`](../vellum/adapters/antlr/Vellum.g4), and
+[`examples/mangahub.c4`](../examples/mangahub.c4) is a complete example.
+
+A file is a sequence of statements. Newlines and indentation do not matter.
+Comments start with `//` and run to the end of the line (`#` is reserved for
+colors). The parser ignores them; the lexer keeps them on a hidden channel so
+the playground can highlight them.
+
+Lexical elements:
+
+| Token | Form | Example |
+|---|---|---|
+| identifier | letter or `_`, then letters, digits, `_` | `backend_db` |
+| string | double-quoted; `\"` and `\\` escapes | `"Go, Gin"` |
+| number | digits with an optional fraction | `140`, `12.5` |
+| color | `#` then 3 or 6 hex digits | `#2f62b8` |
+
+## Statements
+
+| Statement | Form |
+|---|---|
+| theme | `theme KIND attribute*` |
+| person | `person ID "Name" (attribute \| placement)*` |
+| container | `container ID "Name" (attribute \| placement)*` |
+| system | `system ID "Name" attribute* { container* }` (the block is optional) |
+| relationship | `SOURCE -> TARGET "Description" attribute*` |
+
+Ids are unique across persons, systems and containers, and every id a
+statement refers to must be declared somewhere in the file, before or after
+that statement. A container written inside a `system { ... }` block belongs to
+that system and is drawn inside its boundary.
+
+## Attributes
+
+An attribute is `name=value`. Each declaration kind accepts only its own
+attributes, each at most once. A value must be one of the listed choices or a
+valid color. Anything else is an error with a suggestion.
+
+| Attribute | On | Value | Meaning |
+|---|---|---|---|
+| `desc` | person, container, system | string | Description, wrapped under the name |
+| `tech` | container | string | Technology, shown as `[Container: tech]` |
+| `tech` | relationship | string | Technology, shown as `[tech]` under the label |
+| `shape` | container | `box` (default), `terminal`, `browser`, `database` | Container shape |
+| `color` | person, container, system, theme | `#rgb` or `#rrggbb` | Stroke and text color |
+| `from` | relationship | `top`, `bottom`, `left`, `right` | Side of the source the arrow leaves |
+| `to` | relationship | `top`, `bottom`, `left`, `right` | Side of the target the arrow enters |
+
+## Themes
+
+`theme person color=#3b7a1e` colors every element of that kind. The kinds are
+`person`, `container` and `system`. An inline `color=` on an element overrides
+its theme. Without either, persons are green (`#3b7a1e`) and containers and
+systems are blue (`#2f62b8`).
+
+Every element has a white fill, with its stroke and text in its color.
+Relationships are always dark grey (`#444444`) dashed lines with an open chevron, and labels are
+dark grey (`#444444`) text on a white background.
+
+## Placement
+
+Persons and containers are placed relative to each other. Systems are not
+placed: a boundary is the bounding box of its containers plus 80 px of padding.
+
+| Form | Axis | Meaning |
+|---|---|---|
+| `right-of T gap=N` | x | left edge N px right of T's right edge |
+| `left-of T gap=N` | x | right edge N px left of T's left edge |
+| `below T gap=N` | y | top edge N px below T's bottom edge |
+| `above T gap=N` | y | bottom edge N px above T's top edge |
+| `align-left T`, `align-right T`, `align-center T` | x | line up that edge, or the center, with T |
+| `align-top T`, `align-bottom T`, `align-middle T` | y | line up that edge, or the middle, with T |
+| `x: N`, `y: N` | x or y | pin the coordinate to N |
+
+Rules:
+
+- `gap` defaults to 100 and may be at most 10000.
+- A single directional constraint also centers the element on the other axis.
+  `right-of reader` puts the element beside `reader`, vertically centered on it.
+- Use the `x:` and `y:` prefixes to set both axes separately:
+  `x: right-of tui gap=190  y: below tui gap=80`. A prefix must match its
+  relation (`x: below a` is an error).
+- An element has at most one constraint per axis.
+- Placement may not form a cycle (`a right-of b`, `b below a`).
+- The target must be a person or a container, not a system.
+- Elements with no constraint at all are laid out left to right.
+
+Layout errors:
+
+- two nodes that overlap
+- a person or container that is not a member of a system but overlaps its boundary
+
+## Relationships
+
+`source -> target "Description" tech="..." from=SIDE to=SIDE`
+
+Both ends must be persons or containers, and an element cannot relate to
+itself. Routing is automatic:
+
+- **Straight**, when the two boxes overlap horizontally or vertically. The
+  arrow points at the target's centre when that centre lies in the overlap and
+  no other arrow uses that side of the target.
+- **L-shape** (one bend) otherwise, choosing the variant that does not cross
+  another node.
+- **Z-shape** (two bends) through the midline between the two boxes, when both
+  L-shapes would cross a node. If every option crosses a node, Vellum keeps the
+  first L and prints a warning.
+- `from=` and `to=` force the sides. Perpendicular sides give an L, opposite
+  sides a Z, and the same side a U that runs 20 px outside it.
+- When several arrows use the same side of a box, their attachment points are
+  spread evenly over its middle two thirds, symmetric about its centre (two
+  arrows sit at 1/6 and 5/6, three at 1/6, 1/2 and 5/6), ordered by where the
+  other end is.
+
+The label is the description followed by `[tech]`. It is wrapped to at most
+180 px, narrower on a short horizontal segment so the arrowhead stays visible.
+It is placed on the longest segment, moved aside if it would cover a node or an
+earlier label, and drawn on a white background. A label never sits across a
+system boundary line: when an arrow crosses the boundary, the label goes on the
+part of the segment on the source side, so arrows from persons keep their
+labels outside the system.
+
+## When errors are reported
+
+The grammar accepts more than the language does. Syntax errors come from the
+parser. Every rule above that the grammar cannot express (unique and declared
+ids, attribute names and values, placement targets and cycles, relationship
+endpoints, the `gap` limit) is checked after parsing and reported at the token
+it concerns. Overlaps are found last, after layout. Every error has a line and
+column, the source line with carets under the problem and, for a near miss, a
+"did you mean" suggestion.
