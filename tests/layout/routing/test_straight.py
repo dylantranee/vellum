@@ -22,3 +22,12 @@ def test_vertical_straight_route_runs_through_the_middle_of_the_x_overlap():
     (route,) = routes.routes
     assert (route.source, route.target) == ("a", "b")
     assert route.points == (Point(70, 50), Point(70, 150))
+
+
+def test_horizontal_straight_route_runs_through_the_middle_of_the_y_overlap():
+    # a spans y 0..80, b spans y 40..120 -> overlap 40..80, midpoint 60.
+    placed = {"a": Rect(0, 0, 100, 80), "b": Rect(200, 40, 100, 80)}
+
+    routes = OrthogonalRouter(no_wrap).route(placed, [LayoutEdge("a", "b")])
+
+    assert routes.routes[0].points == (Point(100, 60), Point(200, 60))

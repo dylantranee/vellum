@@ -18,8 +18,11 @@ class OrthogonalRouter:
         routes = []
         for edge in edges:
             a, b = placed[edge.source], placed[edge.target]
-            x = (max(a.left, b.left) + min(a.right, b.right)) / 2
-            routes.append(
-                Route(edge.source, edge.target, (Point(x, a.bottom), Point(x, b.top)))
-            )
+            if max(a.left, b.left) < min(a.right, b.right):
+                x = (max(a.left, b.left) + min(a.right, b.right)) / 2
+                points = (Point(x, a.bottom), Point(x, b.top))
+            else:
+                y = (max(a.top, b.top) + min(a.bottom, b.bottom)) / 2
+                points = (Point(a.right, y), Point(b.left, y))
+            routes.append(Route(edge.source, edge.target, points))
         return Routes(routes=tuple(routes))
