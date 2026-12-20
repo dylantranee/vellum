@@ -137,6 +137,7 @@ class OrthogonalRouter:
         candidates = (
             Rect(mid.x - w / 2, mid.y - h / 2, w, h),
             Rect(mid.x - w - LABEL_GAP, mid.y - h / 2, w, h),
+            Rect(mid.x + LABEL_GAP, mid.y - h / 2, w, h),
         )
         for rect in candidates:
             if not any(_overlaps(rect, node) for node in nodes):

@@ -93,3 +93,15 @@ def test_label_moves_left_when_a_node_covers_the_midpoint_slot():
     )
 
     assert routes.routes[0].label.rect == Rect(182, 20, 60, 40)
+
+
+def test_label_moves_right_when_nodes_cover_the_centred_and_left_slots():
+    # The node spans x 150..257, y 0..30: it hits the centred (x 220..280) and
+    # left (x 182..242) slots but clears the right one (x 258..318).
+    placed = {**STRAIGHT, "n": Rect(150, 0, 107, 30)}
+
+    routes = OrthogonalRouter(FixedLabelWrapper()).route(
+        placed, [LayoutEdge("a", "b", LABEL)]
+    )
+
+    assert routes.routes[0].label.rect == Rect(258, 20, 60, 40)
