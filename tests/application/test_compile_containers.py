@@ -22,3 +22,13 @@ def test_container_without_technology_has_plain_container_meta(compile_diagram):
     api = parse_svg(result.svg).node("api")
     assert api.lines("meta") == ["[Container]"]
     assert api.lines("desc") == []
+
+
+def test_terminal_container_keeps_terminal_shape(compile_diagram):
+    result = compile_diagram.execute('container cli "Release CLI" tech="Go" shape=terminal')
+
+    assert result.errors == ()
+    cli = parse_svg(result.svg).node("cli")
+    assert cli.shape == "terminal"
+    assert cli.lines("name") == ["Release CLI"]
+    assert ">_" in "".join(cli.el.itertext())

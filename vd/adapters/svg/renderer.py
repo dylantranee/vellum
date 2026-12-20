@@ -50,7 +50,15 @@ def _box(node: SceneNode) -> str:
     )
 
 
-_SHAPES = {"person": _person, "box": _box}
+def _terminal(node: SceneNode) -> str:
+    r = node.rect
+    return _box(node) + (
+        f'<text x="{_n(r.x + 12)}" y="{_n(r.y + 24)}" font-size="16" font-weight="bold"'
+        f' fill={quoteattr(node.color)}>&gt;_</text>'
+    )
+
+
+_SHAPES = {"person": _person, "box": _box, "terminal": _terminal}
 
 
 def _node(node: SceneNode) -> str:
