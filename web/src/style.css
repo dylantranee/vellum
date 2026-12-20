@@ -66,3 +66,52 @@ body {
   font-size: var(--small);
   color: var(--lead);
 }
+
+/* Workspace: the source pane (paper) beside the sheet (vellum) */
+.workspace {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.source {
+  position: relative;
+  flex: 0 0 var(--split, 40%);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--paper);
+  border-right: var(--hairline);
+}
+
+.editor {
+  flex: 1;
+  min-height: 0;
+}
+
+.sheet {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background-color: var(--vellum);
+  background-image: radial-gradient(color-mix(in srgb, var(--lead) 45%, transparent) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+}
+
+/* Highlighting in three inks: structure in bold graphite, values in the diagram's
+   blue mixed into graphite, and punctuation, attribute names and comments in lead. */
+.tok-keyword { font-weight: 700; }
+.tok-operator,
+.tok-attribute,
+.tok-axis { color: var(--lead); }
+.tok-string,
+.tok-number,
+.tok-hex { color: color-mix(in srgb, var(--blue) 65%, var(--graphite)); }
+.tok-line-comment { color: var(--lead); font-style: italic; }
+
+@media (max-width: 799px) {
+  .workspace { flex-direction: column; }
+  .source { flex: 0 0 50vh; border-right: none; border-bottom: var(--hairline); }
+}

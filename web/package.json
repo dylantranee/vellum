@@ -6,6 +6,7 @@
     "build": "esbuild src/main.js --bundle --minify --format=esm --target=es2022 --outfile=../vellum/adapters/web/static/dist/app.js --loader:.woff2=file --loader:.woff=file --asset-names=[name]-[hash]"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/language": "^6.13.1",
     "@codemirror/lint": "^6.9.8",
