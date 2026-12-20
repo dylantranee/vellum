@@ -38,6 +38,7 @@ class C4Model:
     def __init__(self) -> None:
         self._persons: dict[ElementId, Person] = {}
         self._systems: dict[ElementId, SoftwareSystem] = {}
+        self._containers: dict[ElementId, Container] = {}
 
     # --- commands -------------------------------------------------------
 
@@ -76,7 +77,9 @@ class C4Model:
         shape: ContainerShape = ContainerShape.BOX,
         color: Color | None = None,
     ) -> Container:
-        raise NotImplementedError
+        container = Container(id, name, system, technology, description, shape, color)
+        self._containers[id] = container
+        return container
 
     def relate(
         self,
@@ -113,7 +116,7 @@ class C4Model:
 
     @property
     def containers(self) -> tuple[Container, ...]:
-        raise NotImplementedError
+        return tuple(self._containers.values())
 
     @property
     def relationships(self) -> tuple[Relationship, ...]:
