@@ -2,7 +2,7 @@ import pytest
 
 from vd.domain.model.c4model import C4Model
 from vd.domain.model.errors import DuplicateElement, UnknownElement
-from vd.domain.model.entities import Container, SoftwareSystem
+from vd.domain.model.entities import Container, Person, SoftwareSystem
 from vd.domain.model.values import (
     Color,
     ContainerShape,
@@ -124,3 +124,25 @@ def test_a_container_cannot_be_declared_in_a_second_system():
 
     assert caught.value.element_id == eid("redis")
     assert [c.system for c in model.containers] == [eid("mangahub")]
+
+
+def test_any_declared_element_is_found_by_id():
+    model = C4Model()
+    model.add_person(eid("reader"), Name("Reader"))
+    model.add_system(eid("mangahub"), Name("MangaHub"))
+    model.add_container(eid("tui"), Name("TUI client"), system=eid("mangahub"))
+
+    assert model.element(eid("reader")) == Person(eid("reader"), Name("Reader"))
+    assert model.element(eid("mangahub")) == SoftwareSystem(eid("mangahub"), Name("MangaHub"))
+    assert model.element(eid("tui")) == Container(
+        eid("tui"), Name("TUI client"), system=eid("mangahub")
+    )
+
+
+def test_looking_up_an_undeclared_element_is_an_unknown_element():
+    model = C4Model()
+
+    with pytest.raises(UnknownElement) as caught:
+        model.element(eid("ghost"))
+
+    assert caught.value.element_id == eid("ghost")

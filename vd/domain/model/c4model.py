@@ -131,7 +131,10 @@ class C4Model:
 
     def element(self, id: ElementId) -> Element:
         """Raises ``UnknownElement`` if ``id`` is not declared."""
-        raise NotImplementedError
+        for elements in (self._persons, self._systems, self._containers):
+            if id in elements:
+                return elements[id]
+        raise UnknownElement(id)
 
     def placement_of(self, id: ElementId) -> Placement:
         raise NotImplementedError
