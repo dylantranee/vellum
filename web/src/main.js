@@ -12,6 +12,10 @@ const $ = (id) => document.getElementById(id);
 
 const sheet = $("sheet");
 const preview = createPreview(sheet);
+$("zoom-out").addEventListener("click", preview.zoomOut);
+$("zoom-in").addEventListener("click", preview.zoomIn);
+$("zoom-actual").addEventListener("click", preview.actualSize);
+$("zoom-fit").addEventListener("click", preview.fit);
 
 let loop = null;
 const editor = createEditor($("editor"), { onChange: () => loop.schedule() });

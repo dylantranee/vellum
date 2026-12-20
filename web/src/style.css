@@ -116,6 +116,21 @@ body {
   .source { flex: 0 0 50vh; border-right: none; border-bottom: var(--hairline); }
 }
 
+/* Controls: quiet text buttons; the 3 px radius is kept for controls only */
+.button {
+  padding: 4px 10px 3px;
+  font: 400 var(--small) / 1.4 var(--ui);
+  color: var(--graphite);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.button:hover { border-color: var(--lead); }
+.button:active,
+.button[aria-pressed="true"] { color: var(--paper); background: var(--blue); border-color: var(--blue); }
+
 /* Status: "Up to date", "Compiling", "2 errors", or the server is unreachable */
 .status[data-state="error"],
 .status[data-state="offline"] { color: var(--redline); }
@@ -126,7 +141,25 @@ body {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  cursor: grab;
+  touch-action: none;
 }
+
+.sheet-viewport.is-panning { cursor: grabbing; }
+
+.sheet-tools {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--paper);
+  border: var(--hairline);
+  border-radius: var(--radius);
+}
+
+.sheet-tools .button { min-width: 32px; font-variant-numeric: tabular-nums; }
 
 .sheet-canvas {
   position: absolute;
