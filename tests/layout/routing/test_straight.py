@@ -31,3 +31,20 @@ def test_horizontal_straight_route_runs_through_the_middle_of_the_y_overlap():
     routes = OrthogonalRouter(no_wrap).route(placed, [LayoutEdge("a", "b")])
 
     assert routes.routes[0].points == (Point(100, 60), Point(200, 60))
+
+
+def test_straight_routes_leave_from_the_side_facing_the_target():
+    # b sits above a (x overlap 40..100, mid 70); c sits left of a (y overlap 0..50, mid 25).
+    placed = {
+        "a": Rect(0, 300, 100, 50),
+        "b": Rect(40, 100, 100, 50),
+        "c": Rect(-300, 280, 100, 70),
+    }
+
+    routes = OrthogonalRouter(no_wrap).route(
+        placed, [LayoutEdge("a", "b"), LayoutEdge("a", "c")]
+    )
+
+    up, left = routes.routes
+    assert up.points == (Point(70, 300), Point(70, 150))
+    assert left.points == (Point(0, 325), Point(-200, 325))
