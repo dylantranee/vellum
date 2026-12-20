@@ -22,3 +22,16 @@ def test_from_top_to_left_hints_route_up_then_right():
     routes = OrthogonalRouter(no_wrap).route(placed, [edge])
 
     assert routes.routes[0].points == (Point(50, 200), Point(50, 25), Point(300, 25))
+
+
+# a centre (50, 25); b centre (350, 230). Unhinted this routes right-then-down.
+A = Rect(0, 0, 100, 50)
+B = Rect(300, 200, 100, 60)
+
+
+def test_from_hint_alone_enters_the_target_on_the_perpendicular_side_facing_the_source():
+    edge = LayoutEdge("a", "b", from_side=Side.BOTTOM)
+
+    routes = OrthogonalRouter(no_wrap).route({"a": A, "b": B}, [edge])
+
+    assert routes.routes[0].points == (Point(50, 50), Point(50, 230), Point(300, 230))

@@ -29,6 +29,18 @@ def _opposite(side: Side) -> Side:
     }[side]
 
 
+def _perpendicular(side: Side) -> str:
+    """The axis of travel across ``side``'s perpendicular: "x" or "y"."""
+    return "x" if side in (Side.TOP, Side.BOTTOM) else "y"
+
+
+def _facing(rect: Rect, other: Rect, axis: str) -> Side:
+    """The side of ``rect`` on ``axis`` ("x": left/right) that faces ``other``."""
+    if axis == "x":
+        return Side.RIGHT if other.center.x > rect.center.x else Side.LEFT
+    return Side.BOTTOM if other.center.y > rect.center.y else Side.TOP
+
+
 def _midpoint_coord(rect: Rect, side: Side) -> float:
     return rect.center.x if side in (Side.TOP, Side.BOTTOM) else rect.center.y
 
@@ -66,8 +78,9 @@ class OrthogonalRouter:
         routes = []
         for edge in edges:
             a, b = placed[edge.source], placed[edge.target]
-            if edge.from_side and edge.to_side:
-                path = _l_path(a, b, edge.from_side, edge.to_side)
+            if edge.from_side:
+                to_side = edge.to_side or _facing(b, a, _perpendicular(edge.from_side))
+                path = _l_path(a, b, edge.from_side, to_side)
                 routes.append(Route(edge.source, edge.target, path))
                 continue
             if max(a.left, b.left) < min(a.right, b.right):
