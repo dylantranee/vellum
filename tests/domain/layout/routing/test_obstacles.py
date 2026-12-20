@@ -34,3 +34,22 @@ def test_a_hinted_route_that_crosses_a_node_keeps_its_sides_and_warns():
 
     assert routes.routes[0].points == (Point(100, 25), Point(350, 25), Point(350, 200))
     assert routes.warnings == ("route of a -> b crosses obstacle",)
+
+
+@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
+def test_when_both_l_routes_cross_a_node_route_a_z_through_the_vertical_midline():
+    # The gap between a (right 100) and b (left 300) has its midline at x 200.
+    # (100,25) -> (200,25) -> (200,230) -> (300,230) clears both obstacles.
+    placed = {
+        "a": A,
+        "b": B,
+        "n1": ON_HORIZONTAL_FIRST,
+        "n2": ON_VERTICAL_FIRST,
+    }
+
+    routes = OrthogonalRouter(no_wrap).route(placed, [LayoutEdge("a", "b")])
+
+    route = routes.routes[0]
+    assert route.points == (Point(100, 25), Point(200, 25), Point(200, 230), Point(300, 230))
+    assert route.bends == 2
+    assert routes.warnings == ()
