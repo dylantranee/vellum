@@ -29,3 +29,6 @@ def body_top(shape: str) -> float:
     if shape == "terminal":
         return TERMINAL_PROMPT_BAND
     return 0.0
+
+# An edge label's white background extends this far around its text block.
+LABEL_PADDING = 4.0

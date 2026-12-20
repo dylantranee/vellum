@@ -7,6 +7,7 @@ from xml.sax.saxutils import escape, quoteattr
 from vd.domain.layout.metrics import (
     BROWSER_TITLE_BAR,
     DATABASE_CAP_RY,
+    LABEL_PADDING,
     NODE_PADDING,
     PERSON_HEAD_DIAMETER,
     body_top,
@@ -17,7 +18,6 @@ FONT_STACK = "Inter, Helvetica, Arial, sans-serif"
 BOUNDARY_LABEL_INSET = 20.0
 EDGE_COLOR = "#8a8a8a"
 LABEL_COLOR = "#6b6b6b"
-LABEL_PADDING = 4.0
 
 # An open chevron: two strokes meeting at the tip, nothing filled.
 _DEFS = (

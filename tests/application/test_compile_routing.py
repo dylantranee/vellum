@@ -87,3 +87,16 @@ def test_label_moves_off_the_midpoint_when_a_node_is_in_the_way(compile_diagram)
         188,
         24.9,
     ]
+
+
+def test_canvas_grows_to_fit_a_label_beyond_the_nodes(compile_diagram):
+    # Same diagram: nodes end at x 365, but the label background ends at
+    # 289 + 188 = 477, so the canvas is 477 + 40 margin = 517 wide.
+    result = compile_diagram.execute(
+        'person a "A"\n'
+        'person b "B" below a gap=200\n'
+        'person c "C" x: left-of b gap=5 y: below a gap=60\n'
+        'a -> b "Reads and writes x"\n'
+    )
+
+    assert float(parse_svg(result.svg).root.get("width")) == 517

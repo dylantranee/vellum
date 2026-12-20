@@ -9,6 +9,7 @@ from vd.application.ports import ModelSourceParser, SceneRenderer, TextLayout
 from vd.application.translators import label_wrapper, to_layout_problem
 from vd.domain.layout.errors import LayoutError
 from vd.domain.layout.geometry import Rect
+from vd.domain.layout.metrics import LABEL_PADDING
 from vd.domain.layout.placement import PlacementSolver
 from vd.domain.layout.problem import LayoutProblem
 from vd.domain.layout.routing import OrthogonalRouter
@@ -43,7 +44,7 @@ class CompileDiagram:
         routes = OrthogonalRouter(label_wrapper(self._text)).route(
             {n.id: n.rect for n in scene.nodes}, problem.edges
         )
-        scene = replace(scene, edges=routes.routes)
+        scene = _fit_labels(replace(scene, edges=routes.routes))
         return CompileResult(svg=self._renderer.render(scene), warnings=routes.warnings)
 
 
@@ -82,3 +83,14 @@ def _compose(problem: LayoutProblem, placements: Placements) -> Scene:
         nodes=nodes,
         boundaries=boundaries,
     )
+
+
+def _fit_labels(scene: Scene) -> Scene:
+    """Grow the canvas so every label background fits inside the margin."""
+    width, height = scene.width, scene.height
+    for route in scene.edges:
+        if route.label is not None:
+            r = route.label.rect
+            width = max(width, r.right + LABEL_PADDING + MARGIN)
+            height = max(height, r.bottom + LABEL_PADDING + MARGIN)
+    return replace(scene, width=width, height=height)
