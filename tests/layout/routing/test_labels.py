@@ -151,3 +151,14 @@ def test_label_stays_centred_with_a_warning_when_every_slot_hits_a_node():
     assert routes.routes[0].label.rect == Rect(220, 20, 60, 40)
     assert len(routes.warnings) == 1
     assert "a -> b" in routes.warnings[0]
+
+
+def test_label_on_a_short_vertical_segment_still_wraps_to_180():
+    # Route (50,80) -> (50,160): length 80. The label lies across a vertical
+    # line, so the length bounds its height, not its width: wrap to 180.
+    placed = {"a": Rect(0, 0, 100, 80), "b": Rect(0, 160, 100, 80)}
+    wrapper = FixedLabelWrapper()
+
+    OrthogonalRouter(wrapper).route(placed, [LayoutEdge("a", "b", LABEL)])
+
+    assert wrapper.calls == [(LABEL, 180)]

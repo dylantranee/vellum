@@ -139,8 +139,11 @@ class OrthogonalRouter:
             ((abs(q.x - p.x) + abs(q.y - p.y), p, q) for p, q in zip(points, points[1:])),
             key=lambda s: s[0],
         )
-        # Round away float noise (358.9 - 158.9 is 199.99999999999997).
-        block = self._wrap_label(edge.label, round(min(MAX_LABEL_WIDTH, length - 20), 6))
+        # A label lies across a vertical segment, so only a horizontal one
+        # bounds its width. Round away float noise (358.9 - 158.9 != 200).
+        horizontal = p.y == q.y
+        width = min(MAX_LABEL_WIDTH, length - 20) if horizontal else MAX_LABEL_WIDTH
+        block = self._wrap_label(edge.label, round(width, 6))
         w, h = block.size.w, block.size.h
         mid = Point((p.x + q.x) / 2, (p.y + q.y) / 2)
         candidates = (
