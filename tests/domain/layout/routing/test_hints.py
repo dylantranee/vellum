@@ -57,3 +57,18 @@ def test_opposite_side_hints_route_a_z_through_the_midline():
         Point(200, 230),
         Point(300, 230),
     )
+
+
+def test_same_side_hints_route_a_u_20px_outside_that_side():
+    # Stacked nodes, both left sides at x 0: run out to x -20 and back.
+    placed = {"a": Rect(0, 0, 100, 50), "b": Rect(0, 150, 100, 50)}
+    edge = LayoutEdge("a", "b", from_side=Side.LEFT, to_side=Side.LEFT)
+
+    routes = OrthogonalRouter(no_wrap).route(placed, [edge])
+
+    assert routes.routes[0].points == (
+        Point(0, 25),
+        Point(-20, 25),
+        Point(-20, 175),
+        Point(0, 175),
+    )
