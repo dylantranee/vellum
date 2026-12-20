@@ -94,6 +94,19 @@ class _Translator:
                 continue
             relation = placement.relation()
             axis_placement = _axis_placement(relation)
+            prefix = placement.AXIS()
+            if prefix is not None and prefix.getText()[0] != axis_placement.axis.value:
+                keyword = (relation.direction() or relation.alignment()).getText()
+                token = prefix.getSymbol()
+                self.errors.append(
+                    VDError(
+                        f"'{keyword}' places on the {axis_placement.axis.value} axis,"
+                        f" not after '{prefix.getText()}'",
+                        token.line,
+                        token.column + 1,
+                    )
+                )
+                continue
             self.run(
                 lambda: self.model.place(element_id, axis_placement),
                 relation.ID().getSymbol(),
