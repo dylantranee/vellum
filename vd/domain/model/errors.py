@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from vd.domain.model.values import Axis, ElementId
+from vd.domain.model.values import Axis, Color, ElementId
 
 
 class ModelError(Exception):
@@ -58,3 +58,11 @@ class UnknownTheme(ModelError):
     def __init__(self, kind: str) -> None:
         super().__init__(f"unknown theme kind '{kind}'", ())
         self.kind = kind
+
+
+class InvalidColor(ModelError):
+    """A color is not a ``#rgb`` or ``#rrggbb`` hex value."""
+
+    def __init__(self, color: Color) -> None:
+        super().__init__(f"invalid color '{color}'; expected #rgb or #rrggbb", ())
+        self.color = color

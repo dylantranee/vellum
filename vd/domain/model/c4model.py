@@ -11,6 +11,8 @@ Invariants (enforced here, tested at this seam):
 
 from __future__ import annotations
 
+import re
+
 from vd.domain.model.entities import (
     Container,
     Element,
@@ -20,6 +22,7 @@ from vd.domain.model.entities import (
 )
 from vd.domain.model.errors import (
     DuplicateElement,
+    InvalidColor,
     SelfRelationship,
     UnknownElement,
     UnknownTheme,
@@ -37,6 +40,9 @@ from vd.domain.model.values import (
     Technology,
     Theme,
 )
+
+
+_HEX_COLOR = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})")
 
 
 class C4Model:
@@ -112,6 +118,8 @@ class C4Model:
         """Raises ``UnknownTheme`` if ``kind`` is not an element kind."""
         if kind not in {k.value for k in ElementKind}:
             raise UnknownTheme(kind)
+        if not _HEX_COLOR.fullmatch(color.value):
+            raise InvalidColor(color)
         theme = Theme(ElementKind(kind), color)
         self._themes[theme.kind] = theme
         return theme
