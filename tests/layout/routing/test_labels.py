@@ -51,3 +51,15 @@ def test_label_on_a_short_segment_wraps_to_the_segment_length_less_20():
     OrthogonalRouter(wrapper).route(placed, [LayoutEdge("a", "b", LABEL)])
 
     assert wrapper.calls == [(LABEL, 80)]
+
+
+def test_label_on_an_l_route_sits_on_its_longest_segment():
+    # Route (100,25) -> (350,25) -> (350,200): legs of 250 and 175.
+    # The 250 leg wins: wrap to min(180, 230) = 180, midpoint (225, 25).
+    placed = {"a": Rect(0, 0, 100, 50), "b": Rect(300, 200, 100, 60)}
+    wrapper = FixedLabelWrapper()
+
+    routes = OrthogonalRouter(wrapper).route(placed, [LayoutEdge("a", "b", LABEL)])
+
+    assert wrapper.calls == [(LABEL, 180)]
+    assert routes.routes[0].label.rect == Rect(195, 5, 60, 40)
