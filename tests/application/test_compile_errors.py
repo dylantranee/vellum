@@ -26,3 +26,32 @@ def test_unknown_placement_target_is_reported_where_it_is_referenced(compile_dia
     assert "redaer" in error.message
     # 'person admin "Admin" below ' is 27 characters, so the reference is at column 28.
     assert (error.line, error.col) == (2, 28)
+
+
+def test_placement_cycle_is_reported_at_the_reference_that_closes_it(compile_diagram):
+    result = compile_diagram.execute(
+        'person a "A" right-of b\n'
+        'person b "B" below a\n'
+    )
+
+    assert result.svg is None
+    assert len(result.errors) == 1
+    error = result.errors[0]
+    assert "cycle" in error.message
+    # 'person b "B" below ' is 19 characters, so the closing reference is at column 20.
+    assert (error.line, error.col) == (2, 20)
+
+
+def test_second_constraint_on_one_axis_is_reported_as_a_conflict(compile_diagram):
+    result = compile_diagram.execute(
+        'person a "A"\n'
+        'person b "B"\n'
+        'person c "C" right-of a left-of b\n'
+    )
+
+    assert result.svg is None
+    assert len(result.errors) == 1
+    error = result.errors[0]
+    assert "x axis" in error.message
+    # 'person c "C" right-of a left-of ' is 32 characters: column 33.
+    assert (error.line, error.col) == (3, 33)
