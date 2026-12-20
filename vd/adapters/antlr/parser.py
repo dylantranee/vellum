@@ -6,8 +6,9 @@ from antlr4 import CommonTokenStream, InputStream
 
 from vd.adapters.antlr.generated.VDLexer import VDLexer
 from vd.adapters.antlr.generated.VDParser import VDParser
-from vd.application.dto import ParsedDiagram, SourceSpan
+from vd.application.dto import ParsedDiagram, SourceError, SourceSpan, VDError
 from vd.domain.model.c4model import C4Model
+from vd.domain.model.errors import ModelError
 from vd.domain.model.values import (
     ContainerShape,
     Description,
@@ -41,6 +42,14 @@ class _Translator:
     def __init__(self) -> None:
         self.model = C4Model()
         self.spans: dict[ElementId, SourceSpan] = {}
+        self.errors: list[VDError] = []
+
+    def run(self, step, decl, token) -> None:
+        """Apply one translation step; a model error is reported at ``token``."""
+        try:
+            step(decl)
+        except ModelError as error:
+            self.errors.append(VDError(str(error), token.line, token.column + 1))
 
     def _declare(self, decl) -> tuple[ElementId, Name, dict[str, str]]:
         token = decl.ID().getSymbol()
@@ -72,7 +81,10 @@ class AntlrModelSourceParser:
         translator = _Translator()
         for statement in tree.statement():
             if statement.personDecl() is not None:
-                translator.person(statement.personDecl())
-            elif statement.containerDecl() is not None:
-                translator.container(statement.containerDecl())
+                decl, step = statement.personDecl(), translator.person
+            else:
+                decl, step = statement.containerDecl(), translator.container
+            translator.run(step, decl, decl.ID().getSymbol())
+        if translator.errors:
+            raise SourceError(tuple(translator.errors))
         return ParsedDiagram(translator.model, translator.spans, source)

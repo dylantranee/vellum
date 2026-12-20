@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from vd.application.dto import CompileResult
+from vd.application.dto import CompileResult, SourceError
 from vd.application.ports import ModelSourceParser, SceneRenderer, TextLayout
 from vd.application.translators import to_layout_problem
 from vd.domain.layout.geometry import Rect
@@ -28,7 +28,10 @@ class CompileDiagram:
         self._renderer = renderer
 
     def execute(self, source: str) -> CompileResult:
-        parsed = self._parser.parse(source)
+        try:
+            parsed = self._parser.parse(source)
+        except SourceError as error:
+            return CompileResult(svg=None, errors=error.errors)
         problem = to_layout_problem(parsed.model, self._text)
         placements = PlacementSolver().solve(problem)
         routes = OrthogonalRouter(self._wrap_label).route(placements.nodes, problem.edges)
