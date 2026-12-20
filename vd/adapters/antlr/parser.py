@@ -113,11 +113,19 @@ class _Translator:
         return True
 
     def valid_attributes(self, decl) -> bool:
-        """Report every attribute name the declaration kind does not accept."""
+        """Report every attribute name the declaration kind does not accept,
+        and every repeated one."""
         kind, allowed = _ATTRIBUTES[type(decl)]
         ok = True
+        seen: set[str] = set()
         for attribute in _attribute_contexts(decl):
             name = attribute.ID().getText()
+            if name in seen:
+                self.errors.append(
+                    self.error(f"duplicate attribute '{name}'", attribute.ID().getSymbol())
+                )
+                ok = False
+            seen.add(name)
             if name not in allowed:
                 self.errors.append(
                     self.error(

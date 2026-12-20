@@ -23,7 +23,6 @@ def test_misspelled_attribute_is_reported_at_its_name_with_a_suggestion():
     assert error.snippet == 'person a "A" dsc="hello"\n' + " " * 13 + "^^^"
 
 
-@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
 def test_repeated_attribute_is_reported_at_its_second_name():
     error = _error('person a "A" desc="a" desc="b"\n')
 
