@@ -6,6 +6,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 from vd.domain.layout.metrics import (
     BROWSER_TITLE_BAR,
+    DATABASE_CAP_RY,
     NODE_PADDING,
     PERSON_HEAD_DIAMETER,
     body_top,
@@ -84,7 +85,26 @@ def _browser(node: SceneNode) -> str:
     )
 
 
-_SHAPES = {"person": _person, "box": _box, "terminal": _terminal, "browser": _browser}
+def _database(node: SceneNode) -> str:
+    r = node.rect
+    c = quoteattr(node.color)
+    rx, ry = r.w / 2, DATABASE_CAP_RY
+    return (
+        f'<path d="M {_n(r.x)} {_n(r.y + ry)} L {_n(r.x)} {_n(r.bottom - ry)}'
+        f' A {_n(rx)} {_n(ry)} 0 0 0 {_n(r.right)} {_n(r.bottom - ry)}'
+        f' L {_n(r.right)} {_n(r.y + ry)}" fill="#ffffff" stroke={c} stroke-width="2"/>'
+        f'<ellipse cx="{_n(r.center.x)}" cy="{_n(r.y + ry)}" rx="{_n(rx)}" ry="{_n(ry)}"'
+        f' fill="#ffffff" stroke={c} stroke-width="2"/>'
+    )
+
+
+_SHAPES = {
+    "person": _person,
+    "box": _box,
+    "terminal": _terminal,
+    "browser": _browser,
+    "database": _database,
+}
 
 
 def _node(node: SceneNode) -> str:

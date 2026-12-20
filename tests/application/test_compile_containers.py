@@ -41,3 +41,12 @@ def test_browser_container_keeps_browser_shape(compile_diagram):
     tui = parse_svg(result.svg).node("tui")
     assert tui.shape == "browser"
     assert tui.lines("meta") == ["[Container: Go, tview]"]
+
+
+def test_database_container_keeps_database_shape(compile_diagram):
+    result = compile_diagram.execute('container db "backend.db" tech="SQLite" shape=database')
+
+    assert result.errors == ()
+    db = parse_svg(result.svg).node("db")
+    assert db.shape == "database"
+    assert db.lines("name") == ["backend.db"]
