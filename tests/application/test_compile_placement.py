@@ -12,3 +12,20 @@ def test_right_of_with_gap_places_beside_and_centers_vertically(compile_diagram)
     reader, tui = doc.node("reader"), doc.node("tui")
     assert tui.x == reader.right + 140
     assert tui.y + tui.h / 2 == reader.y + reader.h / 2
+
+
+def test_axis_prefixed_constraints_set_x_and_y_independently(compile_diagram):
+    result = compile_diagram.execute(
+        'person reader "Reader"\n'
+        'container tui "TUI client" right-of reader gap=140\n'
+        'container backend "Backend" x: right-of tui gap=190 y: below tui gap=80\n'
+        'container redis "Redis" x: right-of backend gap=200 y: align-top tui\n'
+    )
+
+    assert result.errors == ()
+    doc = parse_svg(result.svg)
+    tui, backend, redis = doc.node("tui"), doc.node("backend"), doc.node("redis")
+    assert backend.x == tui.right + 190
+    assert backend.y == tui.bottom + 80
+    assert redis.x == backend.right + 200
+    assert redis.y == tui.y
