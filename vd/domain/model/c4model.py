@@ -94,6 +94,8 @@ class C4Model:
         from_side: Side | None = None,
         to_side: Side | None = None,
     ) -> Relationship:
+        self._ensure_declared(source, referenced_by=target)
+        self._ensure_declared(target, referenced_by=source)
         relationship = Relationship(source, target, description, technology, from_side, to_side)
         self._relationships.append(relationship)
         return relationship
@@ -109,6 +111,13 @@ class C4Model:
     def _ensure_new(self, id: ElementId) -> None:
         if id in self._persons or id in self._systems or id in self._containers:
             raise DuplicateElement(id)
+
+    def _ensure_declared(self, id: ElementId, referenced_by: ElementId) -> None:
+        if not self._is_declared(id):
+            raise UnknownElement(id, referenced_by=referenced_by)
+
+    def _is_declared(self, id: ElementId) -> bool:
+        return id in self._persons or id in self._systems or id in self._containers
 
     # --- queries --------------------------------------------------------
 
