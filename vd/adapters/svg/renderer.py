@@ -42,9 +42,20 @@ def _person(node: SceneNode) -> str:
     )
 
 
+def _box(node: SceneNode) -> str:
+    r = node.rect
+    return (
+        f'<rect x="{_n(r.x)}" y="{_n(r.y)}" width="{_n(r.w)}" height="{_n(r.h)}"'
+        f' rx="8" fill="#ffffff" stroke={quoteattr(node.color)} stroke-width="2"/>'
+    )
+
+
+_SHAPES = {"person": _person, "box": _box}
+
+
 def _node(node: SceneNode) -> str:
     r = node.rect
-    shape = _person(node) if node.shape == "person" else ""
+    shape = _SHAPES[node.shape](node)
     return (
         f'<g class="vd-node" data-id={quoteattr(node.id)} data-kind={quoteattr(node.kind)}'
         f' data-shape={quoteattr(node.shape)} data-x="{_n(r.x)}" data-y="{_n(r.y)}"'

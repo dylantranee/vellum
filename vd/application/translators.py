@@ -15,6 +15,7 @@ LINE_HEIGHT = 1.3
 DESC_WRAP = 200.0
 MIN_NODE_WIDTH = 160.0
 PERSON_COLOR = "#3b7a1e"
+CONTAINER_COLOR = "#2f62b8"
 
 
 def _text_block(
@@ -53,6 +54,27 @@ def to_layout_problem(model: C4Model, text: TextLayout) -> LayoutProblem:
                 size=Size(width, height),
                 shape="person",
                 color=PERSON_COLOR,
+                text=block,
+            )
+        )
+    for container in model.containers:
+        description = container.description.value if container.description else None
+        meta = (
+            f"[Container: {container.technology.value}]"
+            if container.technology
+            else "[Container]"
+        )
+        shape = container.shape.value
+        block, widest = _text_block(text, container.name.value, meta, description)
+        width = max(MIN_NODE_WIDTH, widest + 2 * NODE_PADDING)
+        height = body_top(shape) + block.size.h + 2 * NODE_PADDING
+        nodes.append(
+            LayoutNode(
+                id=container.id.value,
+                kind="container",
+                size=Size(width, height),
+                shape=shape,
+                color=CONTAINER_COLOR,
                 text=block,
             )
         )
