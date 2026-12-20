@@ -14,7 +14,6 @@ def test_missing_quotes_around_a_name_is_a_syntax_error_at_the_name():
     assert "Admin" in error.message
 
 
-@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
 def test_input_ending_mid_declaration_is_reported_after_the_last_token():
     with pytest.raises(SourceError) as caught:
         AntlrModelSourceParser().parse('person a "A"\nperson b "B" right-of a gap=\n')
