@@ -9,6 +9,7 @@ from vd.adapters.cli.main import run
 from vd.adapters.svg.renderer import SvgSceneRenderer
 from vd.adapters.text.estimated import EstimatedTextLayout
 from vd.adapters.web.app import create_app
+from vd.application.check_diagram import CheckDiagram
 from vd.application.compile_diagram import CompileDiagram
 
 EXAMPLE = Path(__file__).resolve().parent.parent / "examples" / "mangahub.vd"
@@ -20,6 +21,10 @@ def build_compile_diagram() -> CompileDiagram:
         text_layout=EstimatedTextLayout(),
         renderer=SvgSceneRenderer(),
     )
+
+
+def build_check_diagram() -> CheckDiagram:
+    return CheckDiagram(parser=AntlrModelSourceParser(), text_layout=EstimatedTextLayout())
 
 
 def _example_source() -> str:
@@ -34,4 +39,4 @@ def serve(host: str, port: int) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    return run(argv, build_compile_diagram(), serve)
+    return run(argv, build_compile_diagram(), serve, check_diagram=build_check_diagram())

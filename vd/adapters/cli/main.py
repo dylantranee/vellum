@@ -1,6 +1,6 @@
-"""Command-line adapter: ``vd build`` and ``vd serve``.
+"""Command-line adapter: ``vd build``, ``vd check`` and ``vd serve``.
 
-The use case and the server launcher are injected by the composition root,
+The use cases and the server launcher are injected by the composition root,
 so this module never imports ``vd.bootstrap`` or another adapter.
 """
 
@@ -12,6 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TextIO
 
+from vd.application.check_diagram import CheckDiagram
 from vd.application.compile_diagram import CompileDiagram
 
 DEFAULT_PORT = 5000
@@ -23,12 +24,16 @@ def run(
     serve: Callable[[str, int], None],
     stdout: TextIO | None = None,
     stderr: TextIO | None = None,
+    check_diagram: CheckDiagram | None = None,
 ) -> int:
     out = stdout or sys.stdout
     err = stderr or sys.stderr
     ns = _parser().parse_args(argv)
     if ns.command == "build":
         return _build(ns.source, ns.output, compile_diagram, out, err)
+    if ns.command == "check":
+        assert check_diagram is not None, "vd check needs a CheckDiagram"
+        return _check(ns.source, check_diagram, err)
     serve(ns.host, ns.port)
     return 0
 
@@ -39,10 +44,40 @@ def _parser() -> argparse.ArgumentParser:
     build = sub.add_parser("build", help="compile a .vd file to SVG")
     build.add_argument("source", type=Path)
     build.add_argument("-o", "--output", type=Path, help="output file (default: stdout)")
+    check = sub.add_parser("check", help="validate a .vd file without writing SVG")
+    check.add_argument("source", type=Path)
     serve = sub.add_parser("serve", help="start the live playground")
     serve.add_argument("--port", type=int, default=DEFAULT_PORT)
     serve.add_argument("--host", default="127.0.0.1")
     return parser
+
+
+def _read(source: Path, err: TextIO) -> str | None:
+    try:
+        return source.read_text(encoding="utf-8")
+    except OSError as e:
+        print(f"vd: cannot read {source}: {e.strerror}", file=err)
+        return None
+
+
+def _report(source: Path, errors, warnings, err: TextIO) -> None:
+    for e in errors:
+        print(f"{source}:{e.line}:{e.col}: error: {e.message}", file=err)
+        if e.snippet:
+            print(e.snippet, file=err)
+        if e.suggestion:
+            print(f"  did you mean '{e.suggestion}'?", file=err)
+    for warning in warnings:
+        print(f"{source}: warning: {warning}", file=err)
+
+
+def _check(source: Path, check_diagram: CheckDiagram, err: TextIO) -> int:
+    text = _read(source, err)
+    if text is None:
+        return 2
+    result = check_diagram.execute(text)
+    _report(source, result.errors, result.warnings, err)
+    return 1 if result.errors else 0
 
 
 def _build(
@@ -52,22 +87,13 @@ def _build(
     out: TextIO,
     err: TextIO,
 ) -> int:
-    try:
-        text = source.read_text(encoding="utf-8")
-    except OSError as e:
-        print(f"vd: cannot read {source}: {e.strerror}", file=err)
+    text = _read(source, err)
+    if text is None:
         return 2
     result = compile_diagram.execute(text)
+    _report(source, result.errors, result.warnings, err)
     if result.errors:
-        for e in result.errors:
-            print(f"{source}:{e.line}:{e.col}: error: {e.message}", file=err)
-            if e.snippet:
-                print(e.snippet, file=err)
-            if e.suggestion:
-                print(f"  did you mean '{e.suggestion}'?", file=err)
         return 1
-    for warning in result.warnings:
-        print(f"{source}: warning: {warning}", file=err)
     assert result.svg is not None
     if output is None:
         out.write(result.svg)
