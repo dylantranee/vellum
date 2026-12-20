@@ -39,9 +39,11 @@ def test_two_edges_on_a_top_side_split_it_in_thirds_ordered_by_the_other_end():
     assert to_redis.points == (Point(380, 200), Point(380, 25), Point(600, 25))
 
 
-def test_a_straight_edge_sharing_a_side_takes_its_spread_port_at_both_ends():
+def test_a_straight_edge_sharing_only_its_source_side_points_at_the_target_centre():
     # Like Release CLI -> Backend (to=bottom) and Backend -> backend.db, both on
-    # Backend's bottom (x 300..420, y 260). release cx 50 -> x 340; db cx 360 -> x 380.
+    # Backend's bottom (x 300..420, y 260). release cx 50 -> spread port x 340.
+    # db's top is not shared and its centre, x 360, lies in the overlap, so the
+    # straight edge runs at x 360 rather than at its spread port, x 380.
     placed = {
         "backend": BACKEND,
         "release": Rect(0, 400, 100, 50),
@@ -55,7 +57,7 @@ def test_a_straight_edge_sharing_a_side_takes_its_spread_port_at_both_ends():
     to_db, from_release = OrthogonalRouter(no_wrap).route(placed, edges).routes
 
     assert from_release.points == (Point(100, 425), Point(340, 425), Point(340, 260))
-    assert to_db.points == (Point(380, 260), Point(380, 340))
+    assert to_db.points == (Point(360, 260), Point(360, 340))
 
 
 def test_a_spread_port_outside_the_overlap_is_clamped_so_the_edge_stays_straight():
@@ -74,7 +76,6 @@ def test_a_spread_port_outside_the_overlap_is_clamped_so_the_edge_stays_straight
     assert to_c.points == (Point(100, 50), Point(100, 175), Point(-100, 175))
 
 
-@pytest.mark.xfail(strict=True)
 def test_a_straight_edge_points_at_the_target_centre_when_it_lies_in_the_overlap():
     # a's bottom runs x 0..200 at y 50; b (x 120..200, cx 160) sits below it.
     # The overlap is x 120..200, which holds b's centre, so the edge runs at x 160

@@ -134,7 +134,6 @@ def test_each_label_reads_description_then_tech(doc):
         assert " ".join(tspan_lines(labels[key], "label")) == text, key
 
 
-@pytest.mark.xfail(strict=True)
 def test_backend_to_backend_db_points_straight_at_the_db_centre(doc):
     edges = {f"{e.source}->{e.target}": e for e in doc.edges()}
     db = doc.node("backend_db")

@@ -136,8 +136,14 @@ class OrthogonalRouter:
                     lo, hi = max(a.left, b.left), min(a.right, b.right)
                 else:
                     lo, hi = max(a.top, b.top), min(a.bottom, b.bottom)
-                coord = ports.get((i, "source"), ports.get((i, "target"), (lo + hi) / 2))
-                coord = min(max(coord, lo), hi)
+                centre = b.center.x if source_side in (Side.TOP, Side.BOTTOM) else b.center.y
+                if lo < centre < hi and (i, "target") not in ports:
+                    # Point at the target's centre when a straight line can and no
+                    # other edge shares the target's side.
+                    coord = centre
+                else:
+                    coord = ports.get((i, "source"), ports.get((i, "target"), (lo + hi) / 2))
+                    coord = min(max(coord, lo), hi)
                 points = (
                     _on_side(a, source_side, coord),
                     _on_side(b, target_side, coord),

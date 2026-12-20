@@ -175,7 +175,9 @@ Layout errors:
 Both ends must be persons or containers, and an element cannot relate to
 itself. Routing is automatic:
 
-- **Straight**, when the two boxes overlap horizontally or vertically.
+- **Straight**, when the two boxes overlap horizontally or vertically. The
+  arrow points at the target's centre when that centre lies in the overlap and
+  no other arrow uses that side of the target.
 - **L-shape** (one bend) otherwise, choosing the variant that does not cross
   another node.
 - **Z-shape** (two bends) through the midline between the two boxes, when both
@@ -245,7 +247,7 @@ system mangahub "MangaHub" {
       desc="Owns manga data and serves it over gRPC." right-of backend gap=200
   container backend_db "backend.db" tech="SQLite" shape=database
       desc="Stores users, library entries, and chat history."
-      x: right-of release gap=320  y: below backend gap=80
+      x: right-of release gap=296  y: below backend gap=80
   container catalog_db "catalog.db" tech="SQLite" shape=database
       desc="Stores the manga catalog." below catalog gap=80
 }
