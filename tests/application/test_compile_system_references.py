@@ -1,8 +1,6 @@
 """A system is drawn as a boundary, not a node, so it cannot be a relationship
 endpoint or a placement target. Both are reported at the offending reference."""
 
-import pytest
-
 
 def test_relationship_to_a_system_is_reported_at_the_system_reference(compile_diagram):
     result = compile_diagram.execute(
@@ -19,7 +17,6 @@ def test_relationship_to_a_system_is_reported_at_the_system_reference(compile_di
     assert (error.line, error.col) == (3, 6)
 
 
-@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
 def test_placing_against_a_system_is_reported_at_the_system_reference(compile_diagram):
     result = compile_diagram.execute(
         'person a "A"\n'

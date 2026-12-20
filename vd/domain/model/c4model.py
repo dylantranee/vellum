@@ -136,7 +136,7 @@ class C4Model:
         self.element(element)
         target = _target_of(placement)
         if target is not None:
-            self._ensure_declared(target, referenced_by=element)
+            self._ensure_node(target, referenced_by=element)
             path = self._placement_path(target, element)
             if path is not None:
                 raise PlacementCycle((element, *path))
