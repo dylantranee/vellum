@@ -18,7 +18,7 @@ from vd.domain.model.entities import (
     Relationship,
     SoftwareSystem,
 )
-from vd.domain.model.errors import DuplicateElement
+from vd.domain.model.errors import DuplicateElement, UnknownElement
 from vd.domain.model.values import (
     AxisPlacement,
     Color,
@@ -77,6 +77,8 @@ class C4Model:
         shape: ContainerShape = ContainerShape.BOX,
         color: Color | None = None,
     ) -> Container:
+        if system is not None and system not in self._systems:
+            raise UnknownElement(system, referenced_by=id)
         container = Container(id, name, system, technology, description, shape, color)
         self._containers[id] = container
         return container

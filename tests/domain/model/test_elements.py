@@ -1,7 +1,7 @@
 import pytest
 
 from vd.domain.model.c4model import C4Model
-from vd.domain.model.errors import DuplicateElement
+from vd.domain.model.errors import DuplicateElement, UnknownElement
 from vd.domain.model.entities import Container, SoftwareSystem
 from vd.domain.model.values import (
     Color,
@@ -89,3 +89,25 @@ def test_a_container_without_a_shape_is_a_box():
 
     assert container.shape is ContainerShape.BOX
     assert container.system is None
+
+
+def test_a_container_in_an_undeclared_system_is_an_unknown_reference():
+    model = C4Model()
+
+    with pytest.raises(UnknownElement) as caught:
+        model.add_container(eid("backend"), Name("Backend"), system=eid("mangahub"))
+
+    assert caught.value.element_id == eid("mangahub")
+    assert caught.value.referenced_by == eid("backend")
+    assert model.containers == ()
+
+
+def test_a_container_cannot_belong_to_a_person_as_if_it_were_a_system():
+    model = C4Model()
+    model.add_person(eid("reader"), Name("Reader"))
+
+    with pytest.raises(UnknownElement) as caught:
+        model.add_container(eid("backend"), Name("Backend"), system=eid("reader"))
+
+    assert caught.value.element_id == eid("reader")
+    assert caught.value.referenced_by == eid("backend")
