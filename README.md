@@ -133,7 +133,7 @@ systems are blue (`#2f62b8`).
 
 Every element has a white fill, with its stroke and text in its color.
 Relationships are always grey dashed lines with an open chevron, and labels are
-black text on a white background.
+dark grey (`#444444`) text on a white background.
 
 ### Placement
 

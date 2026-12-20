@@ -17,7 +17,7 @@ from vd.domain.layout.scene import Route, Scene, SceneBoundary, SceneNode
 FONT_STACK = "Inter, Helvetica, Arial, sans-serif"
 BOUNDARY_LABEL_INSET = 20.0
 EDGE_COLOR = "#8a8a8a"
-LABEL_COLOR = "#000000"
+LABEL_COLOR = "#444444"
 
 # An open chevron: two strokes meeting at the tip, nothing filled.
 _DEFS = (
