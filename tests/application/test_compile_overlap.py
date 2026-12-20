@@ -1,7 +1,3 @@
-import pytest
-
-
-@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
 def test_two_nodes_placed_on_top_of_each_other_are_reported_at_the_later_one(
     compile_diagram,
 ):

@@ -16,3 +16,12 @@ class BoundaryOverlap(LayoutError):
         super().__init__(f"'{node}' overlaps the boundary of '{boundary}'", (node, boundary))
         self.node = node
         self.boundary = boundary
+
+
+class NodeOverlap(LayoutError):
+    """Two nodes were placed so that they intersect; ``node`` is the later one."""
+
+    def __init__(self, node: str, other: str) -> None:
+        super().__init__(f"'{node}' overlaps '{other}'", (node, other))
+        self.node = node
+        self.other = other

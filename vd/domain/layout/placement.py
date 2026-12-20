@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from vd.domain.layout.errors import BoundaryOverlap
+from vd.domain.layout.errors import BoundaryOverlap, NodeOverlap
 from vd.domain.layout.geometry import Rect
 from vd.domain.layout.problem import (
     AbsoluteConstraint,
@@ -84,9 +84,15 @@ class _Solver:
 
 class PlacementSolver:
     def solve(self, problem: LayoutProblem) -> Placements:
-        """Raises ``BoundaryOverlap`` when a non-member intersects a boundary."""
+        """Raises ``NodeOverlap`` when two nodes intersect, and
+        ``BoundaryOverlap`` when a non-member intersects a boundary."""
         solver = _Solver(problem)
         nodes = {n.id: solver.rect(n.id) for n in problem.nodes}
+        ids = list(nodes)
+        for j, later in enumerate(ids):
+            for earlier in ids[:j]:
+                if _overlaps(nodes[later], nodes[earlier]):
+                    raise NodeOverlap(later, earlier)
         boundaries = {
             b.id: _enclose([nodes[m] for m in b.members])
             for b in problem.boundaries
