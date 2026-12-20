@@ -61,6 +61,11 @@ body {
   letter-spacing: 0.01em;
 }
 
+.actions {
+  display: flex;
+  gap: 2px;
+}
+
 .status {
   margin: 0 0 0 auto;
   font-size: var(--small);
@@ -308,6 +313,8 @@ body {
 
 /* Below 800 px the editor stacks above the sheet */
 @media (max-width: 799px) {
+  .bar { flex-wrap: wrap; row-gap: 4px; }
+  .status { flex-basis: 100%; margin-left: 0; }
   .workspace { flex-direction: column; }
   .source { flex: 0 0 50vh; border-bottom: var(--hairline); }
   .divider { display: none; }

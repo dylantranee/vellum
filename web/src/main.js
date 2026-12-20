@@ -10,20 +10,20 @@ import { createPreview } from "./preview.js";
 import { createTitleBlock } from "./titleblock.js";
 import { downloadPng, downloadSvg } from "./export.js";
 import { createSplit } from "./split.js";
+import { createFiles } from "./files.js";
 
 const $ = (id) => document.getElementById(id);
 
 // /example sends only the source; this is the name of the file it comes from.
 const EXAMPLE_NAME = "mangahub.c4";
 
-let fileName = EXAMPLE_NAME;
+let files = null;
 /** Exports are named after the file: mangahub.c4 gives mangahub.svg. */
-const baseName = () => fileName.replace(/\.[^.]*$/, "") || "diagram";
+const baseName = () => files.name.replace(/\.[^.]*$/, "") || "diagram";
 
 const sheet = $("sheet");
 const preview = createPreview(sheet);
 const titleBlock = createTitleBlock($("title-block"));
-titleBlock.setName(fileName);
 preview.onView(titleBlock.setZoom);
 $("zoom-out").addEventListener("click", preview.zoomOut);
 $("zoom-in").addEventListener("click", preview.zoomIn);
@@ -35,7 +35,12 @@ $("download-png").addEventListener("click", () => preview.svg && downloadPng(pre
 createSplit($("workspace"), $("divider"));
 
 let loop = null;
-const editor = createEditor($("editor"), { onChange: () => loop.schedule() });
+const editor = createEditor($("editor"), {
+  onChange: (text) => {
+    files.autosave(text);
+    loop.schedule();
+  },
+});
 
 loop = createCompileLoop({
   view: editor,
@@ -48,11 +53,20 @@ loop = createCompileLoop({
   },
 });
 
-fetch("/example")
-  .then((res) => res.json())
-  .then(({ source }) => {
-    editor.dispatch({ changes: { from: 0, insert: source } });
+files = createFiles({
+  view: editor,
+  input: $("open-input"),
+  exampleName: EXAMPLE_NAME,
+  onName: titleBlock.setName,
+  onReplaced: () => {
+    preview.fitNext();
     loop.now();
-  });
+  },
+});
+$("open").addEventListener("click", files.open);
+$("save").addEventListener("click", files.save);
+$("reset").addEventListener("click", files.resetToExample);
+
+files.restore().then(() => loop.now());
 
 document.documentElement.dataset.ready = "true";

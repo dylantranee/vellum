@@ -50,7 +50,8 @@ export function createPreview(sheet) {
     if (!size) return;
     const w = viewport.clientWidth - 2 * FIT_MARGIN;
     const h = viewport.clientHeight - 2 * FIT_MARGIN;
-    const s = clamp(Math.min(w / size.width, h / size.height));
+    // Fit shrinks a large drawing but never enlarges a small one past 100%.
+    const s = clamp(Math.min(w / size.width, h / size.height, 1));
     fitted = true;
     apply({
       scale: s,
@@ -106,6 +107,10 @@ export function createPreview(sheet) {
         placed = true;
         fit();
       }
+    },
+    /** Fit the next drawing to the sheet, as after opening another file. */
+    fitNext() {
+      placed = false;
     },
     zoomIn: () => zoomAt(view.scale * STEP, ...centre()),
     zoomOut: () => zoomAt(view.scale / STEP, ...centre()),
