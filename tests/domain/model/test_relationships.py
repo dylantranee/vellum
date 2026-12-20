@@ -2,7 +2,7 @@ import pytest
 
 from vd.domain.model.c4model import C4Model
 from vd.domain.model.entities import Relationship
-from vd.domain.model.errors import UnknownElement
+from vd.domain.model.errors import SelfRelationship, UnknownElement
 from vd.domain.model.values import Description, ElementId, Name, Side, Technology
 
 
@@ -66,4 +66,12 @@ def test_a_relationship_from_an_undeclared_source_is_an_unknown_reference(model)
 
     assert caught.value.element_id == eid("ghost")
     assert caught.value.referenced_by == eid("backend")
+    assert model.relationships == ()
+
+
+def test_an_element_cannot_relate_to_itself(model):
+    with pytest.raises(SelfRelationship) as caught:
+        model.relate(eid("backend"), eid("backend"), Description("Calls itself"))
+
+    assert caught.value.element_id == eid("backend")
     assert model.relationships == ()

@@ -18,7 +18,7 @@ from vd.domain.model.entities import (
     Relationship,
     SoftwareSystem,
 )
-from vd.domain.model.errors import DuplicateElement, UnknownElement
+from vd.domain.model.errors import DuplicateElement, SelfRelationship, UnknownElement
 from vd.domain.model.values import (
     AxisPlacement,
     Color,
@@ -96,6 +96,8 @@ class C4Model:
     ) -> Relationship:
         self._ensure_declared(source, referenced_by=target)
         self._ensure_declared(target, referenced_by=source)
+        if source == target:
+            raise SelfRelationship(source)
         relationship = Relationship(source, target, description, technology, from_side, to_side)
         self._relationships.append(relationship)
         return relationship
