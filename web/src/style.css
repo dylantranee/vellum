@@ -374,6 +374,7 @@ body {
 }
 
 .problem button { cursor: pointer; }
+.problem button:focus-visible { outline-offset: -2px; }
 .problem button:hover { background: color-mix(in srgb, var(--redline) 6%, transparent); }
 .problem-error { border-left: 3px solid var(--redline); }
 .problem-warning { border-left: 3px solid var(--lead); }

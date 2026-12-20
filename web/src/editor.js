@@ -37,6 +37,8 @@ const paperLook = EditorView.theme({
   ".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "color-mix(in srgb, var(--vellum) 70%, transparent)" },
   ".cm-activeLineGutter": { color: "var(--graphite)" },
   "&.cm-focused": { outline: "none" },
+  // Focus shows as a blue rule between the line numbers and the text.
+  "&.cm-focused .cm-gutters": { borderRightColor: "var(--blue)" },
   "&.cm-focused .cm-cursor": { borderLeftColor: "var(--graphite)" },
   ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground":
     { backgroundColor: "color-mix(in srgb, var(--blue) 22%, transparent)" },
