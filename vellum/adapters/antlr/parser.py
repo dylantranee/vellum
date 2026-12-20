@@ -8,6 +8,7 @@ from vellum.adapters.antlr.diagnostics import snippet, suggest
 from vellum.adapters.antlr.errors import CollectingErrorListener
 from vellum.adapters.antlr.generated.VellumLexer import VellumLexer
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
+from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES
 from vellum.application.dto import ParsedDiagram, SourceError, SourceSpan, DiagramError
 from vellum.domain.model.c4model import C4Model
 from vellum.domain.model.errors import InvalidColor, ModelError, UnknownElement
@@ -60,26 +61,9 @@ def _attribute_contexts(decl) -> list:
     return list(decl.attribute())
 
 
-# Attributes whose value must be one of an enum's values, by declaration kind.
-_CHOICES = {
-    VellumParser.ContainerDeclContext: {"shape": ContainerShape},
-    VellumParser.RelationshipDeclContext: {"from": Side, "to": Side},
-}
-
-
 def _value_tokens(decl) -> dict[str, object]:
     """The first token of each attribute value, by attribute name."""
     return {a.ID().getText(): a.value().start for a in _attribute_contexts(decl)}
-
-
-# Attribute names each declaration kind accepts.
-_ATTRIBUTES = {
-    VellumParser.PersonDeclContext: ("person", ("desc", "color")),
-    VellumParser.ContainerDeclContext: ("container", ("desc", "tech", "shape", "color")),
-    VellumParser.SystemDeclContext: ("system", ("desc", "color")),
-    VellumParser.ThemeDeclContext: ("theme", ("color",)),
-    VellumParser.RelationshipDeclContext: ("relationship", ("tech", "from", "to")),
-}
 
 
 def _opt(cls, value: str | None):
@@ -122,7 +106,7 @@ class _Translator:
     def valid_attributes(self, decl) -> bool:
         """Report every attribute name the declaration kind does not accept,
         and every repeated one."""
-        kind, allowed = _ATTRIBUTES[type(decl)]
+        kind, allowed = ATTRIBUTES[type(decl)]
         ok = True
         seen: set[str] = set()
         for attribute in _attribute_contexts(decl):
@@ -147,7 +131,7 @@ class _Translator:
 
     def valid_choices(self, decl) -> bool:
         """Report every enum-valued attribute whose value is not allowed."""
-        choices = _CHOICES.get(type(decl), {})
+        choices = CHOICES.get(type(decl), {})
         ok = True
         for attribute in _attribute_contexts(decl):
             enum = choices.get(attribute.ID().getText())

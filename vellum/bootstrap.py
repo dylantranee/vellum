@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from vellum.adapters.antlr.catalog import AntlrLanguageCatalog
 from vellum.adapters.antlr.parser import AntlrModelSourceParser
 from vellum.adapters.cli.main import run
 from vellum.adapters.svg.renderer import SvgSceneRenderer
 from vellum.adapters.text.estimated import EstimatedTextLayout
 from vellum.adapters.web.app import create_app
+from vellum.adapters.web.server import run as run_server
 from vellum.application.check_diagram import CheckDiagram
 from vellum.application.compile_diagram import CompileDiagram
 
@@ -34,8 +36,14 @@ def _example_source() -> str:
         return ""
 
 
+def build_app():
+    return create_app(
+        build_compile_diagram(), _example_source(), AntlrLanguageCatalog().describe()
+    )
+
+
 def serve(host: str, port: int) -> None:
-    create_app(build_compile_diagram(), _example_source()).run(host=host, port=port)
+    run_server(build_app(), host, port)
 
 
 def main(argv: list[str] | None = None) -> int:

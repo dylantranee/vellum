@@ -15,7 +15,8 @@ from typing import TextIO
 from vellum.application.check_diagram import CheckDiagram
 from vellum.application.compile_diagram import CompileDiagram
 
-DEFAULT_PORT = 5000
+# 5000 is taken by AirPlay Receiver on macOS.
+DEFAULT_PORT = 5050
 
 
 def run(

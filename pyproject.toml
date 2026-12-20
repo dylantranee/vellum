@@ -9,7 +9,8 @@ description = "A declarative C4 diagram DSL compiled to SVG"
 requires-python = ">=3.12"
 dependencies = [
     "antlr4-python3-runtime==4.13.2",
-    "flask",
+    "fastapi",
+    "uvicorn",
 ]
 
 [project.optional-dependencies]
@@ -17,6 +18,7 @@ dev = [
     "antlr4-tools",
     "pytest",
     "import-linter",
+    "httpx",
 ]
 
 [project.scripts]
@@ -24,6 +26,9 @@ vellum = "vellum.bootstrap:main"
 
 [tool.setuptools.packages.find]
 include = ["vellum*"]
+
+[tool.setuptools.package-data]
+"vellum.adapters.web" = ["static/**/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
@@ -47,7 +52,7 @@ layers = [
 name = "Domain is pure"
 type = "forbidden"
 source_modules = ["vellum.domain"]
-forbidden_modules = ["vellum.application", "vellum.adapters", "antlr4", "flask"]
+forbidden_modules = ["vellum.application", "vellum.adapters", "antlr4", "fastapi", "starlette", "uvicorn"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]

@@ -34,12 +34,32 @@ class ParsedDiagram:
 
 
 @dataclass(frozen=True)
+class DiagramSummary:
+    """How many of each model element a compiled diagram holds."""
+
+    people: int
+    systems: int
+    containers: int
+    relationships: int
+
+    @classmethod
+    def of(cls, model: C4Model) -> DiagramSummary:
+        return cls(
+            people=len(model.persons),
+            systems=len(model.systems),
+            containers=len(model.containers),
+            relationships=len(model.relationships),
+        )
+
+
+@dataclass(frozen=True)
 class CompileResult:
-    """``svg`` is None when ``errors`` is non-empty."""
+    """``svg`` and ``summary`` are None when ``errors`` is non-empty."""
 
     svg: str | None
     warnings: tuple[str, ...] = ()
     errors: tuple[DiagramError, ...] = ()
+    summary: DiagramSummary | None = None
 
     @property
     def ok(self) -> bool:
@@ -63,3 +83,34 @@ class CheckResult:
     @property
     def ok(self) -> bool:
         return not self.errors
+
+
+@dataclass(frozen=True)
+class AttributeReference:
+    """An attribute name and, for an enum-valued one, its allowed values."""
+
+    name: str
+    choices: tuple[str, ...] | None = None
+
+
+@dataclass(frozen=True)
+class PlacementReference:
+    directions: tuple[str, ...]
+    alignments: tuple[str, ...]
+    gap: str
+    axes: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class LanguageReference:
+    """The vocabulary of the language, for the playground's cheat sheet.
+
+    ``attributes`` maps each declaration kind (the statements plus
+    ``relationship``) to the attributes it accepts.
+    """
+
+    statements: tuple[str, ...]
+    attributes: dict[str, tuple[AttributeReference, ...]]
+    placement: PlacementReference
+    relationship_arrow: str
+    theme_targets: tuple[str, ...]

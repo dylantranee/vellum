@@ -146,7 +146,7 @@ flowchart LR
 flowchart TB
     subgraph Driving["Driving adapters"]
         CLI["adapters/cli<br/>vellum build / check / serve"]
-        WEB["adapters/web<br/>Flask playground"]
+        WEB["adapters/web<br/>FastAPI playground"]
     end
     subgraph App["Application"]
         UC1["CompileDiagram"]
@@ -186,8 +186,8 @@ These rules are enforced by import-linter contracts (`make lint-arch`) rather
 than by convention:
 
 1. Layers: `vellum.bootstrap` > `vellum.adapters` > `vellum.application` > `vellum.domain`.
-2. `vellum.domain` may not import `vellum.application`, `vellum.adapters`, `antlr4` or
-   `flask`.
+2. `vellum.domain` may not import `vellum.application`, `vellum.adapters`, `antlr4`,
+   `fastapi`, `starlette` or `uvicorn`.
 3. `vellum.domain.model` and `vellum.domain.layout` are independent of each other.
 4. The five adapter packages are independent of each other. The CLI and web
    adapters receive their use cases by injection and never import `bootstrap`.

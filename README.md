@@ -8,7 +8,7 @@ orthogonal dashed arrows with labels.
 
 It is written in Python with an ANTLR 4 grammar, following Domain-Driven Design
 with a ports-and-adapters (hexagonal) architecture, and was built test-first.
-There are two front ends: a CLI that writes `.svg` files, and a Flask playground
+There are two front ends: a CLI that writes `.svg` files, and a FastAPI playground
 with a live preview.
 
 ![MangaHub reference](docs/reference/mangahub.png)
@@ -41,7 +41,7 @@ make gen         # regenerate the Python parser and the JS lexer from Vellum.g4 
 vellum build examples/mangahub.c4 -o mangahub.svg   # write an SVG file
 vellum build examples/mangahub.c4 > mangahub.svg    # or write to stdout
 vellum check examples/mangahub.c4                   # validate without writing SVG
-vellum serve --port 5000 --host 127.0.0.1           # start the playground
+vellum serve --port 5050 --host 127.0.0.1           # start the playground
 ```
 
 `python -m vellum ...` works the same way.
@@ -71,11 +71,14 @@ updates 300 ms after you stop typing. Errors and warnings are listed under the
 editor with their snippets and suggestions, and clicking an error moves the
 cursor to its line and column.
 
-The page talks to one endpoint, which you can also call directly:
+The page talks to these endpoints, which you can also call directly:
 
 ```
+GET  /example  200 {"source": "..."}
+GET  /language 200 {"statements", "attributes", "placement", "relationship_arrow", "theme_targets"}
 POST /compile  {"source": "..."}
-200 {"svg": "<svg ...>", "warnings": [...]}
+200 {"svg": "<svg ...>", "warnings": [...],
+     "summary": {"people", "systems", "containers", "relationships"}}
 422 {"errors": [{"message", "line", "col", "snippet", "suggestion"}]}
 400 for a body without a "source" string
 ```
@@ -118,7 +121,7 @@ vellum/adapters/antlr   grammar, generated parser, Language -> Model translator,
 vellum/adapters/svg     SVG renderer (frozen contract: docs/svg-contract.md)
 vellum/adapters/text    estimated text measurement
 vellum/adapters/cli     vellum build / check / serve
-vellum/adapters/web     Flask playground
+vellum/adapters/web     FastAPI playground
 vellum/bootstrap.py     composition root
 ```
 

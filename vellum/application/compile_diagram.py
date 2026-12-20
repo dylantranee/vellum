@@ -4,7 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from vellum.application.dto import CompileResult, ParsedDiagram, SourceError, DiagramError
+from vellum.application.dto import (
+    CompileResult,
+    DiagramError,
+    DiagramSummary,
+    ParsedDiagram,
+    SourceError,
+)
 from vellum.application.snippets import snippet
 from vellum.application.ports import ModelSourceParser, SceneRenderer, TextLayout
 from vellum.application.translators import label_wrapper, to_layout_problem
@@ -36,17 +42,21 @@ class CompileDiagram:
         if outcome.scene is None:
             return CompileResult(svg=None, errors=outcome.errors)
         return CompileResult(
-            svg=self._renderer.render(outcome.scene), warnings=outcome.warnings
+            svg=self._renderer.render(outcome.scene),
+            warnings=outcome.warnings,
+            summary=outcome.summary,
         )
 
 
 @dataclass(frozen=True)
 class LayoutOutcome:
-    """A laid-out scene and its warnings, or the errors that stopped layout."""
+    """A laid-out scene, its warnings and the model's summary, or the errors
+    that stopped layout."""
 
     scene: Scene | None
     warnings: tuple[str, ...] = ()
     errors: tuple[DiagramError, ...] = ()
+    summary: DiagramSummary | None = None
 
 
 def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutOutcome:
@@ -67,7 +77,7 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
         boundaries=[b.rect for b in scene.boundaries],
     )
     scene = _fit_labels(replace(scene, edges=routes.routes))
-    return LayoutOutcome(scene, routes.warnings)
+    return LayoutOutcome(scene, routes.warnings, summary=DiagramSummary.of(parsed.model))
 
 
 def _locate(error: LayoutError, parsed: ParsedDiagram) -> DiagramError:
