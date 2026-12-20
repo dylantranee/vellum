@@ -37,6 +37,7 @@ from vd.domain.model.values import (
 class C4Model:
     def __init__(self) -> None:
         self._persons: dict[ElementId, Person] = {}
+        self._systems: dict[ElementId, SoftwareSystem] = {}
 
     # --- commands -------------------------------------------------------
 
@@ -60,7 +61,9 @@ class C4Model:
         description: Description | None = None,
         color: Color | None = None,
     ) -> SoftwareSystem:
-        raise NotImplementedError
+        system = SoftwareSystem(id, name, description, color)
+        self._systems[id] = system
+        return system
 
     def add_container(
         self,
@@ -102,7 +105,7 @@ class C4Model:
 
     @property
     def systems(self) -> tuple[SoftwareSystem, ...]:
-        raise NotImplementedError
+        return tuple(self._systems.values())
 
     @property
     def containers(self) -> tuple[Container, ...]:
