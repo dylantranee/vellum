@@ -70,6 +70,7 @@ class C4Model:
         color: Color | None = None,
     ) -> Person:
         self._ensure_new(id)
+        _ensure_color(color)
         person = Person(id, name, description, color)
         self._persons[id] = person
         return person
@@ -82,6 +83,7 @@ class C4Model:
         color: Color | None = None,
     ) -> SoftwareSystem:
         self._ensure_new(id)
+        _ensure_color(color)
         system = SoftwareSystem(id, name, description, color)
         self._systems[id] = system
         return system
@@ -100,6 +102,7 @@ class C4Model:
         self._ensure_new(id)
         if system is not None and system not in self._systems:
             raise UnknownElement(system, referenced_by=id)
+        _ensure_color(color)
         container = Container(id, name, system, technology, description, shape, color)
         self._containers[id] = container
         return container
@@ -125,8 +128,7 @@ class C4Model:
         """Raises ``UnknownTheme`` if ``kind`` is not an element kind."""
         if kind not in {k.value for k in ElementKind}:
             raise UnknownTheme(kind)
-        if not _HEX_COLOR.fullmatch(color.value):
-            raise InvalidColor(color)
+        _ensure_color(color)
         theme = Theme(ElementKind(kind), color)
         self._themes[theme.kind] = theme
         return theme
@@ -224,6 +226,11 @@ class C4Model:
             return element.color
         theme = self._themes.get(_kind_of(element))
         return theme.color if theme is not None else None
+
+
+def _ensure_color(color: Color | None) -> None:
+    if color is not None and not _HEX_COLOR.fullmatch(color.value):
+        raise InvalidColor(color)
 
 
 def _kind_of(element: Element) -> ElementKind:

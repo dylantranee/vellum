@@ -1,7 +1,3 @@
-import pytest
-
-
-@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
 def test_invalid_inline_color_is_reported_at_the_color_value(compile_diagram):
     result = compile_diagram.execute('person a "A" color=#zzz\n')
 

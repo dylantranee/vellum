@@ -10,7 +10,7 @@ from vd.adapters.antlr.generated.VDLexer import VDLexer
 from vd.adapters.antlr.generated.VDParser import VDParser
 from vd.application.dto import ParsedDiagram, SourceError, SourceSpan, VDError
 from vd.domain.model.c4model import C4Model
-from vd.domain.model.errors import ModelError, UnknownElement
+from vd.domain.model.errors import InvalidColor, ModelError, UnknownElement
 from vd.domain.model.values import (
     Aligned,
     Alignment,
@@ -64,6 +64,11 @@ _CHOICES = {
 }
 
 
+def _value_tokens(decl) -> dict[str, object]:
+    """The first token of each attribute value, by attribute name."""
+    return {a.ID().getText(): a.value().start for a in _attribute_contexts(decl)}
+
+
 # Attribute names each declaration kind accepts.
 _ATTRIBUTES = {
     VDParser.PersonDeclContext: ("person", ("desc", "color")),
@@ -98,13 +103,16 @@ class _Translator:
 
     def run(self, step, token, tokens_by_id: dict | None = None) -> bool:
         """Apply one translation step; a model error is reported at ``token``,
-        or at the token in ``tokens_by_id`` for the id the error is about."""
+        or at the token in ``tokens_by_id`` for the id (or, for an invalid
+        color, the "color" attribute) the error is about."""
         try:
             step()
         except ModelError as error:
-            element_id = getattr(error, "element_id", None)
-            if tokens_by_id and element_id is not None:
-                token = tokens_by_id.get(element_id.value, token)
+            key = getattr(error, "element_id", None)
+            if isinstance(error, InvalidColor):
+                key = "color"
+            if tokens_by_id and key is not None:
+                token = tokens_by_id.get(getattr(key, "value", key), token)
             suggestion = None
             if isinstance(error, UnknownElement):
                 suggestion = suggest(error.element_id.value, self._declared_ids())
@@ -177,7 +185,9 @@ class _Translator:
             step = lambda: self._system(decl)  # noqa: E731
         else:
             step = lambda: self._container(decl, system)  # noqa: E731
-        if self.valid_attributes(decl) and self.valid_choices(decl) and self.run(step, token):
+        if not (self.valid_attributes(decl) and self.valid_choices(decl)):
+            return
+        if self.run(step, token, _value_tokens(decl)):
             self.spans[ElementId(token.text)] = SourceSpan(
                 token.line, token.column, len(token.text)
             )
