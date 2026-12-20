@@ -45,3 +45,11 @@ def test_misspelled_shape_suggests_the_shape():
     assert error.suggestion == "terminal"
     assert "terminl" in error.message
     assert error.snippet == 'container c "C" shape=terminl\n' + " " * 22 + "^" * 7
+
+
+def test_misspelled_side_hint_suggests_the_side():
+    error = _error('person a "A"\nperson b "B"\na -> b "Uses" from=rigth\n')
+
+    # 'a -> b "Uses" from=' is 19 characters: the value starts at col 20.
+    assert (error.line, error.col) == (3, 20)
+    assert error.suggestion == "right"
