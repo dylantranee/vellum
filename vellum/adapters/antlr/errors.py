@@ -17,6 +17,18 @@ KEYWORDS = [
 ]
 
 
+def _previous_default(stream, token):
+    """The nearest token before ``token`` on the default channel, skipping
+    hidden ones such as comments, or None at the start of input."""
+    index = token.tokenIndex - 1
+    while index >= 0:
+        previous = stream.get(index)
+        if previous.channel == Token.DEFAULT_CHANNEL:
+            return previous
+        index -= 1
+    return None
+
+
 def _misspelled_keyword(recognizer, offending):
     """The ID token at or just before ``offending`` that is close to a keyword,
     with that keyword."""
@@ -24,8 +36,9 @@ def _misspelled_keyword(recognizer, offending):
         return None
     stream = recognizer.getTokenStream()
     candidates = [offending]
-    if offending.tokenIndex > 0:
-        candidates.insert(0, stream.get(offending.tokenIndex - 1))
+    previous = _previous_default(stream, offending)
+    if previous is not None:
+        candidates.insert(0, previous)
     for token in candidates:
         if token.type == VellumParser.ID:
             keyword = suggest(token.text, KEYWORDS)
@@ -40,7 +53,7 @@ def _before_eof(recognizer, offending):
         return None
     if not hasattr(recognizer, "getTokenStream"):
         return None
-    return recognizer.getTokenStream().get(offending.tokenIndex - 1)
+    return _previous_default(recognizer.getTokenStream(), offending)
 
 
 class CollectingErrorListener(ErrorListener):
