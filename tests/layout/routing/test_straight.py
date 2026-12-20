@@ -1,0 +1,24 @@
+"""OrthogonalRouter: straight routes when the rects overlap on an axis."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from vd.domain.layout.geometry import Point, Rect, Size
+from vd.domain.layout.problem import LayoutEdge, TextBlock
+from vd.domain.layout.routing import OrthogonalRouter
+
+
+def no_wrap(paragraphs: Sequence[str], max_width: float) -> TextBlock:
+    return TextBlock((), Size(0, 0))
+
+
+def test_vertical_straight_route_runs_through_the_middle_of_the_x_overlap():
+    # a spans x 0..100, b spans x 40..140 -> overlap 40..100, midpoint 70.
+    placed = {"a": Rect(0, 0, 100, 50), "b": Rect(40, 150, 100, 50)}
+
+    routes = OrthogonalRouter(no_wrap).route(placed, [LayoutEdge("a", "b")])
+
+    (route,) = routes.routes
+    assert (route.source, route.target) == ("a", "b")
+    assert route.points == (Point(70, 50), Point(70, 150))

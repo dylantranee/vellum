@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from vd.domain.layout.geometry import Rect
+from vd.domain.layout.geometry import Point, Rect
 from vd.domain.layout.problem import LabelWrapper, LayoutEdge
-from vd.domain.layout.scene import Routes
+from vd.domain.layout.scene import Route, Routes
 
 
 class OrthogonalRouter:
@@ -15,6 +15,11 @@ class OrthogonalRouter:
 
     def route(self, placed: Mapping[str, Rect], edges: Sequence[LayoutEdge]) -> Routes:
         """Route ``edges`` between the ``placed`` node rects (also the obstacles)."""
-        if not edges:
-            return Routes(routes=())
-        raise NotImplementedError
+        routes = []
+        for edge in edges:
+            a, b = placed[edge.source], placed[edge.target]
+            x = (max(a.left, b.left) + min(a.right, b.right)) / 2
+            routes.append(
+                Route(edge.source, edge.target, (Point(x, a.bottom), Point(x, b.top)))
+            )
+        return Routes(routes=tuple(routes))
