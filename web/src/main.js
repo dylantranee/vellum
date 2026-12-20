@@ -11,6 +11,7 @@ import { createTitleBlock } from "./titleblock.js";
 import { downloadPng, downloadSvg } from "./export.js";
 import { createSplit } from "./split.js";
 import { createFiles } from "./files.js";
+import { createCheatSheet } from "./cheatsheet.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -33,6 +34,7 @@ $("download-svg").addEventListener("click", () => preview.svg && downloadSvg(pre
 $("download-png").addEventListener("click", () => preview.svg && downloadPng(preview.svg, baseName()));
 
 createSplit($("workspace"), $("divider"));
+createCheatSheet($("cheatsheet"), $("syntax"));
 
 let loop = null;
 const editor = createEditor($("editor"), {

@@ -262,6 +262,89 @@ body {
   .tools-rule { display: none; }
 }
 
+/* The cheat sheet slides over the editor's right edge */
+.cheatsheet {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: min(340px, 66%);
+  background: var(--paper);
+  border-left: var(--hairline);
+  font-size: var(--small);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 200ms ease-out, visibility 0s linear 200ms;
+}
+
+.cheatsheet.is-open {
+  transform: none;
+  visibility: visible;
+  transition: transform 200ms ease-out;
+}
+
+.cs-body {
+  flex: 1;
+  overflow: auto;
+  padding: 8px 16px 16px;
+}
+
+.cs-body:focus-visible { outline-offset: -2px; }
+
+.cheatsheet code {
+  font-family: var(--mono);
+  font-size: var(--small);
+  font-variant-ligatures: none;
+}
+
+.cs-group { padding: 10px 0 8px; }
+.cs-group + .cs-group { border-top: 1px solid color-mix(in srgb, var(--lead) 35%, transparent); }
+
+.cs-group h3 {
+  margin: 0 0 4px;
+  font-size: var(--body);
+  font-weight: 400;
+}
+
+.cs-keyword code { font-weight: 700; }
+.cs-heading { font-family: var(--ui); }
+
+.cs-list {
+  margin: 0;
+  padding: 0 0 0 16px;
+  list-style: none;
+}
+
+.cs-list li { padding: 1px 0; }
+.cs-name,
+.cs-any { color: var(--lead); }
+.cs-or { color: var(--lead); font-family: var(--mono); white-space: pre-wrap; }
+.cheatsheet code { white-space: nowrap; }
+
+.cs-defs {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.cs-defs dt { color: var(--lead); }
+.cs-defs dd { margin: 0; }
+
+.cs-footer {
+  margin: 0;
+  padding: 8px 16px;
+  border-top: var(--hairline);
+  color: var(--lead);
+}
+
+.cs-error { color: var(--redline); }
+
+#syntax[aria-expanded="true"] { color: var(--paper); background: var(--blue); border-color: var(--blue); }
+
 /* Problems: redline markup under the editor */
 .problems {
   flex: 0 1 auto;
@@ -308,12 +391,17 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet-canvas { transition: none; }
+  .sheet-canvas,
+  .cheatsheet,
+  .cheatsheet.is-open { transition: none; }
 }
 
 /* Below 800 px the editor stacks above the sheet */
 @media (max-width: 799px) {
-  .bar { flex-wrap: wrap; row-gap: 4px; }
+  .bar { flex-wrap: wrap; gap: 4px 2px; padding-inline: 8px; }
+  .bar h1 { margin-right: 6px; }
+  .bar .button { padding-inline: 7px; }
+  .cheatsheet { width: 92%; }
   .status { flex-basis: 100%; margin-left: 0; }
   .workspace { flex-direction: column; }
   .source { flex: 0 0 50vh; border-bottom: var(--hairline); }

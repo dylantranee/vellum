@@ -28,11 +28,17 @@
     <button id="reset" class="button" type="button">Reset to example</button>
     <input id="open-input" type="file" accept=".c4,text/plain" hidden>
   </nav>
+  <button id="syntax" class="button" type="button" aria-controls="cheatsheet" aria-expanded="false">Syntax</button>
   <p id="status" class="status" role="status"></p>
 </header>
 <main id="workspace" class="workspace">
   <section class="source" aria-label="Source">
     <div id="editor" class="editor"></div>
+    <aside id="cheatsheet" class="cheatsheet" aria-label="Syntax"
+           data-unreachable="Can't load the syntax. Is the server running?">
+      <div class="cs-body" tabindex="0"></div>
+      <p class="cs-footer">Each part is explained in <code>docs/language.md</code>.</p>
+    </aside>
     <ul id="problems" class="problems" aria-label="Problems" aria-live="polite"></ul>
   </section>
   <div id="divider" class="divider" role="separator" tabindex="0" aria-orientation="vertical"
