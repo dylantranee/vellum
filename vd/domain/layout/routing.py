@@ -45,9 +45,20 @@ def _midpoint_coord(rect: Rect, side: Side) -> float:
     return rect.center.x if side in (Side.TOP, Side.BOTTOM) else rect.center.y
 
 
-def _l_path(a: Rect, b: Rect, source_side: Side, target_side: Side) -> tuple[Point, ...]:
-    exit_ = _on_side(a, source_side, _midpoint_coord(a, source_side))
-    entry = _on_side(b, target_side, _midpoint_coord(b, target_side))
+def _l_path(
+    a: Rect,
+    b: Rect,
+    source_side: Side,
+    target_side: Side,
+    exit_coord: float | None = None,
+    entry_coord: float | None = None,
+) -> tuple[Point, ...]:
+    if exit_coord is None:
+        exit_coord = _midpoint_coord(a, source_side)
+    if entry_coord is None:
+        entry_coord = _midpoint_coord(b, target_side)
+    exit_ = _on_side(a, source_side, exit_coord)
+    entry = _on_side(b, target_side, entry_coord)
     if source_side in (Side.TOP, Side.BOTTOM):
         return (exit_, Point(exit_.x, entry.y), entry)
     return (exit_, Point(entry.x, exit_.y), entry)
@@ -75,36 +86,84 @@ class OrthogonalRouter:
 
     def route(self, placed: Mapping[str, Rect], edges: Sequence[LayoutEdge]) -> Routes:
         """Route ``edges`` between the ``placed`` node rects (also the obstacles)."""
+        plans = [self._plan(placed, edge) for edge in edges]
+        ports = _spread_ports(placed, edges, plans)
         routes = []
-        for edge in edges:
+        for i, (edge, (straight, source_side, target_side)) in enumerate(
+            zip(edges, plans)
+        ):
             a, b = placed[edge.source], placed[edge.target]
-            if edge.from_side or edge.to_side:
-                from_side = edge.from_side or _facing(a, b, _perpendicular(edge.to_side))
-                to_side = edge.to_side or _facing(b, a, _perpendicular(from_side))
-                path = _l_path(a, b, from_side, to_side)
-                routes.append(Route(edge.source, edge.target, path))
-                continue
-            if max(a.left, b.left) < min(a.right, b.right):
-                coord = (max(a.left, b.left) + min(a.right, b.right)) / 2
-                down = b.center.y > a.center.y
-                sides = (Side.BOTTOM, Side.TOP) if down else (Side.TOP, Side.BOTTOM)
-            elif max(a.top, b.top) < min(a.bottom, b.bottom):
-                coord = (max(a.top, b.top) + min(a.bottom, b.bottom)) / 2
-                right = b.center.x > a.center.x
-                sides = (Side.RIGHT, Side.LEFT) if right else (Side.LEFT, Side.RIGHT)
+            if straight:
+                if source_side in (Side.TOP, Side.BOTTOM):
+                    lo, hi = max(a.left, b.left), min(a.right, b.right)
+                else:
+                    lo, hi = max(a.top, b.top), min(a.bottom, b.bottom)
+                coord = (lo + hi) / 2
+                points = (
+                    _on_side(a, source_side, coord),
+                    _on_side(b, target_side, coord),
+                )
             else:
-                right = b.center.x > a.center.x
-                down = b.center.y > a.center.y
-                obstacles = [
-                    r for k, r in placed.items() if k not in (edge.source, edge.target)
-                ]
-                horizontal = Side.RIGHT if right else Side.LEFT
-                vertical = Side.BOTTOM if down else Side.TOP
-                path = _l_path(a, b, horizontal, _opposite(vertical))
-                if _path_crosses(path, obstacles):
-                    path = _l_path(a, b, vertical, _opposite(horizontal))
-                routes.append(Route(edge.source, edge.target, path))
-                continue
-            points = (_on_side(a, sides[0], coord), _on_side(b, sides[1], coord))
+                points = _l_path(
+                    a,
+                    b,
+                    source_side,
+                    target_side,
+                    ports.get((i, "source")),
+                    ports.get((i, "target")),
+                )
             routes.append(Route(edge.source, edge.target, points))
         return Routes(routes=tuple(routes))
+
+    def _plan(self, placed: Mapping[str, Rect], edge: LayoutEdge) -> _Plan:
+        """Decide whether ``edge`` is straight, and the sides it attaches to."""
+        a, b = placed[edge.source], placed[edge.target]
+        if edge.from_side or edge.to_side:
+            from_side = edge.from_side or _facing(a, b, _perpendicular(edge.to_side))
+            to_side = edge.to_side or _facing(b, a, _perpendicular(from_side))
+            return (False, from_side, to_side)
+        if max(a.left, b.left) < min(a.right, b.right):
+            down = b.center.y > a.center.y
+            return (True, *((Side.BOTTOM, Side.TOP) if down else (Side.TOP, Side.BOTTOM)))
+        if max(a.top, b.top) < min(a.bottom, b.bottom):
+            right = b.center.x > a.center.x
+            return (True, *((Side.RIGHT, Side.LEFT) if right else (Side.LEFT, Side.RIGHT)))
+        obstacles = [r for k, r in placed.items() if k not in (edge.source, edge.target)]
+        horizontal = _facing(a, b, "x")
+        vertical = _facing(a, b, "y")
+        if _path_crosses(_l_path(a, b, horizontal, _opposite(vertical)), obstacles):
+            return (False, vertical, _opposite(horizontal))
+        return (False, horizontal, _opposite(vertical))
+
+
+# (straight, source side, target side)
+_Plan = tuple[bool, Side, Side]
+
+
+def _spread_ports(
+    placed: Mapping[str, Rect], edges: Sequence[LayoutEdge], plans: Sequence[_Plan]
+) -> dict[tuple[int, str], float]:
+    """Spread the ends of L routes that share a node side evenly along it,
+    ordered by the position of the other end. Returns coords by (edge, end)."""
+    groups: dict[tuple[str, Side], list[tuple[float, int, str]]] = {}
+    for i, (edge, (straight, source_side, target_side)) in enumerate(zip(edges, plans)):
+        if straight:
+            continue
+        ends = (
+            (edge.source, source_side, edge.target, "source"),
+            (edge.target, target_side, edge.source, "target"),
+        )
+        for node, side, other, end in ends:
+            key = _midpoint_coord(placed[other], side)
+            groups.setdefault((node, side), []).append((key, i, end))
+    ports: dict[tuple[int, str], float] = {}
+    for (node, side), members in groups.items():
+        if len(members) < 2:
+            continue
+        rect = placed[node]
+        start, length = (
+            (rect.left, rect.w) if side in (Side.TOP, Side.BOTTOM) else (rect.top, rect.h)
+        )
+        for n, (_, i, end) in enumerate(sorted(members, key=lambda m: (m[0], m[1]))):
+            ports[(i, end)] = start + length * (n + 1) / (len(members) + 1)
+    return ports
