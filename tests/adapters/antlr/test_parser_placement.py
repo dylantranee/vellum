@@ -24,3 +24,17 @@ def test_gap_defaults_when_omitted_and_is_read_when_given():
     assert parsed.model.placement_of(ElementId("b")) == Placement(
         y=Directional(Direction.BELOW, ElementId("a"), Length(320))
     )
+
+
+@pytest.mark.xfail(strict=True, reason="red: not implemented yet")
+def test_a_gap_above_10000_is_reported_at_the_number():
+    with pytest.raises(SourceError) as caught:
+        AntlrModelSourceParser().parse(
+            'person a "A"\nperson b "B" right-of a gap=99999999999999999999999\n'
+        )
+
+    [error] = caught.value.errors
+    # 'person b "B" right-of a gap=' is 28 characters: the number is at column 29.
+    assert (error.line, error.col) == (2, 29)
+    assert "10000" in error.message
+
