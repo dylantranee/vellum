@@ -8,7 +8,7 @@ import pytest
 from tests.svgquery import parse_svg
 from vellum.bootstrap import main
 
-EXAMPLE = Path(__file__).parents[1] / "examples" / "mangahub.vd"
+EXAMPLE = Path(__file__).parents[1] / "examples" / "mangahub.c4"
 
 
 def test_vd_build_writes_the_mangahub_svg(tmp_path):
@@ -24,7 +24,7 @@ def test_vd_build_writes_the_mangahub_svg(tmp_path):
 
 
 def test_vd_build_reports_an_error_with_its_position_and_exits_1(tmp_path, capsys):
-    source = tmp_path / "bad.vd"
+    source = tmp_path / "bad.c4"
     source.write_text('person a "A"\na -> b "uses"\n', encoding="utf-8")
 
     status = main(["build", str(source)])
@@ -34,7 +34,7 @@ def test_vd_build_reports_an_error_with_its_position_and_exits_1(tmp_path, capsy
 
 
 def test_vd_check_exits_0_for_the_example_and_1_with_an_error(tmp_path, capsys):
-    bad = tmp_path / "bad.vd"
+    bad = tmp_path / "bad.c4"
     bad.write_text('person a "A"\na -> b "uses"\n', encoding="utf-8")
 
     assert main(["check", str(EXAMPLE)]) == 0

@@ -1,4 +1,4 @@
-"""MangaHub acceptance: examples/mangahub.vd against the facts read off
+"""MangaHub acceptance: examples/mangahub.c4 against the facts read off
 docs/reference/mangahub.png (the plan's "MangaHub acceptance assertions")."""
 
 from pathlib import Path
@@ -12,7 +12,7 @@ from vellum.adapters.svg.renderer import SvgSceneRenderer
 from vellum.adapters.text.estimated import EstimatedTextLayout
 from vellum.application.compile_diagram import CompileDiagram
 
-SOURCE = (Path(__file__).parents[2] / "examples" / "mangahub.vd").read_text(encoding="utf-8")
+SOURCE = (Path(__file__).parents[2] / "examples" / "mangahub.c4").read_text(encoding="utf-8")
 
 LABELS = {
     "reader->tui": "Uses the terminal UI",

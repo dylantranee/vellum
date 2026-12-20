@@ -12,7 +12,7 @@ from vellum.adapters.web.app import create_app
 from vellum.application.check_diagram import CheckDiagram
 from vellum.application.compile_diagram import CompileDiagram
 
-EXAMPLE = Path(__file__).resolve().parent.parent / "examples" / "mangahub.vd"
+EXAMPLE = Path(__file__).resolve().parent.parent / "examples" / "mangahub.c4"
 
 
 def build_compile_diagram() -> CompileDiagram:

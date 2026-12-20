@@ -13,7 +13,7 @@ every box from its text, solves the positions, draws the system boundary and
 routes the relationships.
 
 The acceptance target was a real diagram: the MangaHub container diagram in
-`docs/reference/mangahub.png`. `examples/mangahub.vd` has to reproduce its
+`docs/reference/mangahub.png`. `examples/mangahub.c4` has to reproduce its
 structure and style, though not its exact pixels.
 
 ## 2. Language design
@@ -293,7 +293,7 @@ rewriting it, so this section records the deviation instead.
 
 ### 5.3 MangaHub acceptance
 
-`tests/application/test_mangahub_acceptance.py` compiles `examples/mangahub.vd`
+`tests/application/test_mangahub_acceptance.py` compiles `examples/mangahub.c4`
 twice, once with the estimated text layout and once with the fixed-width fake.
 It checks facts read off the reference image:
 

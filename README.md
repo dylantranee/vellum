@@ -13,7 +13,7 @@ with a live preview.
 
 ![MangaHub reference](docs/reference/mangahub.png)
 
-*The reference diagram that `examples/mangahub.vd` reproduces.*
+*The reference diagram that `examples/mangahub.c4` reproduces.*
 
 ## Install
 
@@ -38,9 +38,9 @@ make gen         # regenerate vellum/adapters/antlr/generated from Vellum.g4 (ne
 ## CLI
 
 ```sh
-vellum build examples/mangahub.vd -o mangahub.svg   # write an SVG file
-vellum build examples/mangahub.vd > mangahub.svg    # or write to stdout
-vellum check examples/mangahub.vd                   # validate without writing SVG
+vellum build examples/mangahub.c4 -o mangahub.svg   # write an SVG file
+vellum build examples/mangahub.c4 > mangahub.svg    # or write to stdout
+vellum check examples/mangahub.c4                   # validate without writing SVG
 vellum serve --port 5000 --host 127.0.0.1           # start the playground
 ```
 
@@ -51,7 +51,7 @@ line with carets under the problem and, where one exists, a "did you mean"
 suggestion:
 
 ```
-bad.vd:2:28: error: unknown element 'redaer'
+bad.c4:2:28: error: unknown element 'redaer'
 person admin "Admin" below redaer
                            ^^^^^^
   did you mean 'reader'?
@@ -224,7 +224,7 @@ gap              : 'gap' '=' NUMBER ;
 
 ## Example: MangaHub
 
-[`examples/mangahub.vd`](examples/mangahub.vd) reproduces the reference diagram
+[`examples/mangahub.c4`](examples/mangahub.c4) reproduces the reference diagram
 above:
 
 ```
@@ -270,7 +270,7 @@ catalog -> catalog_db "Reads and writes" tech="SQL"
 ```
 
 ```sh
-vellum build examples/mangahub.vd -o mangahub.svg
+vellum build examples/mangahub.c4 -o mangahub.svg
 ```
 
 ## Project layout

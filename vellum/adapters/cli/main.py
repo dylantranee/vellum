@@ -41,10 +41,10 @@ def run(
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="vellum", description="C4 diagram DSL to SVG")
     sub = parser.add_subparsers(dest="command", required=True)
-    build = sub.add_parser("build", help="compile a .vd file to SVG")
+    build = sub.add_parser("build", help="compile a .c4 file to SVG")
     build.add_argument("source", type=Path)
     build.add_argument("-o", "--output", type=Path, help="output file (default: stdout)")
-    check = sub.add_parser("check", help="validate a .vd file without writing SVG")
+    check = sub.add_parser("check", help="validate a .c4 file without writing SVG")
     check.add_argument("source", type=Path)
     serve = sub.add_parser("serve", help="start the live playground")
     serve.add_argument("--port", type=int, default=DEFAULT_PORT)
