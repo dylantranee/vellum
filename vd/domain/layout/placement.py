@@ -16,6 +16,7 @@ from vd.domain.layout.problem import (
 from vd.domain.layout.scene import Placements
 
 BOUNDARY_PADDING = 80.0
+ROOT_GAP = 80.0
 
 
 def _effective(node: LayoutNode, axis: Axis) -> AxisConstraint | None:
@@ -34,6 +35,12 @@ class _Solver:
     def __init__(self, problem: LayoutProblem) -> None:
         self._nodes = {n.id: n for n in problem.nodes}
         self._resolved: dict[tuple[str, Axis], float] = {}
+        x = 0.0
+        for n in problem.nodes:
+            if n.x is None and n.y is None:
+                self._resolved[(n.id, Axis.X)] = x
+                self._resolved[(n.id, Axis.Y)] = 0.0
+                x += n.size.w + ROOT_GAP
 
     def rect(self, id: str) -> Rect:
         node = self._nodes[id]
