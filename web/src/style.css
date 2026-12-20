@@ -111,10 +111,6 @@ body {
 .tok-hex { color: color-mix(in srgb, var(--blue) 65%, var(--graphite)); }
 .tok-line-comment { color: var(--lead); font-style: italic; }
 
-@media (max-width: 799px) {
-  .workspace { flex-direction: column; }
-  .source { flex: 0 0 50vh; border-right: none; border-bottom: var(--hairline); }
-}
 
 /* Controls: quiet text buttons; the 3 px radius is kept for controls only */
 .button {
@@ -188,6 +184,42 @@ body {
   border-radius: var(--radius);
 }
 
+/* The title block: the one bold element, drawn like an engineering drawing's */
+.title-block {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  min-width: 196px;
+  background: var(--paper);
+  border: 2px solid var(--graphite);
+  font-variant-numeric: tabular-nums;
+}
+
+.title-block p {
+  margin: 0;
+  padding: 6px 12px 5px;
+}
+
+.title-block p + p { border-top: 1px solid var(--graphite); }
+
+.tb-name {
+  font-size: var(--large);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.tb-counts span { display: block; }
+.tb-counts span[hidden] { display: none; }
+
+.tb-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: var(--small);
+}
+
+.tb-label { color: var(--lead); }
+
 /* Problems: redline markup under the editor */
 .problems {
   flex: 0 1 auto;
@@ -235,4 +267,14 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .sheet-canvas { transition: none; }
+}
+
+/* Below 800 px the editor stacks above the sheet */
+@media (max-width: 799px) {
+  .workspace { flex-direction: column; }
+  .source { flex: 0 0 50vh; border-right: none; border-bottom: var(--hairline); }
+  .sheet-tools { left: 8px; bottom: 8px; }
+  .title-block { top: 8px; right: 8px; bottom: auto; min-width: 0; font-size: var(--small); }
+  .title-block p { padding: 4px 8px 3px; }
+  .tb-name { font-size: var(--body); }
 }

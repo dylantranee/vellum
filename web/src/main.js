@@ -7,11 +7,18 @@ import "./style.css";
 import { createEditor } from "./editor.js";
 import { createCompileLoop } from "./compile.js";
 import { createPreview } from "./preview.js";
+import { createTitleBlock } from "./titleblock.js";
 
 const $ = (id) => document.getElementById(id);
 
+// /example sends only the source; this is the name of the file it comes from.
+const EXAMPLE_NAME = "mangahub.c4";
+
 const sheet = $("sheet");
 const preview = createPreview(sheet);
+const titleBlock = createTitleBlock($("title-block"));
+titleBlock.setName(EXAMPLE_NAME);
+preview.onView(titleBlock.setZoom);
 $("zoom-out").addEventListener("click", preview.zoomOut);
 $("zoom-in").addEventListener("click", preview.zoomIn);
 $("zoom-actual").addEventListener("click", preview.actualSize);
@@ -25,7 +32,10 @@ loop = createCompileLoop({
   status: $("status"),
   problems: $("problems"),
   sheet,
-  onDrawing: (svg, summary) => preview.show(svg, summary),
+  onDrawing: (svg, summary) => {
+    preview.show(svg, summary);
+    titleBlock.setSummary(summary);
+  },
 });
 
 fetch("/example")
