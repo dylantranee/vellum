@@ -11,22 +11,40 @@ from vd.domain.layout.routing import OrthogonalRouter
 
 
 class FixedLabelWrapper:
-    """A ``LabelWrapper`` that always yields a 60 x 20-per-paragraph block and
-    records the widths it was asked to wrap to."""
+    """A ``LabelWrapper`` like the real one, with every character 10 px wide
+    and every line 20 px tall: each paragraph is wrapped greedily by words to
+    ``max_width`` and the block is as wide as its widest line. It records the
+    widths it was asked to wrap to."""
+
+    CHAR = 10
+    LINE = 20
 
     def __init__(self) -> None:
         self.calls: list[tuple[tuple[str, ...], float]] = []
 
     def __call__(self, paragraphs: Sequence[str], max_width: float) -> TextBlock:
         self.calls.append((tuple(paragraphs), max_width))
+        texts: list[str] = []
+        for paragraph in paragraphs:
+            current = ""
+            for word in paragraph.split():
+                candidate = f"{current} {word}" if current else word
+                if current and len(candidate) * self.CHAR > max_width:
+                    texts.append(current)
+                    current = word
+                else:
+                    current = candidate
+            if current:
+                texts.append(current)
         lines = tuple(
-            TextLine(p, "label", 12, False, baseline=20 * (n + 1) - 6)
-            for n, p in enumerate(paragraphs)
+            TextLine(t, "label", 12, False, baseline=self.LINE * (n + 1) - 6)
+            for n, t in enumerate(texts)
         )
-        return TextBlock(lines, Size(60, 20 * len(paragraphs)))
+        widest = max((len(t) * self.CHAR for t in texts), default=0)
+        return TextBlock(lines, Size(widest, self.LINE * len(texts)))
 
 
-LABEL = ("Uses", "[HTTP]")  # -> a 60 x 40 block
+LABEL = ("Uses", "[HTTP]")  # 40 and 60 px wide -> a 60 x 40 block
 
 
 def test_label_is_centred_on_a_long_straight_segment_and_wrapped_to_180():
