@@ -150,11 +150,21 @@ class _Translator:
 
     def _person(self, decl) -> None:
         element_id, name, attrs = self._named(decl)
-        self.model.add_person(element_id, name, _opt(Description, attrs.get("desc")))
+        self.model.add_person(
+            element_id,
+            name,
+            _opt(Description, attrs.get("desc")),
+            color=_opt(Color, attrs.get("color")),
+        )
 
     def _system(self, decl) -> None:
         element_id, name, attrs = self._named(decl)
-        self.model.add_system(element_id, name, _opt(Description, attrs.get("desc")))
+        self.model.add_system(
+            element_id,
+            name,
+            _opt(Description, attrs.get("desc")),
+            color=_opt(Color, attrs.get("color")),
+        )
 
     def _container(self, decl, system: ElementId | None) -> None:
         element_id, name, attrs = self._named(decl)
@@ -165,6 +175,7 @@ class _Translator:
             technology=_opt(Technology, attrs.get("tech")),
             description=_opt(Description, attrs.get("desc")),
             shape=ContainerShape(attrs.get("shape", "box")),
+            color=_opt(Color, attrs.get("color")),
         )
 
 
