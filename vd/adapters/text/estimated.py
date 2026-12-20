@@ -17,6 +17,13 @@ class EstimatedTextLayout:
         lines: list[str] = []
         current = ""
         for word in text.split():
+            if self.measure(word, font_size, bold) > max_width:
+                # No space to break at: break the word between characters.
+                if current:
+                    lines.append(current)
+                *full, current = self._chunks(word, max_width, font_size, bold)
+                lines.extend(full)
+                continue
             candidate = f"{current} {word}" if current else word
             if current and self.measure(candidate, font_size, bold) > max_width:
                 lines.append(current)
@@ -26,3 +33,19 @@ class EstimatedTextLayout:
         if current:
             lines.append(current)
         return lines
+
+    def _chunks(
+        self, word: str, max_width: float, font_size: float, bold: bool
+    ) -> list[str]:
+        """``word`` cut into pieces that each fit ``max_width`` (at least one
+        character each)."""
+        chunks: list[str] = []
+        current = ""
+        for char in word:
+            if current and self.measure(current + char, font_size, bold) > max_width:
+                chunks.append(current)
+                current = char
+            else:
+                current += char
+        chunks.append(current)
+        return chunks
