@@ -12,6 +12,7 @@ Invariants (enforced here, tested at this seam):
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 from vd.domain.model.entities import (
     Container,
@@ -52,6 +53,7 @@ class C4Model:
         self._containers: dict[ElementId, Container] = {}
         self._relationships: list[Relationship] = []
         self._themes: dict[ElementKind, Theme] = {}
+        self._placements: dict[ElementId, Placement] = {}
 
     # --- commands -------------------------------------------------------
 
@@ -126,7 +128,8 @@ class C4Model:
 
     def place(self, element: ElementId, placement: AxisPlacement) -> None:
         """Add one axis constraint (the axis is implied by ``placement``)."""
-        raise NotImplementedError
+        current = self.placement_of(element)
+        self._placements[element] = replace(current, **{placement.axis.value: placement})
 
     def _ensure_new(self, id: ElementId) -> None:
         if id in self._persons or id in self._systems or id in self._containers:
@@ -169,7 +172,7 @@ class C4Model:
         raise UnknownElement(id)
 
     def placement_of(self, id: ElementId) -> Placement:
-        raise NotImplementedError
+        return self._placements.get(id, Placement())
 
     def color_of(self, id: ElementId) -> Color | None:
         """Inline color, else the theme color for the element's kind, else None."""
