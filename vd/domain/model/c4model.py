@@ -39,6 +39,7 @@ class C4Model:
         self._persons: dict[ElementId, Person] = {}
         self._systems: dict[ElementId, SoftwareSystem] = {}
         self._containers: dict[ElementId, Container] = {}
+        self._relationships: list[Relationship] = []
 
     # --- commands -------------------------------------------------------
 
@@ -93,7 +94,9 @@ class C4Model:
         from_side: Side | None = None,
         to_side: Side | None = None,
     ) -> Relationship:
-        raise NotImplementedError
+        relationship = Relationship(source, target, description, technology, from_side, to_side)
+        self._relationships.append(relationship)
+        return relationship
 
     def define_theme(self, kind: str, color: Color) -> Theme:
         """Raises ``UnknownTheme`` if ``kind`` is not an element kind."""
@@ -123,7 +126,7 @@ class C4Model:
 
     @property
     def relationships(self) -> tuple[Relationship, ...]:
-        raise NotImplementedError
+        return tuple(self._relationships)
 
     @property
     def themes(self) -> dict[ElementKind, Theme]:
