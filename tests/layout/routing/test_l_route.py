@@ -24,3 +24,9 @@ def test_l_route_leaves_horizontally_and_enters_the_target_from_above():
     (route,) = routes.routes
     assert route.points == (Point(100, 25), Point(350, 25), Point(350, 200))
     assert route.bends == 1
+
+
+def test_l_route_towards_the_upper_left_leaves_left_and_enters_from_below():
+    routes = OrthogonalRouter(no_wrap).route({"a": A, "b": B}, [LayoutEdge("b", "a")])
+
+    assert routes.routes[0].points == (Point(300, 230), Point(50, 230), Point(50, 50))

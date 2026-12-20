@@ -38,8 +38,10 @@ class OrthogonalRouter:
                 right = b.center.x > a.center.x
                 sides = (Side.RIGHT, Side.LEFT) if right else (Side.LEFT, Side.RIGHT)
             else:
-                exit_ = Point(a.right, a.center.y)
-                entry = Point(b.center.x, b.top)
+                right = b.center.x > a.center.x
+                down = b.center.y > a.center.y
+                exit_ = _on_side(a, Side.RIGHT if right else Side.LEFT, a.center.y)
+                entry = _on_side(b, Side.TOP if down else Side.BOTTOM, b.center.x)
                 routes.append(
                     Route(edge.source, edge.target, (exit_, Point(entry.x, exit_.y), entry))
                 )
