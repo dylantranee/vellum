@@ -24,6 +24,7 @@ this module never imports ``vellum.bootstrap`` or another adapter.
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict
 from pathlib import Path
 
@@ -70,6 +71,18 @@ def _first_error(compile_diagram: CompileDiagram, source: str) -> DiagramError:
     return result.errors[0]
 
 
+def _underlined(error: DiagramError) -> tuple[str, str, str]:
+    """The error's source line split around the span it covers: (before, span,
+    after). The span is the snippet's caret run (the compiler's own token span),
+    or the identifier at the error's column when the snippet has no carets."""
+    line, _, carets = error.snippet.partition("\n")
+    start, length = carets.find("^"), carets.count("^")
+    if start < 0:
+        start = error.col - 1
+        length = len(re.match(r"\w*", line[start:]).group())
+    return line[:start], line[start : start + length], line[start + length :]
+
+
 def create_app(
     compile_diagram: CompileDiagram,
     example_source: str,
@@ -85,6 +98,7 @@ def create_app(
     templates = Jinja2Templates(directory=TEMPLATES)
     server_error_page = (STATIC / "500.html").read_bytes()
 
+    mistake = _first_error(compile_diagram, examples[LANDING_MISTAKE])
     landing = {
         "hero": {"source": examples["hero"], "svg": _drawing(compile_diagram, examples["hero"])},
         "examples": [
@@ -99,7 +113,8 @@ def create_app(
         "mistake": {
             "name": f"{LANDING_MISTAKE}.c4",
             "source": examples[LANDING_MISTAKE],
-            "error": _first_error(compile_diagram, examples[LANDING_MISTAKE]),
+            "error": mistake,
+            "line": _underlined(mistake),
         },
     }
     docs_page = render_docs(docs_markdown, repo_url)

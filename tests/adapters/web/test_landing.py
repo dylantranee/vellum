@@ -229,7 +229,6 @@ def test_the_comparison_table_is_the_design_table_verbatim(page):
 # Named bad.c4 as on the boards and in the README; "mistake.c4" made the first
 # line scroll sideways at 390 px. As on the board, the misspelt name is
 # underlined in the source line instead of a caret line under it.
-@pytest.mark.xfail(strict=True, reason="the landing still shows a caret line")
 def test_the_mistake_is_the_compilers_own_message_with_the_name_underlined(page):
     example = ROOT / "examples" / "bad.c4"
     source_line = example.read_text(encoding="utf-8").splitlines()[1]

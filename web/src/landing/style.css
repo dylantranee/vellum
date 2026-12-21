@@ -738,7 +738,6 @@ pre, code { font-variant-ligatures: none; }
 
 .code.outlined { background: var(--white); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); }
 .error-word { color: var(--danger-text); font-weight: 600; }
-.error-caret { color: var(--danger); }
 
 /* Closing call to action */
 .closing {
