@@ -12,6 +12,7 @@
   },
   "include": [
     "./**/*.ts",
-    "../src/core/**/*.ts"
+    "../src/core/**/*.ts",
+    "../src/generated.d.ts"
   ]
 }
