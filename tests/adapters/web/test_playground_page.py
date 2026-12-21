@@ -177,3 +177,71 @@ def test_phones_switch_between_code_and_drawing(page, body):
     assert [b.text for b in buttons] == ["Code", "Drawing"]
     assert [b.attrs["aria-pressed"] for b in buttons] == ["true", "false"]
     assert body.attrs["data-layout"] == "code"
+
+
+# Slice 2: the states.
+
+
+@pytest.mark.xfail(strict=True, reason="red: playground states not built yet")
+def test_the_syntax_panel_ends_with_read_the_full_docs(page):
+    panel = page.by_id(page.by_id("syntax").attrs["aria-controls"])
+
+    assert panel.tag == "aside"
+    assert panel.attrs["aria-label"] == "Syntax"
+    [heading] = panel.find_all(lambda e: e.tag == "h2")
+    assert heading.text == "Syntax"
+    docs = _button_named(panel, "Read the full docs")
+    assert docs.attrs["href"] == "/docs"
+    assert _button_named(panel, "Close").tag == "button"
+
+
+@pytest.mark.xfail(strict=True, reason="red: playground states not built yet")
+def test_the_old_hints_are_gone(client):
+    html = client.get("/playground").text
+
+    assert "docs/language.md" not in html
+    assert "Is vellum serve running" not in html
+    assert "Is the server running" not in html
+
+
+@pytest.mark.xfail(strict=True, reason="red: playground states not built yet")
+def test_an_unreachable_server_has_its_line_and_retry_in_the_editor_card(page):
+    [card] = page.find_all(lambda e: e.has_class("source"))
+
+    status = card.by_id("status")
+    assert status.attrs["role"] == "status"
+    assert status.attrs["data-offline"] == "Can't reach the server."
+    assert card.by_id("retry").text == "Retry now"
+
+
+@pytest.mark.xfail(strict=True, reason="red: playground states not built yet")
+def test_the_empty_state_has_vel_its_words_and_one_button(page):
+    [empty] = page.find_all(lambda e: e.has_class("empty-state"))
+
+    assert empty.find_all(lambda e: e.tag == "svg" and e.has_class("vel"))
+    [heading] = empty.find_all(lambda e: e.tag == "h2")
+    assert heading.text == "Nothing to draw yet"
+    [line] = empty.find_all(lambda e: e.tag == "p")
+    assert line.text == "Start with a person or a container, or load the MangaHub example."
+    [button] = empty.find_all(lambda e: e.tag in {"button", "a"})
+    assert button.attrs["id"] == "load-example"
+    assert button.text == "Load the example"
+
+
+@pytest.mark.xfail(strict=True, reason="red: playground states not built yet")
+def test_the_code_dot_has_a_label_for_screen_readers(page):
+    [code] = page.by_id("view-toggle").find_all(lambda e: e.attrs.get("data-layout") == "code")
+
+    [dot] = code.find_all(lambda e: e.has_class("code-dot"))
+    assert dot.attrs["aria-hidden"] == "true"
+    label = code.by_id("code-dot-label")
+    assert label.has_class("sr-only")
+    assert label.attrs["data-offline"] == "Can't reach the server"
+
+
+@pytest.mark.xfail(strict=True, reason="red: playground states not built yet")
+def test_only_the_error_count_is_announced(page):
+    assert "aria-live" not in page.by_id("problems").attrs
+    count = page.by_id("problem-count")
+    assert count.attrs["role"] == "status"
+    assert count.has_class("sr-only")
