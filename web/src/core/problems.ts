@@ -6,16 +6,19 @@
 export type ProblemsHead = "none" | "plain" | "expanded" | "collapsed";
 
 /** "1 problem", "100 problems". */
-export function problemsLabel(_count: number): string {
-  return "";
+export function problemsLabel(count: number): string {
+  return count === 1 ? "1 problem" : `${count} problems`;
 }
 
 /** Which header to show for `count` errors, whether the open list overflows, and the user's choice. */
-export function problemsHead(_state: { count: number; overflows: boolean; collapsed: boolean }): ProblemsHead {
-  return "none";
+export function problemsHead(state: { count: number; overflows: boolean; collapsed: boolean }): ProblemsHead {
+  if (state.count === 0) return "none";
+  // Collapsing a list that fits gains the editor nothing.
+  if (!state.overflows) return "plain";
+  return state.collapsed ? "collapsed" : "expanded";
 }
 
 /** The user's collapse lasts until the errors are gone; the next errors open the list. */
-export function stillCollapsed(collapsed: boolean, _count: number): boolean {
-  return collapsed;
+export function stillCollapsed(collapsed: boolean, count: number): boolean {
+  return collapsed && count > 0;
 }

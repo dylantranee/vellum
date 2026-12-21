@@ -350,12 +350,19 @@ body[data-view="offline"] .offline-line { display: flex; }
 
 .export-pill { position: relative; }
 
-/* Share, then "Copied" in green for two seconds (ShareS3, ShareCopiedS3). */
-#share > :not([hidden]) {
+/* Share, then "Copied" in green for two seconds (ShareS3, ShareCopiedS3). Both
+   labels share one grid cell, so the button keeps the wider one's width. */
+#share { display: inline-grid; }
+
+#share > * {
+  grid-area: 1 / 1;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
 }
+
+#share > [hidden] { visibility: hidden; }
 
 #share .share-done { color: var(--success); }
 
