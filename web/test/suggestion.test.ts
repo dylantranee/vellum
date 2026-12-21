@@ -13,14 +13,14 @@ test("a suggestion without a line is the name alone", () => {
 });
 
 // The problem row and the editor tooltip show the same lines.
-test("a problem with a suggestion is its message, then the hint on its own line", { todo: "red" }, () => {
+test("a problem with a suggestion is its message, then the hint on its own line", () => {
   assert.deepEqual(problemLines("unknown element 'redaer'", "reader", 1), [
     "unknown element 'redaer'",
     "did you mean 'reader' (line 1)?",
   ]);
 });
 
-test("a problem without a suggestion is its message alone", { todo: "red" }, () => {
+test("a problem without a suggestion is its message alone", () => {
   assert.deepEqual(problemLines("expected a description in quotes", null), [
     "expected a description in quotes",
   ]);

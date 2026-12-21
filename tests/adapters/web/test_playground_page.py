@@ -186,7 +186,6 @@ def test_the_old_hints_are_gone(client):
     assert "Is the server running" not in html
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_an_unreachable_server_has_its_line_and_retry_in_the_editor_card(page):
     [card] = page.find_all(lambda e: e.has_class("source"))
 

@@ -13,7 +13,7 @@ import {
   type SourceWarning,
 } from "./api.ts";
 import { errorSpan } from "../core/columns.ts";
-import { didYouMean } from "../core/suggestion.ts";
+import { problemLines } from "../core/suggestion.ts";
 import { moveCursor } from "./editor.ts";
 
 const DELAY_MS = 300;
@@ -67,12 +67,13 @@ export function createCompileLoop({
         const pos = document.createElement("span");
         pos.className = "problem-pos";
         pos.textContent = `${e.line}:${e.col}`;
-        button.append(pos, " ", e.message);
-        if (e.suggestion) {
-          const hint = document.createElement("span");
-          hint.className = "problem-hint";
-          hint.textContent = didYouMean(e.suggestion, e.suggestion_line);
-          button.append(hint);
+        const [message, hint] = problemLines(e.message, e.suggestion, e.suggestion_line);
+        button.append(pos, " ", message);
+        if (hint) {
+          const span = document.createElement("span");
+          span.className = "problem-hint";
+          span.textContent = hint;
+          button.append(span);
         }
         button.addEventListener("click", () => moveCursor(view, e.line, e.col));
         li.append(button);
@@ -104,11 +105,22 @@ export function createCompileLoop({
     const diagnostics = errors
       .filter((e) => e.line > 0)
       .map((e): Diagnostic => {
-        const hint = e.suggestion ? didYouMean(e.suggestion, e.suggestion_line) : "";
+        const lines = problemLines(e.message, e.suggestion, e.suggestion_line);
         return {
           ...diagnosticRange(state, e),
           severity: "error",
-          message: hint ? `${e.message}. ${hint[0].toUpperCase()}${hint.slice(1)}` : e.message,
+          message: lines.join("\n"),
+          renderMessage: () => {
+            const text = document.createElement("span");
+            text.append(lines[0]);
+            if (lines[1]) {
+              const hint = document.createElement("span");
+              hint.className = "cm-diagnostic-hint";
+              hint.textContent = lines[1];
+              text.append(hint);
+            }
+            return text;
+          },
         };
       });
     view.dispatch(setDiagnostics(state, diagnostics));

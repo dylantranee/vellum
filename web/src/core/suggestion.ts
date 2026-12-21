@@ -2,10 +2,11 @@ export function didYouMean(suggestion: string, line: number | null | undefined):
   return line ? `did you mean '${suggestion}' (line ${line})?` : `did you mean '${suggestion}'?`;
 }
 
+/** What a problem row and its editor tooltip both show, one entry per line. */
 export function problemLines(
   message: string,
   suggestion: string | null | undefined,
   line?: number | null,
 ): string[] {
-  return [message];
+  return suggestion ? [message, didYouMean(suggestion, line)] : [message];
 }
