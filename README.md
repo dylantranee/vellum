@@ -58,11 +58,12 @@ suggestion:
 bad.c4:2:28: error: unknown element 'redaer'
 person admin "Admin" below redaer
                            ^^^^^^
-  did you mean 'reader'?
+  did you mean 'reader' (line 1)?
 ```
 
-Warnings (for example, a route that has to cross a node) are printed as
-`file: warning: ...` and do not stop the build.
+Warnings (for example, an arrow that has to cross an element) are printed as
+`file:line:col: warning: message` at the relationship they concern, with its
+source line, and do not stop the build.
 
 Exit codes: `0` success (warnings allowed), `1` errors in the source, `2` the
 file could not be read.
