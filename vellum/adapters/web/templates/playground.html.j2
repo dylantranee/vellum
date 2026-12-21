@@ -1,8 +1,4 @@
-{#- The playground at /playground (docs/design.md, "Playground"; boards
-    AlignPlayground and PlayPhone*). Desktop: the top-left pill, the editor card,
-    the drawing on the ground, zoom and Export pills. Phones: the top pill with "?"
-    and More, a Code / Drawing toggle, Fit and Export at the bottom.
-    Page state lives on <body>: data-view (drawing|error|offline|empty),
+{#- Page state lives on <body>: data-view (drawing|error|offline|empty),
     data-layout (code|drawing, used on phones) and data-panel ("syntax" when open).
     The build notice must work when the bundle (and its CSS) is missing. -#}
 {% extends "base.html.j2" %}
@@ -105,11 +101,9 @@
     <button id="zoom-fit" class="icon-button" type="button" aria-label="Fit to screen">{{ icon("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5") }}</button>
   </div>
   <div class="export-pill pill">
-    {#- Share copies a link to the source; it reads "Copied" for two seconds after. #}
     <button id="share" type="button"><span class="share-idle">{{ icon("M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6") }}Share</span><span class="share-done" hidden>{{ icon("M5 12.5 10 17.5 19 7") }}Copied</span></button>
     <button id="export" class="primary" type="button" aria-haspopup="menu" aria-controls="export-menu"
             aria-expanded="false">{{ icon("M12 4v11M7 10l5 5 5-5M5 20h14") }}Export</button>
-    {#- The copies keep the menu open and read "Copied" in place for two seconds. #}
     <div id="export-menu" class="menu export-menu" role="menu" aria-label="Export" hidden>
       <button id="download-svg" type="button" role="menuitem">Download SVG</button>
       <button id="download-png" type="button" role="menuitem">Download PNG</button>
