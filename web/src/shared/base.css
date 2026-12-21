@@ -16,7 +16,7 @@
   outline-offset: 1px;
 }
 
-/* The nav pill: wordmark, Playground, Docs, GitHub (base.html.j2). */
+/* The nav pill: wordmark, Playground, Docs, GitHub (partials/nav.html.j2). */
 .site-nav {
   display: flex;
   align-items: center;
@@ -58,7 +58,7 @@
   padding: 0;
 }
 
-/* Vel, drawn by templates/partials/vel.svg.j2; colours from tokens.css. */
+/* Vel, drawn by templates/partials/vel.html.j2; colours from tokens.css. */
 .vel-sheet { fill: var(--white); stroke: var(--ink); stroke-linejoin: round; }
 .vel-corner { fill: var(--glow-blue); stroke: var(--ink); stroke-linejoin: round; }
 .vel-eye { fill: var(--ink); }
