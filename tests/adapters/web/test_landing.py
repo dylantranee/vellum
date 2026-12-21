@@ -227,16 +227,21 @@ def test_the_comparison_table_is_the_design_table_verbatim(page):
 
 
 # Named bad.c4 as on the boards and in the README; "mistake.c4" made the first
-# line scroll sideways at 390 px.
-def test_the_mistake_is_the_compilers_own_message(page):
-    error = page.find("section", id="mistakes").find("pre").text()
+# line scroll sideways at 390 px. As on the board, the misspelt name is
+# underlined in the source line instead of a caret line under it.
+@pytest.mark.xfail(strict=True, reason="the landing still shows a caret line")
+def test_the_mistake_is_the_compilers_own_message_with_the_name_underlined(page):
+    example = ROOT / "examples" / "bad.c4"
+    source_line = example.read_text(encoding="utf-8").splitlines()[1]
+    error = page.find("section", id="mistakes").find("pre")
 
-    assert error.split("\n") == [
-        "bad.c4:2:28: error: unknown element 'redaer'",
-        'person admin "Admin" below redaer',
-        "                           ^^^^^^",
+    assert error.text().split("\n") == [
+        f"{example.name}:2:28: error: unknown element 'redaer'",
+        source_line,
         "  did you mean 'reader'?",
     ]
+    assert [span.text() for span in error.find_all("span", cls="squiggle")] == ["redaer"]
+    assert "^" not in error.text()
 
 
 def test_the_run_commands_appear_verbatim_in_the_readme(page):
