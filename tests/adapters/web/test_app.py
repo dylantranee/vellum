@@ -29,13 +29,14 @@ def test_mangahub_compiles_to_svg_with_a_summary(client):
     assert body["summary"] == {"people": 2, "systems": 1, "containers": 7, "relationships": 8}
 
 
+@pytest.mark.xfail(strict=True, reason="red")
 def test_unknown_element_is_a_422_with_its_position(client):
     response = client.post("/compile", json={"source": 'person a "A"\na -> b "uses"\n'})
 
     assert response.status_code == 422
     [error] = response.json()["errors"]
-    assert set(error) == {"message", "line", "col", "snippet", "suggestion"}
-    assert (error["line"], error["col"]) == (2, 6)
+    assert set(error) == {"message", "line", "col", "length", "snippet", "suggestion"}
+    assert (error["line"], error["col"], error["length"]) == (2, 6, 1)
     assert error["message"] == "unknown element 'b'"
 
 
