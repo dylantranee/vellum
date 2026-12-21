@@ -80,3 +80,11 @@ def test_language_carries_the_examples(client):
     assert shape["example"] is None
     assert language["placement"]["gap_example"] == "230"
     assert language["placement"]["axis_examples"] == ["right-of tui", "below tui"]
+
+
+@pytest.mark.xfail(strict=True, reason="red")
+def test_language_carries_blocks_and_placement_statements(client):
+    language = client.get("/language").json()
+
+    assert language["blocks"] == {"open": "{", "close": "}", "holds": {"system": ["container"]}}
+    assert language["placement"]["statements"] == ["person", "container"]
