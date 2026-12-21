@@ -287,7 +287,8 @@ The editor (playground only; the landing hero keeps the plain editor):
   Tab accepts a completion or indents.
 - Declaration tooltip (A3): hovering an element id shows its declaration,
   coloured as in the editor, and "line 15"; Ctrl+K Ctrl+I shows it for the id
-  at the cursor.
+  at the cursor. Not on touch, where a tap would leave it over the completion
+  list.
 
 Keyboard shortcuts (Mac uses Cmd where this says Ctrl):
 

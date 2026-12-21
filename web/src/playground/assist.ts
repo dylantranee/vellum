@@ -13,6 +13,7 @@ import {
 import {
   acceptCompletion,
   autocompletion,
+  completionStatus,
   snippet,
   type CompletionContext,
   type CompletionResult,
@@ -129,15 +130,20 @@ export function assist(vocabulary: Vocabulary, { lineWord }: AssistOptions): Ext
     }),
     hovered,
     keyTip,
-    hoverTooltip((view, pos) =>
-      declarationTooltip(
-        view.state,
-        pos,
-        vocabulary,
-        lineWord,
-        (from, to) => queueMicrotask(() => view.dispatch({ effects: setHovered.of({ from, to }) })),
-        () => queueMicrotask(() => view.dispatch({ effects: setHovered.of(null) })),
-      ),
+    // Never over an open completion list, and not on touch, where a tap would leave one behind.
+    hoverTooltip(
+      (view, pos) =>
+        completionStatus(view.state) !== null || !matchMedia("(hover: hover)").matches
+          ? null
+          : declarationTooltip(
+              view.state,
+              pos,
+              vocabulary,
+              lineWord,
+              (from, to) => queueMicrotask(() => view.dispatch({ effects: setHovered.of({ from, to }) })),
+              () => queueMicrotask(() => view.dispatch({ effects: setHovered.of(null) })),
+            ),
+      { hideOnChange: true },
     ),
     // Tab: a template after an element keyword, else accept the open completion,
     // else the editor's own indentation (indentWithTab) runs.
