@@ -229,6 +229,20 @@ def test_only_the_error_count_is_announced(page):
     assert count.has_class("sr-only")
 
 
+@pytest.mark.xfail(strict=True, reason="red: the problem list header")
+def test_the_problem_list_has_a_header_that_toggles_it(page):
+    panel = page.by_id("problems-panel")
+    toggle = panel.by_id("problems-toggle")
+    assert toggle.tag == "button"
+    assert toggle.attrs["aria-controls"] == "problems"
+    assert toggle.attrs["aria-expanded"] == "true"
+    # Hidden until the list overflows; a plain header row counts fewer problems.
+    assert "hidden" in toggle.attrs
+    [plain] = panel.find_all(lambda e: e.has_class("problems-head") and e.tag != "button")
+    assert "hidden" in plain.attrs
+    assert panel.by_id("problems").tag == "ul"
+
+
 # Slice 6: share, copy and shortcuts.
 
 
