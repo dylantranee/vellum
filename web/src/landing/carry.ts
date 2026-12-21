@@ -5,7 +5,6 @@
 // as one undoable change.
 import { shareHash } from "../core/share.ts";
 
-/** The URL that opens `source` in the playground. */
 export async function playgroundHref(source: string): Promise<string> {
   return `/playground${await shareHash(source)}`;
 }

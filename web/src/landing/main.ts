@@ -1,6 +1,3 @@
-// Entry point of the landing bundle (/static/dist/landing/main.js): the header
-// that turns white on scroll, the cycling headline word, and the hero, which
-// types itself in and becomes a live editor once the visitor clicks or types.
 import "../shared/base.css";
 import "../shared/code.css";
 import "./style.css";
@@ -12,7 +9,6 @@ import { carrySources } from "./carry.ts";
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const WORD_MS = 2500;
 
-// Header: white ground once the page has scrolled.
 function watchScroll(header: HTMLElement): void {
   const update = (): void => {
     header.classList.toggle("is-scrolled", window.scrollY > 0);
@@ -67,7 +63,6 @@ function cycleWords(pill: HTMLElement): void {
   reducedMotion.addEventListener("change", () => (reducedMotion.matches ? stop() : (stop(), start())));
 }
 
-// Static highlighting of the hero source, with the same token classes as the editor.
 function highlight(lines: HTMLElement[], source: string): void {
   const spans = tokenSpans(source);
   let offset = 0;
@@ -94,7 +89,6 @@ function highlight(lines: HTMLElement[], source: string): void {
   }
 }
 
-// The typing intro: each line and each part of the drawing gets its --d delay.
 function scheduleTyping(panel: HTMLElement, lines: HTMLElement[], drawing: HTMLElement, source: string): void {
   const plan = typingSchedule(source);
   lines.forEach((line, i) => line.style.setProperty("--d", `${plan.lines[i] ?? 0}s`));

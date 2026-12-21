@@ -1,5 +1,4 @@
-/* The landing page (docs/design.md, "Landing page"; boards LandingPage,
-   LandingHero and PhoneLanding). Colours come from tokens.css only. */
+/* Colours come from tokens.css only. */
 
 html { scroll-padding-top: 88px; }
 
@@ -19,8 +18,6 @@ body {
 
 h1, h2, h3 { font-weight: 600; }
 pre, code { font-variant-ligatures: none; }
-
-/* Buttons ------------------------------------------------------------------ */
 
 .button {
   display: inline-flex;
@@ -115,8 +112,6 @@ pre, code { font-variant-ligatures: none; }
 
 .nav-cta { padding: 11px 18px; font-size: 14px; line-height: 18px; }
 .nav-cta .short { display: none; }
-
-/* Hero ---------------------------------------------------------------------- */
 
 .hero {
   position: relative;
@@ -366,8 +361,6 @@ pre, code { font-variant-ligatures: none; }
 
 @keyframes caret { 50% { opacity: 0; } }
 
-/* Sections ------------------------------------------------------------------ */
-
 .section {
   max-width: 1200px;
   margin: 0 auto;
@@ -393,7 +386,6 @@ pre, code { font-variant-ligatures: none; }
 .code.light { padding: 14px 16px; border-radius: 14px; background: var(--white); color: var(--ink); }
 .code.dark { padding: 14px 16px; border-radius: 14px; background: var(--primary); color: var(--hover); }
 
-/* How it works */
 .steps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -647,7 +639,7 @@ pre, code { font-variant-ligatures: none; }
   transform: translateX(-50%);
 }
 
-/* The clips' 8 s loops (board LandingPage). Under reduced motion each shows its
+/* The clips' 8 s loops. Under reduced motion each shows its
    first frame, a still. */
 .loop { animation-duration: 8s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
 .gap-a { animation-name: gap-a; }
@@ -682,7 +674,6 @@ pre, code { font-variant-ligatures: none; }
 @keyframes pick { 0%, 40% { background: transparent; } 44%, 60% { background: var(--ground); } }
 @keyframes download { 0%, 58% { opacity: 0; transform: translate(-50%, -8px); } 64%, 88% { opacity: 1; transform: translate(-50%, 0); } 94%, 100% { opacity: 0; } }
 
-/* Examples */
 .examples {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -718,7 +709,6 @@ pre, code { font-variant-ligatures: none; }
 .example-drawing svg { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; }
 .example-title { padding: 0 8px 8px; font-size: 18px; font-weight: 600; }
 
-/* How Vellum differs */
 .lead { max-width: 62ch; margin: 14px 0 0; font-size: 17px; line-height: 1.6; }
 
 .comparison {
@@ -765,7 +755,6 @@ pre, code { font-variant-ligatures: none; }
 .code.outlined { background: var(--white); color: var(--ink); box-shadow: 0 0 0 1px var(--rule); }
 .error-word { color: var(--danger-text); font-weight: 600; }
 
-/* Closing call to action */
 .closing {
   position: relative;
   overflow: hidden;
@@ -781,7 +770,6 @@ pre, code { font-variant-ligatures: none; }
 .vel-closing { display: block; margin: 0 auto 8px; }
 .closing h2 { max-width: 10em; margin: 0 auto; font-size: 48px; line-height: 1.06; }
 
-/* Footer */
 .site-footer {
   display: flex;
   flex-wrap: wrap;
@@ -812,8 +800,6 @@ pre, code { font-variant-ligatures: none; }
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(48px); } }
-
-/* Phones (under 600 px) -------------------------------------------------------- */
 
 @media (max-width: 600px) {
   html { scroll-padding-top: 72px; }
