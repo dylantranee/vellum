@@ -72,11 +72,12 @@ def test_every_listed_attribute_parses(kind, attribute):
 
 
 @pytest.mark.parametrize("kind", list(REFERENCE.attributes))
+@pytest.mark.xfail(strict=True, reason="red")
 def test_an_attribute_the_catalog_does_not_list_is_rejected(kind):
     with pytest.raises(SourceError) as caught:
         AntlrModelSourceParser().parse(_source(kind, 'unlisted="x"'))
 
-    assert "unknown attribute 'unlisted'" in caught.value.errors[0].message
+    assert f"has no 'unlisted'; expected " in caught.value.errors[0].message
 
 
 def test_the_language_doc_mentions_every_word_in_the_reference():

@@ -1,6 +1,9 @@
 from pathlib import Path
 
+import pytest
 
+
+@pytest.mark.xfail(strict=True, reason="red")
 def test_duplicate_id_is_reported_at_the_second_declaration(compile_diagram):
     result = compile_diagram.execute(
         'person reader "Reader"\n'
@@ -10,8 +13,7 @@ def test_duplicate_id_is_reported_at_the_second_declaration(compile_diagram):
     assert result.svg is None
     assert len(result.errors) == 1
     error = result.errors[0]
-    assert "reader" in error.message
-    assert "duplicate" in error.message
+    assert error.message == "'reader' is already declared on line 1"
     # Columns are 1-based: "person " is 7 characters, so the id starts at column 8.
     assert (error.line, error.col) == (2, 8)
 
