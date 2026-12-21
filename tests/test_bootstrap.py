@@ -1,6 +1,7 @@
 """Smoke test of the composition root: ``vellum build`` wired by ``vellum.bootstrap``
 with the real adapters, on the MangaHub example."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -122,3 +123,14 @@ def test_vd_check_prints_a_warning_at_its_relationship(tmp_path, capsys):
         "^^^^^^",
         "",
     ]
+
+
+@pytest.mark.xfail(strict=True, reason="red")
+def test_the_readme_shows_the_real_error_for_bad_c4(monkeypatch, capsys):
+    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    shown = re.search(r"```\n(bad\.c4:.*?)```", readme, re.S).group(1)
+    monkeypatch.chdir(EXAMPLE.parent)
+
+    main(["check", "bad.c4"])
+
+    assert capsys.readouterr().err == shown
