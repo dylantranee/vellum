@@ -1,0 +1,287 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-20T15:00:00Z"
+ },
+ "title": "Vellum playground redesign directions",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "LandingHero.dc.html": {
+   "x": 1990,
+   "y": 0,
+   "w": 1440,
+   "h": 1080,
+   "title": "Desktop: hero up close, animated"
+  },
+  "LandingHeroDark.dc.html": {
+   "x": 3510,
+   "y": 0,
+   "w": 1440,
+   "h": 1080,
+   "title": "Reference only: dark hero (not chosen)"
+  },
+  "LandingVel.dc.html": {
+   "x": 5030,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Vel, the mascot"
+  },
+  "LandingPage.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 5300,
+   "title": "Desktop: full page, animated",
+   "expand": "fill"
+  },
+  "AlignLanguage.dc.html": {
+   "x": 0,
+   "y": 8080,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop: contents beside the page"
+  },
+  "Align404Lost.dc.html": {
+   "x": 0,
+   "y": 9500,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop 404: Vel is lost, Go to the playground"
+  },
+  "Align500Torn.dc.html": {
+   "x": 1990,
+   "y": 9500,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop 500: Vel is torn, Reload"
+  },
+  "AlignPlayground.dc.html": {
+   "x": 0,
+   "y": 10920,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop"
+  },
+  "PhoneLanding.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 390,
+   "h": 7620,
+   "title": "Phone: full page",
+   "expand": "fill"
+  },
+  "Phone404.dc.html": {
+   "x": 1520,
+   "y": 9500,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 404"
+  },
+  "Phone500.dc.html": {
+   "x": 3510,
+   "y": 9500,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 500"
+  },
+  "DocsChips.dc.html": {
+   "x": 1520,
+   "y": 8080,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: contents as a chip row, tables swipe sideways"
+  },
+  "PlayPhoneCode.dc.html": {
+   "x": 1520,
+   "y": 10920,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: Code view"
+  },
+  "PlayPhoneDrawing.dc.html": {
+   "x": 1990,
+   "y": 10920,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: Drawing view, fitted"
+  },
+  "PlayPhoneError.dc.html": {
+   "x": 3384,
+   "y": 10920,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: an error"
+  },
+  "PlayPhoneMenu.dc.html": {
+   "x": 3854,
+   "y": 10920,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: More menu open"
+  },
+  "ZoomLandscape.dc.html": {
+   "x": 2460,
+   "y": 10920,
+   "w": 844,
+   "h": 390,
+   "title": "Phone sideways: drawing fitted"
+  },
+  "BrandFavicon.dc.html": {
+   "x": 0,
+   "y": 13760,
+   "w": 1440,
+   "h": 420,
+   "title": "Favicon: Vel, outlined"
+  },
+  "BrandPreview.dc.html": {
+   "x": 1520,
+   "y": 13760,
+   "w": 760,
+   "h": 680,
+   "title": "Link preview image"
+  },
+  "StateEmptyVel.dc.html": {
+   "x": 4450,
+   "y": 12340,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop: empty editor"
+  },
+  "StateHelpBeside.dc.html": {
+   "x": 0,
+   "y": 12340,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop: syntax reference open"
+  },
+  "PlayPhoneHelp.dc.html": {
+   "x": 1520,
+   "y": 12340,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: syntax reference sheet"
+  },
+  "PlayPhoneEmpty.dc.html": {
+   "x": 5970,
+   "y": 12340,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: empty editor"
+  },
+  "StateOfflineList.dc.html": {
+   "x": 1990,
+   "y": 12340,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop: server unreachable"
+  },
+  "OffPhoneDot.dc.html": {
+   "x": 3510,
+   "y": 12340,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: server unreachable, Drawing view"
+  },
+  "OffPhoneDotCode.dc.html": {
+   "x": 3980,
+   "y": 12340,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: server unreachable, Code view"
+  },
+  "ShareS3.dc.html": {
+   "x": 4324,
+   "y": 10920,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop: Share inside the Export pill"
+  },
+  "ShareCopiedS3.dc.html": {
+   "x": 5844,
+   "y": 10920,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop: after Share, the button reads \"Copied\" for two seconds"
+  }
+ },
+ "order": [
+  "LandingPage.dc.html",
+  "PhoneLanding.dc.html",
+  "LandingHero.dc.html",
+  "LandingHeroDark.dc.html",
+  "LandingVel.dc.html",
+  "AlignLanguage.dc.html",
+  "DocsChips.dc.html",
+  "Align404Lost.dc.html",
+  "Phone404.dc.html",
+  "Align500Torn.dc.html",
+  "Phone500.dc.html",
+  "AlignPlayground.dc.html",
+  "PlayPhoneCode.dc.html",
+  "PlayPhoneDrawing.dc.html",
+  "ZoomLandscape.dc.html",
+  "PlayPhoneError.dc.html",
+  "PlayPhoneMenu.dc.html",
+  "ShareS3.dc.html",
+  "ShareCopiedS3.dc.html",
+  "StateHelpBeside.dc.html",
+  "PlayPhoneHelp.dc.html",
+  "StateOfflineList.dc.html",
+  "OffPhoneDot.dc.html",
+  "OffPhoneDotCode.dc.html",
+  "StateEmptyVel.dc.html",
+  "PlayPhoneEmpty.dc.html",
+  "BrandFavicon.dc.html",
+  "BrandPreview.dc.html"
+ ],
+ "notes": {
+  "r1": {
+   "x": 0,
+   "y": -260,
+   "text": "Landing page",
+   "kind": "title1",
+   "maxW": 6470
+  },
+  "r2": {
+   "x": 0,
+   "y": 7820,
+   "text": "Docs",
+   "kind": "title1",
+   "maxW": 1910
+  },
+  "r3": {
+   "x": 0,
+   "y": 9240,
+   "text": "404 and 500",
+   "kind": "title1",
+   "maxW": 3900
+  },
+  "r4": {
+   "x": 0,
+   "y": 10660,
+   "text": "Playground",
+   "kind": "title1",
+   "maxW": 7284
+  },
+  "r5": {
+   "x": 0,
+   "y": 12080,
+   "text": "Playground states: syntax reference, server unreachable, empty editor",
+   "kind": "title1",
+   "maxW": 6360
+  },
+  "r6": {
+   "x": 0,
+   "y": 13500,
+   "text": "Favicon and link preview",
+   "kind": "title1",
+   "maxW": 2280
+  }
+ },
+ "designSystems": []
+}

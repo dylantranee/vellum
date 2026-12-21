@@ -1,0 +1,325 @@
+# Vellum design
+
+Status: decided, not yet built (December 2026). This document records what the
+landing page, Docs, error pages and playground should look like and why. The
+mockups are the reference for anything not spelled out here.
+
+## Mockups
+
+Private claude.ai artifacts owned by the project lead; ask them to share access.
+
+- Chosen designs, desktop and phone, one row per page:
+  https://claude.ai/artifact/3gbuTcFHn3AieFPXHc8ufP
+- Landing page layout research (31 patterns from 20 sites):
+  https://claude.ai/artifact/Gc8NazBrP6jikRLvrZiKYa
+- Landing page motion research (16 patterns from 24 sites, with recordings):
+  https://claude.ai/artifact/JX7z1hmp6xz5XQ2EAC6F8y
+
+## Pages
+
+| Page | Route | Tab title |
+|---|---|---|
+| Landing page | `/` | Vellum |
+| Playground | `/playground` (today it is `/`) | Playground - Vellum |
+| Docs (the language reference) | `/docs` (`/language` stays the JSON API) | Docs - Vellum |
+| 404 | any unknown path | Page not found - Vellum |
+| 500 | server error | Server error - Vellum |
+
+The page name comes first in tab titles so tabs stay apart when cut short.
+Separators in UI text are a plain hyphen, never "·".
+
+There is no About page (the landing page describes the project) and no
+Licences page or link.
+
+## Look
+
+One look for every page, light only.
+
+Colour:
+
+| Role | Value | Contrast |
+|---|---|---|
+| Page ground | `#E2EDF8` | |
+| Panels and pills | white at 92 % (`#FFFFFFEB`) | |
+| Ink (text) | `#10263D` | 12.95 on ground |
+| Secondary text | `#2A4058` | 8.97 on ground |
+| Muted text | `#4B6580` | 5.10 on ground, 5.99 on a panel |
+| Accent (links, strings in code) | `#0A55A8` | 6.15 on ground, 7.30 on white |
+| Primary button | `#1F2933` with white text | 14.76 |
+| Hover ground | `#E6EAEE` | |
+| Danger text on danger tint | `#A3201B` on `#FDECEA` | 6.61 |
+| Danger mark (dots, squiggles) | `#C62828` | |
+| Success text ("Copied") | `#1B6B3A` | 6.54 on white |
+| Soft glows (hero, closing panel) | `#CFE4FB`, `#D8F1E6`, `#E4DDF8` | decorative |
+
+Code colours: keywords `#10263D` semibold, strings `#0A55A8`, hex values
+`#9A3F12`, attribute names `#4B6580`. Two pairs fail WCAG AA and must be
+darkened before building: line numbers `#93A9C0` on white (2.42) and comments
+`#6A8098` on white (4.07).
+
+Type: Onest for all UI and prose, Geist Mono for code. Both are on Google
+Fonts under the SIL OFL.
+
+Shape: panels are floating white cards with a 16 px radius and the shadow
+`0 1px 2px #0A2A4A1F, 0 8px 28px #0A2A4A1A`; navigation and tool groups are
+pills (radius 999 px). The drawing itself stays on white, because the C4
+colours are chosen for white.
+
+Mascot: Vel, a sheet of tracing vellum with a folded corner and two eyes. It
+is the wordmark, the favicon and the character on the landing page, 404 and
+empty playground.
+
+Favicon: Vel outlined (white sheet, ink outline, pale blue corner). At 16 px
+the corner is dropped. It replaces today's blue box with an arrow in
+`vellum/adapters/web/static/favicon.svg`.
+
+Link preview (`og:image`, 1200 x 630): the landing hero in one image, with
+the wordmark, the headline, a drawing and Vel.
+
+Page description (`<meta name="description">` and `og:description`): "Write C4
+container diagrams as text. Vellum sizes the boxes and routes the arrows." It
+differs from the headline so a shared link does not repeat itself.
+
+Navigation, on every page: a white pill with the Vel wordmark (links home),
+Playground, Docs and the GitHub mark (icon only, labelled "Vellum on GitHub",
+at least 24 px square). "Docs" is used instead of "Language", which most sites
+use for a locale switcher.
+
+Licence: MIT. The footer reads "Vellum 0.1.0 - MIT License". Every runtime
+dependency is MIT, BSD-3-Clause, PSF-2.0 or SIL OFL 1.1. The repository has no
+LICENSE file yet.
+
+## Landing page
+
+Hero: centred headline "Describe your architecture. Vellum draws the
+diagram.", with "architecture" cycling through "containers" and "systems";
+the subhead "Say what each element is and where it sits. Vellum sizes the
+boxes, draws the system boundary and routes the arrows into a C4 container
+diagram."; "Open the playground" (primary) and "Read the
+docs" (secondary). Below it, one panel with the source and its drawing side by
+side, an "Edit me" label on the editor, and Vel on the panel's corner. The
+panel plays its typing intro, then becomes a live editor (it calls
+`/compile`) as soon as the visitor clicks or types.
+
+Sections, in order:
+
+1. Hero.
+2. How it works: write a `.c4` file, see the drawing, export it.
+3. What the playground does: a vertical timeline of four looping clips
+   (changing a gap moves a box; a misspelt name is underlined and the drawing
+   dims; zoom and fit; Export opens its SVG and PNG menu).
+4. Examples: MangaHub, Shop and Blog, each real compiler output.
+5. How Vellum differs: "Other diagram-as-code tools draw C4 too. Vellum does
+   one diagram type and places each element where you say.", then a two-row
+   table, checked against each tool's documentation on 21 December 2026:
+
+   | | Layout | What it draws |
+   |---|---|---|
+   | Vellum | You place each element relative to another: right-of, below, gap | C4 container diagrams |
+   | Structurizr DSL | Automatic, or arranged by hand in its diagram editor | Context, container, component and deployment views from one model |
+   | C4-PlantUML | Graphviz decides; layout macros nudge it | C4 macros for PlantUML, which also draws UML |
+   | Mermaid C4 | Statement order, wrapped into a set number per row | C4 among many diagram types |
+6. Mistakes in plain words: an error with its caret and "did you mean".
+7. Run it on your machine: the venv and Docker commands.
+8. Closing call to action on a soft glow panel, with Vel.
+9. Footer: version and licence, Docs, source link.
+
+Motion, all CSS:
+
+- Hero, on a 14 s loop: the source types in line by line, each box appears as
+  its statement finishes, then the arrows fade in and their dashes march.
+- The headline word changes every 2.5 s; a soft glow drifts behind the hero;
+  Vel floats and blinks.
+- Sections rise into view on scroll (scroll-driven CSS, so browsers without
+  support show them finished). The header gains a white ground once the page
+  scrolls.
+- Under `prefers-reduced-motion: reduce` nothing moves: the finished hero
+  shows and only the first headline word appears.
+
+Phones (under 600 px): the header button shortens to "Playground"; the
+headline drops to 40 px; buttons go full width; the hero panel and the
+timeline clips stack the source above the drawing. The comparison table puts
+each row's name on its own line with the four tools in columns below, and
+keeps the tool names pinned while it scrolls; keep the table to two or three
+rows, since each column is about 75 px wide.
+
+Left out on purpose: About page, carousels, logo walls, testimonials, star
+counts, benchmarks, an install command in the hero, announcement bars, mega
+menus, flickering grids, scrolling logo strips, pulsing dots.
+
+## Docs
+
+Desktop: the nav pill, a contents card on the left (240 px wide) and the page
+in a card on the right, 16 px apart. The page heading stays "Language
+reference".
+
+Phone: the contents become a row of chips under the nav that scrolls sideways,
+with the current section filled in. Tables keep their desktop columns and
+scroll sideways (WCAG 1.4.10 exempts data tables).
+
+## 404 and 500
+
+Both use the same layout: Vel beside the text on desktop, above it on a phone,
+and one button.
+
+- 404: Vel looks lost. "This page doesn't exist", "The link may be old, or the
+  address has a typo.", button "Go to the playground". Home is the wordmark.
+- 500: Vel is torn and worried. "The server hit an error", "Your source is
+  saved in this browser. Reload to try again.", button "Reload". It must be a
+  fully static file (inline SVG and CSS, system font fallback, no requests) so
+  it renders while the server is failing.
+
+## Playground
+
+Desktop: a top-left pill with the wordmark, Open, Save, Reset to example and
+"?"; the editor in a card on the left; the drawing on the ground to the right;
+zoom (−, %, +, Fit) and Export pills at the bottom right.
+
+Phone: a top pill with the wordmark, "?" and a More menu (Open, Save, Reset to
+example, Docs, Vellum on GitHub). At the bottom, a Code / Drawing toggle on the
+left and Fit plus Export on the right. Code lines wrap. The drawing opens
+fitted to the screen, upright or sideways; pinch zooms. (MangaHub fits at
+about 22 % upright and 29 % sideways, too small to read descriptions, so
+reading detail means pinching in.)
+
+States:
+
+- Error: the name is underlined, its line number turns red, and the problem
+  list shows the line, column and a suggestion. The last good drawing stays,
+  dimmed. On a phone the list sits above the bottom bar and Code gets a red
+  dot.
+- Syntax reference: "?" opens a "Syntax" panel beside the editor, over the
+  drawing. It lists each element kind with its attributes and allowed values,
+  then relationships and placement, and ends with a "Read the full docs"
+  button. On a phone it is a sheet from the bottom; the list scrolls and the
+  button stays.
+- Server unreachable: the drawing is dimmed and a line at the foot of the
+  editor reads "Can't reach the server." with "Retry now". On a phone the
+  Drawing view shows only the dimmed drawing and a red dot on Code (labelled
+  "Can't reach the server" for screen readers); the line is in the Code view.
+  The playground also retries on the next edit, as it does today. This
+  replaces today's "Is vellum serve running?" hint.
+- Empty editor: Vel in the drawing area, "Nothing to draw yet", "Start with a
+  person or a container, or load the MangaHub example." and one button, "Load
+  the example". Export is disabled. There is no "Open a file" button: Open is
+  always in reach, and this state only appears after clearing the source,
+  since a first visit loads the example. If the example cannot load because
+  the server is down, the server-unreachable line shows instead.
+
+Behaviour to keep from today's playground: recompile 300 ms after typing
+stops, errors in the text and in a clickable list, the last good drawing kept
+while the source has errors, zoom, pan and Fit, SVG and PNG download, open and
+save `.c4`, autosave in the browser, and the syntax panel built from
+`GET /language`.
+
+New: Copy PNG and Copy SVG in the Export menu, next to the two downloads.
+Copy PNG writes `image/png` (works in Chrome, Safari and Firefox; build the
+`ClipboardItem` inside the click handler with a `Promise<Blob>` so Safari
+accepts it). Copy SVG writes the markup as text, since `image/svg+xml` on the
+clipboard works only in Chrome; add that type as well where
+`ClipboardItem.supports` says yes. Do not promise that SVG pastes as an image
+into office apps.
+
+Keyboard shortcuts (Mac uses Cmd where this says Ctrl):
+
+| Action | Keys | Works |
+|---|---|---|
+| Open `.c4` | Ctrl+O | everywhere, overrides the browser |
+| Save `.c4` | Ctrl+S | everywhere, overrides the browser |
+| Export | Ctrl+Shift+E | everywhere |
+| Copy PNG | Shift+Alt+C | everywhere |
+| Zoom in, out | `=`, `-` (also Ctrl+=, Ctrl+-) | drawing focused |
+| Zoom to 100 % | Shift+0 | drawing focused |
+| Fit | Shift+1 | drawing focused |
+| Pan | arrow keys (Shift for bigger steps) | drawing focused |
+| Syntax panel | `?` with the drawing focused; Ctrl+Shift+/ anywhere | |
+| Close a panel | Esc | panel focused |
+
+Single-key shortcuts work only while the drawing has focus, which meets WCAG
+2.1.4, so the drawing must be focusable (`tabindex="0"`). Avoid Ctrl+/ and
+Ctrl+Shift+K, which the code editor uses for comment and delete line. These
+follow Excalidraw, tldraw, Figma and draw.io; Ctrl+Shift+E in Edge was not
+checked.
+
+New: a shareable link. A quiet "Share" button with a share icon (a box with
+an arrow) sits inside the Export pill, before Export. It copies a URL with the
+source compressed into it; opening the link loads that source, with no server
+storage. After a click the button reads "✓ Copied" in green (`#1B6B3A`,
+6.54:1 on white) for two seconds, announced through a polite live region. On a
+phone, Share goes in the More menu. Mocked and not chosen: Share in the top
+pill, "Copy link" in the Export menu, an icon-only button; for the feedback, a
+toast above the button, a tooltip, and a toast at the bottom centre.
+
+## Accessibility
+
+Requirements, by WCAG 2.2 criterion:
+
+- 1.4.3: text at 4.5:1 at least, including muted labels and code colours
+  (fix the two failing code colours above).
+- 1.4.11: control borders, focus rings and icons at 3:1 at least.
+- 1.4.1: error, offline and pressed states carry a word or a shape as well as
+  colour; the red dot on Code has a text label.
+- 2.4.7 and 2.4.11: every focusable element shows a focus ring (use `outline`
+  so it survives forced-colours mode), and no panel hides a focused control.
+- 2.5.8: pointer targets at least 24 by 24 px.
+- 2.1.1 and 2.1.4: everything works by keyboard, including zoom, pan and Fit;
+  single-key shortcuts work only while the drawing has focus.
+- Motion: nothing moves under `prefers-reduced-motion: reduce`.
+- Live regions: the status and the problem list stay polite live regions;
+  announce changes in the error count, not every recompile.
+
+## Research summary
+
+Playground (7 tools tried on 20 December 2026: Mermaid Live Editor, D2
+Playground, Structurizr playground, PlantUML server, Graphviz Online,
+Excalidraw, IcePanel docs). Vellum already beats most of them where it counts:
+live recompile, every error listed, plain-language messages, and a drawing
+that stays on screen while you fix a typo. Avoid errors shown only on hover
+(D2), banners that replace the drawing (Structurizr) and errors drawn into the
+image (PlantUML).
+
+Landing pages (21 studied on 20 December 2026). The strongest pages show code
+beside its result in the first screen (Mermaid docs, tldraw, Structurizr),
+commit to one visual idea, and change layout when the content changes kind.
+Common clutter is announcement bars, logo walls, cookie banners over the
+product and repeated "Learn more" links.
+
+Motion (24 pages recorded on 20 December 2026). Liked and used: a demo that
+plays itself, a diagram that draws itself, a changing headline word, a soft
+moving glow, a floating mascot, sections that rise into view, looping clips
+and a header that reacts to scrolling. Skipped: flickering grids, logo strips,
+animated numbers and pulsing dots. Sites differ widely in honouring reduced
+motion (IcePanel and Bun stop almost everything; Typst and D2 do not react).
+
+Phone tables (6 sites checked at 390 px): Figma puts the row name above the
+columns; Linear, Supabase and Warp show one column at a time; Stripe uses
+cards; Raycast scrolls sideways.
+
+## Sources
+
+- Playground tools: https://mermaid.live/edit, https://play.d2lang.com,
+  https://playground.structurizr.com, https://www.plantuml.com/plantuml/uml/,
+  https://dreampuf.github.io/GraphvizOnline/, https://excalidraw.com,
+  https://docs.icepanel.io/core-features/diagramming.md
+- Landing pages: https://mermaid.js.org/, https://mermaid.ai/,
+  https://d2lang.com/, https://structurizr.com/, https://plantuml.com/,
+  https://icepanel.io/, https://www.eraser.io/, https://linear.app/,
+  https://vercel.com/, https://www.raycast.com/, https://www.warp.dev/,
+  https://supabase.com/, https://resend.com/, https://plus.excalidraw.com/,
+  https://tldraw.dev/, https://www.figma.com/, https://whimsical.com/,
+  https://astro.build/, https://bun.sh/, https://biomejs.dev/,
+  https://deno.com/
+- Also recorded for motion: https://zed.dev/, https://gleam.run/,
+  https://typst.app/, https://stripe.com/, https://www.framer.com/,
+  https://clerk.com/, https://mintlify.com/
+- Copy and shortcuts: https://developer.mozilla.org/en-US/docs/Web/API/ClipboardItem,
+  https://www.w3.org/WAI/WCAG21/Understanding/character-key-shortcuts,
+  https://github.com/excalidraw/excalidraw, https://github.com/tldraw/tldraw,
+  https://github.com/jgraph/drawio, https://github.com/codemirror/commands
+- Comparison table: https://docs.structurizr.com/dsl/language,
+  https://docs.structurizr.com/server/diagrams/editor,
+  https://github.com/plantuml-stdlib/C4-PlantUML/blob/master/LayoutOptions.md,
+  https://mermaid.js.org/syntax/c4.html
+- WCAG 2.2: https://www.w3.org/TR/WCAG22/
+- Contrast ratios use the WCAG 2 relative-luminance formula; panel ratios
+  assume white at 92 % over the page ground.

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vel, the Vellum mascot</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&amp;family=Geist+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+.vel{animation:float 3.6s ease-in-out infinite alternate}
+@keyframes float{from{transform:rotate(-2deg) translateY(0)}to{transform:rotate(2deg) translateY(-12px)}}
+.eyes{transform-box:fill-box;transform-origin:center;animation:shut 5s infinite}
+@keyframes shut{0%,92%,100%{transform:none}95%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion: reduce){.vel,.eyes{animation:none}}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;padding:64px 120px;background:#E2EDF8;font-family:Onest,sans-serif;color:#10263D;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:28px">
+
+<div style="background:#CFE4FB;border-radius:28px;display:flex;align-items:center;justify-content:center">
+<svg class="vel" viewBox="0 0 240 240" width="520" height="520" role="img" aria-label="Vel, a smiling sheet of tracing vellum with a folded corner, holding a pencil">
+<ellipse cx="122" cy="222" rx="62" ry="8" fill="#10263D" opacity=".12"></ellipse>
+<path d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" fill="#fff" fill-opacity=".94" stroke="#10263D" stroke-width="4" stroke-linejoin="round"></path>
+<path d="M150 36 V60 Q150 70 160 70 H184" fill="#E4DDF8" stroke="#10263D" stroke-width="4" stroke-linejoin="round"></path>
+<g class="eyes"><circle cx="102" cy="112" r="8" fill="#10263D"></circle><circle cx="140" cy="112" r="8" fill="#10263D"></circle><circle cx="104.5" cy="109.5" r="2.6" fill="#fff"></circle><circle cx="142.5" cy="109.5" r="2.6" fill="#fff"></circle></g>
+<ellipse cx="88" cy="132" rx="8" ry="4.5" fill="#F7B6B6" opacity=".75"></ellipse><ellipse cx="154" cy="132" rx="8" ry="4.5" fill="#F7B6B6" opacity=".75"></ellipse>
+<path d="M110 134 Q121 144 132 134" fill="none" stroke="#10263D" stroke-width="4" stroke-linecap="round"></path>
+<path d="M184 150 Q196 148 202 138" fill="none" stroke="#10263D" stroke-width="4" stroke-linecap="round"></path>
+<g transform="rotate(28 206 128)"><rect x="200" y="84" width="13" height="46" rx="3" fill="#D8F1E6" stroke="#10263D" stroke-width="3"></rect><path d="M200 130 L213 130 L206.5 145 Z" fill="#fff" stroke="#10263D" stroke-width="3" stroke-linejoin="round"></path></g>
+</svg>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:20px">
+<div style="background:#fff;border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:baseline;gap:10px"><strong style="font-size:34px;font-weight:700">Vel</strong><span style="font:14px 'Geist Mono',monospace;color:#4B6580">the tracing sheet</span></div>
+<p style="margin:0;font-size:17px;line-height:1.55;color:#2A4058">Vellum is the see-through film drafters trace on. The mascot is the sheet itself, folded at one corner, holding a pencil. On the landing page it floats over the demo panel and blinks.</p>
+</div>
+
+<div style="background:#fff;border-radius:28px;padding:28px;display:flex;flex-direction:column;gap:18px">
+<span style="font-size:15px;font-weight:600;color:#4B6580">In the nav</span>
+<div style="display:flex;align-items:center;gap:10px">
+<svg viewBox="40 30 160 180" width="28" height="28" aria-hidden="true"><path d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" fill="#fff" stroke="#10263D" stroke-width="10" stroke-linejoin="round"></path><path d="M150 36 V60 Q150 70 160 70 H184" fill="#CFE4FB" stroke="#10263D" stroke-width="10" stroke-linejoin="round"></path><circle cx="102" cy="118" r="13" fill="#10263D"></circle><circle cx="140" cy="118" r="13" fill="#10263D"></circle></svg>
+<strong style="font-size:20px;font-weight:600;letter-spacing:-.02em">Vellum</strong>
+</div>
+<span style="font-size:15px;font-weight:600;color:#4B6580">As a favicon: 64, 32 and 16 px</span>
+<div style="display:flex;align-items:end;gap:18px">
+<svg viewBox="40 30 160 180" width="64" height="64" aria-hidden="true"><path d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" fill="#fff" stroke="#10263D" stroke-width="10" stroke-linejoin="round"></path><path d="M150 36 V60 Q150 70 160 70 H184" fill="#CFE4FB" stroke="#10263D" stroke-width="10" stroke-linejoin="round"></path><circle cx="102" cy="118" r="13" fill="#10263D"></circle><circle cx="140" cy="118" r="13" fill="#10263D"></circle></svg>
+<svg viewBox="40 30 160 180" width="32" height="32" aria-hidden="true"><path d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" fill="#fff" stroke="#10263D" stroke-width="12" stroke-linejoin="round"></path><path d="M150 36 V60 Q150 70 160 70 H184" fill="#CFE4FB" stroke="#10263D" stroke-width="12" stroke-linejoin="round"></path><circle cx="102" cy="118" r="15" fill="#10263D"></circle><circle cx="140" cy="118" r="15" fill="#10263D"></circle></svg>
+<svg viewBox="40 30 160 180" width="16" height="16" aria-hidden="true"><path d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" fill="#fff" stroke="#10263D" stroke-width="16" stroke-linejoin="round"></path><circle cx="102" cy="120" r="18" fill="#10263D"></circle><circle cx="140" cy="120" r="18" fill="#10263D"></circle></svg>
+</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

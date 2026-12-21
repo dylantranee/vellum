@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vellum: dark hero, animated</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&amp;family=Geist+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+.glow{position:absolute;inset:-15%;background:radial-gradient(40% 40% at 50% 80%,#0A55A880 0%,transparent 70%),radial-gradient(30% 35% at 12% 8%,#2E4A6A 0%,transparent 70%),radial-gradient(30% 30% at 90% 30%,#1E5A4A66 0%,transparent 70%);animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(-5%,3%) scale(1.08) rotate(2deg)}}
+.k{font-weight:600;color:#fff}.s{color:#9CC8F2}
+.cl{display:block;min-height:1.75em}
+.ap{animation:ap 14s ease-out infinite backwards}
+@keyframes ap{0%{opacity:0;transform:translateY(4px)}3%{opacity:1;transform:none}88%{opacity:1}94%,100%{opacity:0}}
+.ed{animation:ap 14s ease-out infinite backwards,march .9s linear infinite}
+@keyframes march{to{stroke-dashoffset:-10}}
+.caret{display:inline-block;width:2px;height:1.1em;background:#9CC8F2;margin-left:3px;vertical-align:-3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.rot{display:inline-grid;text-align:center}.rot>span{grid-area:1/1;opacity:0;animation:word 7.5s ease-out infinite backwards}.rot>span:first-child{opacity:1}
+@keyframes word{0%{opacity:0;transform:translateY(.25em)}5%,29%{opacity:1;transform:none}33%,100%{opacity:0;transform:translateY(-.25em)}}
+.vel{position:absolute;right:-34px;top:-82px;animation:float 3.6s ease-in-out infinite alternate}
+@keyframes float{from{transform:rotate(6deg) translateY(0)}to{transform:rotate(10deg) translateY(-10px)}}
+.eyes{transform-box:fill-box;transform-origin:center;animation:shut 5s infinite}
+@keyframes shut{0%,92%,100%{transform:none}95%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion: reduce){.glow,.ap,.ed,.caret,.rot>span,.vel,.eyes{animation:none}.rot>span:not(:first-child){display:none}}
+</style>
+</helmet>
+<div style="position:relative;width:1440px;height:1080px;overflow:hidden;background:#1F2933;font-family:Onest,sans-serif;color:#fff">
+<div class="glow" aria-hidden="true"></div>
+<div style="position:relative;max-width:1200px;margin:0 auto;padding:0 40px">
+<header style="display:flex;align-items:center;gap:8px;padding:20px 0">
+<span style="display:flex;align-items:center;gap:8px;margin-right:auto"><svg viewBox="40 30 160 180" width="28" height="28" aria-hidden="true"><path d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" fill="#E2EDF8" stroke="#E2EDF8" stroke-width="10" stroke-linejoin="round"></path><path d="M150 36 V60 Q150 70 160 70 H184" fill="#9CC8F2" stroke="#E2EDF8" stroke-width="10" stroke-linejoin="round"></path><circle cx="102" cy="118" r="13" fill="#10263D"></circle><circle cx="140" cy="118" r="13" fill="#10263D"></circle></svg><span style="font:600 20px/1 Onest,sans-serif;letter-spacing:-.02em">Vellum</span></span>
+<a href="#" style="font-size:14px;color:#fff;text-decoration:none;padding:8px 12px">Docs</a>
+<a href="#" aria-label="Vellum on GitHub" title="Vellum on GitHub" style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:999px;color:#fff"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg></a>
+<a href="#" style="display:inline-flex;align-items:center;background:#E2EDF8;color:#10263D;font-size:14px;font-weight:600;padding:11px 18px;border-radius:999px;text-decoration:none">Open the playground</a>
+</header>
+<section style="text-align:center;margin-top:72px">
+<h1 style="margin:0 auto;font-size:64px;line-height:1.05;letter-spacing:-.03em;font-weight:600;max-width:28ch">Describe your <span style="color:#9CC8F2;background:#FFFFFF14;border-radius:12px;padding:0 10px" class="rot"><span style="animation-delay:0s">architecture</span><span style="animation-delay:2.5s">containers</span><span style="animation-delay:5s">systems</span></span>.<br>Vellum draws the diagram.</h1>
+<p style="font-size:18px;line-height:1.6;margin:22px auto 0;color:#C9D6E3;max-width:60ch">Say what each element is and where it sits. Vellum sizes the boxes, draws the system boundary and routes the arrows into a C4 container diagram.</p>
+<div style="display:flex;gap:12px;justify-content:center;margin-top:28px">
+<a href="#" style="display:inline-flex;align-items:center;background:#E2EDF8;color:#10263D;font-size:15px;font-weight:600;padding:13px 22px;border-radius:999px;text-decoration:none">Open the playground</a>
+<a href="#" style="display:inline-flex;align-items:center;color:#fff;font-size:15px;font-weight:500;padding:13px 22px;border-radius:999px;text-decoration:none;box-shadow:inset 0 0 0 1.5px #FFFFFF99">Read the docs</a>
+</div>
+</section>
+<div style="position:relative;margin-top:56px;padding:24px;border-radius:28px;background:#FFFFFF0F;box-shadow:0 0 0 1px #FFFFFF1F,0 30px 90px #0A55A866;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:20px;align-items:center">
+<div style="background:#2A3642;border-radius:18px">
+<div style="display:flex;align-items:center;gap:8px;padding:12px 18px;border-bottom:1px solid #3A4754;font-size:13px;color:#C9D6E3"><span style="font:600 13px 'Geist Mono',monospace;color:#fff">mangahub.c4</span><span style="margin-left:auto;background:#FFFFFF1A;border-radius:999px;padding:4px 10px;font-weight:600;color:#9CC8F2">Edit me</span></div>
+<pre style="margin:0;padding:18px 20px;font:13px/1.75 'Geist Mono',monospace;color:#E6EAEE;white-space:pre;overflow:hidden;height:368px;box-sizing:border-box"><span class="cl ap" style="animation-delay:0.0s"><span class="k">person</span> reader <span class="s">"Reader"</span></span><span class="cl ap" style="animation-delay:0.25s"> </span><span class="cl ap" style="animation-delay:0.6s"><span class="k">system</span> mangahub <span class="s">"MangaHub"</span> {</span><span class="cl ap" style="animation-delay:1.2s">  <span class="k">container</span> tui <span class="s">"TUI client"</span></span><span class="cl ap" style="animation-delay:1.2s">      <span class="k">shape</span>=browser <span class="k">right-of</span> reader gap=200</span><span class="cl ap" style="animation-delay:1.8s">  <span class="k">container</span> backend <span class="s">"Backend"</span></span><span class="cl ap" style="animation-delay:1.8s">      <span class="k">shape</span>=terminal <span class="k">right-of</span> tui gap=200</span><span class="cl ap" style="animation-delay:2.4s">  <span class="k">container</span> db <span class="s">"backend.db"</span></span><span class="cl ap" style="animation-delay:2.4s">      <span class="k">shape</span>=database <span class="k">below</span> backend gap=80</span><span class="cl ap" style="animation-delay:2.6s">}</span><span class="cl ap" style="animation-delay:2.7s"> </span><span class="cl ap" style="animation-delay:3.3s">reader  -&gt; tui     <span class="s">"Uses"</span></span><span class="cl ap" style="animation-delay:3.8s">tui     -&gt; backend <span class="s">"Calls the API"</span></span><span class="cl ap" style="animation-delay:4.3s">backend -&gt; db      <span class="s">"Reads and writes"</span><span class="caret"></span></span></pre>
+</div>
+<div style="background:#fff;border-radius:18px;padding:16px"><svg viewBox="0 0 1173.6 556.3" width="100%" role="img" aria-label="C4 container diagram: Reader uses the TUI client, which calls the Backend, which reads and writes backend.db" font-family="Inter, Helvetica, Arial, sans-serif" style="display:block;height:auto"><defs><marker id="vellum-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="#444444" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></marker></defs><rect width="100%" height="100%" fill="#ffffff"></rect><g class="vellum-boundary ap" style="animation-delay:0.9s"><rect x="340" y="40" width="793.6" height="476.3" rx="12" fill="none" stroke="#2f62b8" stroke-width="2"></rect><text text-anchor="start" fill="#2f62b8"><tspan class="vellum-name" x="360" y="473.4" font-size="20" font-weight="bold">MangaHub</tspan><tspan class="vellum-meta" x="360" y="492.4" font-size="13">[Software System]</tspan></text></g><path class="vellum-edge ap ed" style="animation-delay:3.6s,3.6s" d="M 220 186.65 L 420 186.65" fill="none" stroke="#444444" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#vellum-arrow)"></path><path class="vellum-edge ap ed" style="animation-delay:4.1s,4.1s" d="M 629.1 186.65 L 829.1 186.65" fill="none" stroke="#444444" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#vellum-arrow)"></path><path class="vellum-edge ap ed" style="animation-delay:4.6s,4.6s" d="M 941.35 243.2 L 941.35 323.2" fill="none" stroke="#444444" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#vellum-arrow)"></path><g class="vellum-node ap" style="animation-delay:0.3s"><rect x="40" y="168.47" width="180" height="108" rx="31.32" fill="#ffffff" stroke="#3b7a1e" stroke-width="2"></rect><circle cx="130" cy="137.15" r="40.32" fill="#ffffff" stroke="#3b7a1e" stroke-width="2"></circle><text text-anchor="middle" fill="#3b7a1e"><tspan class="vellum-name" x="130" y="205.32" font-size="20" font-weight="bold">Reader</tspan><tspan class="vellum-meta" x="130" y="224.32" font-size="13">[Person]</tspan><tspan class="vellum-desc" x="130" y="242.22" font-size="14">Tracks manga and</tspan><tspan class="vellum-desc" x="130" y="260.42" font-size="14">chats.</tspan></text></g><g class="vellum-node ap" style="animation-delay:1.5s"><rect x="420" y="120" width="209.1" height="133.3" rx="8" fill="#ffffff" stroke="#2f62b8" stroke-width="2"></rect><path d="M 420 142 L 420 128 Q 420 120 428 120 L 621.1 120 Q 629.1 120 629.1 128 L 629.1 142 Z" fill="#2f62b8" stroke="#2f62b8" stroke-width="2"></path><circle cx="434" cy="131" r="3.5" fill="#ffffff"></circle><circle cx="446" cy="131" r="3.5" fill="#ffffff"></circle><circle cx="458" cy="131" r="3.5" fill="#ffffff"></circle><rect x="478" y="127" width="139.1" height="8" rx="4" fill="#ffffff"></rect><text text-anchor="middle" fill="#2f62b8"><tspan class="vellum-name" x="524.55" y="178" font-size="20" font-weight="bold">TUI client</tspan><tspan class="vellum-meta" x="524.55" y="197" font-size="13">[Container: Go, tview]</tspan><tspan class="vellum-desc" x="524.55" y="214.9" font-size="14">Browse, track progress,</tspan><tspan class="vellum-desc" x="524.55" y="233.1" font-size="14">chat.</tspan></text></g><g class="vellum-node ap" style="animation-delay:2.1s"><rect x="829.1" y="130.1" width="224.5" height="113.1" rx="8" fill="#ffffff" stroke="#2f62b8" stroke-width="2"></rect><text x="841.1" y="154.1" font-size="16" font-weight="bold" fill="#2f62b8">&gt;_</text><text text-anchor="middle" fill="#2f62b8"><tspan class="vellum-name" x="941.35" y="186.1" font-size="20" font-weight="bold">Backend</tspan><tspan class="vellum-meta" x="941.35" y="205.1" font-size="13">[Container: Go, Gin]</tspan><tspan class="vellum-desc" x="941.35" y="223" font-size="14">REST API and live pushes.</tspan></text></g><g class="vellum-node ap" style="animation-delay:2.7s"><path d="M 844.5 333.2 L 844.5 426.3 A 96.85 10 0 0 0 1038.2 426.3 L 1038.2 333.2" fill="#ffffff" stroke="#2f62b8" stroke-width="2"></path><ellipse cx="941.35" cy="333.2" rx="96.85" ry="10" fill="#ffffff" stroke="#2f62b8" stroke-width="2"></ellipse><text text-anchor="middle" fill="#2f62b8"><tspan class="vellum-name" x="941.35" y="379.2" font-size="20" font-weight="bold">backend.db</tspan><tspan class="vellum-meta" x="941.35" y="398.2" font-size="13">[Container: SQLite]</tspan><tspan class="vellum-desc" x="941.35" y="416.1" font-size="14">Users, library, chat.</tspan></text></g><g class="vellum-label ap" style="animation-delay:3.6s"><rect x="261.7" y="174.2" width="36.6" height="24.9" fill="#ffffff"></rect><text text-anchor="middle" fill="#444444"><tspan class="vellum-label" x="280" y="191.2" font-size="13">Uses</tspan></text></g><g class="vellum-label ap" style="animation-delay:4.1s"><rect x="678.62" y="165.75" width="100.95" height="41.8" fill="#ffffff"></rect><text text-anchor="middle" fill="#444444"><tspan class="vellum-label" x="729.1" y="182.75" font-size="13">Calls the API</tspan><tspan class="vellum-label" x="729.1" y="199.65" font-size="13">[HTTP, WS]</tspan></text></g><g class="vellum-label ap" style="animation-delay:4.6s"><rect x="880.15" y="262.3" width="122.4" height="41.8" fill="#ffffff"></rect><text text-anchor="middle" fill="#444444"><tspan class="vellum-label" x="941.35" y="279.3" font-size="13">Reads and writes</tspan><tspan class="vellum-label" x="941.35" y="296.2" font-size="13">[SQL]</tspan></text></g></svg></div>
+<svg class="vel" viewBox="0 0 240 240" width="120" height="120" role="img" aria-label="Vel, the Vellum mascot, peeking over the panel">
+<path d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" fill="#E2EDF8" fill-opacity=".94" stroke="#E2EDF8" stroke-width="5" stroke-linejoin="round"></path>
+<path d="M150 36 V60 Q150 70 160 70 H184" fill="#9CC8F2" stroke="#E2EDF8" stroke-width="5" stroke-linejoin="round"></path>
+<g class="eyes"><circle cx="102" cy="112" r="8" fill="#10263D"></circle><circle cx="140" cy="112" r="8" fill="#10263D"></circle><circle cx="104.5" cy="109.5" r="2.6" fill="#fff"></circle><circle cx="142.5" cy="109.5" r="2.6" fill="#fff"></circle></g>
+<ellipse cx="88" cy="132" rx="8" ry="4.5" fill="#F7B6B6" opacity=".75"></ellipse><ellipse cx="154" cy="132" rx="8" ry="4.5" fill="#F7B6B6" opacity=".75"></ellipse>
+<path d="M110 134 Q121 144 132 134" fill="none" stroke="#10263D" stroke-width="5" stroke-linecap="round"></path>
+</svg>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
