@@ -25,3 +25,8 @@ export function errorSpan(line: string, col: number, length: number | null | und
   }
   return { start, end };
 }
+
+/** The 1-based code-point column of the UTF-16 `offset` in `line`. */
+export function codePointColumn(line: string, offset: number): number {
+  return [...line.slice(0, offset)].length + 1;
+}

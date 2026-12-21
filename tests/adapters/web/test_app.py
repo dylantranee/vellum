@@ -1,6 +1,7 @@
 """Smoke test of the FastAPI JSON API with the real use case wired in
 (``client`` comes from conftest.py)."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -80,3 +81,29 @@ def test_language_carries_the_examples(client):
     assert shape["example"] is None
     assert language["placement"]["gap_example"] == "230"
     assert language["placement"]["axis_examples"] == ["right-of tui", "below tui"]
+
+
+def test_language_carries_blocks_and_placement_statements(client):
+    language = client.get("/language").json()
+
+    assert language["blocks"] == {"open": "{", "close": "}", "holds": {"system": ["container"]}}
+    assert language["placement"]["statements"] == ["person", "container"]
+
+
+def test_the_playground_tests_use_the_language_reference_as_served(client):
+    # web/test/completion.test.ts reads this copy; regenerate it when the reference changes.
+    fixture = Path(__file__).parents[3] / "web" / "test" / "language.json"
+
+    assert json.loads(fixture.read_text(encoding="utf-8")) == client.get("/language").json()
+
+
+@pytest.mark.parametrize("name", ["mangahub", "shop", "blog"])
+def test_example_by_name_returns_that_landing_example(client, name):
+    source = (Path(__file__).parents[3] / "examples" / f"{name}.c4").read_text(encoding="utf-8")
+
+    assert client.get("/example", params={"name": name}).json() == {"source": source}
+
+
+@pytest.mark.parametrize("name", ["bad", "hero", "nope"])
+def test_example_by_another_name_is_not_found(client, name):
+    assert client.get("/example", params={"name": name}).status_code == 404

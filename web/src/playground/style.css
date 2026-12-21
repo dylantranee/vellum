@@ -166,11 +166,18 @@ button {
   right: 0;
 }
 
-.export-menu {
-  right: 0;
-  bottom: calc(100% + 8px);
-  width: 200px;
+.menu-anchor { position: relative; }
+
+.download-menu,
+.examples-menu {
+  top: calc(100% + 10px);
+  left: 0;
+  width: 220px;
 }
+
+.examples-menu { width: 200px; }
+
+.file-actions .chevron { margin-right: -3px; color: var(--muted); }
 
 .source {
   position: fixed;
@@ -202,12 +209,160 @@ button {
 .editor {
   flex: 1;
   min-height: 0;
-  padding-top: 4px;
+}
+
+/* The file tab: a strip on top of the editor card with the open file's name. */
+.file-tabs {
+  flex: none;
+  display: flex;
+  padding: 8px 10px 0;
+  background: var(--subtle);
+  border-bottom: 1px solid var(--rule);
+}
+
+.file-tab {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-bottom: -1px;
+  padding: 4px 6px;
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-bottom-color: var(--white);
+  border-radius: 8px 8px 0 0;
+  font: 600 12.5px / 1 var(--font-mono);
+  color: var(--ink);
+}
+
+.file-name {
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+}
+
+.file-name:hover { background: var(--hover); }
+
+.file-rename {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 6px;
+}
+
+/* While renaming, only the stem is outlined; ".c4" stays outside in muted text. */
+.file-stem-input {
+  max-width: 24ch;
+  height: 22px;
+  margin-right: 3px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.file-rename .file-ext { color: var(--muted); }
+
+/* The status bar: the cursor position at the foot of the editor. */
+.editor-status {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 5px 16px;
+  border-top: 1px solid var(--rule-soft);
+  color: var(--muted);
+  font: 500 12px / 1.4 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* The line number turns red instead of a dot in a gutter of its own (lintGutter: false). */
 .editor .cm-editor .cm-content { padding: 12px 0; }
 .editor .cm-editor .cm-lineNumbers .cm-error-line { color: var(--danger); font-weight: 600; }
+
+/* Gutters: line numbers, a 2 px divider about 12 px after them, then the fold
+   chevrons in a column of their own with clear space on both sides. No tint
+   behind the line numbers; the active line's tint starts after the divider. */
+.editor .cm-editor .cm-lineNumbers { border-right: 2px solid var(--divider); }
+.editor .cm-editor .cm-lineNumbers .cm-gutterElement { padding: 0 12px 0 14px; }
+.editor .cm-editor .cm-foldGutter .cm-gutterElement {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  color: var(--code-line-number);
+  cursor: pointer;
+}
+.editor .cm-editor .cm-fold-marker { display: flex; }
+.editor .cm-editor .cm-fold-closed svg { transform: rotate(-90deg); }
+.editor .cm-editor .cm-activeLineGutter { background: none; }
+.editor .cm-editor .cm-foldGutter .cm-activeLineGutter,
+.editor .cm-editor .cm-activeLine { background-color: var(--subtle); }
+
+/* With a pointer that hovers, open-block chevrons show while it is over the
+   gutters (F3); on touch they always show (F1). A folded block always shows. */
+@media (hover: hover) {
+  .editor .cm-editor .cm-fold-open { visibility: hidden; }
+  .editor .cm-editor .cm-gutters:hover .cm-fold-open { visibility: visible; }
+}
+
+.editor .cm-editor .cm-foldPlaceholder {
+  margin: 0 4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--hover);
+  color: var(--ink-secondary);
+}
+
+/* The indent guide inside a block, half a character into its indentation. */
+.editor .cm-editor { --guide-base: 6px; }
+.editor .cm-editor .cm-indent-guide {
+  background-image: linear-gradient(var(--divider), var(--divider));
+  background-repeat: no-repeat;
+  background-size: 1px 100%;
+  background-position: calc(var(--guide-base) + var(--guide-col) * 1ch) 0;
+}
+
+.editor .cm-editor .cm-matchingBracket { background-color: var(--subtle); border-radius: 2px; }
+
+/* Completion: plain words in the editor's font on a white popup, the chosen row tinted. */
+.editor .cm-tooltip.cm-words { padding: 6px; }
+.editor .cm-tooltip.cm-words > ul {
+  min-width: 150px;
+  max-width: min(320px, calc(100vw - 24px));
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.editor .cm-tooltip.cm-words > ul > li {
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.editor .cm-tooltip.cm-words > ul > li[aria-selected] { background: var(--hover); color: var(--ink); }
+.editor .cm-tooltip.cm-words .cm-completionMatchedText {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The declaration tooltip over an element id. */
+.editor .cm-editor .cm-hovered-id { background: var(--hover); border-radius: 3px; }
+.editor .cm-declaration { padding: 10px 14px; }
+.editor .cm-declaration code { font: 12.5px / 1.5 var(--font-mono); color: var(--code-ink); white-space: pre; }
+.editor .cm-declaration-line { margin-top: 2px; color: var(--muted); font-size: 12px; }
 
 .outline-button,
 .primary-button {
@@ -331,7 +486,7 @@ body[data-view="offline"] .offline-line { display: flex; }
   filter: grayscale(0.6);
 }
 
-/* Zoom and Export, bottom right */
+/* Zoom, bottom right */
 .tools {
   position: fixed;
   z-index: 3;
@@ -342,10 +497,24 @@ body[data-view="offline"] .offline-line { display: flex; }
   gap: 6px;
 }
 
-.export-pill { position: relative; }
+/* Share at the right end of the file tab strip, then "Copied" in green for two seconds. */
+#share {
+  display: inline-grid;
+  align-self: center;
+  min-height: 28px;
+  margin: 0 0 4px auto;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-secondary);
+  font: 500 13px / 1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
 
-/* Share, then "Copied" in green for two seconds. */
-#share { display: inline-grid; }
+#share:hover { background: var(--hover); }
+#share[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 
 #share > * {
   grid-area: 1 / 1;
@@ -661,7 +830,8 @@ body[data-code-dot] .code-dot { display: inline-block; }
   }
 
   .editor .cm-editor .cm-scroller { font-size: 12px; line-height: 19px; }
-  .editor .cm-editor .cm-lineNumbers .cm-gutterElement { padding: 0 8px 0 10px; }
+  .editor .cm-editor .cm-lineNumbers .cm-gutterElement { padding: 0 12px 0 10px; }
+  .editor .cm-editor { --guide-base: 2px; }
   /* Wrapped lines hang under the first. */
   .editor .cm-editor .cm-lineWrapping .cm-line { padding-left: calc(2ch + 2px); text-indent: -2ch; }
 
@@ -691,11 +861,7 @@ body[data-code-dot] .code-dot { display: inline-block; }
     box-shadow: var(--shadow-pill);
   }
 
-  .zoom-pill,
-  .export-pill { display: contents; }
-
-  /* On phones Share is in the More menu. */
-  #share { display: none; }
+  .zoom-pill { display: contents; }
 
   #zoom-out,
   #zoom-in { display: none; }
@@ -717,15 +883,12 @@ body[data-code-dot] .code-dot { display: inline-block; }
     font-weight: 600;
   }
 
+  /* With Export in the Download menu, the bottom right holds only Fit, which the Code view does not need. */
+  body[data-layout="code"] .tools { display: none; }
+
   body[data-layout="code"] #zoom-fit,
   body[data-layout="code"] .zoom-level,
   body[data-view="empty"] .zoom-level { display: none; }
-
-  .export-menu {
-    position: fixed;
-    right: var(--edge);
-    bottom: 68px;
-  }
 
   .more-menu { top: calc(100% + 6px); }
 

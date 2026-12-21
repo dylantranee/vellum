@@ -95,10 +95,12 @@ def _button_named(root: Element, name: str) -> Element:
 
 
 KEPT_IDS = [
-    "editor", "problems", "status", "sheet", "open", "save", "reset", "syntax",
+    "editor", "problems", "status", "sheet", "open", "save", "syntax",
     "zoom-out", "zoom-in", "zoom-actual", "zoom-fit",
 ]
-NEW_IDS = ["export", "export-menu", "share", "copy-png", "copy-svg", "more", "view-toggle"]
+NEW_IDS = [
+    "download", "download-menu", "examples", "examples-menu", "share", "copy-png", "copy-svg", "more", "view-toggle",
+]
 
 
 @pytest.mark.parametrize("element_id", KEPT_IDS)
@@ -111,12 +113,15 @@ def test_the_new_frozen_ids_are_on_the_page(page, element_id):
     assert page.by_id(element_id)
 
 
-def test_the_top_pill_holds_the_wordmark_file_actions_and_the_syntax_button(page):
+def test_the_top_pill_holds_the_wordmark_open_download_examples_and_the_syntax_button(page):
     [pill] = page.find_all(lambda e: e.has_class("top-pill"))
 
     wordmark = _button_named(pill, "Vellum home")
     assert wordmark.attrs["href"] == "/"
-    assert [pill.by_id(i).text for i in ("open", "save", "reset")] == ["Open", "Save", "Reset to example"]
+    [actions] = pill.find_all(lambda e: e.has_class("file-actions"))
+    buttons = [e for e in actions.iter() if e.tag == "button" and "role" not in e.attrs]
+    assert [b.text for b in buttons] == ["Open", "Download", "Examples"]
+    assert "Reset to example" not in pill.text
     syntax = pill.by_id("syntax")
     assert syntax.attrs["aria-label"] == "Syntax reference"
     assert syntax.attrs["aria-expanded"] == "false"
@@ -144,16 +149,44 @@ def test_zoom_has_out_level_in_and_fit(page):
     assert page.by_id("zoom-fit").attrs["aria-label"] == "Fit to screen"
 
 
-def test_export_opens_a_menu_with_the_two_downloads(page):
-    export = page.by_id("export")
-    assert export.text == "Export"
-    assert export.attrs["aria-haspopup"] == "menu"
-    assert export.attrs["aria-controls"] == "export-menu"
+def test_download_opens_a_menu_of_the_source_the_drawing_and_the_copies(page):
+    download = page.by_id("download")
+    assert download.text == "Download"
+    assert download.attrs["aria-haspopup"] == "menu"
+    assert download.attrs["aria-controls"] == "download-menu"
 
-    menu = page.by_id("export-menu")
+    menu = page.by_id("download-menu")
     assert menu.attrs["role"] == "menu"
-    assert page.by_id("download-svg").text == "Download SVG"
-    assert page.by_id("download-png").text == "Download PNG"
+    rows = [
+        "|" if e.attrs.get("role") == "separator" else _label(e)
+        for e in menu.iter()
+        if e.attrs.get("role") in {"menuitem", "separator"}
+    ]
+    assert rows == ["Source (.c4)", "|", "SVG", "PNG", "|", "Copy as PNG", "Copy as SVG"]
+    assert [page.by_id(i).attrs["role"] for i in ("save", "download-svg", "download-png", "copy-png", "copy-svg")] == [
+        "menuitem"
+    ] * 5
+    assert _copied(page.by_id("copy-png")) == ["Copied"]
+    assert _copied(page.by_id("copy-svg")) == ["Copied"]
+
+
+def test_the_export_pill_is_gone_and_zoom_stays(client, page):
+    html = client.get("/playground").text
+
+    assert "export-pill" not in html
+    assert 'id="export"' not in html
+    assert page.by_id("zoom-fit")
+
+
+def test_examples_opens_a_menu_of_the_landing_examples(page):
+    examples = page.by_id("examples")
+    assert examples.text == "Examples"
+    assert examples.attrs["aria-haspopup"] == "menu"
+    assert examples.attrs["aria-controls"] == "examples-menu"
+
+    items = page.by_id("examples-menu").find_all(lambda e: e.attrs.get("role") == "menuitem")
+    assert [i.text for i in items] == ["MangaHub", "Shop", "Blog"]
+    assert [i.attrs["data-example"] for i in items] == ["mangahub", "shop", "blog"]
 
 
 def test_phones_switch_between_code_and_drawing(page, body):
@@ -238,15 +271,14 @@ def test_the_problem_list_has_a_header_that_toggles_it(page):
 
 
 
-def test_share_sits_inside_the_export_pill_before_export(page):
-    [pill] = page.find_all(lambda e: e.has_class("export-pill"))
-    buttons = [e for e in pill.children if isinstance(e, Element) and e.tag == "button"]
+def test_share_sits_at_the_right_end_of_the_file_tab_strip(page):
+    [strip] = page.find_all(lambda e: e.has_class("file-tabs"))
+    last = [e for e in strip.children if isinstance(e, Element)][-1]
 
-    assert [b.attrs["id"] for b in buttons] == ["share", "export"]
-    share = buttons[0]
-    assert "hidden" not in share.attrs
-    [idle] = share.find_all(lambda e: e.has_class("share-idle"))
-    [done] = share.find_all(lambda e: e.has_class("share-done"))
+    assert last.attrs["id"] == "share"
+    assert "hidden" not in last.attrs
+    [idle] = last.find_all(lambda e: e.has_class("share-idle"))
+    [done] = last.find_all(lambda e: e.has_class("share-done"))
     assert idle.text == "Share"
     assert done.text == "Copied"
     assert "hidden" in done.attrs
@@ -262,27 +294,31 @@ def _copied(item):
     return [e.text for e in item.find_all(lambda e: e.has_class("copy-done"))]
 
 
-def test_export_menu_has_the_two_downloads_and_the_two_copies(page):
-    menu = page.by_id("export-menu")
-    items = menu.find_all(lambda e: e.attrs.get("role") == "menuitem")
-
-    assert [_label(i) for i in items] == ["Download SVG", "Download PNG", "Copy PNG", "Copy SVG"]
-    assert [_copied(i) for i in items] == [[], [], ["Copied"], ["Copied"]]
-    assert not [i for i in items if "hidden" in i.attrs]
-
-
-def test_the_more_menu_lists_the_file_actions_share_docs_and_github(page):
+def test_the_more_menu_lists_open_the_downloads_the_examples_docs_and_github(page):
     more = page.by_id("more")
     assert more.attrs["aria-label"] == "More"
     assert more.attrs["aria-expanded"] == "false"
     menu = page.by_id(more.attrs["aria-controls"])
-    items = menu.find_all(lambda e: e.attrs.get("role") == "menuitem")
+    rows = [
+        "|" if e.attrs.get("role") == "separator" else _label(e)
+        for e in menu.iter()
+        if e.attrs.get("role") in {"menuitem", "separator"}
+    ]
 
-    assert [_label(i) for i in items] == ["Open…", "Save", "Reset to example", "Share", "Docs", "Vellum on GitHub"]
-    assert _copied(items[3]) == ["Copied"]
-    assert items[3].attrs["data-action"] == "share"
-    assert items[4].attrs["href"] == "/docs"
-    assert items[5].attrs["href"] == REPO_URL
+    assert rows == [
+        "Open…", "|",
+        "Source (.c4)", "SVG", "PNG", "Copy as PNG", "Copy as SVG", "|",
+        "MangaHub", "Shop", "Blog", "|",
+        "Docs", "Vellum on GitHub",
+    ]
+    items = menu.find_all(lambda e: e.attrs.get("role") == "menuitem")
+    assert [i.attrs.get("data-action") for i in items[:6]] == [
+        "open", "save", "download-svg", "download-png", "copy-png", "copy-svg",
+    ]
+    assert [i.attrs.get("data-example") for i in items[6:9]] == ["mangahub", "shop", "blog"]
+    assert "share" not in [i.attrs.get("data-action") for i in items]
+    assert items[9].attrs["href"] == "/docs"
+    assert items[10].attrs["href"] == REPO_URL
 
 
 def test_copied_is_announced_through_a_polite_live_region(page):
@@ -290,3 +326,29 @@ def test_copied_is_announced_through_a_polite_live_region(page):
 
     assert copied.attrs["role"] == "status"
     assert copied.has_class("sr-only")
+
+
+def test_a_file_tab_tops_the_editor_with_a_name_that_renames_the_file(page):
+    [card] = page.find_all(lambda e: e.has_class("source"))
+    [tab] = card.find_all(lambda e: e.has_class("file-tab"))
+
+    name = tab.by_id("file-name")
+    assert name.tag == "button"
+    assert name.attrs["type"] == "button"
+    # The script fills in the stem; the button reads "Rename mangahub.c4".
+    [hidden] = name.find_all(lambda e: e.has_class("sr-only"))
+    assert hidden.text == "Rename"
+    assert name.find_all(lambda e: e.has_class("file-stem"))
+    [ext] = name.find_all(lambda e: e.has_class("file-ext"))
+    assert ext.text == ".c4"
+    assert tab.by_id("file-stem-input").attrs["aria-label"] == "File name"
+
+
+def test_a_status_bar_at_the_foot_of_the_editor_shows_the_cursor_position(page):
+    [card] = page.find_all(lambda e: e.has_class("source"))
+
+    position = card.by_id("cursor-position")
+    assert position.text == "Ln 1, Col 1"
+    # It changes with every keystroke, so it is not announced.
+    assert "role" not in position.attrs
+    assert "aria-live" not in position.attrs

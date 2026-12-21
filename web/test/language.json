@@ -1,0 +1,140 @@
+{
+  "statements": [
+    "person",
+    "container",
+    "system",
+    "theme"
+  ],
+  "attributes": {
+    "person": [
+      {
+        "name": "desc",
+        "choices": null,
+        "example": "\"Tracks manga and chats.\""
+      },
+      {
+        "name": "color",
+        "choices": null,
+        "example": "#3b7a1e"
+      }
+    ],
+    "container": [
+      {
+        "name": "desc",
+        "choices": null,
+        "example": "\"Serves the REST API.\""
+      },
+      {
+        "name": "tech",
+        "choices": null,
+        "example": "\"Go, Gin\""
+      },
+      {
+        "name": "shape",
+        "choices": [
+          "box",
+          "terminal",
+          "browser",
+          "database"
+        ],
+        "example": null
+      },
+      {
+        "name": "color",
+        "choices": null,
+        "example": "#2f62b8"
+      }
+    ],
+    "system": [
+      {
+        "name": "desc",
+        "choices": null,
+        "example": "\"Stores the manga catalog.\""
+      },
+      {
+        "name": "color",
+        "choices": null,
+        "example": "#2f62b8"
+      }
+    ],
+    "theme": [
+      {
+        "name": "color",
+        "choices": null,
+        "example": "#2f62b8"
+      }
+    ],
+    "relationship": [
+      {
+        "name": "tech",
+        "choices": null,
+        "example": "\"HTTP\""
+      },
+      {
+        "name": "from",
+        "choices": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "example": null
+      },
+      {
+        "name": "to",
+        "choices": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "example": null
+      }
+    ]
+  },
+  "placement": {
+    "directions": [
+      "left-of",
+      "right-of",
+      "above",
+      "below"
+    ],
+    "alignments": [
+      "align-left",
+      "align-right",
+      "align-center",
+      "align-top",
+      "align-bottom",
+      "align-middle"
+    ],
+    "gap": "gap",
+    "axes": [
+      "x",
+      "y"
+    ],
+    "gap_example": "230",
+    "axis_examples": [
+      "right-of tui",
+      "below tui"
+    ],
+    "statements": [
+      "person",
+      "container"
+    ]
+  },
+  "relationship_arrow": "->",
+  "theme_targets": [
+    "person",
+    "system",
+    "container"
+  ],
+  "blocks": {
+    "open": "{",
+    "close": "}",
+    "holds": {
+      "system": [
+        "container"
+      ]
+    }
+  }
+}

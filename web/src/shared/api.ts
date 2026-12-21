@@ -24,6 +24,15 @@ export interface PlacementReference {
   gap_example: string | null;
   /** One example relation per axis, in the order of axes. */
   axis_examples: string[] | null;
+  /** The statement keywords that take placement. */
+  statements: string[];
+}
+
+/** The statements that hold others between `open` and `close`, keyed to the keywords allowed inside. */
+export interface BlockReference {
+  open: string;
+  close: string;
+  holds: Record<string, string[]>;
 }
 
 /** GET /language: asdict(LanguageReference), built from the parser's own tables. */
@@ -34,6 +43,7 @@ export interface LanguageReference {
   placement: PlacementReference;
   relationship_arrow: string;
   theme_targets: string[];
+  blocks: BlockReference;
 }
 
 /** One compile error; line and col are 1-based, and 0 when there is no position. */
@@ -72,6 +82,17 @@ export interface CompileFailure {
 }
 
 export type CompileResponse = CompileSuccess | CompileFailure;
+
+let language: Promise<LanguageReference> | null = null;
+
+/** GET /language, fetched once and shared; a failed fetch is tried again on the next call. */
+export function fetchLanguage(): Promise<LanguageReference> {
+  language ??= fetchJson<LanguageReference>("/language").catch((error: unknown) => {
+    language = null;
+    throw error;
+  });
+  return language;
+}
 
 export async function fetchJson<T>(input: RequestInfo, init?: RequestInit): Promise<T> {
   const res = await fetch(input, init);

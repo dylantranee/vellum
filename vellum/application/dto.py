@@ -115,6 +115,18 @@ class PlacementReference:
     axes: tuple[str, ...]
     gap_example: str | None = None
     axis_examples: tuple[str, ...] | None = None
+    statements: tuple[str, ...] = ()
+    """The statement keywords that take placement."""
+
+
+@dataclass(frozen=True)
+class BlockReference:
+    """The statements that hold others between ``open`` and ``close``, mapped
+    to the statement keywords allowed inside."""
+
+    open: str
+    close: str
+    holds: dict[str, tuple[str, ...]]
 
 
 @dataclass(frozen=True)
@@ -130,3 +142,4 @@ class LanguageReference:
     placement: PlacementReference
     relationship_arrow: str
     theme_targets: tuple[str, ...]
+    blocks: BlockReference | None = None

@@ -29,8 +29,26 @@
   <a class="wordmark" href="/" aria-label="Vellum home">{{ vel_mark(20) }}<span>Vellum</span></a>
   <div class="file-actions" role="group" aria-label="File">
     <button id="open" type="button">Open</button>
-    <button id="save" type="button">Save</button>
-    <button id="reset" type="button">Reset to example</button>
+    <div class="menu-anchor">
+      <button id="download" type="button" aria-haspopup="menu" aria-controls="download-menu" aria-expanded="false">Download<svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div id="download-menu" class="menu download-menu" role="menu" aria-label="Download" hidden>
+        <button id="save" type="button" role="menuitem">Source (.c4)</button>
+        <span class="menu-rule" role="separator"></span>
+        <button id="download-svg" type="button" role="menuitem">SVG</button>
+        <button id="download-png" type="button" role="menuitem">PNG</button>
+        <span class="menu-rule" role="separator"></span>
+        <button id="copy-png" type="button" role="menuitem"><span class="copy-label"><span class="copy-idle">Copy as PNG</span><span class="copy-done">{{ icon("M5 12.5 10 17.5 19 7") }}Copied</span></span></button>
+        <button id="copy-svg" type="button" role="menuitem"><span class="copy-label"><span class="copy-idle">Copy as SVG</span><span class="copy-done">{{ icon("M5 12.5 10 17.5 19 7") }}Copied</span></span></button>
+      </div>
+    </div>
+    <div class="menu-anchor">
+      <button id="examples" type="button" aria-haspopup="menu" aria-controls="examples-menu" aria-expanded="false">Examples<svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div id="examples-menu" class="menu examples-menu" role="menu" aria-label="Examples" hidden>
+        {%- for example in examples %}
+        <button type="button" role="menuitem" data-example="{{ example.stem }}">{{ example.title }}</button>
+        {%- endfor %}
+      </div>
+    </div>
   </div>
   <span class="pill-rule" aria-hidden="true"></span>
   <button id="syntax" class="icon-button" type="button" aria-label="Syntax reference"
@@ -38,13 +56,20 @@
   <button id="more" class="icon-button" type="button" aria-label="More" aria-haspopup="menu"
           aria-controls="more-menu" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3" aria-hidden="true" focusable="false"><path d="M6 12h.01M12 12h.01M18 12h.01"/></svg></button>
   <div id="more-menu" class="menu more-menu" role="menu" aria-label="More" hidden>
-    <button type="button" role="menuitem" data-action="open">{{ icon("M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z") }}Open…</button>
-    <button type="button" role="menuitem" data-action="save">{{ icon("M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6") }}Save</button>
-    <button type="button" role="menuitem" data-action="reset">{{ icon("M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3") }}Reset to example</button>
-    <button type="button" role="menuitem" data-action="share"><span class="copy-label"><span class="copy-idle">{{ icon("M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6") }}Share</span><span class="copy-done">{{ icon("M5 12.5 10 17.5 19 7") }}Copied</span></span></button>
+    <button type="button" role="menuitem" data-action="open">Open…</button>
     <span class="menu-rule" role="separator"></span>
-    <a role="menuitem" href="/docs">{{ icon("M5 4h10l4 4v12H5zM9 12h6M9 16h6") }}Docs</a>
-    <a role="menuitem" href="{{ repo_url }}"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Vellum on GitHub</a>
+    <button type="button" role="menuitem" data-action="save">Source (.c4)</button>
+    <button type="button" role="menuitem" data-action="download-svg">SVG</button>
+    <button type="button" role="menuitem" data-action="download-png">PNG</button>
+    <button data-action="copy-png" type="button" role="menuitem"><span class="copy-label"><span class="copy-idle">Copy as PNG</span><span class="copy-done">{{ icon("M5 12.5 10 17.5 19 7") }}Copied</span></span></button>
+    <button data-action="copy-svg" type="button" role="menuitem"><span class="copy-label"><span class="copy-idle">Copy as SVG</span><span class="copy-done">{{ icon("M5 12.5 10 17.5 19 7") }}Copied</span></span></button>
+    <span class="menu-rule" role="separator"></span>
+    {%- for example in examples %}
+    <button type="button" role="menuitem" data-example="{{ example.stem }}">{{ example.title }}</button>
+    {%- endfor %}
+    <span class="menu-rule" role="separator"></span>
+    <a role="menuitem" href="/docs">Docs</a>
+    <a role="menuitem" href="{{ repo_url }}">Vellum on GitHub</a>
   </div>
   <input id="open-input" type="file" accept=".c4,text/plain" hidden>
 </header>
@@ -62,7 +87,16 @@
 <main id="workspace" class="workspace">
   <section class="source" aria-label="Source">
     <div class="editor-pane">
-      <div id="editor" class="editor"></div>
+      {#- The script fills in the stem and swaps the button for the field while renaming. #}
+      <div class="file-tabs">
+        <div class="file-tab">
+          <button id="file-name" class="file-name" type="button"><span class="sr-only">Rename</span> <span class="file-stem"></span><span class="file-ext">.c4</span></button>
+          <span class="file-rename" hidden><input id="file-stem-input" class="file-stem-input" type="text" aria-label="File name" spellcheck="false" autocomplete="off"><span class="file-ext" aria-hidden="true">.c4</span></span>
+        </div>
+        <button id="share" type="button"><span class="share-idle">{{ icon("M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6", 14) }}Share</span><span class="share-done" hidden>{{ icon("M5 12.5 10 17.5 19 7", 14) }}Copied</span></button>
+      </div>
+      <div id="editor" class="editor" data-line-word="line"></div>
+      <div class="editor-status"><span id="cursor-position">Ln 1, Col 1</span></div>
       <div class="offline-line">
         <span class="dot" aria-hidden="true"></span>
         <p id="status" class="status" role="status" data-offline="Can't reach the server"></p>
@@ -99,17 +133,6 @@
     <button id="zoom-actual" class="zoom-level" type="button" aria-label="Zoom to 100%">100%</button>
     <button id="zoom-in" class="icon-button" type="button" aria-label="Zoom in">{{ icon("M12 5v14M5 12h14") }}</button>
     <button id="zoom-fit" class="icon-button" type="button" aria-label="Fit to screen">{{ icon("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5") }}</button>
-  </div>
-  <div class="export-pill pill">
-    <button id="share" type="button"><span class="share-idle">{{ icon("M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6") }}Share</span><span class="share-done" hidden>{{ icon("M5 12.5 10 17.5 19 7") }}Copied</span></button>
-    <button id="export" class="primary" type="button" aria-haspopup="menu" aria-controls="export-menu"
-            aria-expanded="false">{{ icon("M12 4v11M7 10l5 5 5-5M5 20h14") }}Export</button>
-    <div id="export-menu" class="menu export-menu" role="menu" aria-label="Export" hidden>
-      <button id="download-svg" type="button" role="menuitem">Download SVG</button>
-      <button id="download-png" type="button" role="menuitem">Download PNG</button>
-      <button id="copy-png" type="button" role="menuitem"><span class="copy-label"><span class="copy-idle">Copy PNG</span><span class="copy-done">{{ icon("M5 12.5 10 17.5 19 7") }}Copied</span></span></button>
-      <button id="copy-svg" type="button" role="menuitem"><span class="copy-label"><span class="copy-idle">Copy SVG</span><span class="copy-done">{{ icon("M5 12.5 10 17.5 19 7") }}Copied</span></span></button>
-    </div>
   </div>
 </div>
 <p id="problem-count" class="sr-only" role="status"></p>

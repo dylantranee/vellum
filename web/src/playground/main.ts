@@ -1,6 +1,6 @@
 import "../shared/base.css";
 import "./style.css";
-import { Compartment } from "@codemirror/state";
+import { Compartment, StateEffect } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { createEditor } from "../shared/editor.ts";
 import { createCompileLoop, type CompileLoop } from "../shared/compile.ts";
@@ -21,6 +21,11 @@ import { platformOf, shortcutFor, type Shortcut } from "../core/shortcuts.ts";
 import { keepsMenuOpen } from "../core/menuitems.ts";
 import { problemsLabel } from "../core/problems.ts";
 import { createProblemsHeader } from "./problems.ts";
+import { createFileTab } from "./filetab.ts";
+import { cursorLabel } from "../core/cursor.ts";
+import { fetchLanguage } from "../shared/api.ts";
+import { structure } from "./folding.ts";
+import { assist } from "./assist.ts";
 
 // /example sends only the source; this is the name of the file it comes from.
 const EXAMPLE_NAME = "mangahub.c4";
@@ -78,14 +83,22 @@ onClick(byId("zoom-in"), preview.zoomIn);
 onClick(zoomLevel, preview.actualSize);
 onClick(byId("zoom-fit"), preview.fit);
 
-const exportButton = byId("export");
 const keepOpen = (item: HTMLElement): boolean => keepsMenuOpen(item.id || item.dataset.action || "");
-const exportMenu = createMenu(exportButton, byId("export-menu"), keepOpen);
-onClick(byId("download-svg"), () => preview.svg && downloadSvg(preview.svg, baseName()));
-onClick(byId("download-png"), () => preview.svg && downloadPng(preview.svg, baseName()));
+const downloadMenu = createMenu(byId("download"), byId("download-menu"), keepOpen);
+const examplesMenu = byId("examples-menu");
+createMenu(byId("examples"), examplesMenu);
+const moreMenu = byId("more-menu");
+createMenu(byId("more"), moreMenu, keepOpen);
+// The drawing's items, in the Download menu and the phone More menu; without a drawing they are disabled.
+const drawingItems = [
+  ...["download-svg", "download-png", "copy-png", "copy-svg"].map((id) => byId(id)),
+  ...moreMenu.querySelectorAll<HTMLElement>(
+    '[data-action="download-svg"], [data-action="download-png"], [data-action="copy-png"], [data-action="copy-svg"]',
+  ),
+];
 
 // The page's state after each compile (core/viewstate.ts), shown through
-// body[data-view], Export, the red dot on Code and the two live regions.
+// body[data-view], the drawing's download items, the red dot on Code and the two live regions.
 const status = byId("status");
 const canvas = required(sheet, ".sheet-canvas");
 const codeDotLabel = byId("code-dot-label");
@@ -96,7 +109,9 @@ let state: ViewState = INITIAL_VIEW;
 function show(outcome: Outcome): void {
   state = nextView(state, outcome);
   body.dataset.view = state.view;
-  exportButton.setAttribute("aria-disabled", String(!state.exportEnabled));
+  for (const item of drawingItems) {
+    if (!item.dataset.noClipboard) item.setAttribute("aria-disabled", String(!state.exportEnabled));
+  }
   sheet.classList.toggle("is-stale", state.drawingDimmed);
   canvas.hidden = !state.hasDrawing;
   body.toggleAttribute("data-code-dot", state.codeDot !== null);
@@ -106,7 +121,7 @@ function show(outcome: Outcome): void {
   if (state.announce !== null) problemCount.textContent = state.announce ? problemsLabel(state.announce) : "";
   problemsHeader.update(state.errorCount);
 }
-exportButton.setAttribute("aria-disabled", "true");
+for (const item of drawingItems) item.setAttribute("aria-disabled", "true");
 
 createSplit(body, byId("divider"));
 
@@ -121,14 +136,35 @@ const cheatSheet = createCheatSheet(byId("cheatsheet"), byId("syntax"), (open) =
 // Code lines wrap on phones; the compartment switches it when the window changes.
 const wrapping = new Compartment();
 const wrap = (): ReturnType<Compartment["of"]> => wrapping.of(layout.phone.matches ? EditorView.lineWrapping : []);
+// The status bar's "Ln 12, Col 18" follows the main cursor; it is not announced.
+const cursorPosition = byId("cursor-position");
+const showCursor = EditorView.updateListener.of((update) => {
+  if (!update.selectionSet && !update.docChanged) return;
+  const head = update.state.selection.main.head;
+  const line = update.state.doc.lineAt(head);
+  cursorPosition.textContent = cursorLabel(line.number, line.text, head - line.from);
+});
 const editor = createEditor(byId("editor"), {
-  extensions: [wrap(), errorLineNumbers],
+  extensions: [wrap(), errorLineNumbers, showCursor],
   lintGutter: false,
   onChange: (text) => {
     files?.autosave(text);
     loop?.schedule();
   },
 });
+// Folding, completion and templates take their words from GET /language, so they
+// join the editor once the reference arrives.
+const editorHost = byId("editor");
+void fetchLanguage()
+  .then((reference) =>
+    editor.dispatch({
+      effects: StateEffect.appendConfig.of([
+        structure(reference.blocks),
+        assist(reference, { lineWord: editorHost.dataset.lineWord ?? "" }),
+      ]),
+    }),
+  )
+  .catch(() => undefined);
 // CodeMirror draws no focus ring; the editor card shows one when the keyboard
 // brought focus there (a click shows the caret instead).
 let keyboard = false;
@@ -157,12 +193,14 @@ const compileLoop = createCompileLoop({
 });
 loop = compileLoop;
 
+const fileTab = createFileTab(required(document, ".file-tab"), (name) => files?.rename(name));
 const sourceFiles = createFiles({
   view: editor,
   input: byId<HTMLInputElement>("open-input"),
   exampleName: EXAMPLE_NAME,
   onName: (name) => {
     document.title = playgroundTitle(name);
+    fileTab.show(name);
   },
   onReplaced: () => {
     preview.fitNext();
@@ -170,22 +208,27 @@ const sourceFiles = createFiles({
   },
 });
 files = sourceFiles;
+fileTab.show(sourceFiles.name);
 
 // Without the server the example cannot load: the unreachable line shows instead.
 const resetToExample = (): Promise<void> => sourceFiles.resetToExample().catch(() => show({ kind: "offline" }));
 const actions: Record<string, () => unknown> = {
   open: sourceFiles.open,
   save: sourceFiles.save,
-  reset: resetToExample,
+  "download-svg": () => state.exportEnabled && preview.svg && downloadSvg(preview.svg, baseName()),
+  "download-png": () => state.exportEnabled && preview.svg && downloadPng(preview.svg, baseName()),
 };
 for (const [id, action] of Object.entries(actions)) onClick(byId(id), action);
 
-// On phones the file actions, Docs and GitHub live in the More menu.
-const moreMenu = byId("more-menu");
-createMenu(byId("more"), moreMenu, keepOpen);
+// On phones the file actions, the examples, Docs and GitHub live in the More menu.
 for (const item of moreMenu.querySelectorAll<HTMLElement>("[data-action]")) {
   const action = actions[item.dataset.action ?? ""];
   if (action) onClick(item, action);
+}
+
+// An example replaces the source and the name as one undoable change.
+for (const item of [...examplesMenu.querySelectorAll<HTMLElement>("[data-example]"), ...moreMenu.querySelectorAll<HTMLElement>("[data-example]")]) {
+  onClick(item, () => sourceFiles.loadExample(item.dataset.example ?? "").catch(() => show({ kind: "offline" })));
 }
 
 onClick(byId("load-example"), resetToExample);
@@ -252,11 +295,16 @@ const copyControls: [HTMLElement, Copier][] = [
   [byId("copy-png"), "copy-png"],
   [byId("copy-svg"), "copy-svg"],
 ];
-const moreShare = moreMenu.querySelector<HTMLElement>('[data-action="share"]');
-if (moreShare) copyControls.push([moreShare, "share"]);
+for (const which of ["copy-png", "copy-svg"] as const) {
+  const item = moreMenu.querySelector<HTMLElement>(`[data-action="${which}"]`);
+  if (item) copyControls.push([item, which]);
+}
 for (const [control, which] of copyControls) {
   // Without a secure context there is no clipboard: the control stays, disabled.
-  if (!copiers[which].enabled()) control.setAttribute("aria-disabled", "true");
+  if (!copiers[which].enabled()) {
+    control.setAttribute("aria-disabled", "true");
+    control.dataset.noClipboard = "true";
+  }
   control.addEventListener("click", () => copy(which, control));
 }
 
@@ -280,8 +328,8 @@ function run(shortcut: Shortcut): void {
       return sourceFiles.open();
     case "save":
       return sourceFiles.save();
-    case "export":
-      if (state.exportEnabled && !exportMenu.isOpen) exportMenu.open();
+    case "download":
+      if (!downloadMenu.isOpen) downloadMenu.open();
       return;
     case "copy-png":
       return copy("copy-png");
