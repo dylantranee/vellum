@@ -12,12 +12,12 @@ const SOURCE = [
   'person p "P"',
 ].join("\n");
 
-test("a system block runs from its opening brace to its closing one", { todo: "red" }, () => {
+test("a system block runs from its opening brace to its closing one", () => {
   const open = SOURCE.indexOf("{");
   const close = SOURCE.lastIndexOf("}");
   assert.deepEqual(blocks(lexTokens(SOURCE), "{", "}"), [{ open, close }]);
 });
 
-test("an unclosed block is not a block", { todo: "red" }, () => {
+test("an unclosed block is not a block", () => {
   assert.deepEqual(blocks(lexTokens('system s "S" {\n  container a "A"'), "{", "}"), []);
 });
