@@ -397,6 +397,26 @@ split test trees, and the untested composition root.
   say exactly how they should appear there. The strict-xfail red commit is the
   fix this project settled on.
 
+### 6.5 The web redesign
+
+A second run of the same workflow replaced the one-page playground with a
+landing page at `/`, the playground at `/playground`, the language reference at
+`/docs`, and static 404 and 500 pages. What each page looks like, and why, is
+recorded once in [`design.md`](design.md); the chosen mockups are the
+acceptance target.
+
+The run added two test seams to the four above: the web adapter through
+FastAPI's `TestClient` with the real use case (`tests/adapters/web/`: routes,
+tab titles, head tags, navigation, landing examples that are real compiler
+output, a docs contents list that equals the headings of `docs/language.md`,
+a 500 page that makes no requests), and the pure TypeScript modules in
+`web/src/core/` through `node --test` (share-link codec, shortcut table,
+playground view state, zoom maths). Layout and colour were checked in a
+browser against the mockups at desktop and phone widths, by a visual reviewer
+that compared screenshots with the boards. Its findings (button heights,
+`gap` highlighted as a keyword, an active-line tint the mockups do not have,
+an 8 px divider target) were fixed; the rest are recorded as deviations.
+
 ## 7. Limitations
 
 - **Text width is estimated**, not measured from a font. Long labels can come out
@@ -420,4 +440,5 @@ split test trees, and the untested composition root.
   across the whole file, but only after the syntax is valid.
 - **The playground is single-user and local.** The source autosaves to the
   browser's localStorage only, and one file is open at a time. There are no
-  accounts and no sharing by link.
+  accounts. A share link carries the whole source in its fragment, so a large
+  diagram makes a long URL; nothing is stored on the server.
