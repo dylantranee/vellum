@@ -33,3 +33,40 @@ def test_a_character_the_language_does_not_use_is_named_in_plain_words():
     assert error.message == "unexpected character '-'"
     assert (error.line, error.col) == (3, 3)
     assert error.snippet == "a -t b \"uses\"\n  ^"
+
+
+def _error(source: str):
+    with pytest.raises(SourceError) as caught:
+        AntlrModelSourceParser().parse(source)
+    [error] = caught.value.errors
+    return error
+
+
+@pytest.mark.xfail(strict=True, reason="red")
+def test_a_missing_token_is_reported_after_the_last_token_not_on_the_next_line():
+    error = _error('person a\nperson b "B"\n')
+
+    # 'person a' is 8 characters, so column 9 follows it.
+    assert (error.line, error.col) == (1, 9)
+    assert error.message.startswith("missing STRING")
+    assert error.snippet == "person a\n" + " " * 8 + "^"
+
+
+@pytest.mark.xfail(strict=True, reason="red")
+def test_an_id_that_looks_like_a_keyword_is_not_a_misspelt_keyword_in_a_relationship():
+    error = _error('person system1 "S"\nperson a "A"\na -> system1 tech="x"\n')
+
+    # 'a -> system1 ' is 13 characters: 'tech', where the description belongs, is at column 14.
+    assert (error.line, error.col) == (3, 14)
+    assert error.message.startswith("missing STRING")
+    assert error.suggestion is None
+
+
+@pytest.mark.xfail(strict=True, reason="red")
+def test_an_id_that_looks_like_a_keyword_is_not_a_misspelt_keyword_in_a_declaration():
+    error = _error('person person2\nperson a "A"\n')
+
+    # 'person person2' is 14 characters, so column 15 follows it.
+    assert (error.line, error.col) == (1, 15)
+    assert error.message.startswith("missing STRING")
+    assert error.suggestion is None
