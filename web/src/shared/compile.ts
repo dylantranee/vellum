@@ -115,7 +115,7 @@ export function createCompileLoop({
             text.append(lines[0]);
             if (lines[1]) {
               const hint = document.createElement("span");
-              hint.className = "cm-diagnostic-hint";
+              hint.className = "cm-diagnostic-suggestion";
               hint.textContent = lines[1];
               text.append(hint);
             }

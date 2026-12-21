@@ -48,7 +48,7 @@ const look = EditorView.theme({
     fontSize: "13px",
   },
   ".cm-diagnostic-error": { borderLeft: "3px solid var(--danger)" },
-  ".cm-diagnostic-hint": { display: "block", color: "var(--muted)" },
+  ".cm-diagnostic-suggestion": { display: "block", color: "var(--muted)" },
   ".cm-matchingBracket, &.cm-focused .cm-matchingBracket": {
     backgroundColor: "transparent",
     outline: "1px solid var(--accent)",
