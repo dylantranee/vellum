@@ -207,6 +207,27 @@
    "w": 1440,
    "h": 900,
    "title": "Desktop: after Share, the button reads \"Copied\" for two seconds"
+  },
+  "CodeColours.dc.html": {
+   "x": 0,
+   "y": 14820,
+   "w": 1440,
+   "h": 900,
+   "title": "Code colours C0-C3: C3 chosen (line numbers #5E7690, comments #467062 italic)"
+  },
+  "NavN0Today.dc.html": {
+   "x": 0,
+   "y": 16100,
+   "w": 1440,
+   "h": 900,
+   "title": "N0 (chosen): no Docs or GitHub on desktop, as today"
+  },
+  "SyntaxV3Examples.dc.html": {
+   "x": 0,
+   "y": 17380,
+   "w": 1440,
+   "h": 900,
+   "title": "V3 (chosen): an example value from MangaHub"
   }
  },
  "order": [
@@ -237,7 +258,10 @@
   "StateEmptyVel.dc.html",
   "PlayPhoneEmpty.dc.html",
   "BrandFavicon.dc.html",
-  "BrandPreview.dc.html"
+  "BrandPreview.dc.html",
+  "CodeColours.dc.html",
+  "NavN0Today.dc.html",
+  "SyntaxV3Examples.dc.html"
  ],
  "notes": {
   "r1": {
@@ -281,6 +305,27 @@
    "text": "Favicon and link preview",
    "kind": "title1",
    "maxW": 2280
+  },
+  "r7": {
+   "x": 0,
+   "y": 14560,
+   "text": "Code colours",
+   "kind": "title1",
+   "maxW": 1440
+  },
+  "r8": {
+   "x": 0,
+   "y": 15840,
+   "text": "Playground on desktop: no Docs or GitHub (N0 chosen)",
+   "kind": "title1",
+   "maxW": 1440
+  },
+  "r9": {
+   "x": 0,
+   "y": 17120,
+   "text": "Syntax panel: example values (V3 chosen)",
+   "kind": "title1",
+   "maxW": 1440
   }
  },
  "designSystems": []
