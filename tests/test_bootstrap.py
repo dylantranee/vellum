@@ -105,7 +105,6 @@ def test_the_web_templates_and_500_page_ship_inside_the_package(name):
     assert files("vellum.adapters.web").joinpath(*name).is_file()
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_vd_check_prints_a_warning_at_its_relationship(tmp_path, capsys):
     source = tmp_path / "through.c4"
     source.write_text(

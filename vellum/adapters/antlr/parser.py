@@ -96,6 +96,7 @@ class _Translator:
         self.source = source
         self.model = C4Model()
         self.spans: dict[ElementId, SourceSpan] = {}
+        self.relationship_spans: list[SourceSpan] = []
         self.errors: list[DiagramError] = []
         self.failed: set[int] = set()
         self.failed_ids: set[str] = set()
@@ -276,7 +277,7 @@ class _Translator:
         if source.text in self.failed_ids:
             self.run(lambda: self.model.element(ElementId(target.text)), target)
             return
-        self.run(
+        related = self.run(
             lambda: self.model.relate(
                 ElementId(source.text),
                 ElementId(target.text),
@@ -291,6 +292,10 @@ class _Translator:
                 getattr(getattr(error, "element_id", None), "value", None)
             ),
         )
+        if related:
+            end = target.column + len(target.text) if target.line == source.line else None
+            length = end - source.column if end is not None else len(source.text)
+            self.relationship_spans.append(SourceSpan(source.line, source.column, length))
 
     def _named(self, decl) -> tuple[ElementId, Name, dict[str, str]]:
         return (
@@ -371,4 +376,6 @@ class AntlrModelSourceParser:
                 translator.relate(statement.relationshipDecl())
         if translator.errors:
             raise SourceError(tuple(translator.errors))
-        return ParsedDiagram(translator.model, translator.spans, source)
+        return ParsedDiagram(
+            translator.model, translator.spans, source, tuple(translator.relationship_spans)
+        )

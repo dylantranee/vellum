@@ -47,13 +47,22 @@ export interface SourceError {
   suggestion_line?: number | null;
 }
 
+/** One warning, at the relationship it concerns; line and col are 0 when there is none. */
+export interface SourceWarning {
+  message: string;
+  line: number;
+  col: number;
+  length?: number | null;
+  snippet: string;
+}
+
 /** Counts of the compiled model, keyed by what they count. */
 export type DiagramSummary = Record<string, number>;
 
 /** POST /compile, 200: the drawing. */
 export interface CompileSuccess {
   svg: string;
-  warnings: string[];
+  warnings: SourceWarning[];
   summary: DiagramSummary;
 }
 

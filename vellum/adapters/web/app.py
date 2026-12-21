@@ -13,8 +13,8 @@ JSON:
 - ``GET /example`` answers ``{"source": "..."}``.
 - ``GET /language`` answers the ``LanguageReference`` as JSON.
 - ``POST /compile`` takes ``{"source": "..."}`` and answers 200
-  ``{"svg", "warnings", "summary": {"people", "systems", "containers",
-  "relationships"}}``, 422 ``{"errors": [{"message", "line", "col", "length",
+  ``{"svg", "warnings": [{"message", "line", "col", "length", "snippet"}],
+  "summary": {"people", "systems", "containers", "relationships"}}``, 422 ``{"errors": [{"message", "line", "col", "length",
   "snippet", "suggestion", "suggestion_line"}]}``, or 400 with one such error for a bad body.
 
 Slow inputs (the landing examples' drawings, the rendered docs) are computed
@@ -165,7 +165,7 @@ def create_app(
         return JSONResponse(
             {
                 "svg": result.svg,
-                "warnings": list(result.warnings),
+                "warnings": [asdict(w) for w in result.warnings],
                 "summary": asdict(result.summary) if result.summary else None,
             }
         )

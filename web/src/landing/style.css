@@ -287,7 +287,7 @@ pre, code { font-variant-ligatures: none; }
 }
 
 .hero-problems .problem-pos { font: 600 13px / 1.4 var(--font-mono); }
-.hero-problems .problem-warning { padding: 12px 18px; color: var(--muted); font-size: 13px; }
+.hero-problems .problem-warning button { border-top-color: var(--rule-soft); background: none; color: var(--muted); }
 
 .hero-drawing {
   min-width: 0;

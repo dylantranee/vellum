@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from vellum.domain.layout.geometry import Point, Rect, Side
 from vellum.domain.layout.metrics import LABEL_PADDING
 from vellum.domain.layout.problem import LabelWrapper, LayoutEdge, TextBlock
-from vellum.domain.layout.scene import PlacedLabel, Route, Routes
+from vellum.domain.layout.scene import PlacedLabel, Route, Routes, RouteWarning
 
 MAX_LABEL_WIDTH = 180.0
 MIN_LABEL_WIDTH = 60.0
@@ -161,7 +161,7 @@ class OrthogonalRouter:
         plans = [self._plan(placed, edge) for edge in edges]
         ports = _spread_ports(placed, edges, plans)
         routes = []
-        warnings: list[str] = []
+        warnings: list[RouteWarning] = []
         label_rects: list[Rect] = []
         for i, (edge, (straight, source_side, target_side)) in enumerate(
             zip(edges, plans)
@@ -200,7 +200,9 @@ class OrthogonalRouter:
             ]
             if crossed:
                 warnings.append(
-                    f"route of {edge.source} -> {edge.target} crosses {', '.join(crossed)}"
+                    RouteWarning(
+                        f"arrow {edge.source} -> {edge.target} crosses {', '.join(crossed)}", i
+                    )
                 )
             label = None
             if edge.label:
@@ -210,7 +212,10 @@ class OrthogonalRouter:
                 label_rects.append(label.rect)
                 if not clear:
                     warnings.append(
-                        f"label of {edge.source} -> {edge.target} overlaps a node or label"
+                        RouteWarning(
+                            f"label of {edge.source} -> {edge.target} overlaps an element or label",
+                            i,
+                        )
                     )
             routes.append(Route(edge.source, edge.target, points, label))
         return Routes(routes=tuple(routes), warnings=tuple(warnings))

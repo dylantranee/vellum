@@ -69,8 +69,11 @@ def _report(source: Path, errors, warnings, err: TextIO) -> None:
         if e.suggestion:
             where = f" (line {e.suggestion_line})" if e.suggestion_line else ""
             print(f"  did you mean '{e.suggestion}'{where}?", file=err)
-    for warning in warnings:
-        print(f"{source}: warning: {warning}", file=err)
+    for w in warnings:
+        where = f":{w.line}:{w.col}" if w.line else ""
+        print(f"{source}{where}: warning: {w.message}", file=err)
+        if w.snippet:
+            print(w.snippet, file=err)
 
 
 def _check(source: Path, check_diagram: CheckDiagram, err: TextIO) -> int:

@@ -428,8 +428,7 @@ body[data-view="offline"] .offline-line { display: flex; }
 
 .problem + .problem { border-top: 1px solid var(--rule-soft); }
 
-.problem button,
-.problem-warning {
+.problem button {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0 10px;

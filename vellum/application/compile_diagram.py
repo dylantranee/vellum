@@ -8,6 +8,7 @@ from vellum.application.dto import (
     CompileResult,
     DiagramError,
     DiagramSummary,
+    DiagramWarning,
     ParsedDiagram,
     SourceError,
 )
@@ -20,7 +21,13 @@ from vellum.domain.layout.metrics import LABEL_PADDING
 from vellum.domain.layout.placement import PlacementSolver
 from vellum.domain.layout.problem import LayoutProblem
 from vellum.domain.layout.routing import OrthogonalRouter
-from vellum.domain.layout.scene import Placements, Scene, SceneBoundary, SceneNode
+from vellum.domain.layout.scene import (
+    Placements,
+    RouteWarning,
+    Scene,
+    SceneBoundary,
+    SceneNode,
+)
 from vellum.domain.model.values import ElementId
 
 MARGIN = 40.0
@@ -54,7 +61,7 @@ class LayoutOutcome:
     that stopped layout."""
 
     scene: Scene | None
-    warnings: tuple[str, ...] = ()
+    warnings: tuple[DiagramWarning, ...] = ()
     errors: tuple[DiagramError, ...] = ()
     summary: DiagramSummary | None = None
 
@@ -79,7 +86,26 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
         boundaries=[b.rect for b in scene.boundaries],
     )
     scene = _fit_labels(replace(scene, edges=routes.routes))
-    return LayoutOutcome(scene, routes.warnings, summary=DiagramSummary.of(parsed.model))
+    return LayoutOutcome(
+        scene,
+        tuple(_place_warning(w, parsed) for w in routes.warnings),
+        summary=DiagramSummary.of(parsed.model),
+    )
+
+
+def _place_warning(warning: RouteWarning, parsed: ParsedDiagram) -> DiagramWarning:
+    """Map a route warning to the relationship its edge was made from."""
+    if warning.edge >= len(parsed.relationship_spans):
+        return DiagramWarning(warning.message, 0, 0)
+    span = parsed.relationship_spans[warning.edge]
+    col = span.col + 1
+    return DiagramWarning(
+        warning.message,
+        span.line,
+        col,
+        span.length,
+        snippet(parsed.source, span.line, col, span.length),
+    )
 
 
 def _locate(error: LayoutError, parsed: ParsedDiagram) -> DiagramError:

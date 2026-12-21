@@ -27,10 +27,24 @@ class DiagramError:
 
 
 @dataclass(frozen=True)
+class DiagramWarning:
+    """A problem that does not stop the drawing, at the relationship it concerns."""
+
+    message: str
+    line: int
+    col: int
+    length: int | None = None
+    snippet: str = ""
+
+
+@dataclass(frozen=True)
 class ParsedDiagram:
+    """``relationship_spans`` follows ``model.relationships``."""
+
     model: C4Model
     spans: dict[ElementId, SourceSpan] = field(default_factory=dict)
     source: str = ""
+    relationship_spans: tuple[SourceSpan, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -55,7 +69,7 @@ class CompileResult:
     """``svg`` and ``summary`` are None when ``errors`` is non-empty."""
 
     svg: str | None
-    warnings: tuple[str, ...] = ()
+    warnings: tuple[DiagramWarning, ...] = ()
     errors: tuple[DiagramError, ...] = ()
     summary: DiagramSummary | None = None
 
@@ -75,7 +89,7 @@ class SourceError(Exception):
 
 @dataclass(frozen=True)
 class CheckResult:
-    warnings: tuple[str, ...] = ()
+    warnings: tuple[DiagramWarning, ...] = ()
     errors: tuple[DiagramError, ...] = ()
 
     @property

@@ -29,7 +29,6 @@ def test_mangahub_compiles_to_svg_with_a_summary(client):
     assert body["summary"] == {"people": 2, "systems": 1, "containers": 7, "relationships": 8}
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_warning_carries_the_position_of_its_relationship(client):
     source = 'person a "A" x: 0 y: 0\nperson b "B" x: 300 y: 0\nperson c "C" x: 600 y: 0\na -> c "x"\n'
 

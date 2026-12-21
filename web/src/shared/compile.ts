@@ -5,7 +5,13 @@
 import type { EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
-import { fetchJson, type CompileResponse, type DiagramSummary, type SourceError } from "./api.ts";
+import {
+  fetchJson,
+  type CompileResponse,
+  type DiagramSummary,
+  type SourceError,
+  type SourceWarning,
+} from "./api.ts";
 import { errorSpan } from "../core/columns.ts";
 import { didYouMean } from "../core/suggestion.ts";
 import { moveCursor } from "./editor.ts";
@@ -20,7 +26,7 @@ function diagnosticRange(state: EditorState, e: SourceError): { from: number; to
 
 /** What one compile ended in; the page maps it to its own state. */
 export type CompileOutcome =
-  | { kind: "drawing"; svg: string; summary: DiagramSummary | null; warnings: string[] }
+  | { kind: "drawing"; svg: string; summary: DiagramSummary | null; warnings: SourceWarning[] }
   | { kind: "error"; errors: SourceError[] }
   | { kind: "offline" };
 
@@ -75,15 +81,19 @@ export function createCompileLoop({
     );
   }
 
-  function listWarnings(warnings: string[]): void {
+  function listWarnings(warnings: SourceWarning[]): void {
     problems.replaceChildren(
       ...warnings.map((w) => {
         const li = document.createElement("li");
         li.className = "problem problem-warning";
+        const button = document.createElement("button");
+        button.type = "button";
         const label = document.createElement("span");
         label.className = "problem-pos";
         label.textContent = "Warning";
-        li.append(label, " ", w);
+        button.append(label, " ", w.message);
+        if (w.line > 0) button.addEventListener("click", () => moveCursor(view, w.line, w.col));
+        li.append(button);
         return li;
       }),
     );

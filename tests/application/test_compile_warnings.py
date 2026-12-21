@@ -3,6 +3,10 @@ position, so its row in the playground moves the cursor there."""
 
 import pytest
 
+from tests.fakes import FixedWidthTextLayout
+from vellum.adapters.antlr.parser import AntlrModelSourceParser
+from vellum.application.check_diagram import CheckDiagram
+
 THROUGH_B = (
     'person a "A" x: 0 y: 0\n'
     'person b "B" x: 300 y: 0\n'
@@ -22,7 +26,6 @@ def _warnings(result):
     return [(w.line, w.col, w.length, w.message) for w in result.warnings]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_warning_is_placed_on_the_relationship_it_concerns(compile_diagram):
     result = compile_diagram.execute(THROUGH_B)
 
@@ -36,7 +39,6 @@ def test_a_warning_is_placed_on_the_relationship_it_concerns(compile_diagram):
     )
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_each_warning_finds_its_own_relationship(compile_diagram):
     result = compile_diagram.execute(CROWDED)
 
@@ -46,6 +48,7 @@ def test_each_warning_finds_its_own_relationship(compile_diagram):
     ]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
-def test_check_reports_the_same_warnings(check_diagram):
+def test_check_reports_the_same_warnings():
+    check_diagram = CheckDiagram(AntlrModelSourceParser(), FixedWidthTextLayout())
+
     assert _warnings(check_diagram.execute(THROUGH_B))[0] == (4, 1, 6, "arrow a -> c crosses b")
