@@ -1,7 +1,7 @@
 {#- Landing page at / (docs/design.md, "Landing page"; boards LandingPage,
     LandingHero, LandingVel and PhoneLanding).
     Context: hero {source, svg}, examples [{stem, title, source, svg}] for
-    mangahub, shop and blog, mistake {source, error: DiagramError}.
+    mangahub, shop and blog, mistake {name, source, error: DiagramError}.
 
     Every drawing is the compiler's own SVG. Each inline copy gets its own arrow
     marker id, so no two elements on the page share an id.
@@ -188,7 +188,7 @@
 {%- set error = mistake.error %}
 {%- set snippet = error.snippet.split("\n") %}
 <section id="mistakes" class="section split">
-  <div class="split-code"><pre class="code outlined">bad.c4:{{ error.line }}:{{ error.col }}: <span class="error-word">error:</span> {{ error.message }}
+  <div class="split-code"><pre class="code outlined">{{ mistake.name }}:{{ error.line }}:{{ error.col }}: <span class="error-word">error:</span> {{ error.message }}
 {{ snippet[0] }}{% if snippet | length > 1 %}
 <span class="error-caret">{{ snippet[1] }}</span>{% endif %}{% if error.suggestion %}
   did you mean '{{ error.suggestion }}'?{% endif %}</pre></div>

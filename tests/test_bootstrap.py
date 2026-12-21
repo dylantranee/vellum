@@ -57,7 +57,7 @@ def test_the_example_ships_inside_the_package_so_a_non_editable_install_serves_i
         (("examples", "hero.c4"), ("examples", "hero.c4")),
         (("examples", "shop.c4"), ("examples", "shop.c4")),
         (("examples", "blog.c4"), ("examples", "blog.c4")),
-        (("examples", "mistake.c4"), ("examples", "mistake.c4")),
+        (("examples", "bad.c4"), ("examples", "bad.c4")),
     ],
 )
 def test_the_docs_and_landing_examples_ship_inside_the_package(package_path, checkout_path):

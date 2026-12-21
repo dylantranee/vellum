@@ -44,6 +44,8 @@ TEMPLATES = HERE / "templates"
 
 # The landing page's examples, in the order it shows them: (stem, title).
 LANDING_EXAMPLES = (("mangahub", "MangaHub"), ("shop", "Shop"), ("blog", "Blog"))
+# The example whose compile error the landing page shows, by stem.
+LANDING_MISTAKE = "bad"
 
 _BAD_BODY = {
     "message": 'expected a JSON body {"source": "..."}',
@@ -95,8 +97,9 @@ def create_app(
             for stem, title in LANDING_EXAMPLES
         ],
         "mistake": {
-            "source": examples["mistake"],
-            "error": _first_error(compile_diagram, examples["mistake"]),
+            "name": f"{LANDING_MISTAKE}.c4",
+            "source": examples[LANDING_MISTAKE],
+            "error": _first_error(compile_diagram, examples[LANDING_MISTAKE]),
         },
     }
     docs_page = render_docs(docs_markdown, repo_url)
