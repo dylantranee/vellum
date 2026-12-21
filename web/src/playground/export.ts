@@ -1,6 +1,6 @@
 // Export the last good drawing: the SVG as it came from the server, or a PNG
 // rasterised from it at twice its size.
-import { download } from "./download";
+import { download } from "../shared/download.ts";
 
 const PNG_SCALE = 2;
 

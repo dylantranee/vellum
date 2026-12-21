@@ -1,8 +1,8 @@
 // The syntax cheat sheet, rendered entirely from GET /language. The server builds
 // that reference from the parser's own tables, so this module holds no language
 // words: it lays out whatever statements, attributes and placement words it gets.
-import { fetchJson, type AttributeReference, type LanguageReference } from "./api";
-import { required } from "./dom";
+import { fetchJson, type AttributeReference, type LanguageReference } from "../shared/api.ts";
+import { required } from "../shared/dom.ts";
 
 /** A value in the reference: a word, a list of alternatives, or a group of either. */
 type Value = string | number | boolean | readonly Value[];

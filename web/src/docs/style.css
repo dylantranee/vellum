@@ -1,0 +1,7 @@
+/* Docs and 404 styles. Placeholder from the scaffold; the pages track fills it. */
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 15px / 1.6 var(--font-ui);
+}

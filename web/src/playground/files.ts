@@ -4,8 +4,8 @@
 import { StateEffect, StateField, Transaction } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { invertedEffects } from "@codemirror/commands";
-import { fetchJson, type ExampleResponse } from "./api";
-import { download } from "./download";
+import { fetchJson, type ExampleResponse } from "../shared/api.ts";
+import { download } from "../shared/download.ts";
 
 const SOURCE_KEY = "vellum.source";
 const NAME_KEY = "vellum.name";

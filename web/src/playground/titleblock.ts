@@ -2,8 +2,8 @@
 // drawing: the file name, the model's counts from the compile summary, and the
 // live zoom as a drawing scale. The words live in index.html; this module only
 // fills in numbers and picks the singular or plural form it is given there.
-import type { DiagramSummary } from "./api";
-import { required } from "./dom";
+import type { DiagramSummary } from "../shared/api.ts";
+import { required } from "../shared/dom.ts";
 
 const round = (n: number): string => String(Math.round(n * 10) / 10);
 

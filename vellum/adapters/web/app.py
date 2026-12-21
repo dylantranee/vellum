@@ -1,6 +1,15 @@
-"""FastAPI adapter: the live playground.
+"""FastAPI adapter: the Vellum site and its JSON API.
 
-- ``GET /`` serves ``static/index.html``; ``/static`` serves the rest.
+Pages, rendered per request from ``templates/`` with Jinja2:
+
+- ``GET /`` the landing page, ``GET /playground`` the playground, ``GET /docs``
+  the language reference.
+- Any unknown path (including a missing ``/static/*`` file) gets the HTML 404
+  page; an unhandled exception gets ``static/500.html``, a fully static file read
+  once at start-up.
+
+JSON:
+
 - ``GET /example`` answers ``{"source": "..."}``.
 - ``GET /language`` answers the ``LanguageReference`` as JSON.
 - ``POST /compile`` takes ``{"source": "..."}`` and answers 200
@@ -8,8 +17,9 @@
   "relationships"}}``, 422 ``{"errors": [{"message", "line", "col", "snippet",
   "suggestion"}]}``, or 400 with one such error for a bad body.
 
-The use case and the language reference are injected; this module never
-imports ``vellum.bootstrap`` or another adapter.
+Slow inputs (the landing examples' drawings, the rendered docs) are computed
+once here, in ``create_app``. The use case, sources and settings are injected;
+this module never imports ``vellum.bootstrap`` or another adapter.
 """
 
 from __future__ import annotations
@@ -19,13 +29,21 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 
+from vellum.adapters.web.docs import render_docs
 from vellum.application.compile_diagram import CompileDiagram
-from vellum.application.dto import LanguageReference
+from vellum.application.dto import DiagramError, LanguageReference
 
-STATIC = Path(__file__).resolve().parent / "static"
+HERE = Path(__file__).resolve().parent
+STATIC = HERE / "static"
+TEMPLATES = HERE / "templates"
+
+# The landing page's examples, in the order it shows them: (stem, title).
+LANDING_EXAMPLES = (("mangahub", "MangaHub"), ("shop", "Shop"), ("blog", "Blog"))
 
 _BAD_BODY = {
     "message": 'expected a JSON body {"source": "..."}',
@@ -36,17 +54,72 @@ _BAD_BODY = {
 }
 
 
+def _drawing(compile_diagram: CompileDiagram, source: str) -> Markup:
+    result = compile_diagram.execute(source)
+    if result.errors:
+        raise ValueError(f"a landing example does not compile: {result.errors[0]}")
+    return Markup(result.svg)
+
+
+def _first_error(compile_diagram: CompileDiagram, source: str) -> DiagramError:
+    result = compile_diagram.execute(source)
+    if not result.errors:
+        raise ValueError("the landing mistake example compiles; it must show an error")
+    return result.errors[0]
+
+
 def create_app(
     compile_diagram: CompileDiagram,
     example_source: str,
     language: LanguageReference,
+    *,
+    examples: dict[str, str],
+    docs_markdown: str,
+    version: str,
+    repo_url: str,
 ) -> FastAPI:
-    app = FastAPI(title="Vellum playground", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="Vellum", docs_url=None, redoc_url=None, openapi_url=None)
     language_json = asdict(language)
+    templates = Jinja2Templates(directory=TEMPLATES)
+    server_error_page = (STATIC / "500.html").read_bytes()
 
-    @app.get("/")
-    def index() -> FileResponse:
-        return FileResponse(STATIC / "index.html", media_type="text/html")
+    landing = {
+        "hero": {"source": examples["hero"], "svg": _drawing(compile_diagram, examples["hero"])},
+        "examples": [
+            {
+                "stem": stem,
+                "title": title,
+                "source": examples[stem],
+                "svg": _drawing(compile_diagram, examples[stem]),
+            }
+            for stem, title in LANDING_EXAMPLES
+        ],
+        "mistake": {
+            "source": examples["mistake"],
+            "error": _first_error(compile_diagram, examples["mistake"]),
+        },
+    }
+    docs_page = render_docs(docs_markdown, repo_url)
+
+    def page(request: Request, template: str, name: str, status_code: int = 200, **context) -> HTMLResponse:
+        return templates.TemplateResponse(
+            request,
+            template,
+            {"version": version, "repo_url": repo_url, "page": name, **context},
+            status_code=status_code,
+        )
+
+    @app.get("/", response_class=HTMLResponse)
+    def landing_page(request: Request) -> HTMLResponse:
+        return page(request, "landing.html.j2", "landing", **landing)
+
+    @app.get("/playground", response_class=HTMLResponse)
+    def playground_page(request: Request) -> HTMLResponse:
+        return page(request, "playground.html.j2", "playground")
+
+    @app.get("/docs", response_class=HTMLResponse)
+    def docs(request: Request) -> HTMLResponse:
+        return page(request, "docs.html.j2", "docs", docs=docs_page)
 
     @app.get("/example")
     def example() -> dict:
@@ -76,6 +149,17 @@ def create_app(
                 "summary": asdict(result.summary) if result.summary else None,
             }
         )
+
+    # Status 404 only: a 405 on GET /compile stays JSON. A missing /static/* file
+    # gets this page too, on purpose.
+    async def not_found(request: Request, _exc: Exception) -> HTMLResponse:
+        return page(request, "404.html.j2", "not-found", status_code=404)
+
+    async def server_error(_request: Request, _exc: Exception) -> Response:
+        return Response(server_error_page, status_code=500, media_type="text/html")
+
+    app.add_exception_handler(404, not_found)
+    app.add_exception_handler(Exception, server_error)
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app

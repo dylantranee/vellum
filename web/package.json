@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && esbuild src/main.ts --bundle --minify --format=esm --target=es2022 --outfile=../vellum/adapters/web/static/dist/app.js --loader:.woff2=file --loader:.woff=file --asset-names=[name]-[hash]"
+    "clean": "node -e \"require('fs').rmSync('../vellum/adapters/web/static/dist', { recursive: true, force: true })\"",
+    "build": "npm run typecheck && npm run clean && esbuild src/playground/main.ts src/landing/main.ts src/docs/main.ts --bundle --splitting --minify --format=esm --target=es2022 --outbase=src --outdir=../vellum/adapters/web/static/dist --entry-names=[dir]/[name] --chunk-names=chunks/[name]-[hash] --asset-names=assets/[name]-[hash] --loader:.woff2=file --loader:.woff=file"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -13,12 +14,13 @@
     "@codemirror/lint": "^6.9.8",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
-    "@fontsource/overpass": "^5.3.1",
-    "@fontsource/overpass-mono": "^5.3.1",
+    "@fontsource/geist-mono": "^5.3.1",
+    "@fontsource/onest": "^5.3.2",
     "antlr4": "4.13.2",
     "codemirror": "^6.0.2"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "esbuild": "^0.28.2",
     "typescript": "^5.9.3"
   }

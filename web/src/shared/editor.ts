@@ -1,4 +1,4 @@
-// The source editor: CodeMirror 6 with line numbers, bracket and quote pairing,
+// The source editor, shared by the playground and the landing hero: CodeMirror 6 with line numbers, bracket and quote pairing,
 // two-space indentation on Tab and grammar-driven highlighting.
 import { EditorState, type Extension } from "@codemirror/state";
 import {
@@ -13,50 +13,47 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirro
 import { bracketMatching, indentUnit } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { lintGutter } from "@codemirror/lint";
-import { grammarHighlighting } from "./highlight";
+import { grammarHighlighting } from "./highlight.ts";
+import "./code.css";
 
-// Redline markup for errors: a wavy underline and a gutter tick, both in --redline.
-const REDLINE = "%23c8322b";
-const squiggle = `url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="6" height="3"><path d="M0 2.5 L1.5 0.5 L3 2.5 L4.5 0.5 L6 2.5" fill="none" stroke="${REDLINE}" stroke-width="1"/></svg>')`;
-const tick = `url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><path d="M2 8 L8 2 M2 2 L8 8" stroke="${REDLINE}" stroke-width="1.6" stroke-linecap="round"/></svg>')`;
-
-const paperLook = EditorView.theme({
-  "&": { height: "100%", backgroundColor: "var(--paper)", color: "var(--graphite)" },
+// Every colour is a custom property from tokens.css, so a page restyles the editor
+// by its own CSS, never by editing this file. Errors get a wavy underline in --danger.
+const look = EditorView.theme({
+  "&": { height: "100%", backgroundColor: "transparent", color: "var(--code-ink)" },
   ".cm-scroller": {
-    fontFamily: "var(--mono)", fontSize: "var(--small)", lineHeight: "1.65",
+    fontFamily: "var(--font-mono)", fontSize: "12.5px", lineHeight: "21px",
     fontVariantLigatures: "none",
   },
-  ".cm-content": { padding: "12px 0", caretColor: "var(--graphite)" },
-  ".cm-gutters": {
-    backgroundColor: "var(--paper)",
-    color: "var(--lead)",
-    border: "none",
-    borderRight: "1px solid color-mix(in srgb, var(--lead) 35%, transparent)",
-  },
+  ".cm-content": { padding: "12px 0", caretColor: "var(--ink)" },
+  // Opaque, so text scrolled sideways does not show through the sticky gutter.
+  ".cm-gutters": { backgroundColor: "var(--white)", color: "var(--code-line-number)", border: "none" },
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 10px 0 14px", fontVariantNumeric: "tabular-nums" },
-  ".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "color-mix(in srgb, var(--vellum) 70%, transparent)" },
-  ".cm-activeLineGutter": { color: "var(--graphite)" },
+  ".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "color-mix(in srgb, var(--subtle) 70%, transparent)" },
+  ".cm-activeLineGutter": { color: "var(--ink)" },
   "&.cm-focused": { outline: "none" },
-  // Focus shows as a blue rule between the line numbers and the text.
-  "&.cm-focused .cm-gutters": { borderRightColor: "var(--blue)" },
-  "&.cm-focused .cm-cursor": { borderLeftColor: "var(--graphite)" },
+  "&.cm-focused .cm-cursor": { borderLeftColor: "var(--ink)" },
   ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground":
-    { backgroundColor: "color-mix(in srgb, var(--blue) 22%, transparent)" },
-  ".cm-lintRange-error": { backgroundImage: squiggle, paddingBottom: "1px" },
-  ".cm-lint-marker": { width: "10px", height: "10px" },
-  ".cm-lint-marker-error": { content: tick },
+    { backgroundColor: "color-mix(in srgb, var(--accent) 22%, transparent)" },
+  ".cm-lintRange-error": {
+    backgroundImage: "none",
+    textDecoration: "underline wavy var(--danger)",
+    textUnderlineOffset: "3px",
+  },
+  ".cm-lint-marker": { width: "8px", height: "8px" },
+  ".cm-lint-marker-error": { content: "normal", borderRadius: "50%", backgroundColor: "var(--danger)" },
   ".cm-gutter-lint": { width: "14px" },
   ".cm-tooltip": {
-    border: "1px solid var(--lead)",
-    borderRadius: "var(--radius)",
-    backgroundColor: "var(--paper)",
-    fontFamily: "var(--ui)",
-    fontSize: "var(--small)",
+    border: "none",
+    borderRadius: "12px",
+    backgroundColor: "var(--white)",
+    boxShadow: "var(--shadow-menu)",
+    fontFamily: "var(--font-ui)",
+    fontSize: "13px",
   },
-  ".cm-diagnostic-error": { borderLeft: "3px solid var(--redline)" },
+  ".cm-diagnostic-error": { borderLeft: "3px solid var(--danger)" },
   ".cm-matchingBracket, &.cm-focused .cm-matchingBracket": {
     backgroundColor: "transparent",
-    outline: "1px solid var(--blue)",
+    outline: "1px solid var(--accent)",
   },
 });
 
@@ -65,12 +62,16 @@ export interface EditorOptions {
   /** Runs after every document change, with the whole text. */
   onChange?: (text: string) => void;
   extensions?: Extension[];
+  /** Wrap long lines instead of scrolling sideways (phones). */
+  lineWrapping?: boolean;
+  /** The editor's accessible name. */
+  label?: string;
 }
 
 /** Mount the editor in `parent`. `onChange(text)` runs after every document change. */
 export function createEditor(
   parent: HTMLElement,
-  { doc = "", onChange = () => {}, extensions = [] }: EditorOptions = {},
+  { doc = "", onChange = () => {}, extensions = [], lineWrapping = false, label = "Diagram source" }: EditorOptions = {},
 ): EditorView {
   return new EditorView({
     parent,
@@ -89,8 +90,9 @@ export function createEditor(
         EditorState.tabSize.of(2),
         keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
         grammarHighlighting,
-        paperLook,
-        EditorView.contentAttributes.of({ "aria-label": "Diagram source" }),
+        look,
+        ...(lineWrapping ? [EditorView.lineWrapping] : []),
+        EditorView.contentAttributes.of({ "aria-label": label }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) onChange(update.state.doc.toString());
         }),

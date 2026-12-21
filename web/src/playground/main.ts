@@ -1,18 +1,16 @@
-// Entry point of the playground bundle: fonts, styles, then the page's modules.
-import "@fontsource/overpass/latin-400.css";
-import "@fontsource/overpass/latin-700.css";
-import "@fontsource/overpass-mono/latin-400.css";
-import "@fontsource/overpass-mono/latin-700.css";
+// Entry point of the playground bundle (/static/dist/playground/main.js): shared
+// look, then the page's styles and modules.
+import "../shared/base.css";
 import "./style.css";
-import { createEditor } from "./editor";
-import { createCompileLoop, type CompileLoop } from "./compile";
-import { createPreview } from "./preview";
-import { createTitleBlock } from "./titleblock";
-import { downloadPng, downloadSvg } from "./export";
-import { createSplit } from "./split";
-import { createFiles, type Files } from "./files";
-import { createCheatSheet } from "./cheatsheet";
-import { byId } from "./dom";
+import { createEditor } from "../shared/editor.ts";
+import { createCompileLoop, type CompileLoop } from "../shared/compile.ts";
+import { createPreview } from "./preview.ts";
+import { createTitleBlock } from "./titleblock.ts";
+import { downloadPng, downloadSvg } from "./export.ts";
+import { createSplit } from "./split.ts";
+import { createFiles, type Files } from "./files.ts";
+import { createCheatSheet } from "./cheatsheet.ts";
+import { byId } from "../shared/dom.ts";
 
 // /example sends only the source; this is the name of the file it comes from.
 const EXAMPLE_NAME = "mangahub.c4";

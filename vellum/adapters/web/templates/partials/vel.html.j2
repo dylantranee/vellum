@@ -1,0 +1,7 @@
+{#- Vel, the mascot: a sheet of tracing vellum with a folded corner and two eyes
+    (docs/design.md, "Mascot"). Colours come from tokens.css through the vel-*
+    classes in web/src/shared/base.css, never from hex values here.
+    vel_mark: the small outlined Vel used in the wordmark and favicon. -#}
+{% macro vel_mark(size=20) -%}
+<svg class="vel-mark" viewBox="40 30 160 180" width="{{ size }}" height="{{ size }}" aria-hidden="true" focusable="false"><path class="vel-sheet" d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" stroke-width="12"/><path class="vel-corner" d="M150 36 V60 Q150 70 160 70 H184" stroke-width="12"/><circle class="vel-eye" cx="102" cy="118" r="15"/><circle class="vel-eye" cx="140" cy="118" r="15"/></svg>
+{%- endmacro %}

@@ -69,7 +69,6 @@ def test_the_docs_and_landing_examples_ship_inside_the_package(package_path, che
     assert shipped.read_text(encoding="utf-8") == checkout.read_text(encoding="utf-8")
 
 
-@pytest.mark.xfail(strict=True, reason="red: templates and the 500 page not shipped yet")
 @pytest.mark.parametrize(
     "name",
     [

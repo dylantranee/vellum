@@ -1,25 +1,15 @@
-"""Smoke test of the FastAPI playground with the real use case wired in."""
+"""Smoke test of the FastAPI JSON API with the real use case wired in
+(``client`` comes from conftest.py)."""
 
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
-
-from vellum.adapters.antlr.catalog import AntlrLanguageCatalog
-from vellum.adapters.web.app import create_app
-from vellum.bootstrap import build_compile_diagram
 
 SOURCE = (Path(__file__).parents[3] / "examples" / "mangahub.c4").read_text(encoding="utf-8")
 
 
-@pytest.fixture(scope="module")
-def client():
-    app = create_app(build_compile_diagram(), SOURCE, AntlrLanguageCatalog().describe())
-    return TestClient(app)
-
-
-def test_index_is_html(client):
-    response = client.get("/")
+def test_the_playground_is_html(client):
+    response = client.get("/playground")
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")

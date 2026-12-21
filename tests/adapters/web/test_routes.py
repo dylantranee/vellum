@@ -22,7 +22,6 @@ def _data_page(html: str) -> str:
     return re.search(r'<html[^>]*\sdata-page="([^"]+)"', html).group(1)
 
 
-@pytest.mark.xfail(strict=True, reason="red: routes not built yet")
 def test_the_playground_moved_to_slash_playground(client):
     playground = client.get("/playground")
     landing = client.get("/")
@@ -32,7 +31,6 @@ def test_the_playground_moved_to_slash_playground(client):
     assert 'id="editor"' not in landing.text
 
 
-@pytest.mark.xfail(strict=True, reason="red: routes not built yet")
 @pytest.mark.parametrize(("path", "title", "page"), PAGES)
 def test_each_route_serves_its_page_with_its_tab_title(client, path, title, page):
     response = client.get(path)
@@ -43,7 +41,6 @@ def test_each_route_serves_its_page_with_its_tab_title(client, path, title, page
     assert _data_page(response.text) == page
 
 
-@pytest.mark.xfail(strict=True, reason="red: routes not built yet")
 def test_a_wrong_method_on_the_api_stays_json(client):
     response = client.get("/compile")
 

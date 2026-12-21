@@ -5,8 +5,8 @@
 import type { EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
-import { fetchJson, type CompileResponse, type DiagramSummary, type SourceError } from "./api";
-import { moveCursor, offsetAt } from "./editor";
+import { fetchJson, type CompileResponse, type DiagramSummary, type SourceError } from "./api.ts";
+import { moveCursor, offsetAt } from "./editor.ts";
 
 const DELAY_MS = 300;
 
@@ -26,12 +26,22 @@ function diagnosticRange(state: EditorState, line: number, col: number): { from:
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
 
+/** What one compile ended in; the page maps it to its own state. */
+export type CompileOutcome =
+  | { kind: "drawing"; svg: string; summary: DiagramSummary | null; warnings: string[] }
+  | { kind: "error"; errors: SourceError[] }
+  | { kind: "offline" };
+
 export interface CompileLoopOptions {
   view: EditorView;
-  status: HTMLElement;
+  /** Optional status line; a page that shows state another way leaves it out. */
+  status?: HTMLElement | null;
   problems: HTMLElement;
+  /** Gets the class "is-stale" while the drawing is out of date. */
   sheet: HTMLElement;
   onDrawing: (svg: string, summary: DiagramSummary | null) => void;
+  /** Runs after every compile that was not overtaken by a newer one. */
+  onOutcome?: (outcome: CompileOutcome) => void;
 }
 
 export interface CompileLoop {
@@ -43,17 +53,20 @@ export interface CompileLoop {
 
 type StatusState = "busy" | "ok" | "error" | "offline";
 
-export function createCompileLoop({ view, status, problems, sheet, onDrawing }: CompileLoopOptions): CompileLoop {
+export function createCompileLoop({
+  view,
+  status = null,
+  problems,
+  sheet,
+  onDrawing,
+  onOutcome = () => {},
+}: CompileLoopOptions): CompileLoop {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let seq = 0;
 
-  function setStatus(text: string, state: StatusState, code?: { text: string; after: string }): void {
+  function setStatus(text: string, state: StatusState): void {
+    if (!status) return;
     status.replaceChildren(text);
-    if (code) {
-      const c = document.createElement("code");
-      c.textContent = code.text;
-      status.append(c, code.after);
-    }
     status.dataset.state = state;
   }
 
@@ -124,12 +137,14 @@ export function createCompileLoop({ view, status, problems, sheet, onDrawing }: 
     } catch {
       if (mine !== seq) return;
       sheet.classList.add("is-stale");
-      setStatus("Can't reach the server. Is ", "offline", { text: "vellum serve", after: " running?" });
+      setStatus("Can't reach the server.", "offline");
+      onOutcome({ kind: "offline" });
       return;
     }
     if (mine !== seq) return; // a newer request superseded this one
     if ("errors" in data) {
       showErrors(data.errors);
+      onOutcome({ kind: "error", errors: data.errors });
       return;
     }
     view.dispatch(setDiagnostics(view.state, []));
@@ -137,6 +152,7 @@ export function createCompileLoop({ view, status, problems, sheet, onDrawing }: 
     sheet.classList.remove("is-stale");
     setStatus("Up to date", "ok");
     onDrawing(data.svg, data.summary ?? null);
+    onOutcome({ kind: "drawing", svg: data.svg, summary: data.summary ?? null, warnings: data.warnings ?? [] });
   }
 
   return {

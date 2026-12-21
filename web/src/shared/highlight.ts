@@ -4,7 +4,7 @@
 import { InputStream, Token } from "antlr4";
 import { RangeSetBuilder } from "@codemirror/state";
 import { Decoration, ViewPlugin, type DecorationSet, type EditorView, type ViewUpdate } from "@codemirror/view";
-import VellumLexer from "./generated/VellumLexer.js";
+import VellumLexer from "../generated/VellumLexer.js";
 
 /** A highlighted stretch of the document: [from, to, CSS class]. */
 export type Span = [from: number, to: number, cls: string];

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from importlib.metadata import version
 from importlib.resources import files
 
 from vellum.adapters.antlr.catalog import AntlrLanguageCatalog
@@ -50,7 +51,13 @@ def _examples() -> dict[str, str]:
 
 def build_app():
     return create_app(
-        build_compile_diagram(), _example_source(), AntlrLanguageCatalog().describe()
+        build_compile_diagram(),
+        _example_source(),
+        AntlrLanguageCatalog().describe(),
+        examples=_examples(),
+        docs_markdown=DOCS.read_text(encoding="utf-8"),
+        version=version("vellum"),
+        repo_url=REPO_URL,
     )
 
 

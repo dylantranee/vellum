@@ -2,17 +2,17 @@
    The preview is a sheet of drafting vellum; errors are redline markup. */
 
 :root {
-  --vellum: #eef1ee;   /* the sheet */
-  --paper: #f7f8f6;    /* the editor and the chrome around the sheet */
-  --graphite: #2b2f33; /* text */
-  --lead: #6b7378;     /* secondary text, hairlines, the dot grid */
-  --blue: #1168bd;     /* the one accent: focus, selection, the active control */
-  --redline: #c8322b;  /* errors only */
+  --vellum: var(--ground);  /* the sheet */
+  --paper: var(--white);    /* the editor and the chrome around the sheet */
+  --graphite: var(--ink);   /* text */
+  --lead: var(--muted);     /* secondary text, hairlines, the dot grid */
+  --blue: var(--accent);    /* the one accent: focus, selection, the active control */
+  --redline: var(--danger); /* errors only */
 
   --hairline: 1px solid var(--lead);
   --radius: 3px;
-  --ui: "Overpass", system-ui, sans-serif;
-  --mono: "Overpass Mono", ui-monospace, monospace;
+  --ui: var(--font-ui);
+  --mono: var(--font-mono);
   --small: 13px;
   --body: 15px;
   --large: 18px;
@@ -126,16 +126,7 @@ body {
   background-size: 16px 16px;
 }
 
-/* Highlighting in three inks: structure in bold graphite, values in the diagram's
-   blue mixed into graphite, and punctuation, attribute names and comments in lead. */
-.tok-keyword { font-weight: 700; }
-.tok-operator,
-.tok-attribute,
-.tok-axis { color: var(--lead); }
-.tok-string,
-.tok-number,
-.tok-hex { color: color-mix(in srgb, var(--blue) 65%, var(--graphite)); }
-.tok-line-comment { color: var(--lead); font-style: italic; }
+/* Highlighting colours live in shared/code.css. */
 
 
 /* Controls: quiet text buttons; the 3 px radius is kept for controls only */

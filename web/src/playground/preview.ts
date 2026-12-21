@@ -1,8 +1,8 @@
 // The sheet: shows the last good drawing, with zoom and pan. Only the server draws;
 // this module places the SVG. The view (scale and offset) is a CSS transform on the
 // canvas and survives recompiles, so the area being looked at stays in place.
-import type { DiagramSummary } from "./api";
-import { required } from "./dom";
+import type { DiagramSummary } from "../shared/api.ts";
+import { required } from "../shared/dom.ts";
 
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 8;

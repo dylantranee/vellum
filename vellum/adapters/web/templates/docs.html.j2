@@ -1,0 +1,15 @@
+{#- Docs at /docs (docs/design.md, "Docs"). Placeholder from the scaffold; the
+    pages track fills it. Context: docs, a DocsPage(html, contents: [(id, title)])
+    from vellum/adapters/web/docs.py. -#}
+{% extends "base.html.j2" %}
+{% block title %}Docs - Vellum{% endblock %}
+{% block assets %}
+<link rel="stylesheet" href="/static/dist/docs/main.css">
+<script type="module" src="/static/dist/docs/main.js"></script>
+{% endblock %}
+{% block main %}
+<main>
+  <h1>Language reference</h1>
+  {{ docs.html }}
+</main>
+{% endblock %}
