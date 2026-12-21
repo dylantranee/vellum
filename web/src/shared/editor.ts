@@ -66,12 +66,14 @@ export interface EditorOptions {
   lineWrapping?: boolean;
   /** The editor's accessible name. */
   label?: string;
+  /** Show a gutter of lint dots beside the line numbers. */
+  lintGutter?: boolean;
 }
 
 /** Mount the editor in `parent`. `onChange(text)` runs after every document change. */
 export function createEditor(
   parent: HTMLElement,
-  { doc = "", onChange = () => {}, extensions = [], lineWrapping = false, label = "Diagram source" }: EditorOptions = {},
+  { doc = "", onChange = () => {}, extensions = [], lineWrapping = false, label = "Diagram source", lintGutter: withLintGutter = true }: EditorOptions = {},
 ): EditorView {
   return new EditorView({
     parent,
@@ -79,7 +81,7 @@ export function createEditor(
       doc,
       extensions: [
         lineNumbers(),
-        lintGutter(),
+        ...(withLintGutter ? [lintGutter()] : []),
         highlightActiveLineGutter(),
         highlightActiveLine(),
         history(),

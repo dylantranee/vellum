@@ -111,6 +111,7 @@ const wrapping = new Compartment();
 const wrap = (): ReturnType<Compartment["of"]> => wrapping.of(layout.phone.matches ? EditorView.lineWrapping : []);
 const editor = createEditor(byId("editor"), {
   extensions: [wrap(), errorLineNumbers],
+  lintGutter: false,
   onChange: (text) => {
     files?.autosave(text);
     loop?.schedule();

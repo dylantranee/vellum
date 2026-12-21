@@ -210,8 +210,7 @@ button {
   padding-top: 4px;
 }
 
-/* The line number turns red instead of a dot in a gutter of its own. */
-.editor .cm-editor .cm-gutter-lint { display: none !important; } /* CodeMirror sets gutters to flex !important */
+/* The line number turns red instead of a dot in a gutter of its own (lintGutter: false). */
 .editor .cm-editor .cm-content { padding: 12px 0; }
 .editor .cm-editor .cm-lineNumbers .cm-error-line { color: var(--danger); font-weight: 600; }
 
