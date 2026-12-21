@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="3" y="7" width="26" height="18" rx="2" fill="#1168BD"/><path d="M8 16h12m-4-4 4 4-4 4" fill="none" stroke="#F7F8F6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 26 160 188">
+<!-- Vel, outlined (docs/design.md, "Favicon"; board BrandFavicon). A standalone
+     image cannot read web/src/tokens.css, so its colours are copies: ink #10263D,
+     white, glow blue #CFE4FB. At 16 px the folded corner is dropped. -->
+<style>
+  .small { display: none; }
+  @media (max-width: 16px) { .large { display: none; } .small { display: inline; } }
+</style>
+<g class="large">
+  <path d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" fill="#FFFFFF" stroke="#10263D" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M150 36 V60 Q150 70 160 70 H184" fill="#CFE4FB" stroke="#10263D" stroke-width="12" stroke-linejoin="round"/>
+  <circle cx="102" cy="118" r="15" fill="#10263D"/>
+  <circle cx="140" cy="118" r="15" fill="#10263D"/>
+</g>
+<g class="small" transform="translate(26 26) scale(11.75)">
+  <rect x="2.5" y="1" width="11" height="14" rx="2" fill="#FFFFFF" stroke="#10263D" stroke-width="1.5"/>
+  <circle cx="6.2" cy="8" r="1.3" fill="#10263D"/>
+  <circle cx="9.8" cy="8" r="1.3" fill="#10263D"/>
+</g>
+</svg>

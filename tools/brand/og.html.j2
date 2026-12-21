@@ -1,0 +1,41 @@
+{#- The link preview (og:image, 1200 x 630): the landing hero in one image, with
+    the wordmark, the headline, a drawing and Vel (docs/design.md, "Link
+    preview"; board BrandPreview). Rendered by tools/brand/render.sh only. -#}
+{% from "partials/vel.html.j2" import vel_mark %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>og</title>
+<link rel="stylesheet" href="/static/dist/docs/main.css">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  .og {
+    position: relative; width: 1200px; height: 630px; overflow: hidden;
+    color: var(--ink); font-family: var(--font-ui);
+    background:
+      radial-gradient(45% 60% at 10% 0%, var(--glow-blue) 0%, transparent 70%),
+      radial-gradient(40% 60% at 95% 10%, var(--glow-green) 0%, transparent 70%),
+      radial-gradient(55% 50% at 50% 100%, var(--glow-violet) 0%, transparent 70%),
+      var(--ground);
+  }
+  .mark { position: absolute; left: 72px; top: 64px; display: flex; align-items: center; gap: 12px; font: 600 34px/1 var(--font-ui); letter-spacing: -0.02em; }
+  h1 { position: absolute; left: 72px; top: 150px; width: 620px; margin: 0; font-size: 76px; font-weight: 600; line-height: 1.04; letter-spacing: -0.03em; }
+  h1 span { color: var(--accent); }
+  .drawing { position: absolute; right: 56px; top: 150px; width: 430px; box-sizing: border-box; padding: 18px; background: var(--white); border-radius: 24px; box-shadow: var(--shadow-hero); }
+  .drawing svg { display: block; width: 100%; height: auto; }
+  .vel { position: absolute; right: 40px; top: 92px; transform: rotate(8deg); }
+  .vel .blush { fill: var(--blush); opacity: 0.75; }
+  .vel .line { fill: none; stroke: var(--ink); stroke-linecap: round; }
+  .vel .glint { fill: var(--white); }
+</style>
+</head>
+<body>
+<div class="og">
+  <div class="mark">{{ vel_mark(44) }}<span>Vellum</span></div>
+  <h1>Describe your architecture. <span>Vellum draws the diagram.</span></h1>
+  <div class="drawing">{{ svg }}</div>
+  <svg class="vel" width="120" height="120" viewBox="0 0 240 240" aria-hidden="true"><path class="vel-sheet" d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" stroke-width="5"/><path class="vel-corner" d="M150 36 V60 Q150 70 160 70 H184" stroke-width="5"/><circle class="vel-eye" cx="102" cy="112" r="8"/><circle class="vel-eye" cx="140" cy="112" r="8"/><circle class="glint" cx="104.5" cy="109.5" r="2.6"/><circle class="glint" cx="142.5" cy="109.5" r="2.6"/><ellipse class="blush" cx="88" cy="132" rx="8" ry="4.5"/><ellipse class="blush" cx="154" cy="132" rx="8" ry="4.5"/><path class="line" d="M110 134 Q121 144 132 134" stroke-width="5"/></svg>
+</div>
+</body>
+</html>

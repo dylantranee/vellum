@@ -29,7 +29,6 @@ def failing_client(make_app):
     return TestClient(app, raise_server_exceptions=False)
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_the_404_page_says_the_page_does_not_exist_and_offers_the_playground(client):
     response = client.get("/no/such/page")
 
@@ -41,7 +40,6 @@ def test_the_404_page_says_the_page_does_not_exist_and_offers_the_playground(cli
     assert re.search(r'<svg[^>]*role="img"[^>]*aria-label="Vel, the Vellum mascot, looking around, lost"', html)
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_an_unhandled_error_serves_the_static_500_page(failing_client):
     response = failing_client.get("/boom")
 
@@ -55,7 +53,6 @@ def test_an_unhandled_error_serves_the_static_500_page(failing_client):
     assert re.search(r'<svg[^>]*role="img"[^>]*aria-label="Vel, the Vellum mascot, torn across the middle and worried"', html)
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_the_500_page_makes_no_requests(failing_client):
     html = failing_client.get("/boom").text
 
@@ -71,7 +68,6 @@ def test_the_500_page_makes_no_requests(failing_client):
     assert re.search(r'<link rel="icon"[^>]*href="data:image/svg\+xml', html)
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_the_500_page_has_the_site_nav(failing_client):
     html = failing_client.get("/boom").text
 
@@ -79,7 +75,6 @@ def test_the_500_page_has_the_site_nav(failing_client):
     assert 'aria-label="Vellum on GitHub"' in html
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 @pytest.mark.parametrize(
     ("path", "size"),
     [
@@ -96,7 +91,6 @@ def test_each_brand_image_is_a_png_of_its_size(client, path, size):
     assert _png_size(response.content) == size
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_the_favicon_is_vel_outlined(client):
     response = client.get("/static/favicon.svg")
 
