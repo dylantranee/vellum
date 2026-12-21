@@ -1,5 +1,4 @@
-/* Docs and 404 styles (the 404 page loads this bundle's CSS too).
-   Boards: AlignLanguage, DocsChips, Align404Lost, Phone404. */
+/* Docs and 404 styles (the 404 page loads this bundle's CSS too). */
 body {
   margin: 0;
   background: var(--ground);
@@ -237,7 +236,6 @@ body {
   .oops .button { display: flex; padding: 14px 18px; font-size: 15px; }
 }
 
-/* Vel's face on the 404: colours from tokens.css. */
 .oops-vel .vel-corner { fill: var(--glow-violet); }
 .vel-shadow { fill: var(--ink); opacity: 0.12; }
 .vel-glint { fill: var(--white); }
