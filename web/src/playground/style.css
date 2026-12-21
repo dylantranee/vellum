@@ -359,6 +359,21 @@ body[data-view="offline"] .offline-line { display: flex; }
 
 #share .share-done { color: var(--success); }
 
+/* The copies in the menus read "Copied" the same way, in place: both labels share
+   one grid cell, so the item keeps the wider one's width and nothing moves. */
+.copy-label { display: inline-grid; }
+
+.copy-label > * {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.copy-done { color: var(--success); }
+[role="menuitem"]:not([data-copied]) .copy-done,
+[role="menuitem"][data-copied] .copy-idle { visibility: hidden; }
+
 .pill .zoom-level {
   justify-content: center;
   width: 48px;

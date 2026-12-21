@@ -246,11 +246,22 @@ def test_share_sits_inside_the_export_pill_before_export(page):
     assert "hidden" in done.attrs
 
 
+def _label(item):
+    """A menu item's name; the copies also hold their "Copied" label, hidden until a copy."""
+    idle = item.find_all(lambda e: e.has_class("copy-idle"))
+    return idle[0].text if idle else item.text
+
+
+def _copied(item):
+    return [e.text for e in item.find_all(lambda e: e.has_class("copy-done"))]
+
+
 def test_export_menu_has_the_two_downloads_and_the_two_copies(page):
     menu = page.by_id("export-menu")
     items = menu.find_all(lambda e: e.attrs.get("role") == "menuitem")
 
-    assert [i.text for i in items] == ["Download SVG", "Download PNG", "Copy PNG", "Copy SVG"]
+    assert [_label(i) for i in items] == ["Download SVG", "Download PNG", "Copy PNG", "Copy SVG"]
+    assert [_copied(i) for i in items] == [[], [], ["Copied"], ["Copied"]]
     assert not [i for i in items if "hidden" in i.attrs]
 
 
@@ -261,7 +272,8 @@ def test_the_more_menu_lists_the_file_actions_share_docs_and_github(page):
     menu = page.by_id(more.attrs["aria-controls"])
     items = menu.find_all(lambda e: e.attrs.get("role") == "menuitem")
 
-    assert [i.text for i in items] == ["Open…", "Save", "Reset to example", "Share", "Docs", "Vellum on GitHub"]
+    assert [_label(i) for i in items] == ["Open…", "Save", "Reset to example", "Share", "Docs", "Vellum on GitHub"]
+    assert _copied(items[3]) == ["Copied"]
     assert items[3].attrs["data-action"] == "share"
     assert items[4].attrs["href"] == "/docs"
     assert items[5].attrs["href"] == REPO_URL

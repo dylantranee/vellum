@@ -1,6 +1,7 @@
 // A menu button (WAI-ARIA menu pattern): the button opens its menu and focuses the
 // first item; arrow keys, Home and End move between items; Esc closes the menu and
-// returns focus to the button; Tab, a click outside or choosing an item closes it.
+// returns focus to the button; Tab, a click outside or choosing an item closes it,
+// unless `keepOpen` says the item stays (the copies, which show "Copied" in place).
 
 export interface Menu {
   readonly isOpen: boolean;
@@ -8,7 +9,11 @@ export interface Menu {
   close(): void;
 }
 
-export function createMenu(button: HTMLElement, menu: HTMLElement): Menu {
+export function createMenu(
+  button: HTMLElement,
+  menu: HTMLElement,
+  keepOpen: (item: HTMLElement) => boolean = () => false,
+): Menu {
   const items = (): HTMLElement[] =>
     [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')].filter((el) => !el.hidden);
 
@@ -72,7 +77,8 @@ export function createMenu(button: HTMLElement, menu: HTMLElement): Menu {
   });
   // Choosing an item closes the menu; the item's own click handler does the work.
   menu.addEventListener("click", (event) => {
-    if ((event.target as Element).closest('[role="menuitem"]')) menuApi.close();
+    const item = (event.target as Element).closest<HTMLElement>('[role="menuitem"]');
+    if (item && !keepOpen(item)) menuApi.close();
   });
   document.addEventListener("pointerdown", (event) => {
     const target = event.target as Node;

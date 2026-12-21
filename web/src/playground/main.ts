@@ -20,6 +20,7 @@ import { INITIAL_VIEW, isDrawn, nextView, type Outcome, type ViewState } from ".
 import { errorLineNumbers } from "./errorlines.ts";
 import { shareHash, sourceFromHash } from "../core/share.ts";
 import { platformOf, shortcutFor, type Shortcut } from "../core/shortcuts.ts";
+import { keepsMenuOpen } from "../core/menuitems.ts";
 
 // /example sends only the source; this is the name of the file it comes from.
 const EXAMPLE_NAME = "mangahub.c4";
@@ -78,7 +79,9 @@ onClick(zoomLevel, preview.actualSize);
 onClick(byId("zoom-fit"), preview.fit);
 
 const exportButton = byId("export");
-const exportMenu = createMenu(exportButton, byId("export-menu"));
+// Copy PNG, Copy SVG and Share keep their menu open to show "Copied" in place.
+const keepOpen = (item: HTMLElement): boolean => keepsMenuOpen(item.id || item.dataset.action || "");
+const exportMenu = createMenu(exportButton, byId("export-menu"), keepOpen);
 onClick(byId("download-svg"), () => preview.svg && downloadSvg(preview.svg, baseName()));
 onClick(byId("download-png"), () => preview.svg && downloadPng(preview.svg, baseName()));
 
@@ -179,7 +182,7 @@ for (const [id, action] of Object.entries(actions)) onClick(byId(id), action);
 
 // On phones the file actions, Docs and GitHub live in the More menu.
 const moreMenu = byId("more-menu");
-createMenu(byId("more"), moreMenu);
+createMenu(byId("more"), moreMenu, keepOpen);
 for (const item of moreMenu.querySelectorAll<HTMLElement>("[data-action]")) {
   const action = actions[item.dataset.action ?? ""];
   if (action) onClick(item, action);
@@ -194,39 +197,54 @@ const shareIdle = required(shareButton, ".share-idle");
 const shareDone = required(shareButton, ".share-done");
 const copiedRegion = byId("copied");
 let copiedTimer: number | undefined;
+let copiedItem: HTMLElement | null = null;
 
-/** "Copied" on the Share button and in the polite live region, for two seconds. */
-function showCopied(onShare: boolean): void {
-  window.clearTimeout(copiedTimer);
+/** Back to the labels: Share on the button, the copies' names in the menus. */
+function clearCopied(): void {
   copiedRegion.textContent = "";
+  shareIdle.hidden = false;
+  shareDone.hidden = true;
+  copiedItem?.removeAttribute("data-copied");
+  copiedItem = null;
+}
+
+/**
+ * "Copied" for two seconds in the polite live region and on the control that was
+ * clicked: the Share button, or a menu item (which kept its menu open for it).
+ * A shortcut has no control, so only the live region speaks.
+ */
+function showCopied(control: HTMLElement | null): void {
+  window.clearTimeout(copiedTimer);
+  clearCopied();
   // A fresh text node, so the same word is announced again on a second copy.
   requestAnimationFrame(() => (copiedRegion.textContent = copiedRegion.dataset.copied ?? ""));
-  shareIdle.hidden = onShare;
-  shareDone.hidden = !onShare;
-  copiedTimer = window.setTimeout(() => {
-    copiedRegion.textContent = "";
-    shareIdle.hidden = false;
-    shareDone.hidden = true;
-  }, COPIED_MS);
+  if (control === shareButton) {
+    shareIdle.hidden = true;
+    shareDone.hidden = false;
+  } else if (control) {
+    copiedItem = control;
+    control.setAttribute("data-copied", "");
+  }
+  copiedTimer = window.setTimeout(clearCopied, COPIED_MS);
 }
 
 const shareUrl = async (): Promise<string> =>
   `${location.origin}${location.pathname}${await shareHash(editor.state.doc.toString())}`;
 
 const copiers = {
-  share: { enabled: canCopyText, copy: () => copyText(shareUrl()), onShare: true },
-  "copy-png": { enabled: canCopyImage, copy: () => (preview.svg ? copyPng(preview.svg) : null), onShare: false },
-  "copy-svg": { enabled: canCopyText, copy: () => (preview.svg ? copySvg(preview.svg) : null), onShare: false },
+  share: { enabled: canCopyText, copy: () => copyText(shareUrl()) },
+  "copy-png": { enabled: canCopyImage, copy: () => (preview.svg ? copyPng(preview.svg) : null) },
+  "copy-svg": { enabled: canCopyText, copy: () => (preview.svg ? copySvg(preview.svg) : null) },
 };
 type Copier = keyof typeof copiers;
 
-function copy(which: Copier): void {
+function copy(which: Copier, control: HTMLElement | null = null): void {
   const copier = copiers[which];
   if (!copier.enabled()) return;
   if (which !== "share" && !state.exportEnabled) return;
   copier
     .copy()
-    ?.then(() => showCopied(copier.onShare))
+    ?.then(() => showCopied(control))
     .catch(() => undefined);
 }
 
@@ -240,7 +258,7 @@ if (moreShare) copyControls.push([moreShare, "share"]);
 for (const [control, which] of copyControls) {
   // Without a secure context there is no clipboard: the control stays, disabled.
   if (!copiers[which].enabled()) control.setAttribute("aria-disabled", "true");
-  control.addEventListener("click", () => copy(which));
+  control.addEventListener("click", () => copy(which, control));
 }
 
 // Keyboard shortcuts (core/shortcuts.ts). A capture listener on the window runs
