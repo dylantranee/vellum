@@ -13,3 +13,4 @@ test("every other item closes its menu", () => {
     assert.equal(keepsMenuOpen(action), false, action);
   }
 });
+

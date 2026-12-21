@@ -36,9 +36,9 @@ test("Mac uses Cmd where the table says Ctrl", () => {
   assert.equal(action(press("KeyS", "s", { meta: true })), null);
 });
 
-test("Ctrl+Shift+E is Export; Ctrl+E is not", () => {
-  assert.equal(action(press("KeyE", "E", { ...ctrl, shift: true })), "export");
-  assert.equal(action(press("KeyE", "E", { ...cmd, shift: true })), "export");
+test("Ctrl+Shift+E opens the Download menu; Ctrl+E does not", { todo: "red" }, () => {
+  assert.equal(action(press("KeyE", "E", { ...ctrl, shift: true })), "download");
+  assert.equal(action(press("KeyE", "E", { ...cmd, shift: true })), "download");
   assert.equal(action(press("KeyE", "e", ctrl)), null);
 });
 
