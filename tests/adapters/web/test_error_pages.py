@@ -1,4 +1,4 @@
-"""The 404 and 500 pages and brand assets (pages track).
+"""The 404 and 500 pages and brand assets.
 
 Copy and sizes come from docs/design.md ("404 and 500", "Favicon", "Link
 preview") and the Align404Lost, Align500Torn and BrandFavicon boards.
@@ -96,7 +96,7 @@ def test_the_favicon_is_vel_outlined(client):
 
     assert response.status_code == 200
     svg = response.text
-    # Vel's sheet and folded corner (the nav mark), not the old blue box with an arrow.
+    # Vel's sheet and folded corner (the nav mark).
     assert "M72 36 H150 L184 70" in svg
     assert "M150 36 V60" in svg
     assert "1168BD" not in svg.upper()

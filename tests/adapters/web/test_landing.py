@@ -1,4 +1,4 @@
-"""GET /: the landing page (landing track).
+"""GET /: the landing page.
 
 Expected copy comes from docs/design.md ("Landing page") and the LandingPage
 board; expected drawings and errors are the compiler's own output for the
@@ -117,8 +117,6 @@ def _design_table() -> list[list[str]]:
     return table
 
 
-# -- Hero ---------------------------------------------------------------------
-
 
 def test_the_headline_reads_as_one_sentence_with_architecture(page):
     h1 = page.find("h1")
@@ -177,8 +175,6 @@ def test_the_hero_drawing_is_the_compilers_drawing_of_the_hero_file(page):
     assert edges == {("reader", "tui"), ("tui", "backend"), ("backend", "db")}
     assert [g.attrs["data-id"] for g in drawing.find_all("g", cls="vellum-boundary")] == ["mangahub"]
 
-
-# -- Sections -----------------------------------------------------------------
 
 
 def test_the_sections_come_in_the_design_order(page):

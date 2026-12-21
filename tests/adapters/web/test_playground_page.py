@@ -1,4 +1,4 @@
-"""GET /playground: the playground page (playground track).
+"""GET /playground: the playground page.
 
 The markup the page's scripts and the browser checks rely on, against
 docs/design.md ("Playground") and the frozen ids of the redesign plan. Layout,
@@ -94,8 +94,6 @@ def _button_named(root: Element, name: str) -> Element:
     return found[0]
 
 
-# Slice 1: the restyle.
-
 KEPT_IDS = [
     "editor", "problems", "status", "sheet", "open", "save", "reset", "syntax",
     "zoom-out", "zoom-in", "zoom-actual", "zoom-fit",
@@ -166,8 +164,6 @@ def test_phones_switch_between_code_and_drawing(page, body):
     assert [b.attrs["aria-pressed"] for b in buttons] == ["true", "false"]
     assert body.attrs["data-layout"] == "code"
 
-
-# Slice 2: the states.
 
 
 def test_the_syntax_panel_ends_with_read_the_full_docs(page):
@@ -240,8 +236,6 @@ def test_the_problem_list_has_a_header_that_toggles_it(page):
     assert "hidden" in plain.attrs
     assert panel.by_id("problems").tag == "ul"
 
-
-# Slice 6: share, copy and shortcuts.
 
 
 def test_share_sits_inside_the_export_pill_before_export(page):
