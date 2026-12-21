@@ -175,16 +175,17 @@ and one button.
 
 ## Playground
 
-Desktop: a top-left pill with the wordmark, Open, Save, Reset to example and
-"?"; the editor in a card on the left; the drawing on the ground to the right;
-zoom (−, %, +, Fit) and Export pills at the bottom right. Docs and GitHub
+Desktop: a top-left pill with the wordmark, Open, "Download ▾", "Examples ▾"
+and "?"; the editor in a card on the left; the drawing on the ground to the
+right; the zoom pill (−, %, +, Fit) at the bottom right. Docs and GitHub
 are not on the desktop playground: the wordmark leads home and the Syntax
 panel's "Read the full docs" leads to Docs (option N0; mocked and not chosen:
 both in the top-left pill, a separate pill at the top right, a More menu).
 
-Phone: a top pill with the wordmark, "?" and a More menu (Open, Save, Reset to
-example, Docs, Vellum on GitHub). At the bottom, a Code / Drawing toggle on the
-left and Fit plus Export on the right. Code lines wrap. The drawing opens
+Phone: a top pill with the wordmark, "?" and a More menu (Open; Source (.c4),
+SVG, PNG, Copy as PNG, Copy as SVG; MangaHub, Shop, Blog; Docs, Vellum on
+GitHub; separators between the groups, no headings, no icons). At the bottom, a
+Code / Drawing toggle on the left and, in the Drawing view, Fit on the right. Code lines wrap. The drawing opens
 fitted to the screen, upright or sideways; pinch zooms. (MangaHub fits at
 about 22 % upright and 29 % sideways, too small to read descriptions, so
 reading detail means pinching in.)
@@ -222,7 +223,7 @@ States:
   replaces today's "Is vellum serve running?" hint.
 - Empty editor: Vel in the drawing area, "Nothing to draw yet", "Start with a
   person or a container, or load the MangaHub example." and one button, "Load
-  the example". Export is disabled; Share stays enabled. There is no "Open a file" button: Open is
+  the example" (MangaHub). SVG, PNG and the copies are disabled; Source and Share stay enabled. There is no "Open a file" button: Open is
   always in reach, and this state only appears after clearing the source,
   since a first visit loads the example. If the example cannot load because
   the server is down, the server-unreachable line shows instead.
@@ -233,23 +234,68 @@ while the source has errors, zoom, pan and Fit, SVG and PNG download, open and
 save `.c4`, autosave in the browser, and the syntax panel built from
 `GET /language`.
 
-New: Copy PNG and Copy SVG in the Export menu, next to the two downloads.
-Copy PNG writes `image/png` (works in Chrome, Safari and Firefox; build the
+Download (X5, replacing Save and the Export pill): a menu of "Source (.c4)"
+(the file under the tab's name), a separator, "SVG", "PNG", a separator, "Copy
+as PNG" and "Copy as SVG". Without a drawing SVG, PNG and the copies are
+disabled; without a clipboard the copies are.
+
+Examples (R2, replacing "Reset to example"): a menu of the landing examples,
+MangaHub, Shop and Blog, from `GET /example?name=<stem>`. Choosing one replaces
+the source and the file name (shop.c4) as one undoable change: Ctrl+Z brings
+back both.
+
+Copy as PNG writes `image/png` (works in Chrome, Safari and Firefox; build the
 `ClipboardItem` inside the click handler with a `Promise<Blob>` so Safari
-accepts it). Copy SVG writes the markup as text, since `image/svg+xml` on the
+accepts it). Copy as SVG writes the markup as text, since `image/svg+xml` on the
 clipboard works only in Chrome; add that type as well where
 `ClipboardItem.supports` says yes. Do not promise that SVG pastes as an image
-into office apps. Copy PNG and Copy SVG keep the Export menu open; on
+into office apps. The copies keep their menu open; on
 success the item reads "✓ Copied" in green for two seconds, the same way as
-Share. Share in the phone More menu does the same.
+Share.
+
+The editor (playground only; the landing hero keeps the plain editor):
+
+- File tab (I1): a strip on top of the editor card with the file's name
+  ("mangahub.c4"), no unsaved dot. The name is a button ("Rename
+  mangahub.c4"); clicking it turns the stem into a text field, outlined and
+  selected, with ".c4" fixed outside the outline in muted text. Enter or
+  leaving the field renames, Esc cancels; an empty stem or one with `/ \ : * ?
+  " < > |` reverts. The name is what Save and the tab title use. A rename is
+  not an edit, so Ctrl+Z leaves it alone.
+- Status bar (I2): "Ln 12, Col 18" at the foot of the editor card, columns in
+  characters as the compiler counts them; not a live region.
+- Gutter (I3, F1 and F3): line numbers with no tint, a 2 px divider in
+  `--divider` 12 px after them, then a fold column with a drawn chevron. With a
+  hovering pointer the chevrons show while the pointer is over the gutter; on
+  touch they always show; a folded block's chevron always shows. The active
+  line is tinted `--subtle` from the divider on. `{ ... }` blocks fold to
+  `{ ⋯ }` and get an indent guide; multi-line statements do not fold (the
+  boards fold only the system block). Brackets match.
+- Completion (A1, A2): plain words, no tags or icons, in the editor's font on a
+  white popup that may leave the card; the chosen row is tinted. Statement
+  keywords at the start of a line (inside a block, only what it holds), and
+  declared ids there too for a relationship; the attributes and placement
+  words of the current statement (a deeper-indented line continues the one
+  above); an enum's values right after `=` (the only place the list opens
+  without a typed prefix); declared ids after a placement word or `->`,
+  alphabetically, with the typed prefix emphasised. Ctrl+Space asks. Tab and
+  Enter accept, Esc closes. Every word comes from `GET /language`.
+- Templates (A4): Tab right after `person`, `container` or `system` at the
+  start of a line inserts `container id "Name" shape=box` (the first enum
+  attribute and its first value), `person id "Name"` or a system with an empty
+  block on its own lines; Tab moves through id, Name and the value. Otherwise
+  Tab accepts a completion or indents.
+- Declaration tooltip (A3): hovering an element id shows its declaration,
+  coloured as in the editor, and "line 15"; Ctrl+K Ctrl+I shows it for the id
+  at the cursor.
 
 Keyboard shortcuts (Mac uses Cmd where this says Ctrl):
 
 | Action | Keys | Works |
 |---|---|---|
 | Open `.c4` | Ctrl+O | everywhere, overrides the browser |
-| Save `.c4` | Ctrl+S | everywhere, overrides the browser |
-| Export | Ctrl+Shift+E | everywhere |
+| Download the source `.c4` | Ctrl+S | everywhere, overrides the browser |
+| Download menu | Ctrl+Shift+E | everywhere |
 | Copy PNG | Shift+Alt+C | everywhere |
 | Zoom in, out | `=`, `-` (also Ctrl+=, Ctrl+-) | drawing focused |
 | Zoom to 100 % | Shift+0 | drawing focused |
@@ -257,6 +303,9 @@ Keyboard shortcuts (Mac uses Cmd where this says Ctrl):
 | Pan | arrow keys (Shift for bigger steps) | drawing focused |
 | Syntax panel | `?` with the drawing focused; Ctrl+Shift+/ anywhere | |
 | Close a panel | Esc | panel focused |
+| Fold, unfold a block | Ctrl+Shift+[ and ] (Mac: Cmd+Alt+[ and ]) | editor focused |
+| Fold all, unfold all | Ctrl+Alt+[ and ] | editor focused |
+| Declaration of the id at the cursor | Ctrl+K Ctrl+I | editor focused |
 
 Single-key shortcuts work only while the drawing has focus, which meets WCAG
 2.1.4, so the drawing must be focusable (`tabindex="0"`). Avoid Ctrl+/ and
@@ -265,11 +314,12 @@ follow Excalidraw, tldraw, Figma and draw.io; Ctrl+Shift+E in Edge was not
 checked.
 
 New: a shareable link. A quiet "Share" button with a share icon (a box with
-an arrow) sits inside the Export pill, before Export. It copies a URL with the
+an arrow) sits at the right end of the editor's file tab strip (H4), on phones
+too. It copies a URL with the
 source compressed into it; opening the link loads that source, with no server
 storage. After a click the button reads "✓ Copied" in green (`#1B6B3A`,
 6.54:1 on white) for two seconds, announced through a polite live region. On a
-phone, Share goes in the More menu. Mocked and not chosen: Share in the top
+phone, it stays in the tab strip of the Code view. Mocked and not chosen: Share in the top
 pill, "Copy link" in the Export menu, an icon-only button; for the feedback, a
 toast above the button, a tooltip, and a toast at the bottom centre.
 
