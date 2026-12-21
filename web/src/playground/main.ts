@@ -11,6 +11,7 @@ import { createSplit } from "./split.ts";
 import { createFiles, type Files } from "./files.ts";
 import { createCheatSheet } from "./cheatsheet.ts";
 import { byId } from "../shared/dom.ts";
+import { playgroundTitle } from "../core/title.ts";
 
 // /example sends only the source; this is the name of the file it comes from.
 const EXAMPLE_NAME = "mangahub.c4";
@@ -62,7 +63,10 @@ const sourceFiles = createFiles({
   view: editor,
   input: byId<HTMLInputElement>("open-input"),
   exampleName: EXAMPLE_NAME,
-  onName: titleBlock.setName,
+  onName: (name) => {
+    titleBlock.setName(name);
+    document.title = playgroundTitle(name);
+  },
   onReplaced: () => {
     preview.fitNext();
     void compileLoop.now();
