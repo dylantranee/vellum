@@ -1,4 +1,3 @@
-# Stage 1: bundle the frontend (landing, playground, docs) with esbuild.
 FROM node:24-slim AS web
 WORKDIR /src
 COPY web/package.json web/package-lock.json web/
@@ -6,7 +5,6 @@ RUN cd web && npm ci
 COPY web/ web/
 RUN cd web && npm run build
 
-# Stage 2: install vellum with the built bundle and serve the site.
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
