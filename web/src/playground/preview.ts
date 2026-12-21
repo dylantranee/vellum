@@ -1,30 +1,20 @@
-// The sheet: shows the last good drawing, with zoom and pan. Only the server draws;
-// this module places the SVG. The view (scale and offset) is a CSS transform on the
-// canvas and survives recompiles, so the area being looked at stays in place.
-import type { DiagramSummary } from "../shared/api.ts";
+// The drawing: shows the last good drawing, with zoom, pan, Fit and pinch. Only
+// the server draws; this module places the SVG. The view (scale and offset) is a
+// CSS transform on the canvas and survives recompiles, so the area being looked at
+// stays in place. The maths is in core/zoom.ts.
 import { required } from "../shared/dom.ts";
+import { fitView, zoomAt, pinchView, type Insets, type Point, type Size, type View } from "../core/zoom.ts";
 
-const MIN_SCALE = 0.1;
-const MAX_SCALE = 8;
 const STEP = 1.25;
-const FIT_MARGIN = 24;
 
-const clamp = (s: number): number => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
-
-interface View {
-  scale: number;
-  x: number;
-  y: number;
-}
-
-interface Size {
-  width: number;
-  height: number;
+export interface PreviewOptions {
+  /** The chrome over the viewport's edges, which Fit keeps the drawing clear of. */
+  insets: () => Insets;
 }
 
 export interface Preview {
-  /** Put a freshly compiled drawing on the sheet; the first one is fitted. */
-  show(markup: string, summary: DiagramSummary | null): void;
+  /** Put a freshly compiled drawing on the sheet; the first one with anything drawn is fitted. */
+  show(markup: string, drawn: boolean): void;
   /** Fit the next drawing to the sheet, as after opening another file. */
   fitNext(): void;
   zoomIn(): void;
@@ -37,10 +27,9 @@ export interface Preview {
   readonly svg: string | null;
 }
 
-export function createPreview(sheet: HTMLElement): Preview {
+export function createPreview(sheet: HTMLElement, { insets }: PreviewOptions): Preview {
   const viewport = required(sheet, ".sheet-viewport");
   const canvas = required(sheet, ".sheet-canvas");
-  const empty = required(sheet, ".sheet-empty");
   const listeners: ((scale: number) => void)[] = [];
   let svg: string | null = null;
   let view: View = { scale: 1, x: 0, y: 0 };
@@ -63,75 +52,82 @@ export function createPreview(sheet: HTMLElement): Preview {
     return width && height ? { width, height } : null;
   }
 
-  /** Zoom to `scale`, keeping the sheet point under (cx, cy) in place. */
-  function zoomAt(scale: number, cx: number, cy: number): void {
-    const s = clamp(scale);
-    const k = s / view.scale;
+  function zoomTo(scale: number, at: Point): void {
     fitted = false;
-    apply({ scale: s, x: cx - (cx - view.x) * k, y: cy - (cy - view.y) * k });
+    apply(zoomAt(view, scale, at));
   }
 
-  const zoomAtCentre = (scale: number): void =>
-    zoomAt(scale, viewport.clientWidth / 2, viewport.clientHeight / 2);
+  const centre = (): Point => ({ x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 });
 
   function fit(): void {
     const size = drawingSize();
     if (!size) return;
-    const w = viewport.clientWidth - 2 * FIT_MARGIN;
-    const h = viewport.clientHeight - 2 * FIT_MARGIN;
-    // Fit shrinks a large drawing but never enlarges a small one past 100%.
-    const s = clamp(Math.min(w / size.width, h / size.height, 1));
     fitted = true;
-    apply({
-      scale: s,
-      x: (viewport.clientWidth - size.width * s) / 2,
-      y: (viewport.clientHeight - size.height * s) / 2,
-    });
+    apply(fitView({ width: viewport.clientWidth, height: viewport.clientHeight }, size, insets()));
   }
+
+  const local = (event: PointerEvent | WheelEvent): Point => {
+    const r = viewport.getBoundingClientRect();
+    return { x: event.clientX - r.left, y: event.clientY - r.top };
+  };
 
   viewport.addEventListener(
     "wheel",
     (event) => {
       event.preventDefault();
-      const r = viewport.getBoundingClientRect();
       const factor = Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0015));
-      zoomAt(view.scale * factor, event.clientX - r.left, event.clientY - r.top);
+      zoomTo(view.scale * factor, local(event));
     },
     { passive: false },
   );
 
-  let drag: { id: number; x: number; y: number } | null = null;
+  // One pointer pans; two pinch. Each gesture starts from a snapshot of the view.
+  const pointers = new Map<number, Point>();
+  let gesture: { view: View; points: Map<number, Point> } | null = null;
+
+  function startGesture(): void {
+    gesture = pointers.size ? { view, points: new Map(pointers) } : null;
+    viewport.classList.toggle("is-panning", pointers.size > 0);
+  }
+
   viewport.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
-    drag = { id: event.pointerId, x: event.clientX - view.x, y: event.clientY - view.y };
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (pointers.size >= 2) return;
     viewport.setPointerCapture(event.pointerId);
-    viewport.classList.add("is-panning");
+    pointers.set(event.pointerId, local(event));
+    startGesture();
   });
   viewport.addEventListener("pointermove", (event) => {
-    if (!drag || drag.id !== event.pointerId) return;
+    if (!gesture || !pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, local(event));
     fitted = false;
-    apply({ ...view, x: event.clientX - drag.x, y: event.clientY - drag.y });
+    const ids = [...gesture.points.keys()];
+    const [a, b] = ids;
+    if (ids.length === 1 && a !== undefined) {
+      const from = gesture.points.get(a);
+      const to = pointers.get(a);
+      if (from && to) apply({ ...gesture.view, x: gesture.view.x + to.x - from.x, y: gesture.view.y + to.y - from.y });
+    } else if (a !== undefined && b !== undefined) {
+      const from = [gesture.points.get(a), gesture.points.get(b)] as const;
+      const to = [pointers.get(a), pointers.get(b)] as const;
+      if (from[0] && from[1] && to[0] && to[1]) apply(pinchView(gesture.view, [from[0], from[1]], [to[0], to[1]]));
+    }
   });
-  const endDrag = (event: PointerEvent): void => {
-    if (drag?.id !== event.pointerId) return;
-    drag = null;
-    viewport.classList.remove("is-panning");
+  const endPointer = (event: PointerEvent): void => {
+    if (!pointers.delete(event.pointerId)) return;
+    startGesture();
   };
-  viewport.addEventListener("pointerup", endDrag);
-  viewport.addEventListener("pointercancel", endDrag);
+  viewport.addEventListener("pointerup", endPointer);
+  viewport.addEventListener("pointercancel", endPointer);
 
   new ResizeObserver(() => {
     if (fitted) fit();
   }).observe(viewport);
 
   return {
-    show(markup, summary) {
+    show(markup, drawn) {
       canvas.innerHTML = markup;
       svg = markup;
-      // Every count in the summary is zero only when there is nothing to draw.
-      const drawn = summary ? Object.values(summary).some((n) => n > 0) : true;
-      empty.hidden = drawn;
-      canvas.hidden = !drawn;
       if (!placed && drawn) {
         placed = true;
         fit();
@@ -140,9 +136,9 @@ export function createPreview(sheet: HTMLElement): Preview {
     fitNext() {
       placed = false;
     },
-    zoomIn: () => zoomAtCentre(view.scale * STEP),
-    zoomOut: () => zoomAtCentre(view.scale / STEP),
-    actualSize: () => zoomAtCentre(1),
+    zoomIn: () => zoomTo(view.scale * STEP, centre()),
+    zoomOut: () => zoomTo(view.scale / STEP, centre()),
+    actualSize: () => zoomTo(1, centre()),
     fit,
     onView(fn) {
       listeners.push(fn);

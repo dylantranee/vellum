@@ -108,13 +108,11 @@ def test_the_ids_kept_from_the_old_playground_are_on_the_page(page, element_id):
     assert page.by_id(element_id)
 
 
-@pytest.mark.xfail(strict=True, reason="red: playground restyle not built yet")
 @pytest.mark.parametrize("element_id", NEW_IDS)
 def test_the_new_frozen_ids_are_on_the_page(page, element_id):
     assert page.by_id(element_id)
 
 
-@pytest.mark.xfail(strict=True, reason="red: playground restyle not built yet")
 def test_the_top_pill_holds_the_wordmark_file_actions_and_the_syntax_button(page):
     [pill] = page.find_all(lambda e: e.has_class("top-pill"))
 
@@ -126,7 +124,6 @@ def test_the_top_pill_holds_the_wordmark_file_actions_and_the_syntax_button(page
     assert syntax.attrs["aria-expanded"] == "false"
 
 
-@pytest.mark.xfail(strict=True, reason="red: playground restyle not built yet")
 def test_the_more_menu_lists_the_file_actions_docs_and_github(page):
     more = page.by_id("more")
     assert more.attrs["aria-label"] == "More"
@@ -139,7 +136,6 @@ def test_the_more_menu_lists_the_file_actions_docs_and_github(page):
     assert items[4].attrs["href"] == REPO_URL
 
 
-@pytest.mark.xfail(strict=True, reason="red: playground restyle not built yet")
 def test_the_title_block_and_its_counts_are_gone(client):
     html = client.get("/playground").text
 
@@ -147,7 +143,6 @@ def test_the_title_block_and_its_counts_are_gone(client):
     assert "data-count" not in html
 
 
-@pytest.mark.xfail(strict=True, reason="red: playground restyle not built yet")
 def test_the_drawing_viewport_takes_focus(page):
     sheet = page.by_id("sheet")
     [viewport] = sheet.find_all(lambda e: e.has_class("sheet-viewport"))
@@ -156,7 +151,6 @@ def test_the_drawing_viewport_takes_focus(page):
     assert viewport.attrs["aria-label"] == "Drawing"
 
 
-@pytest.mark.xfail(strict=True, reason="red: playground restyle not built yet")
 def test_zoom_has_out_level_in_and_fit(page):
     assert page.by_id("zoom-out").attrs["aria-label"] == "Zoom out"
     assert page.by_id("zoom-actual").attrs["aria-label"] == "Zoom to 100%"
@@ -164,7 +158,6 @@ def test_zoom_has_out_level_in_and_fit(page):
     assert page.by_id("zoom-fit").attrs["aria-label"] == "Fit to screen"
 
 
-@pytest.mark.xfail(strict=True, reason="red: playground restyle not built yet")
 def test_export_opens_a_menu_with_the_two_downloads(page):
     export = page.by_id("export")
     assert export.text == "Export"
@@ -177,7 +170,6 @@ def test_export_opens_a_menu_with_the_two_downloads(page):
     assert page.by_id("download-png").text == "Download PNG"
 
 
-@pytest.mark.xfail(strict=True, reason="red: playground restyle not built yet")
 def test_phones_switch_between_code_and_drawing(page, body):
     toggle = page.by_id("view-toggle")
     buttons = toggle.find_all(lambda e: e.tag == "button")

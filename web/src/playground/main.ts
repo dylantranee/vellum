@@ -2,21 +2,30 @@
 // look, then the page's styles and modules.
 import "../shared/base.css";
 import "./style.css";
+import { Compartment } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { createEditor } from "../shared/editor.ts";
 import { createCompileLoop, type CompileLoop } from "../shared/compile.ts";
 import { createPreview } from "./preview.ts";
-import { createTitleBlock } from "./titleblock.ts";
 import { downloadPng, downloadSvg } from "./export.ts";
 import { createSplit } from "./split.ts";
 import { createFiles, type Files } from "./files.ts";
 import { createCheatSheet } from "./cheatsheet.ts";
-import { byId } from "../shared/dom.ts";
+import { createMenu } from "./menu.ts";
+import { createLayout } from "./layout.ts";
+import { byId, required } from "../shared/dom.ts";
 import { playgroundTitle } from "../core/title.ts";
+import { percent, type Insets } from "../core/zoom.ts";
 
 // /example sends only the source; this is the name of the file it comes from.
 const EXAMPLE_NAME = "mangahub.c4";
+// Fit keeps the drawing this far from the chrome around it.
+const DESKTOP_INSETS: Insets = { top: 72, right: 24, bottom: 72, left: 24 };
+const PHONE_GAP = 18;
+const PHONE_SIDE = 20;
 
-const onClick = (id: string, fn: () => unknown): void => byId(id).addEventListener("click", () => void fn());
+const body = document.body;
+const onClick = (el: HTMLElement, fn: () => unknown): void => el.addEventListener("click", () => void fn());
 
 // The editor reports changes to the files and the compile loop, which both need
 // the editor first; they are wired up right after it.
@@ -27,34 +36,69 @@ let loop: CompileLoop | undefined;
 const baseName = (): string => (files?.name ?? "").replace(/\.[^.]*$/, "") || "diagram";
 
 const sheet = byId("sheet");
-const preview = createPreview(sheet);
-const titleBlock = createTitleBlock(byId("title-block"));
-preview.onView(titleBlock.setZoom);
-onClick("zoom-out", preview.zoomOut);
-onClick("zoom-in", preview.zoomIn);
-onClick("zoom-actual", preview.actualSize);
-onClick("zoom-fit", preview.fit);
-onClick("download-svg", () => preview.svg && downloadSvg(preview.svg, baseName()));
-onClick("download-png", () => preview.svg && downloadPng(preview.svg, baseName()));
+const viewport = required(sheet, ".sheet-viewport");
+const topPill = required(document, ".top-pill");
+const toggle = byId("view-toggle");
 
-createSplit(byId("workspace"), byId("divider"));
+const layout = createLayout(body, toggle, () => {
+  if (preview.svg) requestAnimationFrame(() => preview.fit());
+});
+
+/** On phones the drawing fills the screen and Fit keeps it between the two bars. */
+function fitInsets(): Insets {
+  if (!layout.phone.matches) return DESKTOP_INSETS;
+  const area = viewport.getBoundingClientRect();
+  return {
+    top: topPill.getBoundingClientRect().bottom - area.top + PHONE_GAP,
+    right: PHONE_SIDE,
+    bottom: area.bottom - toggle.getBoundingClientRect().top + PHONE_GAP,
+    left: PHONE_SIDE,
+  };
+}
+
+const preview = createPreview(sheet, { insets: fitInsets });
+const zoomLevel = byId("zoom-actual");
+preview.onView((scale) => {
+  zoomLevel.textContent = percent(scale);
+});
+onClick(byId("zoom-out"), preview.zoomOut);
+onClick(byId("zoom-in"), preview.zoomIn);
+onClick(zoomLevel, preview.actualSize);
+onClick(byId("zoom-fit"), preview.fit);
+
+const exportButton = byId("export");
+createMenu(exportButton, byId("export-menu"));
+onClick(byId("download-svg"), () => preview.svg && downloadSvg(preview.svg, baseName()));
+onClick(byId("download-png"), () => preview.svg && downloadPng(preview.svg, baseName()));
+const setExportEnabled = (enabled: boolean): void => exportButton.setAttribute("aria-disabled", String(!enabled));
+setExportEnabled(false);
+
+createSplit(body, byId("divider"));
 createCheatSheet(byId("cheatsheet"), byId("syntax"));
 
+// Code lines wrap on phones; the compartment switches it when the window changes.
+const wrapping = new Compartment();
+const wrap = (): ReturnType<Compartment["of"]> => wrapping.of(layout.phone.matches ? EditorView.lineWrapping : []);
 const editor = createEditor(byId("editor"), {
+  extensions: [wrap()],
   onChange: (text) => {
     files?.autosave(text);
     loop?.schedule();
   },
 });
+layout.phone.addEventListener("change", () => {
+  editor.dispatch({ effects: wrapping.reconfigure(layout.phone.matches ? EditorView.lineWrapping : []) });
+});
 
 const compileLoop = createCompileLoop({
   view: editor,
-  status: byId("status"),
   problems: byId("problems"),
   sheet,
   onDrawing: (svg, summary) => {
-    preview.show(svg, summary);
-    titleBlock.setSummary(summary);
+    // Every count in the summary is zero only when there is nothing to draw.
+    const drawn = summary ? Object.values(summary).some((n) => n > 0) : true;
+    preview.show(svg, drawn);
+    setExportEnabled(drawn);
   },
 });
 loop = compileLoop;
@@ -64,7 +108,6 @@ const sourceFiles = createFiles({
   input: byId<HTMLInputElement>("open-input"),
   exampleName: EXAMPLE_NAME,
   onName: (name) => {
-    titleBlock.setName(name);
     document.title = playgroundTitle(name);
   },
   onReplaced: () => {
@@ -73,9 +116,21 @@ const sourceFiles = createFiles({
   },
 });
 files = sourceFiles;
-onClick("open", sourceFiles.open);
-onClick("save", sourceFiles.save);
-onClick("reset", sourceFiles.resetToExample);
+
+const actions: Record<string, () => unknown> = {
+  open: sourceFiles.open,
+  save: sourceFiles.save,
+  reset: sourceFiles.resetToExample,
+};
+for (const [id, action] of Object.entries(actions)) onClick(byId(id), action);
+
+// On phones the file actions, Docs and GitHub live in the More menu.
+const moreMenu = byId("more-menu");
+createMenu(byId("more"), moreMenu);
+for (const item of moreMenu.querySelectorAll<HTMLElement>("[data-action]")) {
+  const action = actions[item.dataset.action ?? ""];
+  if (action) onClick(item, action);
+}
 
 void sourceFiles.restore().then(() => compileLoop.now());
 
