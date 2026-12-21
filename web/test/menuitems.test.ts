@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { keepsMenuOpen } from "../src/core/menuitems.ts";
 
-test("the copies keep their menu open", { todo: "red" }, () => {
+test("the copies keep their menu open", () => {
   for (const action of ["copy-png", "copy-svg", "share"]) assert.equal(keepsMenuOpen(action), true, action);
 });
 
