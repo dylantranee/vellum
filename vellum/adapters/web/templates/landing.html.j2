@@ -118,9 +118,13 @@
         <h3>Mistakes answer back</h3>
         <p>Errors are underlined and listed with the line and column. The last good drawing stays on screen, dimmed, until you fix it.</p>
       </div>
-      <div class="clip" aria-hidden="true">
-        <div class="clip-editor"><pre><span class="tok-keyword">person</span> admin <span class="tok-string">"Admin"</span>
-  <span class="tok-keyword">below</span> <span class="swap"><span class="loop good">reader</span><span class="loop typo squiggle">redaer</span></span></pre><div class="clip-problem-slot"><div class="clip-problem loop problem-in"><b>2:9</b>did you mean 'reader'?</div></div></div>
+      <div class="clip clip-mistake" aria-hidden="true">
+        <div class="clip-editor"><pre><span class="ln">1</span><span class="tok-keyword">person</span> reader <span class="tok-string">"Reader"</span>
+<span class="ln">2</span><span class="tok-keyword">person</span> admin <span class="tok-string">"Admin"</span>
+<span class="ln swap"><span class="loop good">3</span><span class="loop typo error-line">3</span></span>  <span class="tok-keyword">below</span> <span class="swap"><span class="loop good">reader</span><span class="loop typo squiggle">redaer</span></span></pre><div class="clip-problem-slot"><div class="clip-problems loop problem-in">
+          <div class="clip-problems-head"><span class="clip-dot"></span>1 problem</div>
+          <div class="clip-problem"><span class="clip-problem-pos">3:9</span><span class="clip-problem-message">unknown element 'redaer'</span><span class="clip-problem-hint">did you mean 'reader' (line 1)?</span></div>
+        </div></div></div>
         <div class="clip-drawing centred loop dim">{{ drawing(examples[1].svg, "clip-error") }}</div>
         <div class="clip-pills"><span class="pill">100%</span><span class="pill primary">Export</span></div>
       </div>

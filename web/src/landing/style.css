@@ -570,18 +570,52 @@ pre, code { font-variant-ligatures: none; }
 
 .squiggle { text-decoration: underline wavy var(--danger); text-underline-offset: 3px; }
 
-.clip-problem-slot { height: 44px; overflow: hidden; }
-.clip-problem {
-  display: flex;
-  gap: 8px;
-  padding: 12px 14px;
-  background: var(--danger-tint);
-  color: var(--danger-text);
-  font-size: 12.5px;
-  transform: translateY(100%);
+/* The mistake clip is a miniature of the playground's error state: red line
+   number, squiggle, and the problem list's header and row (playground/style.css). */
+.clip-mistake .ln { display: inline-grid; width: 3ch; color: var(--code-line-number); font-variant-numeric: tabular-nums; }
+.clip-mistake .error-line { color: var(--danger); font-weight: 600; }
+
+/* The slot takes the list's height, so the slide-in moves nothing around it. */
+.clip-problem-slot { flex: none; overflow: hidden; }
+.clip-problems {
+  border-top: 1px solid var(--danger-rule);
+  background: var(--white);
+  font-size: 12px;
+  line-height: 1.45;
+  transform: translateY(calc(100% + 1px));
 }
 
-.clip-problem b { font-family: var(--font-mono); }
+.clip-problems-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--danger-rule);
+  background: var(--danger-tint);
+  color: var(--danger-text);
+  font-weight: 600;
+}
+
+.clip-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
+
+.clip-problem {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 9px;
+  margin: 0;
+  padding: 9px 12px;
+  color: var(--ink);
+}
+
+.clip-problem-pos {
+  min-width: 5ch;
+  color: var(--danger-text);
+  font: 600 11.5px / 1.45 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.clip-problem-hint { grid-column: 2; color: var(--muted); }
 
 .clip-menu {
   position: absolute;
@@ -639,7 +673,7 @@ pre, code { font-variant-ligatures: none; }
 @keyframes typo { 0%, 15% { opacity: 0; } 20%, 70% { opacity: 1; } 75%, 100% { opacity: 0; } }
 @keyframes good { 0%, 15% { opacity: 1; } 20%, 70% { opacity: 0; } 75%, 100% { opacity: 1; } }
 @keyframes dim { 0%, 18% { opacity: 1; } 24%, 70% { opacity: .4; } 76%, 100% { opacity: 1; } }
-@keyframes problem-in { 0%, 20% { transform: translateY(100%); } 26%, 70% { transform: none; } 76%, 100% { transform: translateY(100%); } }
+@keyframes problem-in { 0%, 20% { transform: translateY(calc(100% + 1px)); } 26%, 70% { transform: none; } 76%, 100% { transform: translateY(calc(100% + 1px)); } }
 @keyframes zoom { 0%, 15% { transform: none; } 35%, 60% { transform: scale(1.9); } 80%, 100% { transform: none; } }
 @keyframes gap-a-zoom { 0%, 20% { opacity: 1; } 25%, 75% { opacity: 0; } 80%, 100% { opacity: 1; } }
 @keyframes gap-b-zoom { 0%, 20% { opacity: 0; } 25%, 75% { opacity: 1; } 80%, 100% { opacity: 0; } }
@@ -827,6 +861,9 @@ pre, code { font-variant-ligatures: none; }
   .clip-editor pre { padding: 12px; font-size: 11.5px; line-height: 19px; }
   .clip-drawing { top: 156px; right: 10px; bottom: 56px; left: 10px; }
   .clip .box, .clip .arrow { zoom: .7; }
+  .clip-mistake { height: 362px; }
+  .clip-mistake .clip-editor { height: 168px; }
+  .clip-mistake .clip-drawing { top: 188px; }
 
   /* The comparison table: each row's name on its own line, the four tools in
      columns below, their names pinned under the header while it scrolls. */

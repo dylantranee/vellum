@@ -258,7 +258,6 @@ def _mistake_clip(page) -> Node:
     return feature.find(cls="clip")
 
 
-@pytest.mark.xfail(strict=True)
 def test_the_mistake_clip_types_a_typo_and_fixes_it(page):
     source = _mistake_clip(page).find("pre")
 
@@ -276,7 +275,6 @@ def test_the_mistake_clip_types_a_typo_and_fixes_it(page):
     assert [s.text() for s in source.find_all(cls="ln")][:2] == ["1", "2"]
 
 
-@pytest.mark.xfail(strict=True)
 def test_the_mistake_clip_lists_the_problem_as_the_playground_does(page):
     problems = _mistake_clip(page).find(cls="clip-problems")
 
