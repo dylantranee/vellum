@@ -64,7 +64,7 @@
         </pre>
         <ul id="hero-problems" class="hero-problems" aria-live="polite"></ul>
       </div>
-      <div id="hero-drawing" class="hero-drawing">{{ hero.svg }}</div>
+      <div id="hero-drawing" class="hero-drawing" role="img" aria-label="The C4 container diagram Vellum draws from this source">{{ hero.svg }}</div>
       {{ vel(120, "Vel, the Vellum mascot, peeking over the panel", "vel-peek", cheeks=True, blink=True) }}
     </div>
   </div>
@@ -84,7 +84,7 @@
       <span class="step-number">2</span>
       <h3>See the drawing</h3>
       <p>Boxes sized to their text, a system boundary, and arrows routed at right angles with labels.</p>
-      <div class="step-drawing">{{ drawing(examples[1].svg, "step") }}</div>
+      <div class="step-drawing" role="img" aria-label="A small shop diagram drawn by Vellum">{{ drawing(examples[1].svg, "step") }}</div>
     </div>
     <div class="step">
       <span class="step-number">3</span>
@@ -163,7 +163,7 @@
   <div class="examples">
     {%- for example in examples %}
     <a class="example" href="/playground" data-carry="{{ example.stem }}">
-      <span class="example-drawing">{{ drawing(example.svg, example.stem) }}</span>
+      <span class="example-drawing" aria-hidden="true">{{ drawing(example.svg, example.stem) }}</span>
       <span class="example-title">{{ example.title }}</span>
     </a>
     <template id="source-{{ example.stem }}">{{ example.source }}</template>

@@ -117,6 +117,9 @@ async function goLive(panel: HTMLElement, pre: HTMLElement, drawing: HTMLElement
     import("../shared/compile.ts"),
   ]);
   panel.classList.remove("is-typing");
+  // Take focus only if the visitor is still on the source: a Tab that went past it
+  // while the editor loaded must not be pulled back.
+  const keepFocus = document.activeElement === pre || document.activeElement === document.body;
   const host = document.createElement("div");
   host.className = "hero-live";
   pre.replaceWith(host);
@@ -135,7 +138,7 @@ async function goLive(panel: HTMLElement, pre: HTMLElement, drawing: HTMLElement
       drawing.innerHTML = svg;
     },
   });
-  view.focus();
+  if (keepFocus) view.focus();
   return () => view.state.doc.toString();
 }
 

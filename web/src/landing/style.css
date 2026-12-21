@@ -770,8 +770,9 @@ pre, code { font-variant-ligatures: none; }
   font-size: 14px;
 }
 
+.site-footer { align-items: center; }
 .site-footer .licence { margin-right: auto; }
-.site-footer a { color: var(--muted); }
+.site-footer a { display: inline-flex; align-items: center; min-height: 24px; color: var(--muted); }
 .site-footer a:hover { color: var(--ink); }
 
 /* Sections rise into view where scroll-driven animations exist; elsewhere they
