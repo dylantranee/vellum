@@ -271,7 +271,6 @@ def test_the_mistake_clip_types_a_typo_and_fixes_it(page):
     assert [s.text() for s in source.find_all(cls="ln")][:2] == ["1", "2"]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_the_mistake_clips_dimmed_drawing_is_the_compilers_drawing_of_its_source(page):
     drawing = _mistake_clip(page).find(cls="clip-drawing").find("svg", cls="vellum-diagram")
 

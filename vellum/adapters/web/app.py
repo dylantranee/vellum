@@ -73,6 +73,17 @@ def _first_error(compile_diagram: CompileDiagram, source: str) -> DiagramError:
     return result.errors[0]
 
 
+def _corrected(source: str, error: DiagramError) -> str:
+    """``source`` with the error's token replaced by its suggestion: the source
+    before the typo, which the mistake clip draws dimmed."""
+    if not error.suggestion or not error.length:
+        raise ValueError("the landing mistake example's error must carry a suggestion")
+    lines = source.split("\n")
+    line, start = lines[error.line - 1], error.col - 1
+    lines[error.line - 1] = line[:start] + error.suggestion + line[start + error.length :]
+    return "\n".join(lines)
+
+
 def _underlined(error: DiagramError) -> tuple[str, str, str]:
     """The error's source line split around the span it covers: (before, span,
     after). The span is the snippet's caret run (the compiler's own token span),
@@ -117,6 +128,9 @@ def create_app(
             "source": examples[LANDING_MISTAKE],
             "error": mistake,
             "line": _underlined(mistake),
+            "drawing": _drawing(
+                compile_diagram, _corrected(examples[LANDING_MISTAKE], mistake)
+            ),
         },
     }
     docs_page = render_docs(docs_markdown, repo_url)
