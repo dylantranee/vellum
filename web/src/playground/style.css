@@ -883,6 +883,9 @@ body[data-code-dot] .code-dot { display: inline-block; }
     font-weight: 600;
   }
 
+  /* With Export in the Download menu, the bottom right holds only Fit, which the Code view does not need. */
+  body[data-layout="code"] .tools { display: none; }
+
   body[data-layout="code"] #zoom-fit,
   body[data-layout="code"] .zoom-level,
   body[data-view="empty"] .zoom-level { display: none; }
