@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Empty editor: Vel in the drawing area, two buttons</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..800&amp;family=Geist+Mono:wght@400;600&amp;display=swap">
+<style>
+body{margin:0}
+.s1{font-family:"Onest",sans-serif;color:#10263D}
+.s1 button{font:500 13px/1 "Onest",sans-serif;color:#10263D;background:none;border:0;border-radius:999px;padding:8px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.s1 button:hover{background:#E6EAEE}.s1 button:focus-visible{outline:2px solid #1F2933;outline-offset:1px}
+.s1 .ib{width:34px;height:34px;padding:0;justify-content:center}
+.s1 .pri{background:#1F2933;color:#FFFFFF}.s1 .pri:hover{background:#1F2933}
+.s1 .chip{font-size:12px;font-weight:600;border-radius:999px;padding:6px 11px;display:inline-flex;align-items:center;gap:6px}
+.s1 pre{margin:0;font:12.5px/21px "Geist Mono",monospace;color:#1B3550;white-space:pre}
+.s1 .ln{color:#93A9C0}.s1 .k{color:#10263D;font-weight:600}.s1 .s{color:#0A55A8}.s1 .h{color:#9A3F12}.s1 .a{color:#4B6580}.s1 .c{color:#6A8098;font-style:italic}.s1 .n{color:#9A3F12}.s1 .x{color:#4B6580}
+.s1 .sq{text-decoration:underline wavy #C62828;text-underline-offset:3px}
+.s1 .ref h4{margin:16px 0 6px;font:600 12px 'Geist Mono',monospace;color:#4B6580;text-transform:uppercase;letter-spacing:.04em}
+.s1 .ref h4:first-child{margin-top:0}
+.s1 .ref pre{font-size:12px;line-height:19px;background:#EEF3F8;border-radius:8px;padding:8px 10px}
+.s1 .ref p{margin:4px 0 0;font-size:13px;line-height:1.45;color:#2A4058}
+.s1 .ghost{color:#93A9C0}
+</style>
+</helmet>
+<div class="s1" style="height:900px;position:relative;overflow:hidden;background:#E2EDF8"><section style="position:absolute;left:16px;top:72px;bottom:16px;width:470px;background:#FFFFFFEB;border-radius:16px;box-shadow:0 1px 2px #0A2A4A1F,0 8px 28px #0A2A4A1A;display:flex;flex-direction:column;overflow:hidden"><pre style="padding:16px;overflow:hidden;flex:1"><span class="ln"> 1</span>  <span class="caret" style="display:inline-block;width:2px;height:16px;background:#0A55A8;vertical-align:-3px"></span></pre></section><div style="position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:6px">
+<span style="display:flex;align-items:center;gap:2px;padding:4px;background:#FFFFFFEB;border-radius:999px;box-shadow:0 1px 2px #0A2A4A1F,0 4px 16px #0A2A4A14"><button type="button" class="ib" aria-label="Zoom out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><span style="font-size:13px;font-weight:500;width:44px;text-align:center">50%</span><button type="button" class="ib" aria-label="Zoom in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="ib" aria-label="Fit to screen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></span>
+<span style="display:flex;padding:4px;background:#FFFFFFEB;border-radius:999px;box-shadow:0 1px 2px #0A2A4A1F,0 4px 16px #0A2A4A14"><button type="button" class="pri" aria-disabled="true" style="opacity:.4"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export</button></span></div><div style="position:absolute;left:16px;top:16px;display:flex;align-items:center;gap:2px;padding:4px;background:#FFFFFFEB;border-radius:999px;box-shadow:0 1px 2px #0A2A4A1F,0 4px 16px #0A2A4A14"><a href="#" aria-label="Vellum home" style="display:flex;align-items:center;gap:7px;margin:0 6px 0 6px;padding:4px 6px;border-radius:999px;text-decoration:none;color:#10263D"><svg viewBox="40 30 160 180" width="20" height="20" aria-hidden="true" style="display:block"><path d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" fill="#fff" stroke="#10263D" stroke-width="12" stroke-linejoin="round"></path><path d="M150 36 V60 Q150 70 160 70 H184" fill="#CFE4FB" stroke="#10263D" stroke-width="12" stroke-linejoin="round"></path><circle cx="102" cy="118" r="15" fill="#10263D"></circle><circle cx="140" cy="118" r="15" fill="#10263D"></circle></svg><span style="font:600 16px/1 'Onest',sans-serif;letter-spacing:-.02em">Vellum</span></a><button type="button" class="">Open</button><button type="button" class="">Save</button><button type="button" class="">Reset to example</button><span style="width:1px;height:20px;background:#C9D8E8;margin:0 4px"></span><button type="button" class="ib" aria-label="Syntax reference"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6v.6M12 17v.01"/></svg></button></div><div style="position:absolute;left:calc(502px + (100% - 502px)/2);top:50%;transform:translate(-50%,-50%);width:420px;text-align:center"><svg viewBox="0 0 240 240" width="132" height="132" aria-hidden="true"><path d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" fill="#fff" stroke="#10263D" stroke-width="5" stroke-linejoin="round"/><path d="M150 36 V60 Q150 70 160 70 H184" fill="#CFE4FB" stroke="#10263D" stroke-width="5" stroke-linejoin="round"/><circle cx="102" cy="112" r="8" fill="#10263D"/><circle cx="140" cy="112" r="8" fill="#10263D"/><circle cx="104.5" cy="109.5" r="2.6" fill="#fff"/><circle cx="142.5" cy="109.5" r="2.6" fill="#fff"/><ellipse cx="88" cy="132" rx="8" ry="4.5" fill="#F7B6B6" opacity=".75"/><ellipse cx="154" cy="132" rx="8" ry="4.5" fill="#F7B6B6" opacity=".75"/><path d="M110 134 Q121 144 132 134" fill="none" stroke="#10263D" stroke-width="5" stroke-linecap="round"/></svg><h3 style="margin:10px 0 6px;font-size:22px">Nothing to draw yet</h3><p style="margin:0 0 18px;font-size:15px;line-height:1.5;color:#2A4058">Start with a person or a container, or load the MangaHub example.</p><div style="display:flex;gap:10px;justify-content:center"><button type="button" class="pri" style="padding:10px 16px">Load the example</button></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
