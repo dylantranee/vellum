@@ -64,7 +64,9 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
     try:
         parsed = parser.parse(source)
     except SourceError as error:
-        return LayoutOutcome(None, errors=error.errors)
+        return LayoutOutcome(
+            None, errors=tuple(sorted(error.errors, key=lambda e: (e.line, e.col)))
+        )
     problem = to_layout_problem(parsed.model, text)
     try:
         placements = PlacementSolver().solve(problem)

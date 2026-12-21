@@ -1,6 +1,3 @@
-import pytest
-
-
 def test_duplicate_id_is_reported_at_the_second_declaration(compile_diagram):
     result = compile_diagram.execute(
         'person reader "Reader"\n'
@@ -88,7 +85,6 @@ def test_layout_error_carries_a_snippet_of_the_declaration(compile_diagram):
     assert error.snippet == 'person p "P" right-of a gap=20\n' + " " * 7 + "^"
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_errors_are_listed_in_source_order(compile_diagram):
     result = compile_diagram.execute(
         'person a "A"\n'
