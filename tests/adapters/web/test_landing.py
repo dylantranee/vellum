@@ -261,14 +261,14 @@ def test_the_footer_has_version_licence_docs_and_source(page):
     links = [(a.words(), a.attrs.get("href")) for a in footer.find_all("a")]
 
     assert footer.find(cls="licence").words() == "Vellum 0.1.0 - MIT License"
-    assert links == [("Docs", "/docs"), ("github.com/DylanTran0/vellum", "https://github.com/DylanTran0/vellum")]
+    assert links == [("Docs", "/docs"), ("github.com/dylantranee/vellum", "https://github.com/dylantranee/vellum")]
 
 
 def test_the_header_is_the_site_nav_with_a_playground_button(page):
     nav = page.find("nav", aria_label="Site")
     hrefs = [a.attrs.get("href") for a in nav.find_all("a")]
 
-    assert hrefs == ["/", "/docs", "https://github.com/DylanTran0/vellum", "/playground"]
+    assert hrefs == ["/", "/docs", "https://github.com/dylantranee/vellum", "/playground"]
     assert nav.find("a", aria_label="Vellum on GitHub")
     button = nav.find("a", href="/playground")
     assert [s.words() for s in button.find_all("span")] == ["Open the playground", "Playground"]

@@ -21,7 +21,7 @@ EXAMPLE = EXAMPLES.joinpath("mangahub.c4")
 DOCS = files("vellum").joinpath("docs", "language.md")
 
 # A placeholder until the public repository exists; the one place it is written.
-REPO_URL = "https://github.com/DylanTran0/vellum"
+REPO_URL = "https://github.com/dylantranee/vellum"
 
 
 def build_compile_diagram() -> CompileDiagram:

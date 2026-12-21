@@ -80,7 +80,7 @@ def test_each_page_but_the_playground_has_the_site_nav(client, path):
     nav = re.search(r'<nav[^>]*aria-label="Site"[^>]*>(.*?)</nav>', html, re.S)
     assert nav, "no Site nav"
     links = set(re.findall(r'<a[^>]*\shref="([^"]*)"', nav.group(1)))
-    assert links == {"/", "/playground", "/docs", "https://github.com/DylanTran0/vellum"}
+    assert links == {"/", "/playground", "/docs", "https://github.com/dylantranee/vellum"}
     assert 'aria-label="Vellum on GitHub"' in nav.group(1)
 
 
@@ -90,4 +90,4 @@ def test_the_playground_pill_links_home_and_reaches_docs_and_github(client):
     assert re.search(r'<a class="wordmark" href="/"', html)
     more = re.search(r'<div id="more-menu"[^>]*>(.*?)</div>', html, re.S).group(1)
     assert 'href="/docs"' in more
-    assert 'href="https://github.com/DylanTran0/vellum"' in more
+    assert 'href="https://github.com/dylantranee/vellum"' in more
