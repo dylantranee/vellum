@@ -129,6 +129,10 @@ The grammar accepts more than the language does. Syntax errors come from the
 parser. Every rule above that the grammar cannot express (unique and declared
 ids, attribute names and values, placement targets and cycles, relationship
 endpoints, the `gap` limit) is checked after parsing and reported at the token
-it concerns. Overlaps are found last, after layout. Every error has a line and
-column, the source line with carets under the problem and, for a near miss, a
-"did you mean" suggestion.
+it concerns, one error per token. A declaration with an error still declares
+its id: its own placements are skipped and references to it add no errors.
+Overlaps are found last, after layout. Errors are listed in source order. Every
+error has a line and column, counted in characters, the source line with carets
+under the problem and, for a near miss, a "did you mean" suggestion; a suggested
+element names the line it is declared on: `did you mean 'catalog' (line 21)?`.
+A missing token is reported just after the token before it.
