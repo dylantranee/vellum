@@ -235,7 +235,6 @@ def test_the_problem_list_has_a_header_that_toggles_it(page):
     assert toggle.tag == "button"
     assert toggle.attrs["aria-controls"] == "problems"
     assert toggle.attrs["aria-expanded"] == "true"
-    # Hidden until the list overflows; a plain header row counts fewer problems.
     assert "hidden" in toggle.attrs
     [plain] = panel.find_all(lambda e: e.has_class("problems-head") and e.tag != "button")
     assert "hidden" in plain.attrs

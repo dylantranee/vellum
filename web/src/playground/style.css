@@ -390,9 +390,6 @@ body[data-view="offline"] .offline-line { display: flex; }
 /* Code / Drawing: phones only */
 .view-toggle { display: none; }
 
-/* Problems under the editor, under a header that counts the errors. Past its max
-   height the list scrolls under the pinned header, cutting a row to show it; the
-   header then becomes a toggle that collapses the list (core/problems.ts). */
 .problems-panel {
   flex: none;
   display: flex;

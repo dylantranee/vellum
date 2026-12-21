@@ -1,11 +1,7 @@
-// The header row above the problem list (docs/design.md, "Playground", Error).
-// It counts the errors; once the open list overflows its max height it becomes
-// a toggle that collapses the list, until the errors are gone (core/problems.ts).
 import { byId, required } from "../shared/dom.ts";
 import { problemsHead, problemsLabel, stillCollapsed } from "../core/problems.ts";
 
 export interface ProblemsHeader {
-  /** Call after the list has been refilled, with the number of errors in it. */
   update(count: number): void;
 }
 
@@ -32,7 +28,6 @@ export function createProblemsHeader(panel: HTMLElement): ProblemsHeader {
     collapsed = toggle.getAttribute("aria-expanded") === "true";
     render();
   });
-  // A wider or narrower card changes how much of the list fits.
   new ResizeObserver(render).observe(panel.parentElement ?? panel);
 
   return {
