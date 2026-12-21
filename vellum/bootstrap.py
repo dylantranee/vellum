@@ -14,8 +14,13 @@ from vellum.adapters.web.server import run as run_server
 from vellum.application.check_diagram import CheckDiagram
 from vellum.application.compile_diagram import CompileDiagram
 
-# A link to examples/mangahub.c4, shipped as package data.
-EXAMPLE = files("vellum").joinpath("examples", "mangahub.c4")
+# Links to examples/*.c4 and docs/language.md, shipped as package data.
+EXAMPLES = files("vellum").joinpath("examples")
+EXAMPLE = EXAMPLES.joinpath("mangahub.c4")
+DOCS = files("vellum").joinpath("docs", "language.md")
+
+# A placeholder until the public repository exists; the one place it is written.
+REPO_URL = "https://github.com/DylanTran0/vellum"
 
 
 def build_compile_diagram() -> CompileDiagram:
@@ -32,6 +37,15 @@ def build_check_diagram() -> CheckDiagram:
 
 def _example_source() -> str:
     return EXAMPLE.read_text(encoding="utf-8")
+
+
+def _examples() -> dict[str, str]:
+    """Every shipped example by stem: mangahub, hero, shop, blog and mistake."""
+    return {
+        entry.name.removesuffix(".c4"): entry.read_text(encoding="utf-8")
+        for entry in EXAMPLES.iterdir()
+        if entry.name.endswith(".c4")
+    }
 
 
 def build_app():
