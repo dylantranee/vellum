@@ -11,6 +11,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirro
 import { bracketMatching, indentUnit } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { lintGutter } from "@codemirror/lint";
+import { utf16Offset } from "../core/columns.ts";
 import { grammarHighlighting } from "./highlight.ts";
 import "./code.css";
 
@@ -98,10 +99,10 @@ export function createEditor(
   });
 }
 
-/** Offset of a 1-based line and 1-based column, clamped to the document. */
+/** Offset of a 1-based line and 1-based code-point column, clamped to the document. */
 export function offsetAt(state: EditorState, line: number, col: number): number {
   const l = state.doc.line(Math.min(Math.max(line, 1), state.doc.lines));
-  return Math.min(l.from + Math.max(col - 1, 0), l.to);
+  return l.from + utf16Offset(l.text, col);
 }
 
 /** Put the cursor at a 1-based line and column, scrolled into view. */

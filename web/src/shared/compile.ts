@@ -6,22 +6,15 @@ import type { EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { fetchJson, type CompileResponse, type DiagramSummary, type SourceError } from "./api.ts";
-import { moveCursor, offsetAt } from "./editor.ts";
+import { errorSpan } from "../core/columns.ts";
+import { moveCursor } from "./editor.ts";
 
 const DELAY_MS = 300;
 
-/** The word at `from`, so the squiggle covers the whole offending token. */
-function diagnosticRange(state: EditorState, line: number, col: number): { from: number; to: number } {
-  let from = offsetAt(state, line, col);
-  const end = state.doc.lineAt(from).to;
-  let to = from;
-  while (to < end && !" \t".includes(state.doc.sliceString(to, to + 1))) to += 1;
-  if (to === from) {
-    // At the end of a line (or the file): mark the character before it.
-    if (from > state.doc.lineAt(from).from) from -= 1;
-    else to = Math.min(from + 1, state.doc.length);
-  }
-  return { from, to };
+function diagnosticRange(state: EditorState, e: SourceError): { from: number; to: number } {
+  const l = state.doc.line(Math.min(Math.max(e.line, 1), state.doc.lines));
+  const { start, end } = errorSpan(l.text, e.col, e.length);
+  return { from: l.from + start, to: Math.min(l.from + end, state.doc.length) };
 }
 
 /** What one compile ended in; the page maps it to its own state. */
@@ -100,7 +93,7 @@ export function createCompileLoop({
     const diagnostics = errors
       .filter((e) => e.line > 0)
       .map((e): Diagnostic => ({
-        ...diagnosticRange(state, e.line, e.col),
+        ...diagnosticRange(state, e),
         severity: "error",
         message: e.suggestion ? `${e.message}. Did you mean '${e.suggestion}'?` : e.message,
       }));
