@@ -33,6 +33,24 @@ def test_vd_build_reports_an_error_with_its_position_and_exits_1(tmp_path, capsy
     assert f"{source}:2:6: error: unknown element 'b'" in capsys.readouterr().err
 
 
+@pytest.mark.xfail(strict=True, reason="red")
+def test_vd_check_names_the_line_of_a_suggested_element(tmp_path, capsys):
+    source = tmp_path / "bad.c4"
+    source.write_text('person reader "R"\nperson admin "A" below redaer\n', encoding="utf-8")
+
+    status = main(["check", str(source)])
+
+    assert status == 1
+    # 'person admin "A" below ' is 23 characters: the reference is at column 24.
+    assert capsys.readouterr().err.split("\n") == [
+        f"{source}:2:24: error: unknown element 'redaer'",
+        'person admin "A" below redaer',
+        " " * 23 + "^^^^^^",
+        "  did you mean 'reader' (line 1)?",
+        "",
+    ]
+
+
 def test_vd_check_exits_0_for_the_example_and_1_with_an_error(tmp_path, capsys):
     bad = tmp_path / "bad.c4"
     bad.write_text('person a "A"\na -> b "uses"\n', encoding="utf-8")

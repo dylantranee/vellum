@@ -229,6 +229,7 @@ def test_the_comparison_table_is_the_design_table_verbatim(page):
 # The file is bad.c4, as on the boards and in the README; a longer name made the first
 # line scroll sideways at 390 px. As on the board, the misspelt name is
 # underlined in the source line instead of a caret line under it.
+@pytest.mark.xfail(strict=True, reason="red")
 def test_the_mistake_is_the_compilers_own_message_with_the_name_underlined(page):
     example = ROOT / "examples" / "bad.c4"
     source_line = example.read_text(encoding="utf-8").splitlines()[1]
@@ -237,7 +238,7 @@ def test_the_mistake_is_the_compilers_own_message_with_the_name_underlined(page)
     assert error.text().split("\n") == [
         f"{example.name}:2:28: error: unknown element 'redaer'",
         source_line,
-        "  did you mean 'reader'?",
+        "  did you mean 'reader' (line 1)?",
     ]
     assert [span.text() for span in error.find_all("span", cls="squiggle")] == ["redaer"]
     assert "^" not in error.text()
