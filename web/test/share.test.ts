@@ -18,39 +18,39 @@ reader -> tui "Uses"
 tui -> backend "Calls the API"
 `;
 
-test("a source comes back from its own link unchanged", { todo: "red" }, async () => {
+test("a source comes back from its own link unchanged", async () => {
   for (const source of [MANGAHUB, "", "person a \"A\"\n", MANGAHUB.repeat(40)]) {
     assert.equal(await sourceFromHash(await shareHash(source)), source);
   }
 });
 
-test("unicode survives the round trip", { todo: "red" }, async () => {
+test("unicode survives the round trip", async () => {
   const source = 'person yuki "雪 Yuki" desc="Lit les mangas – ✓ 📚"\n';
   assert.equal(await sourceFromHash(await shareHash(source)), source);
 });
 
-test("the fragment is #s= and URL-safe base64 without padding", { todo: "red" }, async () => {
+test("the fragment is #s= and URL-safe base64 without padding", async () => {
   const hash = await shareHash(MANGAHUB.repeat(3) + "é~?/+");
   assert.match(hash, /^#s=[A-Za-z0-9_-]+$/);
 });
 
-test("the link is shorter than the source it carries", { todo: "red" }, async () => {
+test("the link is shorter than the source it carries", async () => {
   assert.ok((await shareHash(MANGAHUB)).length < MANGAHUB.length);
 });
 
-test("a hand-made stored deflate block decodes", { todo: "red" }, async () => {
+test("a hand-made stored deflate block decodes", async () => {
   // Stored block, final: 01, LEN 2 = 02 00, NLEN = FD FF, then "hi" = 68 69.
   // base64url of 01 02 00 FD FF 68 69 is AQIA_f9oaQ.
   assert.equal(await sourceFromHash("#s=AQIA_f9oaQ"), "hi");
 });
 
-test("a fragment without a source is null", { todo: "red" }, async () => {
+test("a fragment without a source is null", async () => {
   for (const hash of ["", "#", "#s=", "#x=AQIA_f9oaQ", "#section-2"]) {
     assert.equal(await sourceFromHash(hash), null, hash);
   }
 });
 
-test("a malformed fragment is null, not an error", { todo: "red" }, async () => {
+test("a malformed fragment is null, not an error", async () => {
   const malformed = [
     "#s=!!!!", // not base64url
     "#s=aGVsbG8", // base64 of "hello", which is not deflate data
