@@ -187,6 +187,21 @@ button {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.source.keyboard-focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.editor-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .editor {
@@ -195,10 +210,68 @@ button {
   padding-top: 4px;
 }
 
-.editor .cm-editor .cm-gutters { background: transparent; }
 /* The line number turns red instead of a dot in a gutter of its own. */
 .editor .cm-editor .cm-gutter-lint { display: none !important; } /* CodeMirror sets gutters to flex !important */
 .editor .cm-editor .cm-content { padding: 12px 0; }
+.editor .cm-editor .cm-lineNumbers .cm-error-line { color: var(--danger); font-weight: 600; }
+
+/* Buttons outside the pills */
+.outline-button,
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: 500 13px / 1 var(--font-ui);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.outline-button {
+  background: none;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+}
+
+.outline-button:hover { background: var(--hover); }
+
+.primary-button {
+  padding: 10px 16px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+
+/* Server unreachable: a line at the foot of the editor */
+.offline-line {
+  display: none;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--danger-rule);
+  background: var(--danger-tint);
+  color: var(--danger-text);
+}
+
+body[data-view="offline"] .offline-line { display: flex; }
+
+.dot,
+.code-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.offline-line .status { font-weight: 700; }
+.offline-line .outline-button { margin-left: auto; }
 
 /* The card's right edge resizes the editor; it shows only while in use. */
 .divider {
@@ -296,8 +369,9 @@ button {
 
 .problem button,
 .problem-warning {
-  display: flex;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 10px;
   width: 100%;
   padding: 12px 14px;
   border: 0;
@@ -322,17 +396,52 @@ button {
 .problem-warning .problem-pos { color: var(--muted); }
 
 .problem-hint {
-  display: block;
+  grid-column: 2;
   color: var(--muted);
 }
 
-.status:empty { display: none; }
 .status { margin: 0; }
+
+/* Nothing to draw yet: Vel and one button, centred on the drawing's ground */
+.empty-state {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  width: min(420px, calc(100% - 48px));
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+body[data-view="empty"] .empty-state { display: flex; }
+
+.empty-state h2 {
+  margin: 10px 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.empty-state p {
+  margin: 0 0 18px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.vel-shine { fill: var(--white); }
+.vel-cheek { fill: var(--blush); opacity: 0.75; }
+.vel-smile { fill: none; stroke: var(--ink); stroke-linecap: round; }
+
+/* The red dot on Code (phones): an error or an unreachable server */
+.code-dot { display: none; width: 7px; height: 7px; }
+body[data-code-dot] .code-dot { display: inline-block; }
 
 /* The syntax panel, beside the editor and over the drawing */
 .cheatsheet {
   position: fixed;
-  z-index: 3;
+  z-index: 4;
   left: calc(var(--editor-width) + 28px);
   top: 72px;
   bottom: var(--edge);
@@ -340,19 +449,98 @@ button {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  /* Opaque: the drawing behind would show through a 92 % panel. */
+  background: var(--white);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
 }
 
 .cheatsheet:not(.is-open) { display: none; }
 
+/* Clear of the zoom and Export pills when the window is narrow. */
+@media (max-width: 1179px) {
+  .cheatsheet { bottom: 72px; }
+}
+
+.sheet-handle { display: none; }
+
+.cs-head {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+}
+
+.cs-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cs-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  cursor: pointer;
+}
+
+.cs-close:hover { background: var(--hover); }
+
 .cs-body {
   flex: 1;
+  min-height: 0;
   overflow: auto;
-  padding: 8px 16px 16px;
 }
 
 .cs-body:focus-visible { outline-offset: -2px; }
-.cheatsheet code { font-family: var(--font-mono); font-size: 12.5px; }
-.cs-footer { margin: 0; padding: 12px 16px; border-top: 1px solid var(--ground); }
+
+.cs-group {
+  padding: 8px 16px;
+  border-top: 1px solid var(--ground);
+}
+
+.cs-group h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cs-group h3 .cs-value { font-weight: 600; color: var(--ink); }
+
+.cs-row {
+  display: flex;
+  gap: 8px;
+  padding: 1px 0;
+}
+
+.cs-row code { font: 12.5px / 1.5 var(--font-mono); }
+.cs-row .cs-name { color: var(--ink); font-weight: 600; }
+.cs-name:empty { display: none; }
+.cs-value { color: var(--muted); }
+
+.cs-error {
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--danger-text);
+}
+
+.cs-foot {
+  flex: none;
+  padding: 12px 16px;
+  border-top: 1px solid var(--ground);
+}
+
+.cs-foot .outline-button {
+  display: flex;
+  min-height: 38px;
+  padding: 10px 14px;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .sheet-canvas { transition: none; }
@@ -376,11 +564,36 @@ button {
   #syntax { margin-left: auto; }
   #more { display: inline-flex; }
 
+  /* The editor and the problem list are two cards on a phone. */
   .source {
     right: var(--edge);
     top: 66px;
     bottom: 76px;
     width: auto;
+    gap: 12px;
+    overflow: visible;
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .editor-pane,
+  .problems {
+    overflow: hidden;
+    background: var(--panel);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-panel);
+  }
+
+  .problems { overflow: auto; border-top: 0; }
+
+  /* The syntax sheet covers the lower part; the editor ends above it. */
+  body[data-panel="syntax"] .source { bottom: calc(100% - 250px + 12px); }
+
+  .source.keyboard-focus { outline: none; }
+  .source.keyboard-focus .editor-pane {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 
   .editor .cm-editor .cm-scroller { font-size: 12px; line-height: 19px; }
@@ -438,7 +651,8 @@ button {
   }
 
   body[data-layout="code"] #zoom-fit,
-  body[data-layout="code"] .zoom-level { display: none; }
+  body[data-layout="code"] .zoom-level,
+  body[data-view="empty"] .zoom-level { display: none; }
 
   .export-menu {
     position: fixed;
@@ -455,8 +669,25 @@ button {
     bottom: 0;
     width: auto;
     height: calc(100% - 250px);
+    background: var(--white);
     border-radius: 22px 22px 0 0;
+    box-shadow: var(--shadow-menu);
   }
+
+  .sheet-handle {
+    display: block;
+    flex: none;
+    width: 40px;
+    height: 5px;
+    margin: 8px auto 0;
+    border-radius: 3px;
+    background: var(--divider);
+  }
+
+  .cs-head { padding: 6px 8px 6px 16px; }
+  .cs-close { display: inline-flex; }
+
+  .primary-button { align-self: stretch; padding: 13px 16px; font-size: 15px; }
 }
 
 /* Phones held sideways: the bars sit closer to the edges. */
@@ -466,4 +697,6 @@ button {
   .tools { bottom: 10px; }
   .pill .zoom-level { top: 62px; }
   .source { top: 58px; bottom: 62px; }
+  .cheatsheet { top: 58px; height: auto; }
+  body[data-panel="syntax"] .source { visibility: hidden; }
 }

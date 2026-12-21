@@ -182,7 +182,6 @@ def test_phones_switch_between_code_and_drawing(page, body):
 # Slice 2: the states.
 
 
-@pytest.mark.xfail(strict=True, reason="red: playground states not built yet")
 def test_the_syntax_panel_ends_with_read_the_full_docs(page):
     panel = page.by_id(page.by_id("syntax").attrs["aria-controls"])
 
@@ -195,7 +194,6 @@ def test_the_syntax_panel_ends_with_read_the_full_docs(page):
     assert _button_named(panel, "Close").tag == "button"
 
 
-@pytest.mark.xfail(strict=True, reason="red: playground states not built yet")
 def test_the_old_hints_are_gone(client):
     html = client.get("/playground").text
 
@@ -204,7 +202,6 @@ def test_the_old_hints_are_gone(client):
     assert "Is the server running" not in html
 
 
-@pytest.mark.xfail(strict=True, reason="red: playground states not built yet")
 def test_an_unreachable_server_has_its_line_and_retry_in_the_editor_card(page):
     [card] = page.find_all(lambda e: e.has_class("source"))
 
@@ -214,7 +211,6 @@ def test_an_unreachable_server_has_its_line_and_retry_in_the_editor_card(page):
     assert card.by_id("retry").text == "Retry now"
 
 
-@pytest.mark.xfail(strict=True, reason="red: playground states not built yet")
 def test_the_empty_state_has_vel_its_words_and_one_button(page):
     [empty] = page.find_all(lambda e: e.has_class("empty-state"))
 
@@ -228,7 +224,6 @@ def test_the_empty_state_has_vel_its_words_and_one_button(page):
     assert button.text == "Load the example"
 
 
-@pytest.mark.xfail(strict=True, reason="red: playground states not built yet")
 def test_the_code_dot_has_a_label_for_screen_readers(page):
     [code] = page.by_id("view-toggle").find_all(lambda e: e.attrs.get("data-layout") == "code")
 
@@ -239,7 +234,6 @@ def test_the_code_dot_has_a_label_for_screen_readers(page):
     assert label.attrs["data-offline"] == "Can't reach the server"
 
 
-@pytest.mark.xfail(strict=True, reason="red: playground states not built yet")
 def test_only_the_error_count_is_announced(page):
     assert "aria-live" not in page.by_id("problems").attrs
     count = page.by_id("problem-count")
