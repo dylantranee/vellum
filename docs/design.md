@@ -221,7 +221,9 @@ Copy PNG writes `image/png` (works in Chrome, Safari and Firefox; build the
 accepts it). Copy SVG writes the markup as text, since `image/svg+xml` on the
 clipboard works only in Chrome; add that type as well where
 `ClipboardItem.supports` says yes. Do not promise that SVG pastes as an image
-into office apps.
+into office apps. Copy PNG and Copy SVG keep the Export menu open; on
+success the item reads "✓ Copied" in green for two seconds, the same way as
+Share. Share in the phone More menu does the same.
 
 Keyboard shortcuts (Mac uses Cmd where this says Ctrl):
 
