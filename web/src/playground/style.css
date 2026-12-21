@@ -362,7 +362,9 @@ body[data-view="offline"] .offline-line { display: flex; }
   gap: 6px;
 }
 
-#share > [hidden] { visibility: hidden; }
+/* Beats the global [hidden] rule: the hidden label keeps its space but is not seen
+   or read. */
+#share > [hidden] { display: inline-flex !important; visibility: hidden; }
 
 #share .share-done { color: var(--success); }
 
