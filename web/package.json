@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p test/tsconfig.test.json",
     "clean": "node -e \"require('fs').rmSync('../vellum/adapters/web/static/dist', { recursive: true, force: true })\"",
-    "build": "npm run typecheck && npm run clean && esbuild src/playground/main.ts src/landing/main.ts src/docs/main.ts --bundle --splitting --minify --format=esm --target=es2022 --outbase=src --outdir=../vellum/adapters/web/static/dist --entry-names=[dir]/[name] --chunk-names=chunks/[name]-[hash] --asset-names=assets/[name]-[hash] --loader:.woff2=file --loader:.woff=file"
+    "build": "npm run typecheck && npm run clean && esbuild src/playground/main.ts src/landing/main.ts src/docs/main.ts --bundle --splitting --minify --format=esm --target=es2022 --outbase=src --outdir=../vellum/adapters/web/static/dist --entry-names=[dir]/[name] --chunk-names=chunks/[name]-[hash] --asset-names=assets/[name]-[hash] --loader:.woff2=file --loader:.woff=file",
+    "test": "node --test 'test/**/*.test.ts'"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
