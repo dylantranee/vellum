@@ -1,13 +1,13 @@
 // "Open the playground" carries a source into the playground (docs/design.md,
 // "Landing page": the hero editor's text once the visitor has edited it, or an
-// example's source). Links opt in with data-carry (see landing.html.j2).
-//
-// Slice 6 hook: playgroundHref is where the share codec goes. Until then it opens
-// the playground as it is, and carrying a source changes nothing.
+// example's source). Links opt in with data-carry (see landing.html.j2). The
+// source travels in the playground's share link (core/share.ts), which loads it
+// as one undoable change.
+import { shareHash } from "../core/share.ts";
 
 /** The URL that opens `source` in the playground. */
-export async function playgroundHref(_source: string): Promise<string> {
-  return "/playground";
+export async function playgroundHref(source: string): Promise<string> {
+  return `/playground${await shareHash(source)}`;
 }
 
 /**

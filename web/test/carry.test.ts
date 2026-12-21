@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { playgroundHref } from "../src/landing/carry.ts";
 import { sourceFromHash } from "../src/core/share.ts";
 
-test("the playground link carries the source in its share fragment", { todo: "red" }, async () => {
+test("the playground link carries the source in its share fragment", async () => {
   const source = 'person reader "Reader"\nsystem shop "Shop" {\n  container web "Web" right-of reader\n}\n';
   const href = await playgroundHref(source);
 
