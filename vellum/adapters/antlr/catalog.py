@@ -5,7 +5,14 @@ word is written out twice."""
 from __future__ import annotations
 
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
-from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES, RELATIONSHIP
+from vellum.adapters.antlr.vocabulary import (
+    ATTRIBUTES,
+    AXIS_EXAMPLES,
+    CHOICES,
+    EXAMPLES,
+    GAP_EXAMPLE,
+    RELATIONSHIP,
+)
 from vellum.application.dto import (
     AttributeReference,
     LanguageReference,
@@ -26,10 +33,12 @@ def _literal(text: str) -> str:
 def _attributes(context) -> tuple[AttributeReference, ...]:
     _, names = ATTRIBUTES[context]
     choices = CHOICES.get(context, {})
+    examples = EXAMPLES.get(context, {})
     return tuple(
         AttributeReference(
             name,
             tuple(e.value for e in choices[name]) if name in choices else None,
+            examples.get(name),
         )
         for name in names
     )
@@ -46,6 +55,8 @@ class AntlrLanguageCatalog:
                 alignments=tuple(_literal(a.value) for a in Alignment),
                 gap=_literal("gap"),
                 axes=tuple(a.value for a in Axis),
+                gap_example=GAP_EXAMPLE,
+                axis_examples=AXIS_EXAMPLES,
             ),
             relationship_arrow=_literal("->"),
             theme_targets=tuple(_literal(k.value) for k in ElementKind),

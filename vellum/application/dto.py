@@ -87,10 +87,12 @@ class CheckResult:
 
 @dataclass(frozen=True)
 class AttributeReference:
-    """An attribute name and, for an enum-valued one, its allowed values."""
+    """An attribute name and, for an enum-valued one, its allowed values; for a
+    free-form one, an example value as it is written in source."""
 
     name: str
     choices: tuple[str, ...] | None = None
+    example: str | None = None
 
 
 @dataclass(frozen=True)
@@ -99,6 +101,8 @@ class PlacementReference:
     alignments: tuple[str, ...]
     gap: str
     axes: tuple[str, ...]
+    gap_example: str | None = None
+    axis_examples: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)

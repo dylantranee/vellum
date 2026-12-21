@@ -55,7 +55,6 @@ def test_language_lists_the_container_shape(client):
     assert shape["choices"] == ["box", "terminal", "browser", "database"]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_language_carries_the_examples(client):
     language = client.get("/language").json()
 

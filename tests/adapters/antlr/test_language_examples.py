@@ -36,7 +36,6 @@ def _example(kind: str, name: str) -> str | None:
     return next(a.example for a in REFERENCE.attributes[kind] if a.name == name)
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 @pytest.mark.parametrize("kind, name, expected", EXAMPLES, ids=lambda v: v if " " not in v else "")
 def test_each_attribute_example_is_the_mangahub_value_and_compiles(compile_diagram, kind, name, expected):
     example = _example(kind, name)
@@ -45,7 +44,6 @@ def test_each_attribute_example_is_the_mangahub_value_and_compiles(compile_diagr
     assert compile_diagram.execute(_source(kind, f"{name}={example}")).errors == ()
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_every_free_attribute_has_an_example_and_no_choice_attribute_has_one():
     missing = [
         f"{kind}.{a.name}"
@@ -57,7 +55,6 @@ def test_every_free_attribute_has_an_example_and_no_choice_attribute_has_one():
     assert missing == []
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_placement_examples_are_the_mangahub_values_and_compile(compile_diagram):
     placement = REFERENCE.placement
     direction = placement.directions[placement.directions.index("right-of")]
