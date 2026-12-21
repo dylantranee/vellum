@@ -197,6 +197,7 @@ def test_how_it_works_has_three_steps(page):
     assert [h.words() for h in steps] == ["Write a .c4 file", "See the drawing", "Export it"]
 
 
+@pytest.mark.xfail(strict=True, reason="clips still show Export")
 def test_the_timeline_shows_four_playground_features(page):
     steps = page.find("section", id="features").find_all("h3")
 
@@ -204,8 +205,37 @@ def test_the_timeline_shows_four_playground_features(page):
         "Redraws as you type",
         "Mistakes answer back",
         "Zoom, pan and fit",
-        "Export SVG or PNG",
+        "Download SVG or PNG",
     ]
+
+
+@pytest.mark.xfail(strict=True, reason="clips still show Export")
+def test_no_clip_or_hero_shows_the_old_export_pill(page):
+    shown = [page.find("section", id="hero"), *page.find("section", id="features").find_all(cls="clip")]
+
+    for part in shown:
+        assert "Export" not in part.words()
+
+
+def _menu_labels(items: list[Node]) -> list[str]:
+    return [(item.find(cls="copy-idle") if item.find_all(cls="copy-idle") else item).words() for item in items]
+
+
+@pytest.mark.xfail(strict=True, reason="clips still show Export")
+def test_the_download_clip_opens_the_playgrounds_download_menu(page, client):
+    playground = parse(client.get("/playground").text)
+    feature = next(
+        f for f in page.find("section", id="features").find_all(cls="feature")
+        if f.find("h3").words() == "Download SVG or PNG"
+    )
+    clip = feature.find(cls="clip")
+
+    assert [b.words() for b in clip.find(cls="clip-toolbar").find_all(cls="clip-tool")] == [
+        "Open", "Download", "Examples",
+    ]
+    assert _menu_labels(clip.find(cls="clip-menu").find_all(cls="clip-item")) == _menu_labels(
+        playground.find(id="download-menu").find_all(role="menuitem")
+    )
 
 
 def test_each_example_is_a_real_drawing_with_its_title_and_no_counts(page):
