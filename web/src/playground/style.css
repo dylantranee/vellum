@@ -340,6 +340,15 @@ body[data-view="offline"] .offline-line { display: flex; }
 
 .export-pill { position: relative; }
 
+/* Share, then "Copied" in green for two seconds (ShareS3, ShareCopiedS3). */
+#share > :not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#share .share-done { color: var(--success); }
+
 .pill .zoom-level {
   justify-content: center;
   width: 48px;
@@ -628,6 +637,9 @@ body[data-code-dot] .code-dot { display: inline-block; }
 
   .zoom-pill,
   .export-pill { display: contents; }
+
+  /* On phones Share is in the More menu. */
+  #share { display: none; }
 
   #zoom-out,
   #zoom-in { display: none; }

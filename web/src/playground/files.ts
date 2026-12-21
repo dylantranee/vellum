@@ -28,6 +28,8 @@ export interface Files {
   open(): void;
   save(): void;
   resetToExample(): Promise<void>;
+  /** Replace the source and its name as one undoable change, as Open does. */
+  replace(text: string, name: string): void;
 }
 
 export function createFiles({ view, input, exampleName, onName, onReplaced }: FilesOptions): Files {
@@ -115,6 +117,11 @@ export function createFiles({ view, input, exampleName, onName, onReplaced }: Fi
 
     async resetToExample() {
       replaceFile(await exampleSource(), exampleName);
+      onReplaced();
+    },
+
+    replace(text, name) {
+      replaceFile(text, name);
       onReplaced();
     },
   };

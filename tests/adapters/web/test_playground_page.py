@@ -124,18 +124,6 @@ def test_the_top_pill_holds_the_wordmark_file_actions_and_the_syntax_button(page
     assert syntax.attrs["aria-expanded"] == "false"
 
 
-def test_the_more_menu_lists_the_file_actions_docs_and_github(page):
-    more = page.by_id("more")
-    assert more.attrs["aria-label"] == "More"
-    assert more.attrs["aria-expanded"] == "false"
-    menu = page.by_id(more.attrs["aria-controls"])
-
-    items = menu.find_all(lambda e: e.attrs.get("role") == "menuitem")
-    assert [i.text for i in items] == ["Open…", "Save", "Reset to example", "Docs", "Vellum on GitHub"]
-    assert items[3].attrs["href"] == "/docs"
-    assert items[4].attrs["href"] == REPO_URL
-
-
 def test_the_title_block_and_its_counts_are_gone(client):
     html = client.get("/playground").text
 
@@ -244,7 +232,6 @@ def test_only_the_error_count_is_announced(page):
 # Slice 6: share, copy and shortcuts.
 
 
-@pytest.mark.xfail(strict=True, reason="red: share and copy not wired yet")
 def test_share_sits_inside_the_export_pill_before_export(page):
     [pill] = page.find_all(lambda e: e.has_class("export-pill"))
     buttons = [e for e in pill.children if isinstance(e, Element) and e.tag == "button"]
@@ -259,7 +246,6 @@ def test_share_sits_inside_the_export_pill_before_export(page):
     assert "hidden" in done.attrs
 
 
-@pytest.mark.xfail(strict=True, reason="red: share and copy not wired yet")
 def test_export_menu_has_the_two_downloads_and_the_two_copies(page):
     menu = page.by_id("export-menu")
     items = menu.find_all(lambda e: e.attrs.get("role") == "menuitem")
@@ -268,16 +254,19 @@ def test_export_menu_has_the_two_downloads_and_the_two_copies(page):
     assert not [i for i in items if "hidden" in i.attrs]
 
 
-@pytest.mark.xfail(strict=True, reason="red: share and copy not wired yet")
-def test_phones_find_share_in_the_more_menu(page):
-    menu = page.by_id("more-menu")
+def test_the_more_menu_lists_the_file_actions_share_docs_and_github(page):
+    more = page.by_id("more")
+    assert more.attrs["aria-label"] == "More"
+    assert more.attrs["aria-expanded"] == "false"
+    menu = page.by_id(more.attrs["aria-controls"])
     items = menu.find_all(lambda e: e.attrs.get("role") == "menuitem")
 
     assert [i.text for i in items] == ["Open…", "Save", "Reset to example", "Share", "Docs", "Vellum on GitHub"]
     assert items[3].attrs["data-action"] == "share"
+    assert items[4].attrs["href"] == "/docs"
+    assert items[5].attrs["href"] == REPO_URL
 
 
-@pytest.mark.xfail(strict=True, reason="red: share and copy not wired yet")
 def test_copied_is_announced_through_a_polite_live_region(page):
     copied = page.by_id("copied")
 

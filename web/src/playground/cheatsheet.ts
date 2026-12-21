@@ -79,6 +79,7 @@ export function renderReference(reference: LanguageReference): HTMLElement[] {
 }
 
 export interface CheatSheet {
+  readonly isOpen: boolean;
   setOpen(open: boolean): void;
 }
 
@@ -120,5 +121,10 @@ export function createCheatSheet(panel: HTMLElement, toggle: HTMLElement, onTogg
     setOpen(false);
     toggle.focus();
   });
-  return { setOpen };
+  return {
+    get isOpen() {
+      return isOpen();
+    },
+    setOpen,
+  };
 }

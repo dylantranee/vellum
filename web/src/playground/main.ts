@@ -7,7 +7,7 @@ import { EditorView } from "@codemirror/view";
 import { createEditor } from "../shared/editor.ts";
 import { createCompileLoop, type CompileLoop } from "../shared/compile.ts";
 import { createPreview } from "./preview.ts";
-import { downloadPng, downloadSvg } from "./export.ts";
+import { canCopyImage, canCopyText, copyPng, copySvg, copyText, downloadPng, downloadSvg } from "./export.ts";
 import { createSplit } from "./split.ts";
 import { createFiles, type Files } from "./files.ts";
 import { createCheatSheet } from "./cheatsheet.ts";
@@ -18,6 +18,8 @@ import { playgroundTitle } from "../core/title.ts";
 import { percent, type Insets } from "../core/zoom.ts";
 import { INITIAL_VIEW, isDrawn, nextView, type Outcome, type ViewState } from "../core/viewstate.ts";
 import { errorLineNumbers } from "./errorlines.ts";
+import { shareHash, sourceFromHash } from "../core/share.ts";
+import { platformOf, shortcutFor, type Shortcut } from "../core/shortcuts.ts";
 
 // /example sends only the source; this is the name of the file it comes from.
 const EXAMPLE_NAME = "mangahub.c4";
@@ -25,6 +27,13 @@ const EXAMPLE_NAME = "mangahub.c4";
 const DESKTOP_INSETS: Insets = { top: 72, right: 24, bottom: 72, left: 24 };
 const PHONE_GAP = 18;
 const PHONE_SIDE = 20;
+// A shared link carries only the source; it opens under this name.
+const SHARED_NAME = "diagram.c4";
+// "Copied" shows this long after Share or a copy (docs/design.md).
+const COPIED_MS = 2000;
+// Arrow keys pan this far, and further with Shift.
+const PAN_STEP = 40;
+const PAN_FAR = 200;
 
 const body = document.body;
 const onClick = (el: HTMLElement, fn: () => unknown): void => el.addEventListener("click", () => void fn());
@@ -69,7 +78,7 @@ onClick(zoomLevel, preview.actualSize);
 onClick(byId("zoom-fit"), preview.fit);
 
 const exportButton = byId("export");
-createMenu(exportButton, byId("export-menu"));
+const exportMenu = createMenu(exportButton, byId("export-menu"));
 onClick(byId("download-svg"), () => preview.svg && downloadSvg(preview.svg, baseName()));
 onClick(byId("download-png"), () => preview.svg && downloadPng(preview.svg, baseName()));
 
@@ -100,7 +109,7 @@ createSplit(body, byId("divider"));
 
 // The bars a phone's syntax sheet covers leave the tab order while it is open.
 const covered = [toggle, required(document, ".tools")];
-createCheatSheet(byId("cheatsheet"), byId("syntax"), (open) => {
+const cheatSheet = createCheatSheet(byId("cheatsheet"), byId("syntax"), (open) => {
   if (open) body.dataset.panel = "syntax";
   else delete body.dataset.panel;
   for (const el of covered) el.inert = open && layout.phone.matches;
@@ -177,8 +186,146 @@ for (const item of moreMenu.querySelectorAll<HTMLElement>("[data-action]")) {
 }
 
 onClick(byId("load-example"), resetToExample);
+
+// Share, Copy PNG and Copy SVG (docs/design.md, "Playground"). Each builds its
+// clipboard write inside the click, so Safari keeps the click's permission.
+const shareButton = byId("share");
+const shareIdle = required(shareButton, ".share-idle");
+const shareDone = required(shareButton, ".share-done");
+const copiedRegion = byId("copied");
+let copiedTimer: number | undefined;
+
+/** "Copied" on the Share button and in the polite live region, for two seconds. */
+function showCopied(onShare: boolean): void {
+  window.clearTimeout(copiedTimer);
+  copiedRegion.textContent = "";
+  // A fresh text node, so the same word is announced again on a second copy.
+  requestAnimationFrame(() => (copiedRegion.textContent = copiedRegion.dataset.copied ?? ""));
+  shareIdle.hidden = onShare;
+  shareDone.hidden = !onShare;
+  copiedTimer = window.setTimeout(() => {
+    copiedRegion.textContent = "";
+    shareIdle.hidden = false;
+    shareDone.hidden = true;
+  }, COPIED_MS);
+}
+
+const shareUrl = async (): Promise<string> =>
+  `${location.origin}${location.pathname}${await shareHash(editor.state.doc.toString())}`;
+
+const copiers = {
+  share: { enabled: canCopyText, copy: () => copyText(shareUrl()), onShare: true },
+  "copy-png": { enabled: canCopyImage, copy: () => (preview.svg ? copyPng(preview.svg) : null), onShare: false },
+  "copy-svg": { enabled: canCopyText, copy: () => (preview.svg ? copySvg(preview.svg) : null), onShare: false },
+};
+type Copier = keyof typeof copiers;
+
+function copy(which: Copier): void {
+  const copier = copiers[which];
+  if (!copier.enabled()) return;
+  if (which !== "share" && !state.exportEnabled) return;
+  copier
+    .copy()
+    ?.then(() => showCopied(copier.onShare))
+    .catch(() => undefined);
+}
+
+const copyControls: [HTMLElement, Copier][] = [
+  [shareButton, "share"],
+  [byId("copy-png"), "copy-png"],
+  [byId("copy-svg"), "copy-svg"],
+];
+const moreShare = moreMenu.querySelector<HTMLElement>('[data-action="share"]');
+if (moreShare) copyControls.push([moreShare, "share"]);
+for (const [control, which] of copyControls) {
+  // Without a secure context there is no clipboard: the control stays, disabled.
+  if (!copiers[which].enabled()) control.setAttribute("aria-disabled", "true");
+  control.addEventListener("click", () => copy(which));
+}
+
+// Keyboard shortcuts (core/shortcuts.ts). A capture listener on the window runs
+// before CodeMirror's keymap and the browser's own Ctrl+O and Ctrl+S.
+const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+const platform = platformOf(nav.userAgentData?.platform || navigator.platform);
+
+function toggleSyntax(): void {
+  const open = !cheatSheet.isOpen;
+  const panel = byId("cheatsheet");
+  const inside = panel.contains(document.activeElement);
+  cheatSheet.setOpen(open);
+  if (open) required(panel, ".cs-body").focus();
+  else if (inside) byId("syntax").focus();
+}
+
+function run(shortcut: Shortcut): void {
+  switch (shortcut.action) {
+    case "open":
+      return sourceFiles.open();
+    case "save":
+      return sourceFiles.save();
+    case "export":
+      if (state.exportEnabled && !exportMenu.isOpen) exportMenu.open();
+      return;
+    case "copy-png":
+      return copy("copy-png");
+    case "zoom-in":
+      return preview.zoomIn();
+    case "zoom-out":
+      return preview.zoomOut();
+    case "zoom-actual":
+      return preview.actualSize();
+    case "fit":
+      return preview.fit();
+    case "syntax":
+      return toggleSyntax();
+    case "pan": {
+      const step = shortcut.far ? PAN_FAR : PAN_STEP;
+      return preview.panBy(-shortcut.x * step, -shortcut.y * step);
+    }
+  }
+}
+
+const REPEATABLE = new Set<Shortcut["action"]>(["zoom-in", "zoom-out", "pan"]);
+window.addEventListener(
+  "keydown",
+  (event) => {
+    if (event.isComposing) return;
+    const shortcut = shortcutFor({
+      code: event.code,
+      key: event.key,
+      ctrl: event.ctrlKey,
+      meta: event.metaKey,
+      shift: event.shiftKey,
+      alt: event.altKey,
+      focus: document.activeElement === viewport ? "drawing" : "elsewhere",
+      platform,
+    });
+    if (!shortcut) return;
+    event.preventDefault();
+    if (event.repeat && !REPEATABLE.has(shortcut.action)) return;
+    run(shortcut);
+  },
+  true,
+);
 onClick(byId("retry"), compileLoop.now);
 
-void sourceFiles.restore().then(() => compileLoop.now());
+// A share link (#s=) loads its source over the restored one as one undoable
+// change, then leaves the address, so a reload keeps the edits made after it.
+async function openSharedLink(): Promise<boolean> {
+  if (!new URLSearchParams(location.hash.slice(1)).has("s")) return false;
+  const shared = await sourceFromHash(location.hash);
+  history.replaceState(history.state, "", location.pathname + location.search);
+  if (shared === null) return false;
+  sourceFiles.replace(shared, SHARED_NAME);
+  return true;
+}
+
+void sourceFiles
+  .restore()
+  .then(openSharedLink)
+  .then((opened) => {
+    if (!opened) void compileLoop.now();
+  });
+window.addEventListener("hashchange", () => void openSharedLink());
 
 document.documentElement.dataset.ready = "true";

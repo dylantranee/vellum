@@ -21,6 +21,8 @@ export interface Preview {
   zoomOut(): void;
   actualSize(): void;
   fit(): void;
+  /** Move the drawing by (dx, dy) screen pixels. */
+  panBy(dx: number, dy: number): void;
   /** Call `fn(scale)` whenever the zoom or pan changes. */
   onView(fn: (scale: number) => void): void;
   /** The SVG markup of the last good drawing, or null before the first one. */
@@ -140,6 +142,10 @@ export function createPreview(sheet: HTMLElement, { insets }: PreviewOptions): P
     zoomOut: () => zoomTo(view.scale / STEP, centre()),
     actualSize: () => zoomTo(1, centre()),
     fit,
+    panBy(dx, dy) {
+      fitted = false;
+      apply({ ...view, x: view.x + dx, y: view.y + dy });
+    },
     onView(fn) {
       listeners.push(fn);
       fn(view.scale);
