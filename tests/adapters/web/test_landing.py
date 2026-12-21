@@ -271,6 +271,18 @@ def test_the_mistake_clip_types_a_typo_and_fixes_it(page):
     assert [s.text() for s in source.find_all(cls="ln")][:2] == ["1", "2"]
 
 
+@pytest.mark.xfail(strict=True, reason="red")
+def test_the_mistake_clips_dimmed_drawing_is_the_compilers_drawing_of_its_source(page):
+    drawing = _mistake_clip(page).find(cls="clip-drawing").find("svg", cls="vellum-diagram")
+
+    nodes = {g.attrs["data-id"]: g.words() for g in drawing.find_all("g", cls="vellum-node")}
+    assert set(nodes) == {"reader", "admin"}
+    assert "Reader" in nodes["reader"] and "Admin" in nodes["admin"]
+    y = {id: float(drawing.find("g", data_id=id).attrs["data-y"]) for id in nodes}
+    assert y["admin"] > y["reader"]
+    assert drawing.find_all("path", cls="vellum-edge") == []
+
+
 def test_the_mistake_clip_lists_the_problem_as_the_playground_does(page):
     problems = _mistake_clip(page).find(cls="clip-problems")
 
