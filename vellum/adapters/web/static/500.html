@@ -49,6 +49,7 @@
   @keyframes vel-blink { 0%, 92%, 100% { transform: none; } 95% { transform: scaleY(0.1); } }
   @media (prefers-reduced-motion: reduce) { .oops-vel, .vel-eyes { animation: none; } }
 
+  @media (max-width: 1000px) { .oops { gap: 32px; } .oops-vel { width: 220px; height: 220px; } h1 { font-size: 36px; } }
   @media (max-width: 599px) {
     .site-nav { top: 12px; left: 12px; }
     .oops { flex-direction: column; gap: 20px; padding: 96px 24px 40px; text-align: center; }

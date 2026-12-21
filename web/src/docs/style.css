@@ -214,6 +214,12 @@ body {
 
 .oops .button { margin-top: 28px; }
 
+@media (max-width: 1000px) {
+  .oops { gap: 32px; }
+  .oops-vel { width: 220px; height: 220px; }
+  .oops h1 { font-size: 36px; }
+}
+
 @media (max-width: 599px) {
   [data-page="not-found"] .site-nav { top: 12px; left: 12px; }
 
