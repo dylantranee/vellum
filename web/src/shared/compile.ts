@@ -24,8 +24,6 @@ function diagnosticRange(state: EditorState, line: number, col: number): { from:
   return { from, to };
 }
 
-const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
-
 /** What one compile ended in; the page maps it to its own state. */
 export type CompileOutcome =
   | { kind: "drawing"; svg: string; summary: DiagramSummary | null; warnings: string[] }
@@ -34,8 +32,6 @@ export type CompileOutcome =
 
 export interface CompileLoopOptions {
   view: EditorView;
-  /** Optional status line; a page that shows state another way leaves it out. */
-  status?: HTMLElement | null;
   problems: HTMLElement;
   /** Gets the class "is-stale" while the drawing is out of date. */
   sheet: HTMLElement;
@@ -51,11 +47,8 @@ export interface CompileLoop {
   now(): Promise<void>;
 }
 
-type StatusState = "busy" | "ok" | "error" | "offline";
-
 export function createCompileLoop({
   view,
-  status = null,
   problems,
   sheet,
   onDrawing,
@@ -63,12 +56,6 @@ export function createCompileLoop({
 }: CompileLoopOptions): CompileLoop {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let seq = 0;
-
-  function setStatus(text: string, state: StatusState): void {
-    if (!status) return;
-    status.replaceChildren(text);
-    status.dataset.state = state;
-  }
 
   function listErrors(errors: SourceError[]): void {
     problems.replaceChildren(
@@ -120,13 +107,11 @@ export function createCompileLoop({
     view.dispatch(setDiagnostics(state, diagnostics));
     listErrors(errors);
     sheet.classList.add("is-stale");
-    setStatus(plural(errors.length, "error"), "error");
   }
 
   async function run(): Promise<void> {
     const mine = ++seq;
     const source = view.state.doc.toString();
-    setStatus("Compiling", "busy");
     let data: CompileResponse;
     try {
       data = await fetchJson<CompileResponse>("/compile", {
@@ -137,7 +122,6 @@ export function createCompileLoop({
     } catch {
       if (mine !== seq) return;
       sheet.classList.add("is-stale");
-      setStatus("Can't reach the server.", "offline");
       onOutcome({ kind: "offline" });
       return;
     }
@@ -150,7 +134,6 @@ export function createCompileLoop({
     view.dispatch(setDiagnostics(view.state, []));
     listWarnings(data.warnings ?? []);
     sheet.classList.remove("is-stale");
-    setStatus("Up to date", "ok");
     onDrawing(data.svg, data.summary ?? null);
     onOutcome({ kind: "drawing", svg: data.svg, summary: data.summary ?? null, warnings: data.warnings ?? [] });
   }
