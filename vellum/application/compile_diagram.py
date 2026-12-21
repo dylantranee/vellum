@@ -89,7 +89,11 @@ def _locate(error: LayoutError, parsed: ParsedDiagram) -> DiagramError:
         if span is not None:
             col = span.col + 1
             return DiagramError(
-                str(error), span.line, col, snippet(parsed.source, span.line, col, span.length)
+                str(error),
+                span.line,
+                col,
+                snippet(parsed.source, span.line, col, span.length),
+                length=span.length,
             )
     return DiagramError(str(error), 1, 1)
 

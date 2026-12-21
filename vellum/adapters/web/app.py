@@ -14,8 +14,8 @@ JSON:
 - ``GET /language`` answers the ``LanguageReference`` as JSON.
 - ``POST /compile`` takes ``{"source": "..."}`` and answers 200
   ``{"svg", "warnings", "summary": {"people", "systems", "containers",
-  "relationships"}}``, 422 ``{"errors": [{"message", "line", "col", "snippet",
-  "suggestion"}]}``, or 400 with one such error for a bad body.
+  "relationships"}}``, 422 ``{"errors": [{"message", "line", "col", "length",
+  "snippet", "suggestion"}]}``, or 400 with one such error for a bad body.
 
 Slow inputs (the landing examples' drawings, the rendered docs) are computed
 once here, in ``create_app``. The use case, sources and settings are injected;
@@ -52,6 +52,7 @@ _BAD_BODY = {
     "message": 'expected a JSON body {"source": "..."}',
     "line": 0,
     "col": 0,
+    "length": None,
     "snippet": "",
     "suggestion": None,
 }

@@ -69,7 +69,6 @@ def test_every_syntax_error_carries_a_snippet():
     assert error.snippet == "person admin Admin\n" + " " * 13 + "^^^^^"
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 @pytest.mark.parametrize(
     "source, length",
     [

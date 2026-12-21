@@ -24,6 +24,7 @@ class DiagramError:
     col: int
     snippet: str = ""
     suggestion: str | None = None
+    length: int | None = None
 
 
 @dataclass(frozen=True)

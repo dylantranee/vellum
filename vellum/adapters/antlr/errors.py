@@ -108,5 +108,7 @@ class CollectingErrorListener(ErrorListener):
             line, column, length = token.line, token.column, len(token.text)
             msg = f"unknown keyword '{token.text}'"
         self.errors.append(
-            DiagramError(msg, line, column + 1, snippet(self.source, line, column + 1, length), suggestion)
+            DiagramError(
+                msg, line, column + 1, snippet(self.source, line, column + 1, length), suggestion, length
+            )
         )

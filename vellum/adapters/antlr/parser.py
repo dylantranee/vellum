@@ -156,8 +156,9 @@ class _Translator:
 
     def error(self, message: str, token, suggestion: str | None = None) -> DiagramError:
         line, col = token.line, token.column + 1
+        length = len(token.text)
         return DiagramError(
-            message, line, col, snippet(self.source, line, col, len(token.text)), suggestion
+            message, line, col, snippet(self.source, line, col, length), suggestion, length
         )
 
     def _declared_ids(self) -> list[str]:
