@@ -53,9 +53,10 @@ Colour:
 | Soft glows (hero, closing panel) | `#CFE4FB`, `#D8F1E6`, `#E4DDF8` | decorative |
 
 Code colours: keywords `#10263D` semibold, strings `#0A55A8`, hex values
-`#9A3F12`, attribute names `#4B6580`. Two pairs fail WCAG AA and must be
-darkened before building: line numbers `#93A9C0` on white (2.42) and comments
-`#6A8098` on white (4.07).
+`#9A3F12`, attribute names `#4B6580`, line numbers `#5E7690` (4.70 on white,
+4.65 on a panel), comments `#467062` in italic (5.59 on white, 5.54 on a
+panel). The last two replace the mockups' `#93A9C0` (2.42) and `#6A8098`
+(4.07), which failed WCAG AA; option C3 on the canvas.
 
 Type: Onest for all UI and prose, Geist Mono for code. Both are on Google
 Fonts under the SIL OFL.
@@ -96,7 +97,9 @@ diagram.", with "architecture" cycling through "containers" and "systems";
 the subhead "Say what each element is and where it sits. Vellum sizes the
 boxes, draws the system boundary and routes the arrows into a C4 container
 diagram."; "Open the playground" (primary) and "Read the
-docs" (secondary). Below it, one panel with the source and its drawing side by
+docs" (secondary). The cycling word sits in a pill that resizes to each
+word: its width eases to the incoming word's width while the words cross-fade.
+The hero drawing does not follow the word; it keeps its own 14 s loop. Below it, one panel with the source and its drawing side by
 side, an "Edit me" label on the editor, and Vel on the panel's corner. The
 panel plays its typing intro, then becomes a live editor (it calls
 `/compile`) as soon as the visitor clicks or types.
@@ -291,6 +294,15 @@ and a header that reacts to scrolling. Skipped: flickering grids, logo strips,
 animated numbers and pulsing dots. Sites differ widely in honouring reduced
 motion (IcePanel and Bun stop almost everything; Typst and D2 do not react).
 
+UI framework (checked 21 December 2026): none. No comparable diagram-text
+playground uses one: D2 Playground, Graphviz Online and the PlantUML server
+are plain JavaScript or TypeScript around an imperatively mounted editor (their
+repositories declare no React, Vue, Svelte, Angular, Preact, Solid or Lit); the
+Structurizr playground's source is not public and was not checked. React appears only in
+canvas apps (Excalidraw, tldraw) and in docs sites built on Docusaurus or
+Next.js, and even there the code editor is mounted imperatively. Revisit only
+if drag-to-edit is added.
+
 Phone tables (6 sites checked at 390 px): Figma puts the row name above the
 columns; Linear, Supabase and Warp show one column at a time; Stripe uses
 cards; Raycast scrolls sideways.
@@ -316,6 +328,9 @@ cards; Raycast scrolls sideways.
   https://www.w3.org/WAI/WCAG21/Understanding/character-key-shortcuts,
   https://github.com/excalidraw/excalidraw, https://github.com/tldraw/tldraw,
   https://github.com/jgraph/drawio, https://github.com/codemirror/commands
+- UI framework: https://github.com/terrastruct/d2-playground,
+  https://github.com/dreampuf/GraphvizOnline,
+  https://github.com/plantuml/plantuml-server
 - Comparison table: https://docs.structurizr.com/dsl/language,
   https://docs.structurizr.com/server/diagrams/editor,
   https://github.com/plantuml-stdlib/C4-PlantUML/blob/master/LayoutOptions.md,
