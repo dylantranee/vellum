@@ -41,11 +41,9 @@ export interface SourceError {
   message: string;
   line: number;
   col: number;
-  /** Code points the error covers, when known. */
   length?: number | null;
   snippet: string;
   suggestion: string | null;
-  /** The line the suggested element is declared on. */
   suggestion_line?: number | null;
 }
 

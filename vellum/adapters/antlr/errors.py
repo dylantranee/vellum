@@ -99,7 +99,6 @@ class CollectingErrorListener(ErrorListener):
             if previous is not None:
                 msg = msg.removesuffix(f" at '{offendingSymbol.text}'")
         if previous is not None:
-            # Point just after the last real token, not at a later line.
             line, column, length = previous.line, previous.column + len(previous.text), 1
         suggestion = None
         typo = _misspelled_keyword(recognizer, offendingSymbol)
