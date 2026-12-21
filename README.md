@@ -23,9 +23,11 @@ because the generated code is committed.
 ```sh
 python -m venv .venv
 .venv/bin/pip install -e '.[dev]'
+.venv/bin/vellum serve
 ```
 
-This installs the `vellum` command into `.venv/bin`.
+This installs the `vellum` command into `.venv/bin` and starts the playground
+at http://localhost:5050.
 
 Development tasks:
 

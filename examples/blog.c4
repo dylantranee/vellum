@@ -1,12 +1,17 @@
-// Placeholder for the Blog example; the landing track replaces it.
-person author "Author" desc="Writes posts."
+// Blog: two people, each with their own container, sharing one database.
+person reader "Reader" desc="Reads posts."
+person author "Author" desc="Writes posts." below reader gap=160
 
 system blog "Blog" {
-  container editor "Editor" tech="TypeScript" shape=browser
-      desc="Edits the posts." right-of author gap=120
+  container site "Site" tech="Static HTML" shape=browser
+      desc="Serves the posts." right-of reader gap=200
+  container cms "Editor" tech="Python"
+      desc="Drafts and publishes posts." right-of author gap=200
   container db "Posts" tech="SQLite" shape=database
-      desc="Stores the posts." below editor gap=80
+      desc="Stores posts and drafts." x: right-of cms gap=180  y: align-top cms
 }
 
-author -> editor "Writes in"
-editor -> db     "Saves to" tech="SQL"
+reader -> site   "Reads posts on"
+author -> cms    "Writes in"
+cms    -> db     "Saves drafts to" tech="SQL"
+site   -> db     "Reads from" tech="SQL" from=right to=top
