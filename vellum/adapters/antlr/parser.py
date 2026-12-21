@@ -100,10 +100,12 @@ class _Translator:
                 return False
             if locate is not None:
                 token = locate(error) or token
-            suggestion = None
+            suggestion = suggestion_line = None
             if isinstance(error, UnknownElement):
                 suggestion = suggest(error.element_id.value, self._declared_ids())
-            self.errors.append(self.error(str(error), token, suggestion))
+                if suggestion is not None:
+                    suggestion_line = self.spans[ElementId(suggestion)].line
+            self.errors.append(self.error(str(error), token, suggestion, suggestion_line))
             return False
         return True
 
@@ -154,11 +156,19 @@ class _Translator:
                 ok = False
         return ok
 
-    def error(self, message: str, token, suggestion: str | None = None) -> DiagramError:
+    def error(
+        self, message: str, token, suggestion: str | None = None, suggestion_line: int | None = None
+    ) -> DiagramError:
         line, col = token.line, token.column + 1
         length = len(token.text)
         return DiagramError(
-            message, line, col, snippet(self.source, line, col, length), suggestion, length
+            message,
+            line,
+            col,
+            snippet(self.source, line, col, length),
+            suggestion,
+            length,
+            suggestion_line,
         )
 
     def _declared_ids(self) -> list[str]:

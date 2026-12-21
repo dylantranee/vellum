@@ -7,6 +7,7 @@ import type { EditorView } from "@codemirror/view";
 import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import { fetchJson, type CompileResponse, type DiagramSummary, type SourceError } from "./api.ts";
 import { errorSpan } from "../core/columns.ts";
+import { didYouMean } from "../core/suggestion.ts";
 import { moveCursor } from "./editor.ts";
 
 const DELAY_MS = 300;
@@ -64,7 +65,7 @@ export function createCompileLoop({
         if (e.suggestion) {
           const hint = document.createElement("span");
           hint.className = "problem-hint";
-          hint.textContent = `did you mean '${e.suggestion}'?`;
+          hint.textContent = didYouMean(e.suggestion, e.suggestion_line);
           button.append(hint);
         }
         button.addEventListener("click", () => moveCursor(view, e.line, e.col));
@@ -92,11 +93,14 @@ export function createCompileLoop({
     const state = view.state;
     const diagnostics = errors
       .filter((e) => e.line > 0)
-      .map((e): Diagnostic => ({
-        ...diagnosticRange(state, e),
-        severity: "error",
-        message: e.suggestion ? `${e.message}. Did you mean '${e.suggestion}'?` : e.message,
-      }));
+      .map((e): Diagnostic => {
+        const hint = e.suggestion ? didYouMean(e.suggestion, e.suggestion_line) : "";
+        return {
+          ...diagnosticRange(state, e),
+          severity: "error",
+          message: hint ? `${e.message}. ${hint[0].toUpperCase()}${hint.slice(1)}` : e.message,
+        };
+      });
     view.dispatch(setDiagnostics(state, diagnostics));
     listErrors(errors);
     sheet.classList.add("is-stale");

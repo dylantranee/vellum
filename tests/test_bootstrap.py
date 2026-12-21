@@ -33,7 +33,6 @@ def test_vd_build_reports_an_error_with_its_position_and_exits_1(tmp_path, capsy
     assert f"{source}:2:6: error: unknown element 'b'" in capsys.readouterr().err
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_vd_check_names_the_line_of_a_suggested_element(tmp_path, capsys):
     source = tmp_path / "bad.c4"
     source.write_text('person reader "R"\nperson admin "A" below redaer\n', encoding="utf-8")

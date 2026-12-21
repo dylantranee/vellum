@@ -25,6 +25,7 @@ class DiagramError:
     snippet: str = ""
     suggestion: str | None = None
     length: int | None = None
+    suggestion_line: int | None = None
 
 
 @dataclass(frozen=True)

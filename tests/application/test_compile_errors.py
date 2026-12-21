@@ -1,7 +1,5 @@
 from pathlib import Path
 
-import pytest
-
 
 def test_duplicate_id_is_reported_at_the_second_declaration(compile_diagram):
     result = compile_diagram.execute(
@@ -106,7 +104,6 @@ def test_errors_are_listed_in_source_order(compile_diagram):
 MANGAHUB = Path(__file__).parents[2] / "examples" / "mangahub.c4"
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_suggested_element_names_the_line_it_is_declared_on(compile_diagram):
     source = MANGAHUB.read_text(encoding="utf-8").replace(
         'container catalog "', 'container catalo "'
@@ -125,7 +122,6 @@ def test_a_suggested_element_names_the_line_it_is_declared_on(compile_diagram):
     ]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_suggested_attribute_has_no_line(compile_diagram):
     [error] = compile_diagram.execute('person a "A" colr=#fff\n').errors
 

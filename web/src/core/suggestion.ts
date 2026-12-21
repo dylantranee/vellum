@@ -1,3 +1,3 @@
-export function didYouMean(_suggestion: string, _line: number | null | undefined): string {
-  throw new Error("not implemented");
+export function didYouMean(suggestion: string, line: number | null | undefined): string {
+  return line ? `did you mean '${suggestion}' (line ${line})?` : `did you mean '${suggestion}'?`;
 }

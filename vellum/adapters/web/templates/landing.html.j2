@@ -190,7 +190,7 @@
 <section id="mistakes" class="section split">
   <div class="split-code"><pre class="code outlined">{{ mistake.name }}:{{ error.line }}:{{ error.col }}: <span class="error-word">error:</span> {{ error.message }}
 {{ before }}<span class="squiggle">{{ word }}</span>{{ after }}{% if error.suggestion %}
-  did you mean '{{ error.suggestion }}'?{% endif %}</pre></div>
+  did you mean '{{ error.suggestion }}'{% if error.suggestion_line %} (line {{ error.suggestion_line }}){% endif %}?{% endif %}</pre></div>
   <div class="split-text">
     <h2>Mistakes in plain words</h2>
     <p>Errors point at the line and column, underline the problem and suggest the name you probably meant.</p>

@@ -45,6 +45,8 @@ export interface SourceError {
   length?: number | null;
   snippet: string;
   suggestion: string | null;
+  /** The line the suggested element is declared on. */
+  suggestion_line?: number | null;
 }
 
 /** Counts of the compiled model, keyed by what they count. */
