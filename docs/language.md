@@ -136,3 +136,35 @@ error has a line and column, counted in characters, the source line with carets
 under the problem and, for a near miss, a "did you mean" suggestion; a suggested
 element names the line it is declared on: `did you mean 'catalog' (line 21)?`.
 A missing token is reported just after the token before it.
+
+Messages use the language's own words (element, kind, side, arrow), never the
+parser's token names, and follow one pattern: what is wrong, then what was
+expected, as in `unknown side 'lft'; expected top, bottom, left or right`.
+Some examples:
+
+| Source | Message |
+|---|---|
+| `person a` | `expected a name in quotes, e.g. "Reader"` |
+| `a -> b` | `expected a description in quotes` |
+| `person b "B" right-of` | `expected an element id after 'right-of'` |
+| `gap 20` | `missing '=' after 'gap'` |
+| `desc= right-of b` | `expected a value after 'desc='` |
+| `system s "S" {` with no `}` | `missing '}' to close system 's'` |
+| `person p "P"` inside a system | `only containers can go inside a system` |
+| `person 1a "A"` | `an id must start with a letter or '_'` |
+| `rigt-of b` | `unknown keyword 'rigt-of'`, did you mean `right-of` |
+| `# note` | `unexpected character '#'`, did you mean `//` |
+| `person a "A"` twice | `'a' is already declared on line 1` |
+| `a -> s` for a system `s` | `relate to a container of 's', not the system` |
+| `person a "A" tech="x"` | `a person has no 'tech'; expected desc or color` |
+| `theme persn` | `unknown kind 'persn'; expected person, container or system` |
+| `x: below a` | `'below' places on the y axis; use 'y:'` |
+
+A misspelt keyword is suggested only where that keyword can stand: a statement
+keyword at the start of a statement, a placement keyword after a person or a
+container.
+
+Warnings do not stop the drawing. Each names the arrow it concerns and is
+reported at that relationship: `arrow a -> c crosses b` when every route has to
+cross an element, and `label of a -> c overlaps an element or label` when no
+clear place for the label is left.

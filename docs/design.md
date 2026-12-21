@@ -192,7 +192,9 @@ reading detail means pinching in.)
 States:
 
 - Error: the name is underlined, its line number turns red, and the problem
-  list shows the line, column and a suggestion. The last good drawing stays,
+  list shows the line, column and a suggestion; hovering the underline shows
+  the row's own lines, the message and then the suggestion. A warning row
+  moves the cursor to its relationship. The last good drawing stays,
   dimmed. On a phone the list sits above the bottom bar and Code gets a red
   dot. A header row tops the list: a red dot and "1 problem" or "N
   problems", in the danger text colour on the danger tint, and nothing else
@@ -213,7 +215,7 @@ States:
   button. On a phone it is a sheet from the bottom; the list scrolls and the
   button stays.
 - Server unreachable: the drawing is dimmed and a line at the foot of the
-  editor reads "Can't reach the server." with "Retry now". On a phone the
+  editor reads "Can't reach the server" with "Retry now". On a phone the
   Drawing view shows only the dimmed drawing and a red dot on Code (labelled
   "Can't reach the server" for screen readers); the line is in the Code view.
   The playground also retries on the next edit, as it does today. This
