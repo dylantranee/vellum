@@ -60,10 +60,8 @@ pre, code { font-variant-ligatures: none; }
 }
 
 .site-header.is-scrolled {
-  background: color-mix(in srgb, var(--white) 85%, transparent);
+  background: var(--panel);
   box-shadow: 0 1px 0 var(--rule), 0 8px 24px color-mix(in srgb, var(--ink) 8%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
 }
 
 .header-nav {
@@ -755,7 +753,7 @@ pre, code { font-variant-ligatures: none; }
 }
 
 .vel-closing { display: block; margin: 0 auto 8px; }
-.closing h2 { max-width: 18ch; margin: 0 auto; font-size: 48px; line-height: 1.06; }
+.closing h2 { max-width: 10em; margin: 0 auto; font-size: 48px; line-height: 1.06; }
 
 /* Footer */
 .site-footer {
