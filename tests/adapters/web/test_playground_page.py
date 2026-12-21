@@ -186,12 +186,13 @@ def test_the_old_hints_are_gone(client):
     assert "Is the server running" not in html
 
 
+@pytest.mark.xfail(strict=True, reason="red")
 def test_an_unreachable_server_has_its_line_and_retry_in_the_editor_card(page):
     [card] = page.find_all(lambda e: e.has_class("source"))
 
     status = card.by_id("status")
     assert status.attrs["role"] == "status"
-    assert status.attrs["data-offline"] == "Can't reach the server."
+    assert status.attrs["data-offline"] == "Can't reach the server"
     assert card.by_id("retry").text == "Retry now"
 
 
