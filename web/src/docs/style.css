@@ -1,7 +1,262 @@
-/* Docs and 404 styles. Placeholder from the scaffold; the pages track fills it. */
+/* Docs and 404 styles (the 404 page loads this bundle's CSS too).
+   Boards: AlignLanguage, DocsChips, Align404Lost, Phone404. */
 body {
   margin: 0;
   background: var(--ground);
   color: var(--ink);
   font: 400 15px / 1.6 var(--font-ui);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 24px;
+  padding: 11px 18px;
+  border-radius: var(--radius-pill);
+  font: 500 14px / 18px var(--font-ui);
+  text-decoration: none;
+}
+
+.button.primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* ---------- Docs: contents card beside the page, chips on a phone ---------- */
+
+[data-page="docs"] .site-nav { margin: 16px 0 0 16px; }
+
+.docs {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  padding: 26px 16px 16px;
+}
+
+.contents {
+  position: sticky;
+  top: 16px;
+  box-sizing: border-box;
+  padding: 8px;
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.contents a {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.contents a:hover { background: var(--hover); }
+.contents a[aria-current] { background: var(--primary); color: var(--on-primary); }
+
+.reference {
+  min-width: 0;
+  min-height: calc(100vh - 100px);
+  box-sizing: border-box;
+  padding: 40px 56px;
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.reference h1 {
+  margin: 0 0 16px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.reference h2 {
+  margin: 32px 0 10px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+  scroll-margin-top: 16px;
+}
+
+.reference p,
+.reference ul { max-width: 68ch; margin: 0 0 12px; }
+.reference li + li { margin-top: 4px; }
+
+.reference a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.reference code {
+  padding: 1px 5px;
+  background: var(--subtle);
+  border-radius: 5px;
+  font: 13.5px var(--font-mono);
+}
+
+.table-scroll { margin: 0 0 12px; overflow-x: auto; }
+
+.reference table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.reference th {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+  font-weight: 600;
+  text-align: left;
+}
+
+.reference td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--subtle);
+  vertical-align: top;
+}
+
+@media (max-width: 599px) {
+  [data-page="docs"] .site-nav { margin: 12px 0 0 12px; }
+
+  .docs { display: block; padding: 0 12px 12px; }
+
+  .contents {
+    top: 0;
+    z-index: 1;
+    display: flex;
+    gap: 8px;
+    margin: 0 -12px;
+    padding: 16px 12px 14px;
+    overflow-x: auto;
+    background: var(--ground);
+    border-radius: 0;
+    box-shadow: none;
+    scrollbar-width: none;
+  }
+
+  .contents::-webkit-scrollbar { display: none; }
+
+  .contents a {
+    flex: none;
+    padding: 9px 14px;
+    background: var(--panel);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-pill);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .contents a[aria-current] { box-shadow: none; }
+
+  .reference { min-height: 0; padding: 24px 16px; }
+  .reference h1 { font-size: 24px; }
+  .reference h2 { scroll-margin-top: 72px; }
+
+  .table-scroll { margin: 0 -16px 12px; padding: 0 16px; }
+  .reference table { min-width: 560px; }
+}
+
+/* ---------- 404: Vel beside the text, above it on a phone ---------- */
+
+[data-page="not-found"] .site-nav {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+}
+
+.oops {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 64px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: 90px 24px;
+}
+
+.oops-vel { flex: none; overflow: visible; }
+
+.oops-code {
+  margin: 0;
+  color: var(--muted);
+  font: 600 15px / 1.6 var(--font-mono);
+}
+
+.oops h1 {
+  margin: 10px 0 0;
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.oops-text > p:not(.oops-code) {
+  max-width: 40ch;
+  margin: 14px 0 0;
+  color: var(--ink-secondary);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.oops .button { margin-top: 28px; }
+
+@media (max-width: 1000px) {
+  .oops { gap: 32px; }
+  .oops-vel { width: 220px; height: 220px; }
+  .oops h1 { font-size: 36px; }
+}
+
+@media (max-width: 599px) {
+  [data-page="not-found"] .site-nav { top: 12px; left: 12px; }
+
+  .oops {
+    flex-direction: column;
+    gap: 20px;
+    padding: 96px 24px 40px;
+    text-align: center;
+  }
+
+  .oops-vel { width: 200px; height: 200px; }
+  .oops h1 { font-size: 30px; white-space: normal; }
+  .oops-text { width: 100%; }
+  .oops-text > p:not(.oops-code) { margin-inline: auto; font-size: 16px; }
+  .oops .button { display: flex; padding: 14px 18px; font-size: 15px; }
+}
+
+/* Vel's face on the 404: colours from tokens.css. */
+.oops-vel .vel-corner { fill: var(--glow-violet); }
+.vel-shadow { fill: var(--ink); opacity: 0.12; }
+.vel-glint { fill: var(--white); }
+.vel-line { fill: none; stroke: var(--ink); stroke-linecap: round; }
+.vel-question { fill: var(--accent); font-family: var(--font-ui); }
+
+.oops-vel { animation: vel-float 3.6s ease-in-out infinite alternate; }
+.vel-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vel-blink 5s infinite;
+}
+
+@keyframes vel-float { to { transform: translateY(-10px) rotate(2deg); } }
+@keyframes vel-blink {
+  0%, 92%, 100% { transform: none; }
+  95% { transform: scaleY(0.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oops-vel, .vel-eyes { animation: none; }
 }
