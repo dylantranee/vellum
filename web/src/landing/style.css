@@ -243,15 +243,6 @@ pre, code { font-variant-ligatures: none; }
 
 .file-name { color: var(--ink); font: 600 13px var(--font-mono); }
 
-.edit-me {
-  margin-left: auto;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--ground);
-  color: var(--accent);
-  font-weight: 600;
-}
-
 .hero-source,
 .hero-editor .cm-editor {
   height: 368px;
@@ -361,16 +352,17 @@ pre, code { font-variant-ligatures: none; }
   animation-delay: var(--d), var(--d);
 }
 
-.is-typing .hero-source .line:last-child::after {
-  content: "";
+/* Static without JS and under reduced motion, which never add .is-typing. */
+.hero-cursor {
   display: inline-block;
   width: 2px;
   height: 1.1em;
   margin-left: 3px;
   background: var(--accent);
   vertical-align: -3px;
-  animation: caret 1s steps(1) infinite;
 }
+
+.is-typing .hero-cursor { animation: caret 1s steps(1) infinite; }
 
 @keyframes caret { 50% { opacity: 0; } }
 

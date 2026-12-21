@@ -56,10 +56,10 @@
     </div>
     <div class="hero-panel" id="hero-panel">
       <div class="hero-editor">
-        <div class="editor-bar"><span class="file-name">mangahub.c4</span><span class="edit-me">Edit me</span></div>
+        <div class="editor-bar"><span class="file-name">mangahub.c4</span></div>
         <pre id="hero-source" class="hero-source" tabindex="0" aria-label="Diagram source">
           {%- for line in hero.source.rstrip("\n").split("\n") -%}
-          <span class="line">{{ line }}</span>
+          <span class="line">{{ line }}{% if loop.last %}<span class="hero-cursor" aria-hidden="true"></span>{% endif %}</span>
           {%- endfor -%}
         </pre>
         <ul id="hero-problems" class="hero-problems" aria-live="polite"></ul>

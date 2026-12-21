@@ -100,9 +100,10 @@ diagram."; "Open the playground" (primary) and "Read the
 docs" (secondary). The cycling word sits in a pill that resizes to each
 word: its width eases to the incoming word's width while the words cross-fade.
 The hero drawing does not follow the word; it keeps its own 14 s loop. Below it, one panel with the source and its drawing side by
-side, an "Edit me" label on the editor, and Vel on the panel's corner. The
-panel plays its typing intro, then becomes a live editor (it calls
-`/compile`) as soon as the visitor clicks or types.
+side, and Vel on the panel's corner. The panel plays its typing intro, with a
+text cursor blinking at the end of the source once it is typed (still under
+reduced motion and without JavaScript), then becomes a live editor (it calls
+`/compile`), with its own cursor, as soon as the visitor clicks or types.
 
 Sections, in order:
 

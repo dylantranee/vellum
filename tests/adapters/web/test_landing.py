@@ -155,12 +155,10 @@ def test_the_hero_editor_shows_the_hero_file_line_by_line(page):
     assert lines == HERO.rstrip("\n").split("\n")
 
 
-@pytest.mark.xfail(strict=True)
 def test_the_hero_editor_has_no_edit_me_label(page):
     assert "Edit me" not in page.find(id="hero").text()
 
 
-@pytest.mark.xfail(strict=True)
 def test_a_text_cursor_waits_at_the_end_of_the_hero_source(page):
     last_line = page.find(id="hero-source").find_all("span", cls="line")[-1]
     cursor = last_line.children[-1]

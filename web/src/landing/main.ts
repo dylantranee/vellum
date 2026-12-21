@@ -88,7 +88,8 @@ function highlight(lines: HTMLElement[], source: string): void {
       at = b;
     }
     if (at < end) parts.push(source.slice(at, end));
-    line.replaceChildren(...parts);
+    const cursor = line.querySelector(".hero-cursor");
+    line.replaceChildren(...parts, ...(cursor ? [cursor] : []));
     offset = end + 1;
   }
 }
