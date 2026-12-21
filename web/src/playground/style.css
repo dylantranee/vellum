@@ -1,22 +1,7 @@
-/* Vellum playground: the "drafting sheet" direction.
-   The preview is a sheet of drafting vellum; errors are redline markup. */
-
-:root {
-  --vellum: var(--ground);  /* the sheet */
-  --paper: var(--white);    /* the editor and the chrome around the sheet */
-  --graphite: var(--ink);   /* text */
-  --lead: var(--muted);     /* secondary text, hairlines, the dot grid */
-  --blue: var(--accent);    /* the one accent: focus, selection, the active control */
-  --redline: var(--danger); /* errors only */
-
-  --hairline: 1px solid var(--lead);
-  --radius: 3px;
-  --ui: var(--font-ui);
-  --mono: var(--font-mono);
-  --small: 13px;
-  --body: 15px;
-  --large: 18px;
-}
+/* The playground (docs/design.md, "Playground"; boards AlignPlayground and PlayPhone*).
+   Desktop: floating pills and cards over the drawing on the ground. Phones (the
+   media query at the end, kept in step with layout.ts): Code or Drawing, never both.
+   Colours come only from tokens.css. */
 
 *,
 *::before,
@@ -31,126 +16,289 @@ body {
 
 body {
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--vellum);
-  color: var(--graphite);
-  font: 400 var(--body) / 1.4 var(--ui);
-  text-align: left;
-}
-
-:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 1px;
-}
-
-/* Top bar */
-.bar {
-  display: flex;
-  align-items: baseline;
-  gap: 24px;
-  padding: 10px 16px 8px;
-  background: var(--paper);
-  border-bottom: var(--hairline);
-}
-
-.bar h1 {
-  margin: 0;
-  font-size: var(--large);
-  font-weight: 700;
-  letter-spacing: 0.01em;
-}
-
-.actions {
-  display: flex;
-  gap: 2px;
-}
-
-.status {
-  margin: 0 0 0 auto;
-  font-size: var(--small);
-  color: var(--lead);
-}
-
-/* Workspace: the source pane (paper) beside the sheet (vellum) */
-.workspace {
-  flex: 1;
-  display: flex;
-  min-height: 0;
-}
-
-.source {
-  position: relative;
-  flex: 0 0 var(--split, 40%);
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
   overflow: hidden;
-  background: var(--paper);
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 13px / 1.4 var(--font-ui);
+  --editor-width: 470px;
+  --edge: 16px;
+}
+
+[hidden] { display: none !important; }
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Pills and cards */
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--panel);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-pill);
+}
+
+.card {
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.pill button,
+.menu [role="menuitem"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  font: 500 13px / 1 var(--font-ui);
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pill button:hover { background: var(--hover); }
+
+.pill .icon-button {
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+.pill .primary,
+.pill .primary:hover,
+.pill [aria-expanded="true"].icon-button,
+.pill [aria-expanded="true"].icon-button:hover,
+.pill [aria-pressed="true"],
+.pill [aria-pressed="true"]:hover {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.pill [aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pill-rule {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--divider);
+}
+
+/* The top pill: wordmark, Open, Save, Reset to example, "?" (and More on phones) */
+.top-pill {
+  position: fixed;
+  z-index: 4;
+  left: var(--edge);
+  top: var(--edge);
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  margin: 0 6px;
+  padding: 4px 6px;
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font: 600 16px / 1 var(--font-ui);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.wordmark svg { display: block; }
+
+.file-actions { display: flex; gap: 2px; }
+
+#more { display: none; }
+
+/* Menus: More (phones) and Export */
+.menu {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: 230px;
+  padding: 6px;
+  background: var(--white);
+  border-radius: 14px;
+  box-shadow: var(--shadow-menu);
+}
+
+.menu[hidden] { display: none; }
+
+.menu [role="menuitem"] {
+  justify-content: flex-start;
+  min-height: 38px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.menu [role="menuitem"]:hover { background: var(--hover); }
+.menu [role="menuitem"][hidden] { display: none; }
+
+.menu-rule {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--rule-soft);
+}
+
+.more-menu {
+  top: calc(100% + 8px);
+  right: 0;
+}
+
+.export-menu {
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: 200px;
+}
+
+/* The editor card */
+.source {
+  position: fixed;
+  z-index: 2;
+  left: var(--edge);
+  top: 72px;
+  bottom: var(--edge);
+  width: var(--editor-width);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.source.keyboard-focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.editor-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .editor {
   flex: 1;
   min-height: 0;
+  padding-top: 4px;
 }
 
-/* The divider: a hairline with a wider grip; blue while it is in use */
+/* The line number turns red instead of a dot in a gutter of its own. */
+.editor .cm-editor .cm-gutter-lint { display: none !important; } /* CodeMirror sets gutters to flex !important */
+.editor .cm-editor .cm-content { padding: 12px 0; }
+.editor .cm-editor .cm-lineNumbers .cm-error-line { color: var(--danger); font-weight: 600; }
+
+/* Buttons outside the pills */
+.outline-button,
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: 500 13px / 1 var(--font-ui);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.outline-button {
+  background: none;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+}
+
+.outline-button:hover { background: var(--hover); }
+
+.primary-button {
+  padding: 10px 16px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+
+/* Server unreachable: a line at the foot of the editor */
+.offline-line {
+  display: none;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--danger-rule);
+  background: var(--danger-tint);
+  color: var(--danger-text);
+}
+
+body[data-view="offline"] .offline-line { display: flex; }
+
+.dot,
+.code-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.offline-line .status { font-weight: 700; }
+.offline-line .outline-button { margin-left: auto; }
+
+/* The card's right edge resizes the editor; it shows only while in use. */
 .divider {
-  flex: 0 0 7px;
-  margin: 0 -3px;
-  z-index: 1;
+  position: fixed;
+  z-index: 3;
+  left: calc(var(--edge) + var(--editor-width) - 4px);
+  top: 88px;
+  bottom: 32px;
+  width: 8px;
+  border-radius: 4px;
   cursor: col-resize;
   touch-action: none;
-  background: linear-gradient(var(--lead), var(--lead)) center / 1px 100% no-repeat;
 }
 
 .divider:hover,
-.divider:focus-visible,
-.is-resizing .divider {
-  outline: none;
-  background-image: linear-gradient(var(--blue), var(--blue));
-  background-size: 3px 100%;
-}
+.is-resizing .divider { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 
 .is-resizing { cursor: col-resize; user-select: none; }
 .is-resizing .sheet-viewport { pointer-events: none; }
 
+/* The drawing, on the ground to the right of the editor */
 .sheet {
-  position: relative;
-  container-type: size;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  background-color: var(--vellum);
-  background-image: radial-gradient(color-mix(in srgb, var(--lead) 45%, transparent) 1px, transparent 1.2px);
-  background-size: 16px 16px;
+  position: fixed;
+  z-index: 1;
+  inset: 0 0 0 calc(var(--editor-width) + 2 * var(--edge));
 }
 
-/* Highlighting colours live in shared/code.css. */
-
-
-/* Controls: quiet text buttons; the 3 px radius is kept for controls only */
-.button {
-  padding: 4px 10px 3px;
-  font: 400 var(--small) / 1.4 var(--ui);
-  color: var(--graphite);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.button:hover { border-color: var(--lead); }
-.button:active,
-.button[aria-pressed="true"] { color: var(--paper); background: var(--blue); border-color: var(--blue); }
-
-/* Status: "Up to date", "Compiling", "2 errors", or the server is unreachable */
-.status[data-state="error"],
-.status[data-state="offline"] { color: var(--redline); }
-.status code { font-family: var(--mono); font-size: 12px; }
-
-/* The sheet: the drawing sits on the dot grid at its own scale */
 .sheet-viewport {
   position: absolute;
   inset: 0;
@@ -159,184 +307,51 @@ body {
   touch-action: none;
 }
 
+.sheet-viewport:focus-visible { outline-offset: -4px; }
 .sheet-viewport.is-panning { cursor: grabbing; }
-
-.sheet-tools {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  background: var(--paper);
-  border: var(--hairline);
-  border-radius: var(--radius);
-}
-
-.tool-group { display: flex; gap: 2px; }
-
-.tools-rule {
-  width: 1px;
-  margin: 4px 4px;
-  background: var(--lead);
-}
-
-.sheet-tools .button { min-width: 32px; font-variant-numeric: tabular-nums; }
 
 .sheet-canvas {
   position: absolute;
   top: 0;
   left: 0;
   transform-origin: 0 0;
-  transition: opacity 180ms ease-out;
+  transition: opacity 180ms ease-out, filter 180ms ease-out;
 }
 
 .sheet-canvas svg {
   display: block;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--lead) 40%, transparent);
+  border-radius: 6px;
 }
 
-.is-stale .sheet-canvas { opacity: 0.4; }
-
-.sheet-empty {
-  position: absolute;
-  top: 32px;
-  left: 32px;
-  margin: 0;
-  max-width: 28em;
-  padding: 8px 12px;
-  background: var(--paper);
-  border: var(--hairline);
-  border-radius: var(--radius);
+.is-stale .sheet-canvas {
+  opacity: 0.45;
+  filter: grayscale(0.6);
 }
 
-/* The title block: the one bold element, drawn like an engineering drawing's */
-.title-block {
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
-  min-width: 196px;
-  background: var(--paper);
-  border: 2px solid var(--graphite);
+/* Zoom and Export, bottom right */
+.tools {
+  position: fixed;
+  z-index: 3;
+  right: var(--edge);
+  bottom: var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.export-pill { position: relative; }
+
+.pill .zoom-level {
+  justify-content: center;
+  width: 48px;
+  padding: 0;
   font-variant-numeric: tabular-nums;
 }
 
-.title-block p {
-  margin: 0;
-  padding: 6px 12px 5px;
-}
+/* Code / Drawing: phones only */
+.view-toggle { display: none; }
 
-.title-block p + p { border-top: 1px solid var(--graphite); }
-
-.tb-name {
-  font-size: var(--large);
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.tb-counts span { display: block; }
-.tb-counts span[hidden] { display: none; }
-
-.tb-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  font-size: var(--small);
-}
-
-.tb-label { color: var(--lead); }
-
-/* On a narrow sheet the title block moves to the top corner, clear of the tools */
-@container (max-width: 640px) {
-  .title-block { top: 16px; bottom: auto; }
-  .sheet-tools { flex-wrap: wrap; max-width: calc(100% - 32px); }
-  .tools-rule { display: none; }
-}
-
-/* The cheat sheet slides over the editor's right edge */
-.cheatsheet {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  width: min(340px, 66%);
-  background: var(--paper);
-  border-left: var(--hairline);
-  font-size: var(--small);
-  transform: translateX(100%);
-  visibility: hidden;
-  transition: transform 200ms ease-out, visibility 0s linear 200ms;
-}
-
-.cheatsheet.is-open {
-  transform: none;
-  visibility: visible;
-  transition: transform 200ms ease-out;
-}
-
-.cs-body {
-  flex: 1;
-  overflow: auto;
-  padding: 8px 16px 16px;
-}
-
-.cs-body:focus-visible { outline-offset: -2px; }
-
-.cheatsheet code {
-  font-family: var(--mono);
-  font-size: var(--small);
-  font-variant-ligatures: none;
-}
-
-.cs-group { padding: 10px 0 8px; }
-.cs-group + .cs-group { border-top: 1px solid color-mix(in srgb, var(--lead) 35%, transparent); }
-
-.cs-group h3 {
-  margin: 0 0 4px;
-  font-size: var(--body);
-  font-weight: 400;
-}
-
-.cs-keyword code { font-weight: 700; }
-.cs-heading { font-family: var(--ui); }
-
-.cs-list {
-  margin: 0;
-  padding: 0 0 0 16px;
-  list-style: none;
-}
-
-.cs-list li { padding: 1px 0; }
-.cs-name,
-.cs-any { color: var(--lead); }
-.cs-or { color: var(--lead); font-family: var(--mono); white-space: pre-wrap; }
-.cheatsheet code { white-space: nowrap; }
-
-.cs-defs {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 4px 16px;
-  margin: 0;
-}
-
-.cs-defs dt { color: var(--lead); }
-.cs-defs dd { margin: 0; }
-
-.cs-footer {
-  margin: 0;
-  padding: 8px 16px;
-  border-top: var(--hairline);
-  color: var(--lead);
-}
-
-.cs-error { color: var(--redline); }
-
-#syntax[aria-expanded="true"] { color: var(--paper); background: var(--blue); border-color: var(--blue); }
-
-/* Problems: redline markup under the editor */
+/* Problems under the editor */
 .problems {
   flex: 0 1 auto;
   max-height: 40%;
@@ -344,72 +359,344 @@ body {
   padding: 0;
   overflow: auto;
   list-style: none;
-  border-top: var(--hairline);
-  font-size: var(--small);
+  border-top: 1px solid var(--danger-rule);
+  font-size: 13px;
 }
 
 .problems:empty { display: none; }
 
-.problem + .problem { border-top: 1px solid color-mix(in srgb, var(--lead) 30%, transparent); }
+.problem + .problem { border-top: 1px solid var(--rule-soft); }
 
 .problem button,
 .problem-warning {
-  display: block;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 10px;
   width: 100%;
-  padding: 8px 16px;
+  padding: 12px 14px;
+  border: 0;
+  background: none;
   font: inherit;
+  line-height: 1.45;
   color: inherit;
   text-align: left;
-  background: none;
-  border: none;
 }
 
 .problem button { cursor: pointer; }
+.problem button:hover { background: var(--hover); }
 .problem button:focus-visible { outline-offset: -2px; }
-.problem button:hover { background: color-mix(in srgb, var(--redline) 6%, transparent); }
-.problem-error { border-left: 3px solid var(--redline); }
-.problem-warning { border-left: 3px solid var(--lead); }
 
 .problem-pos {
-  font-weight: 700;
+  flex: none;
+  font: 600 12.5px / 1.45 var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-.problem-error .problem-pos { color: var(--redline); }
+.problem-error .problem-pos { color: var(--danger-text); }
+.problem-warning .problem-pos { color: var(--muted); }
 
 .problem-hint {
-  display: block;
-  color: var(--lead);
+  grid-column: 2;
+  color: var(--muted);
+}
+
+.status { margin: 0; }
+
+/* Nothing to draw yet: Vel and one button, centred on the drawing's ground */
+.empty-state {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  width: min(420px, calc(100% - 48px));
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+body[data-view="empty"] .empty-state { display: flex; }
+
+.empty-state h2 {
+  margin: 10px 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.empty-state p {
+  margin: 0 0 18px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.vel-shine { fill: var(--white); }
+.vel-cheek { fill: var(--blush); opacity: 0.75; }
+.vel-smile { fill: none; stroke: var(--ink); stroke-linecap: round; }
+
+/* The red dot on Code (phones): an error or an unreachable server */
+.code-dot { display: none; width: 7px; height: 7px; }
+body[data-code-dot] .code-dot { display: inline-block; }
+
+/* The syntax panel, beside the editor and over the drawing */
+.cheatsheet {
+  position: fixed;
+  z-index: 4;
+  left: calc(var(--editor-width) + 28px);
+  top: 72px;
+  bottom: var(--edge);
+  width: 370px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* Opaque: the drawing behind would show through a 92 % panel. */
+  background: var(--white);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.cheatsheet:not(.is-open) { display: none; }
+
+/* Clear of the zoom and Export pills when the window is narrow. */
+@media (max-width: 1179px) {
+  .cheatsheet { bottom: 72px; }
+}
+
+.sheet-handle { display: none; }
+
+.cs-head {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+}
+
+.cs-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cs-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  cursor: pointer;
+}
+
+.cs-close:hover { background: var(--hover); }
+
+.cs-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.cs-body:focus-visible { outline-offset: -2px; }
+
+.cs-group {
+  padding: 8px 16px;
+  border-top: 1px solid var(--ground);
+}
+
+.cs-group h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cs-group h3 .cs-value { font-weight: 600; color: var(--ink); }
+
+.cs-row {
+  display: flex;
+  gap: 8px;
+  padding: 1px 0;
+}
+
+.cs-row code { font: 12.5px / 1.5 var(--font-mono); }
+.cs-row .cs-name { color: var(--ink); font-weight: 600; }
+.cs-name:empty { display: none; }
+.cs-value { color: var(--muted); }
+
+.cs-error {
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--danger-text);
+}
+
+.cs-foot {
+  flex: none;
+  padding: 12px 16px;
+  border-top: 1px solid var(--ground);
+}
+
+.cs-foot .outline-button {
+  display: flex;
+  min-height: 38px;
+  padding: 10px 14px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet-canvas,
-  .cheatsheet,
-  .cheatsheet.is-open { transition: none; }
+  .sheet-canvas { transition: none; }
 }
 
-/* Below 800 px the editor stacks above the sheet */
-@media (max-width: 799px) {
-  .bar { flex-wrap: wrap; gap: 4px 2px; padding-inline: 8px; }
-  .bar h1 { margin-right: 6px; }
-  .bar .button { padding-inline: 7px; }
-  .cheatsheet { width: 92%; }
-  .status { flex-basis: 100%; margin-left: 0; }
-  .workspace { flex-direction: column; }
-  .source { flex: 0 0 50vh; border-bottom: var(--hairline); }
+/* Phones: narrow, or short when held sideways (layout.ts PHONE_QUERY). */
+@media (max-width: 599px), (max-height: 499px) {
+  body { --edge: 12px; }
+
+  .top-pill {
+    right: var(--edge);
+    padding: 3px;
+  }
+
+  .wordmark { margin: 0 4px; padding: 6px 8px; }
+
+  .file-actions,
+  .pill-rule,
   .divider { display: none; }
-  /* The tools and the title block leave the drawing and sit in a strip under it,
-     so they never cover it and Fit uses only the space the drawing really has. */
-  .sheet { display: flex; flex-direction: column; }
-  .sheet-viewport { position: relative; inset: auto; flex: 1; min-height: 0; }
-  .sheet-tools,
-  .title-block { position: static; margin: 0 8px 8px; }
-  .sheet-tools { order: 1; align-self: flex-start; max-width: calc(100% - 16px); }
-  .title-block { order: 2; display: flex; flex-wrap: wrap; min-width: 0; font-size: var(--small); }
-  .title-block p { padding: 4px 8px 3px; }
-  .title-block p + p { border-top: 0; border-left: 1px solid var(--graphite); }
-  .tb-counts { display: flex; flex-wrap: wrap; }
-  .tb-counts span:not([hidden]) ~ span:not([hidden])::before { content: ", "; }
-  .tb-row { flex: 1; }
-  .tb-name { font-size: var(--body); }
+
+  #syntax { margin-left: auto; }
+  #more { display: inline-flex; }
+
+  /* The editor and the problem list are two cards on a phone. */
+  .source {
+    right: var(--edge);
+    top: 66px;
+    bottom: 76px;
+    width: auto;
+    gap: 12px;
+    overflow: visible;
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .editor-pane,
+  .problems {
+    overflow: hidden;
+    background: var(--panel);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-panel);
+  }
+
+  .problems { overflow: auto; border-top: 0; }
+
+  /* The syntax sheet covers the lower part; the editor ends above it. */
+  body[data-panel="syntax"] .source { bottom: calc(100% - 250px + 12px); }
+
+  .source.keyboard-focus { outline: none; }
+  .source.keyboard-focus .editor-pane {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  .editor .cm-editor .cm-scroller { font-size: 12px; line-height: 19px; }
+  .editor .cm-editor .cm-lineNumbers .cm-gutterElement { padding: 0 8px 0 10px; }
+  /* Wrapped lines hang under the first, as in the boards. */
+  .editor .cm-editor .cm-lineWrapping .cm-line { padding-left: calc(2ch + 2px); text-indent: -2ch; }
+
+  .sheet { inset: 0; }
+
+  body[data-layout="code"] .sheet { visibility: hidden; }
+  body[data-layout="drawing"] .source { display: none; }
+
+  .view-toggle {
+    position: fixed;
+    z-index: 3;
+    left: var(--edge);
+    bottom: 16px;
+    display: flex;
+    padding: 3px;
+  }
+
+  .view-toggle button { padding: 8px 7px; }
+
+  .tools {
+    right: var(--edge);
+    bottom: 16px;
+    gap: 2px;
+    padding: 3px;
+    background: var(--panel);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-pill);
+  }
+
+  .zoom-pill,
+  .export-pill { display: contents; }
+
+  #zoom-out,
+  #zoom-in { display: none; }
+
+  .pill .primary { padding: 9px 14px; }
+
+  /* The zoom level becomes a chip at the top centre of the drawing. */
+  .pill .zoom-level {
+    position: fixed;
+    left: 50%;
+    top: 70px;
+    width: auto;
+    min-height: 24px;
+    padding: 6px 11px;
+    transform: translateX(-50%);
+    background: var(--panel);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  body[data-layout="code"] #zoom-fit,
+  body[data-layout="code"] .zoom-level,
+  body[data-view="empty"] .zoom-level { display: none; }
+
+  .export-menu {
+    position: fixed;
+    right: var(--edge);
+    bottom: 68px;
+  }
+
+  .more-menu { top: calc(100% + 6px); }
+
+  .cheatsheet {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    height: calc(100% - 250px);
+    background: var(--white);
+    border-radius: 22px 22px 0 0;
+    box-shadow: var(--shadow-menu);
+  }
+
+  .sheet-handle {
+    display: block;
+    flex: none;
+    width: 40px;
+    height: 5px;
+    margin: 8px auto 0;
+    border-radius: 3px;
+    background: var(--divider);
+  }
+
+  .cs-head { padding: 6px 8px 6px 16px; }
+  .cs-close { display: inline-flex; }
+
+  .primary-button { align-self: stretch; padding: 13px 16px; font-size: 15px; }
+}
+
+/* Phones held sideways: the bars sit closer to the edges. */
+@media (max-height: 499px) {
+  .top-pill { top: 8px; }
+  .view-toggle,
+  .tools { bottom: 10px; }
+  .pill .zoom-level { top: 62px; }
+  .source { top: 58px; bottom: 62px; }
+  .cheatsheet { top: 58px; height: auto; }
+  body[data-panel="syntax"] .source { visibility: hidden; }
 }

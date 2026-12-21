@@ -1,6 +1,9 @@
-// The syntax cheat sheet, rendered entirely from GET /language. The server builds
-// that reference from the parser's own tables, so this module holds no language
-// words: it lays out whatever statements, attributes and placement words it gets.
+// The "Syntax" panel, rendered entirely from GET /language. The server builds that
+// reference from the parser's own tables, so this module holds no language words:
+// it lays out whatever statements, attributes and placement words it gets, one
+// group per element kind, then relationships and placement (board StateHelpBeside).
+// "?" opens it beside the editor (a sheet from the bottom on phones); Esc or Close
+// shuts it and returns focus to "?".
 import { fetchJson, type AttributeReference, type LanguageReference } from "../shared/api.ts";
 import { required } from "../shared/dom.ts";
 
@@ -17,7 +20,6 @@ const el = <K extends keyof HTMLElementTagNameMap>(
   node.append(...children);
   return node;
 };
-const code = (text: string): HTMLElement => el("code", "", text);
 
 /** A JSON key as a sentence-case label: "some_key" reads "Some key". */
 const label = (key: string): string => {
@@ -25,54 +27,64 @@ const label = (key: string): string => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-/** Alternatives as code, separated by a quiet "|". */
-function values(value: Value): HTMLElement[] {
-  const list = Array.isArray(value) ? value : [value];
-  return list.flatMap((v, i) => (i ? [el("span", "cs-or", " | "), code(String(v))] : [code(String(v))]));
+/** Alternatives, separated by " | ". */
+const alternatives = (value: Value): string => (Array.isArray(value) ? value.map(String).join(" | ") : String(value));
+
+/** One line of the panel: a word in bold and, after it, what may follow. */
+function row(name: string, value = ""): HTMLElement {
+  return el("div", "cs-row", el("code", "cs-name", name), el("code", "cs-value", value));
 }
 
-function attributeLine({ name, choices }: AttributeReference): HTMLElement {
-  const rhs = choices ? values(choices) : [el("span", "cs-any", "…")];
-  return el("li", "", el("span", "cs-name", code(name)), el("span", "cs-or", " = "), ...rhs);
-}
+const attributeRow = ({ name, choices }: AttributeReference): HTMLElement => row(name, choices ? alternatives(choices) : "…");
 
-function group(kind: string, list: readonly AttributeReference[], isStatement: boolean): HTMLElement {
-  return el(
-    "section",
-    "cs-group",
-    el("h3", isStatement ? "cs-keyword" : "cs-kind", code(kind)),
-    el("ul", "cs-list", ...list.map(attributeLine)),
-  );
-}
-
-function definitions(entries: [string, Value][]): HTMLElement {
-  const dl = el("dl", "cs-defs");
-  for (const [key, value] of entries) dl.append(el("dt", "", label(key)), el("dd", "", ...values(value)));
-  return dl;
+function group(heading: (Node | string)[], rows: HTMLElement[]): HTMLElement {
+  return el("section", "cs-group", el("h3", "", ...heading), ...rows);
 }
 
 export function renderReference(reference: LanguageReference): HTMLElement[] {
-  const { statements, attributes, ...rest } = reference;
-  const byKind = Object.entries(attributes);
-  const parts = [
-    ...statements.map((kind) => group(kind, attributes[kind] ?? [], true)),
-    ...byKind.filter(([kind]) => !statements.includes(kind)).map(([kind, list]) => group(kind, list, false)),
-  ];
-  // Everything else (placement words, the arrow, ...) as labelled definitions, so a
-  // new field in the reference shows up without an edit here.
+  const { statements, attributes, placement, relationship_arrow, theme_targets, ...rest } = reference;
+  const parts: HTMLElement[] = [];
+  // theme_targets are the kinds the statement named before "_targets" takes first.
+  const targeting = "theme_targets".split("_")[0];
+  for (const kind of statements) {
+    const lead = kind === targeting && theme_targets?.length ? [row("", alternatives(theme_targets))] : [];
+    parts.push(group([kind], [...lead, ...(attributes[kind] ?? []).map(attributeRow)]));
+  }
+  for (const [kind, list] of Object.entries(attributes)) {
+    if (statements.includes(kind)) continue;
+    // The one kind that is not a statement is the arrow between two elements.
+    const arrow = relationship_arrow ? [el("code", "cs-value", ` a ${relationship_arrow} b`)] : [];
+    parts.push(group([kind, ...arrow], list.map(attributeRow)));
+  }
+  if (placement) {
+    parts.push(
+      group(
+        [label("placement")],
+        [
+          row("", alternatives(placement.directions)),
+          row("", alternatives(placement.alignments)),
+          row(placement.gap),
+          row(placement.axes.map((axis) => `${axis}:`).join(" ")),
+        ],
+      ),
+    );
+  }
+  // Anything newer in the reference shows up as labelled lines, without an edit here.
   for (const [key, value] of Object.entries(rest) as [string, Value | Record<string, Value> | null][]) {
     if (value == null) continue;
-    if (typeof value === "object" && !Array.isArray(value)) {
-      parts.push(el("section", "cs-group", el("h3", "cs-heading", label(key)), definitions(Object.entries(value))));
-    } else {
-      parts.push(el("section", "cs-group", definitions([[key, value as Value]])));
-    }
+    const entries = typeof value === "object" && !Array.isArray(value) ? Object.entries(value) : [[key, value] as const];
+    parts.push(group([label(key)], entries.map(([k, v]) => row(label(k), alternatives(v as Value)))));
   }
   return parts;
 }
 
-export function createCheatSheet(panel: HTMLElement, toggle: HTMLElement): void {
+export interface CheatSheet {
+  setOpen(open: boolean): void;
+}
+
+export function createCheatSheet(panel: HTMLElement, toggle: HTMLElement, onToggle: (open: boolean) => void): CheatSheet {
   const body = required(panel, ".cs-body");
+  const close = required(panel, ".cs-close");
   let loaded: Promise<void> | null = null;
 
   function load(): Promise<void> {
@@ -85,19 +97,28 @@ export function createCheatSheet(panel: HTMLElement, toggle: HTMLElement): void 
     return loaded;
   }
 
+  const isOpen = (): boolean => panel.classList.contains("is-open");
+
   function setOpen(open: boolean): void {
     panel.classList.toggle("is-open", open);
     panel.inert = !open;
     toggle.setAttribute("aria-expanded", String(open));
     if (open) void load();
+    onToggle(open);
   }
 
   setOpen(false);
-  toggle.addEventListener("click", () => setOpen(!panel.classList.contains("is-open")));
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !panel.classList.contains("is-open")) return;
-    const inside = panel.contains(document.activeElement);
+  toggle.addEventListener("click", () => setOpen(!isOpen()));
+  close.addEventListener("click", () => {
     setOpen(false);
-    if (inside) toggle.focus();
+    toggle.focus();
   });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !isOpen()) return;
+    const inside = panel.contains(document.activeElement) || document.activeElement === toggle;
+    if (!inside) return;
+    setOpen(false);
+    toggle.focus();
+  });
+  return { setOpen };
 }

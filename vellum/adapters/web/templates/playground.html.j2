@@ -1,7 +1,15 @@
-{#- The playground at /playground (docs/design.md, "Playground"). The scaffold
-    moved today's markup here unchanged; the playground track restyles it.
+{#- The playground at /playground (docs/design.md, "Playground"; boards
+    AlignPlayground and PlayPhone*). Desktop: the top-left pill, the editor card,
+    the drawing on the ground, zoom and Export pills. Phones: the top pill with "?"
+    and More, a Code / Drawing toggle, Fit and Export at the bottom.
+    Page state lives on <body>: data-view (drawing|error|offline|empty),
+    data-layout (code|drawing, used on phones) and data-panel ("syntax" when open).
     The build notice must work when the bundle (and its CSS) is missing. -#}
 {% extends "base.html.j2" %}
+{% from "partials/vel.html.j2" import vel_mark %}
+{% macro icon(d, size=16) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="{{ d }}"/></svg>
+{%- endmacro %}
 {% block title %}Playground - Vellum{% endblock %}
 {% block assets %}
 <link rel="stylesheet" href="/static/dist/playground/main.css">
@@ -15,61 +23,94 @@
 <script type="module" src="/static/dist/playground/main.js"
         onerror="document.documentElement.classList.add('unbuilt')"></script>
 {% endblock %}
+{% block body_attrs %} data-view="drawing" data-layout="code"{% endblock %}
 {% block body %}
 <p class="build-notice">
   The playground's frontend is not built yet. Run <code>make web-build</code>,
   then reload this page.
 </p>
-<header class="bar">
-  <h1>Vellum</h1>
-  <nav class="actions" aria-label="File">
-    <button id="open" class="button" type="button">Open</button>
-    <button id="save" class="button" type="button">Save</button>
-    <button id="reset" class="button" type="button">Reset to example</button>
-    <input id="open-input" type="file" accept=".c4,text/plain" hidden>
-  </nav>
-  <button id="syntax" class="button" type="button" aria-controls="cheatsheet" aria-expanded="false">Syntax</button>
-  <p id="status" class="status" role="status"></p>
+<header class="top-pill pill">
+  <a class="wordmark" href="/" aria-label="Vellum home">{{ vel_mark(20) }}<span>Vellum</span></a>
+  <div class="file-actions" role="group" aria-label="File">
+    <button id="open" type="button">Open</button>
+    <button id="save" type="button">Save</button>
+    <button id="reset" type="button">Reset to example</button>
+  </div>
+  <span class="pill-rule" aria-hidden="true"></span>
+  <button id="syntax" class="icon-button" type="button" aria-label="Syntax reference"
+          aria-controls="cheatsheet" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6v.6M12 17v.01"/></svg></button>
+  <button id="more" class="icon-button" type="button" aria-label="More" aria-haspopup="menu"
+          aria-controls="more-menu" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3" aria-hidden="true" focusable="false"><path d="M6 12h.01M12 12h.01M18 12h.01"/></svg></button>
+  <div id="more-menu" class="menu more-menu" role="menu" aria-label="More" hidden>
+    <button type="button" role="menuitem" data-action="open">{{ icon("M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z") }}Open…</button>
+    <button type="button" role="menuitem" data-action="save">{{ icon("M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6") }}Save</button>
+    <button type="button" role="menuitem" data-action="reset">{{ icon("M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3") }}Reset to example</button>
+    <span class="menu-rule" role="separator"></span>
+    <a role="menuitem" href="/docs">{{ icon("M5 4h10l4 4v12H5zM9 12h6M9 16h6") }}Docs</a>
+    <a role="menuitem" href="{{ repo_url }}"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Vellum on GitHub</a>
+  </div>
+  <input id="open-input" type="file" accept=".c4,text/plain" hidden>
 </header>
+<aside id="cheatsheet" class="cheatsheet" aria-label="Syntax" data-unreachable="Can't reach the server.">
+  <span class="sheet-handle" aria-hidden="true"></span>
+  <div class="cs-head">
+    <h2>Syntax</h2>
+    <button class="icon-button cs-close" type="button" aria-label="Close">{{ icon("M6 6l12 12M18 6 6 18") }}</button>
+  </div>
+  <div class="cs-body" tabindex="0"></div>
+  <div class="cs-foot">
+    <a class="outline-button" href="/docs">Read the full docs<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+  </div>
+</aside>
 <main id="workspace" class="workspace">
   <section class="source" aria-label="Source">
-    <div id="editor" class="editor"></div>
-    <aside id="cheatsheet" class="cheatsheet" aria-label="Syntax"
-           data-unreachable="Can't load the syntax. Is the server running?">
-      <div class="cs-body" tabindex="0"></div>
-      <p class="cs-footer">Each part is explained in <code>docs/language.md</code>.</p>
-    </aside>
-    <ul id="problems" class="problems" aria-label="Problems" aria-live="polite"></ul>
+    <div class="editor-pane">
+      <div id="editor" class="editor"></div>
+      <div class="offline-line">
+        <span class="dot" aria-hidden="true"></span>
+        <p id="status" class="status" role="status" data-offline="Can't reach the server."></p>
+        <button id="retry" class="outline-button" type="button">Retry now</button>
+      </div>
+    </div>
+    <ul id="problems" class="problems" aria-label="Problems"></ul>
   </section>
   <div id="divider" class="divider" role="separator" tabindex="0" aria-orientation="vertical"
-       aria-label="Editor width" aria-valuemin="20" aria-valuemax="80" aria-valuenow="40"></div>
-  <section id="sheet" class="sheet" aria-label="Drawing">
-    <div class="sheet-viewport">
+       aria-label="Editor width" aria-valuemin="320" aria-valuemax="800" aria-valuenow="470"></div>
+  <div id="sheet" class="sheet">
+    <div class="sheet-viewport" tabindex="0" role="group" aria-label="Drawing">
       <div class="sheet-canvas"></div>
     </div>
-    <p class="sheet-empty" hidden>Add a person or container to start drawing.</p>
-    <div class="sheet-tools" role="toolbar" aria-label="Drawing tools">
-      <span class="tool-group">
-        <button id="zoom-out" class="button" type="button" aria-label="Zoom out">−</button>
-        <button id="zoom-in" class="button" type="button" aria-label="Zoom in">+</button>
-        <button id="zoom-actual" class="button" type="button" aria-label="Zoom to 100%">100%</button>
-        <button id="zoom-fit" class="button" type="button" aria-label="Fit the drawing to the sheet">Fit</button>
-      </span>
-      <span class="tools-rule" aria-hidden="true"></span>
-      <span class="tool-group">
-        <button id="download-svg" class="button" type="button">Download SVG</button>
-        <button id="download-png" class="button" type="button">Download PNG</button>
-      </span>
+    <div class="empty-state">
+      <svg class="vel" viewBox="0 0 240 240" width="132" height="132" aria-hidden="true" focusable="false"><path class="vel-sheet" d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" stroke-width="5"/><path class="vel-corner" d="M150 36 V60 Q150 70 160 70 H184" stroke-width="5"/><circle class="vel-eye" cx="102" cy="112" r="8"/><circle class="vel-eye" cx="140" cy="112" r="8"/><circle class="vel-shine" cx="104.5" cy="109.5" r="2.6"/><circle class="vel-shine" cx="142.5" cy="109.5" r="2.6"/><ellipse class="vel-cheek" cx="88" cy="132" rx="8" ry="4.5"/><ellipse class="vel-cheek" cx="154" cy="132" rx="8" ry="4.5"/><path class="vel-smile" d="M110 134 Q121 144 132 134" stroke-width="5"/></svg>
+      <h2>Nothing to draw yet</h2>
+      <p>Start with a person or a container, or load the MangaHub example.</p>
+      <button id="load-example" class="primary-button" type="button">Load the example</button>
     </div>
-    <div id="title-block" class="title-block" aria-label="Title block" role="group">
-      <p class="tb-name"></p>
-      <p class="tb-counts">
-        <span data-count="people" data-one="person" data-many="people"></span>
-        <span data-count="containers" data-one="container" data-many="containers"></span>
-        <span data-count="relationships" data-one="relationship" data-many="relationships"></span>
-      </p>
-      <p class="tb-row"><span class="tb-label">Scale</span> <span class="tb-scale"></span></p>
-    </div>
-  </section>
+  </div>
 </main>
+<div id="view-toggle" class="view-toggle pill" role="group" aria-label="View">
+  <button type="button" aria-pressed="true" data-layout="code">Code<span class="code-dot" aria-hidden="true"></span><span id="code-dot-label" class="sr-only" data-offline="Can't reach the server"></span></button>
+  <button type="button" aria-pressed="false" data-layout="drawing">Drawing</button>
+</div>
+<div class="tools">
+  <div class="zoom-pill pill" role="group" aria-label="Zoom">
+    <button id="zoom-out" class="icon-button" type="button" aria-label="Zoom out">{{ icon("M5 12h14") }}</button>
+    <button id="zoom-actual" class="zoom-level" type="button" aria-label="Zoom to 100%">100%</button>
+    <button id="zoom-in" class="icon-button" type="button" aria-label="Zoom in">{{ icon("M12 5v14M5 12h14") }}</button>
+    <button id="zoom-fit" class="icon-button" type="button" aria-label="Fit to screen">{{ icon("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5") }}</button>
+  </div>
+  <div class="export-pill pill">
+    {#- Share and the two Copy items are wired by the share/copy slice; until then they stay hidden. #}
+    <button id="share" type="button" hidden>{{ icon("M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6") }}Share</button>
+    <button id="export" class="primary" type="button" aria-haspopup="menu" aria-controls="export-menu"
+            aria-expanded="false">{{ icon("M12 4v11M7 10l5 5 5-5M5 20h14") }}Export</button>
+    <div id="export-menu" class="menu export-menu" role="menu" aria-label="Export" hidden>
+      <button id="download-svg" type="button" role="menuitem">Download SVG</button>
+      <button id="download-png" type="button" role="menuitem">Download PNG</button>
+      <button id="copy-png" type="button" role="menuitem" hidden>Copy PNG</button>
+      <button id="copy-svg" type="button" role="menuitem" hidden>Copy SVG</button>
+    </div>
+  </div>
+</div>
+<p id="problem-count" class="sr-only" role="status"></p>
 {% endblock %}
