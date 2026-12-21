@@ -40,7 +40,6 @@ function classOf(token: Token, next: Token | undefined): string | null {
   return name ? `tok-${name.toLowerCase().replaceAll("_", "-")}` : null;
 }
 
-/** Lex `text` and return [from, to, class] spans in document order. */
 export function tokenSpans(text: string): Span[] {
   // decodeToUnicodeCodePoints = false keeps offsets in UTF-16 units, as CodeMirror counts.
   const lexer = new VellumLexer(new InputStream(text, false));

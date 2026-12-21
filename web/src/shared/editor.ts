@@ -67,7 +67,6 @@ export interface EditorOptions {
   lintGutter?: boolean;
 }
 
-/** Mount the editor in `parent`. `onChange(text)` runs after every document change. */
 export function createEditor(
   parent: HTMLElement,
   { doc = "", onChange = () => {}, extensions = [], lineWrapping = false, label = "Diagram source", lintGutter: withLintGutter = true }: EditorOptions = {},

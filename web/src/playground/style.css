@@ -1,5 +1,4 @@
-/* The playground (docs/design.md, "Playground"; boards AlignPlayground and PlayPhone*).
-   Desktop: floating pills and cards over the drawing on the ground. Phones (the
+/* Desktop: floating pills and cards over the drawing on the ground. Phones (the
    media query at the end, kept in step with layout.ts): Code or Drawing, never both.
    Colours come only from tokens.css. */
 
@@ -40,7 +39,6 @@ button {
   white-space: nowrap;
 }
 
-/* Pills and cards */
 .pill {
   display: flex;
   align-items: center;
@@ -104,7 +102,6 @@ button {
   background: var(--divider);
 }
 
-/* The top pill: wordmark, Open, Save, Reset to example, "?" (and More on phones) */
 .top-pill {
   position: fixed;
   z-index: 4;
@@ -132,7 +129,6 @@ button {
 
 #more { display: none; }
 
-/* Menus: More (phones) and Export */
 .menu {
   position: absolute;
   z-index: 5;
@@ -176,7 +172,6 @@ button {
   width: 200px;
 }
 
-/* The editor card */
 .source {
   position: fixed;
   z-index: 2;
@@ -214,7 +209,6 @@ button {
 .editor .cm-editor .cm-content { padding: 12px 0; }
 .editor .cm-editor .cm-lineNumbers .cm-error-line { color: var(--danger); font-weight: 600; }
 
-/* Buttons outside the pills */
 .outline-button,
 .primary-button {
   display: inline-flex;
@@ -350,7 +344,7 @@ body[data-view="offline"] .offline-line { display: flex; }
 
 .export-pill { position: relative; }
 
-/* Share, then "Copied" in green for two seconds (ShareS3, ShareCopiedS3). */
+/* Share, then "Copied" in green for two seconds. */
 #share { display: inline-grid; }
 
 #share > * {
@@ -669,7 +663,7 @@ body[data-code-dot] .code-dot { display: inline-block; }
 
   .editor .cm-editor .cm-scroller { font-size: 12px; line-height: 19px; }
   .editor .cm-editor .cm-lineNumbers .cm-gutterElement { padding: 0 8px 0 10px; }
-  /* Wrapped lines hang under the first, as in the boards. */
+  /* Wrapped lines hang under the first. */
   .editor .cm-editor .cm-lineWrapping .cm-line { padding-left: calc(2ch + 2px); text-indent: -2ch; }
 
   .sheet { inset: 0; }

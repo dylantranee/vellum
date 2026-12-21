@@ -1,7 +1,7 @@
 // The "Syntax" panel, rendered entirely from GET /language. The server builds that
 // reference from the parser's own tables, so this module holds no language words:
 // it lays out whatever statements, attributes and placement words it gets, one
-// group per element kind, then relationships and placement (board StateHelpBeside).
+// group per element kind, then relationships and placement.
 // "?" opens it beside the editor (a sheet from the bottom on phones); Esc or Close
 // shuts it and returns focus to "?".
 import { fetchJson, type AttributeReference, type LanguageReference } from "../shared/api.ts";
@@ -27,7 +27,6 @@ const label = (key: string): string => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-/** Alternatives, separated by " | ". */
 const alternatives = (value: Value): string => (Array.isArray(value) ? value.map(String).join(" | ") : String(value));
 
 /** One line of the panel: a word in bold and, after it, what may follow. */

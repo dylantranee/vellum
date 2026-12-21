@@ -75,7 +75,6 @@ export function createMenu(
       menuApi.close();
     }
   });
-  // Choosing an item closes the menu; the item's own click handler does the work.
   menu.addEventListener("click", (event) => {
     const item = (event.target as Element).closest<HTMLElement>('[role="menuitem"]');
     if (item && !keepOpen(item)) menuApi.close();

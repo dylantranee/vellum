@@ -59,7 +59,6 @@ export function createFiles({ view, input, exampleName, onName, onReplaced }: Fi
     ]),
   });
 
-  /** Replace the whole document and the file name as one undoable transaction. */
   function replaceFile(text: string, name: string): void {
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: text },

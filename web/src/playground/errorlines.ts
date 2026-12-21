@@ -1,4 +1,4 @@
-// The line number of each line with an error turns red (docs/design.md, "Error"):
+// The line number of each line with an error turns red:
 // a gutter class on every line that holds a lint diagnostic.
 import { RangeSet, StateField, type Extension } from "@codemirror/state";
 import { GutterMarker, gutterLineClass } from "@codemirror/view";

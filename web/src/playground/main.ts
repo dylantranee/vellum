@@ -1,5 +1,3 @@
-// Entry point of the playground bundle (/static/dist/playground/main.js): shared
-// look, then the page's styles and modules.
 import "../shared/base.css";
 import "./style.css";
 import { Compartment } from "@codemirror/state";
@@ -32,7 +30,7 @@ const PHONE_GAP = 18;
 const PHONE_SIDE = 20;
 // A shared link carries only the source; it opens under this name.
 const SHARED_NAME = "diagram.c4";
-// "Copied" shows this long after Share or a copy (docs/design.md).
+// "Copied" shows this long after Share or a copy.
 const COPIED_MS = 2000;
 // Arrow keys pan this far, and further with Shift.
 const PAN_STEP = 40;
@@ -81,7 +79,6 @@ onClick(zoomLevel, preview.actualSize);
 onClick(byId("zoom-fit"), preview.fit);
 
 const exportButton = byId("export");
-// Copy PNG, Copy SVG and Share keep their menu open to show "Copied" in place.
 const keepOpen = (item: HTMLElement): boolean => keepsMenuOpen(item.id || item.dataset.action || "");
 const exportMenu = createMenu(exportButton, byId("export-menu"), keepOpen);
 onClick(byId("download-svg"), () => preview.svg && downloadSvg(preview.svg, baseName()));
@@ -193,7 +190,7 @@ for (const item of moreMenu.querySelectorAll<HTMLElement>("[data-action]")) {
 
 onClick(byId("load-example"), resetToExample);
 
-// Share, Copy PNG and Copy SVG (docs/design.md, "Playground"). Each builds its
+// Share, Copy PNG and Copy SVG. Each builds its
 // clipboard write inside the click, so Safari keeps the click's permission.
 const shareButton = byId("share");
 const shareIdle = required(shareButton, ".share-idle");
@@ -202,7 +199,6 @@ const copiedRegion = byId("copied");
 let copiedTimer: number | undefined;
 let copiedItem: HTMLElement | null = null;
 
-/** Back to the labels: Share on the button, the copies' names in the menus. */
 function clearCopied(): void {
   copiedRegion.textContent = "";
   shareIdle.hidden = false;

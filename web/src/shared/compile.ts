@@ -122,7 +122,7 @@ export function createCompileLoop({
       onOutcome({ kind: "offline" });
       return;
     }
-    if (mine !== seq) return; // a newer request superseded this one
+    if (mine !== seq) return;
     if ("errors" in data) {
       showErrors(data.errors);
       onOutcome({ kind: "error", errors: data.errors });
