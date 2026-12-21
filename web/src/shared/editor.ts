@@ -4,8 +4,6 @@ import { EditorState, type Extension } from "@codemirror/state";
 import {
   EditorView,
   drawSelection,
-  highlightActiveLine,
-  highlightActiveLineGutter,
   keymap,
   lineNumbers,
 } from "@codemirror/view";
@@ -28,8 +26,6 @@ const look = EditorView.theme({
   // Opaque, so text scrolled sideways does not show through the sticky gutter.
   ".cm-gutters": { backgroundColor: "var(--white)", color: "var(--code-line-number)", border: "none" },
   ".cm-lineNumbers .cm-gutterElement": { padding: "0 10px 0 14px", fontVariantNumeric: "tabular-nums" },
-  ".cm-activeLine, .cm-activeLineGutter": { backgroundColor: "color-mix(in srgb, var(--subtle) 70%, transparent)" },
-  ".cm-activeLineGutter": { color: "var(--ink)" },
   "&.cm-focused": { outline: "none" },
   "&.cm-focused .cm-cursor": { borderLeftColor: "var(--ink)" },
   ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground":
@@ -82,8 +78,6 @@ export function createEditor(
       extensions: [
         lineNumbers(),
         ...(withLintGutter ? [lintGutter()] : []),
-        highlightActiveLineGutter(),
-        highlightActiveLine(),
         history(),
         drawSelection(),
         bracketMatching(),
