@@ -197,7 +197,6 @@ def test_how_it_works_has_three_steps(page):
     assert [h.words() for h in steps] == ["Write a .c4 file", "See the drawing", "Export it"]
 
 
-@pytest.mark.xfail(strict=True, reason="clips still show Export")
 def test_the_timeline_shows_four_playground_features(page):
     steps = page.find("section", id="features").find_all("h3")
 
@@ -209,7 +208,6 @@ def test_the_timeline_shows_four_playground_features(page):
     ]
 
 
-@pytest.mark.xfail(strict=True, reason="clips still show Export")
 def test_no_clip_or_hero_shows_the_old_export_pill(page):
     shown = [page.find("section", id="hero"), *page.find("section", id="features").find_all(cls="clip")]
 
@@ -221,7 +219,6 @@ def _menu_labels(items: list[Node]) -> list[str]:
     return [(item.find(cls="copy-idle") if item.find_all(cls="copy-idle") else item).words() for item in items]
 
 
-@pytest.mark.xfail(strict=True, reason="clips still show Export")
 def test_the_download_clip_opens_the_playgrounds_download_menu(page, client):
     playground = parse(client.get("/playground").text)
     feature = next(

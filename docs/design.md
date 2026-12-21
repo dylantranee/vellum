@@ -111,7 +111,9 @@ Sections, in order:
 2. How it works: write a `.c4` file, see the drawing, export it.
 3. What the playground does: a vertical timeline of four looping clips
    (changing a gap moves a box; a misspelt name is underlined and the drawing
-   dims; zoom and fit; Export opens its SVG and PNG menu).
+   dims; zoom and fit; the toolbar's Download opens its menu of Source (.c4),
+   SVG, PNG, Copy as PNG and Copy as SVG). The clips mirror the playground:
+   no Export pill, and only the zoom clip shows the zoom pill.
 4. Examples: MangaHub, Shop and Blog, each real compiler output.
 5. How Vellum differs: "Other diagram-as-code tools draw C4 too. Vellum does
    one diagram type and places each element where you say.", then a two-row

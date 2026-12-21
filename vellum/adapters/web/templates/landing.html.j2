@@ -106,8 +106,7 @@
         <div class="clip-editor"><pre><span class="tok-keyword">container</span> web <span class="tok-string">"Web app"</span>
 <span class="tok-keyword">container</span> api <span class="tok-string">"API"</span>
   <span class="tok-keyword">right-of</span> web <span class="tok-attribute">gap</span>=<span class="swap"><span class="loop gap-a">180</span><span class="loop gap-b">320</span></span><span class="caret"></span></pre></div>
-        <div class="clip-drawing"><div class="box" style="--x:24px;--y:70px">Web app</div><div class="arrow loop grow" style="--x:118px;--y:96px;--w:44px"></div><div class="box loop move" style="--x:164px;--y:70px">API</div></div>
-        <div class="clip-pills"><span class="pill">100%</span><span class="pill primary">Export</span></div>
+        <div class="clip-drawing"><div class="box" style="--x:24px;--y:90px">Web app</div><div class="arrow loop grow" style="--x:118px;--y:116px;--w:44px"></div><div class="box loop move" style="--x:164px;--y:90px">API</div></div>
       </div>
     </div>
     <div class="feature">
@@ -124,7 +123,6 @@
           <div class="clip-problem"><span class="clip-problem-pos">3:9</span><span class="clip-problem-message">unknown element 'redaer'</span><span class="clip-problem-hint">did you mean 'reader' (line 1)?</span></div>
         </div></div></div>
         <div class="clip-drawing centred loop dim">{{ drawing(mistake.drawing, "clip-error") }}</div>
-        <div class="clip-pills"><span class="pill">100%</span><span class="pill primary">Export</span></div>
       </div>
     </div>
     <div class="feature">
@@ -133,28 +131,27 @@
         <h3>Zoom, pan and fit</h3>
         <p>Look closely at one arrow, or fit the whole system on screen.</p>
       </div>
-      <div class="clip" aria-hidden="true">
+      <div class="clip clip-zoom" aria-hidden="true">
         <div class="clip-editor"><pre><span class="tok-keyword">container</span> api <span class="tok-string">"API"</span>
 <span class="tok-keyword">container</span> db <span class="tok-string">"Orders"</span>
   <span class="tok-keyword">below</span> api <span class="tok-attribute">gap</span>=<span class="tok-number">80</span></pre></div>
         <div class="clip-drawing centred"><div class="loop zoom">{{ drawing(examples[1].svg, "clip-zoom") }}</div></div>
-        <div class="clip-pills"><span class="pill">−<span class="swap"><span class="loop zoom-a">100%</span><span class="loop zoom-b">190%</span></span>+ Fit</span><span class="pill primary">Export</span></div>
+        <div class="clip-pills"><span class="pill">−<span class="swap"><span class="loop zoom-a">100%</span><span class="loop zoom-b">190%</span></span>+ Fit</span></div>
       </div>
     </div>
     <div class="feature">
       <span class="dot" aria-hidden="true"></span>
       <div class="feature-text">
-        <h3>Export SVG or PNG</h3>
-        <p>Download the drawing, or build it from the command line.</p>
+        <h3>Download SVG or PNG</h3>
+        <p>Copy it to the clipboard, or build it from the command line.</p>
       </div>
-      <div class="clip" aria-hidden="true">
+      <div class="clip clip-export" aria-hidden="true">
+        <div class="clip-toolbar"><span class="clip-tool">Open</span><span class="clip-anchor"><span class="clip-tool loop press">Download<svg class="chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span><div class="clip-menu loop menu-in"><span class="clip-item">Source (.c4)</span><span class="clip-rule"></span><span class="clip-item">SVG</span><span class="clip-item loop pick">PNG</span><span class="clip-rule"></span><span class="clip-item">Copy as PNG</span><span class="clip-item">Copy as SVG</span></div></span><span class="clip-tool">Examples<svg class="chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>
         <div class="clip-editor"><pre><span class="tok-keyword">system</span> shop <span class="tok-string">"Shop"</span> {
   …
 }</pre></div>
         <div class="clip-drawing centred">{{ drawing(examples[1].svg, "clip-export") }}</div>
-        <div class="clip-menu loop menu-in"><span>SVG</span><span class="loop pick">PNG</span></div>
         <div class="clip-download loop download">shop.png</div>
-        <div class="clip-pills"><span class="pill">100%</span><span class="pill primary loop press">Export</span></div>
       </div>
     </div>
   </div>
