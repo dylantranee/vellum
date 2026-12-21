@@ -15,6 +15,7 @@ from vellum.adapters.antlr.vocabulary import (
 )
 from vellum.application.dto import (
     AttributeReference,
+    BlockReference,
     LanguageReference,
     PlacementReference,
 )
@@ -44,6 +45,29 @@ def _attributes(context) -> tuple[AttributeReference, ...]:
     )
 
 
+def _has_rule(context, rule: str) -> bool:
+    """Whether the generated ``context`` has a child accessor for ``rule``
+    (ANTLR appends ``_`` to names that clash with Python builtins)."""
+    return hasattr(context, rule) or hasattr(context, f"{rule}_")
+
+
+def _rule_name(context) -> str:
+    name = context.__name__.removesuffix("Context")
+    return name[0].lower() + name[1:]
+
+
+def _blocks() -> BlockReference:
+    holds = {
+        kind: tuple(inner for other, (inner, _) in ATTRIBUTES.items() if _has_rule(context, _rule_name(other)))
+        for context, (kind, _) in ATTRIBUTES.items()
+    }
+    return BlockReference(
+        open=_literal("{"),
+        close=_literal("}"),
+        holds={kind: inner for kind, inner in holds.items() if inner},
+    )
+
+
 class AntlrLanguageCatalog:
     def describe(self) -> LanguageReference:
         kinds = [kind for kind, _ in ATTRIBUTES.values()]
@@ -57,7 +81,11 @@ class AntlrLanguageCatalog:
                 axes=tuple(a.value for a in Axis),
                 gap_example=GAP_EXAMPLE,
                 axis_examples=AXIS_EXAMPLES,
+                statements=tuple(
+                    kind for context, (kind, _) in ATTRIBUTES.items() if _has_rule(context, "property")
+                ),
             ),
             relationship_arrow=_literal("->"),
             theme_targets=tuple(_literal(k.value) for k in ElementKind),
+            blocks=_blocks(),
         )

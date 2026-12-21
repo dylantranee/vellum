@@ -101,18 +101,15 @@ def test_the_language_doc_mentions_every_word_in_the_reference():
 
 # The playground's templates and completions need to know which statements hold
 # a block of others and which take placement; both come from the grammar.
-@pytest.mark.xfail(strict=True, reason="red")
 def test_blocks_say_which_statements_hold_others_and_in_which_braces():
     assert REFERENCE.blocks.holds == {"system": ("container",)}
     assert (REFERENCE.blocks.open, REFERENCE.blocks.close) == ("{", "}")
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_placement_lists_the_statements_that_take_it():
     assert REFERENCE.placement.statements == ("person", "container")
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_listed_block_parses_with_its_braces():
     blocks = REFERENCE.blocks
     for outer, inner in blocks.holds.items():

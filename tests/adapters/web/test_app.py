@@ -82,7 +82,6 @@ def test_language_carries_the_examples(client):
     assert language["placement"]["axis_examples"] == ["right-of tui", "below tui"]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_language_carries_blocks_and_placement_statements(client):
     language = client.get("/language").json()
 
