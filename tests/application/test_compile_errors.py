@@ -1,3 +1,6 @@
+import pytest
+
+
 def test_duplicate_id_is_reported_at_the_second_declaration(compile_diagram):
     result = compile_diagram.execute(
         'person reader "Reader"\n'
@@ -83,3 +86,17 @@ def test_layout_error_carries_a_snippet_of_the_declaration(compile_diagram):
 
     [error] = result.errors
     assert error.snippet == 'person p "P" right-of a gap=20\n' + " " * 7 + "^"
+
+
+@pytest.mark.xfail(strict=True, reason="red")
+def test_errors_are_listed_in_source_order(compile_diagram):
+    result = compile_diagram.execute(
+        'person a "A"\n'
+        'person bb "B" right-of a\n'
+        'c -> b "x"\n'
+        'person c "C" below b\n'
+    )
+
+    # Placements are checked before relationships, yet line 3 comes first:
+    # 'c -> ' is 5 characters and 'person c "C" below ' is 19.
+    assert [(e.line, e.col) for e in result.errors] == [(3, 6), (4, 20)]
