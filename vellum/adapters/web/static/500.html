@@ -37,13 +37,13 @@
   .vel-shadow { fill: var(--ink); opacity: 0.12; }
   .vel-line { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
 
-  .oops { display: flex; align-items: center; justify-content: center; gap: 64px; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding: 90px 24px 40px; }
+  .oops { display: flex; align-items: center; justify-content: center; gap: 64px; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding: 90px 24px; }
   .oops-vel { flex: none; overflow: visible; animation: vel-float 3.6s ease-in-out infinite alternate; }
   .vel-eyes { transform-box: fill-box; transform-origin: center; animation: vel-blink 5s infinite; }
   .oops-code { margin: 0; color: var(--muted); font: 600 15px/1.6 var(--font-mono); }
   h1 { margin: 10px 0 0; font-size: 44px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap; }
   .oops-text > p:not(.oops-code) { max-width: 46ch; margin: 14px 0 0; color: var(--ink-secondary); font-size: 17px; line-height: 1.6; }
-  button { display: inline-flex; align-items: center; justify-content: center; margin-top: 28px; padding: 11px 18px; border: 0; border-radius: 999px; background: var(--primary); color: var(--white); font: 500 14px/1 var(--font-ui); cursor: pointer; }
+  button { display: inline-flex; align-items: center; justify-content: center; margin-top: 28px; padding: 11px 18px; border: 0; border-radius: 999px; background: var(--primary); color: var(--white); font: 500 14px/18px var(--font-ui); cursor: pointer; }
 
   @keyframes vel-float { to { transform: translateY(-10px) rotate(2deg); } }
   @keyframes vel-blink { 0%, 92%, 100% { transform: none; } 95% { transform: scaleY(0.1); } }

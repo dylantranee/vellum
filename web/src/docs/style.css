@@ -11,10 +11,11 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   min-height: 24px;
   padding: 11px 18px;
   border-radius: var(--radius-pill);
-  font: 500 14px / 1 var(--font-ui);
+  font: 500 14px / 18px var(--font-ui);
   text-decoration: none;
 }
 
@@ -39,7 +40,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   box-sizing: border-box;
-  padding: 90px 24px 40px;
+  padding: 90px 24px;
 }
 
 .oops-vel { flex: none; overflow: visible; }
