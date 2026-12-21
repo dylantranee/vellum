@@ -193,7 +193,17 @@ States:
 - Error: the name is underlined, its line number turns red, and the problem
   list shows the line, column and a suggestion. The last good drawing stays,
   dimmed. On a phone the list sits above the bottom bar and Code gets a red
-  dot.
+  dot. A header row tops the list: a red dot and "1 problem" or "N
+  problems", in the danger text colour on the danger tint, and nothing else
+  (E2). This one header deliberately breaks the no-counts rule. When the
+  problems no longer fit, the list stops at a max height (about three and a
+  half rows on a phone, four and a half on a desktop, so a cut row shows it
+  scrolls) and scrolls under the pinned header (E3). Only then is the header
+  a button with a chevron that collapses the list to the header alone,
+  giving the editor the space (E4); with fewer problems it is plain, since
+  collapsing one row gains nothing. A collapse lasts until the user expands
+  the list or the errors are gone; the next errors open it expanded. The
+  desktop does the same at the foot of the editor card.
 - Syntax reference: "?" opens a "Syntax" panel beside the editor, over the
   drawing. It lists each element kind with its attributes and allowed values (an
   example value from MangaHub for a free-form attribute, such as `"Go, Gin"`,
