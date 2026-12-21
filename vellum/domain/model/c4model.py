@@ -60,8 +60,6 @@ class C4Model:
         self._themes: dict[ElementKind, Theme] = {}
         self._placements: dict[ElementId, Placement] = {}
 
-    # --- commands -------------------------------------------------------
-
     def add_person(
         self,
         id: ElementId,
@@ -186,8 +184,6 @@ class C4Model:
                 if target is not None:
                     stack.append((*path, target))
         return None
-
-    # --- queries --------------------------------------------------------
 
     @property
     def persons(self) -> tuple[Person, ...]:

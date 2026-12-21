@@ -1,5 +1,3 @@
-"""Data transfer objects crossing the application boundary."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -37,8 +35,6 @@ class ParsedDiagram:
 
 @dataclass(frozen=True)
 class DiagramSummary:
-    """How many of each model element a compiled diagram holds."""
-
     people: int
     systems: int
     containers: int

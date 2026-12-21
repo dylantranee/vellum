@@ -1,5 +1,3 @@
-"""Value objects of the C4 model (ubiquitous language)."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

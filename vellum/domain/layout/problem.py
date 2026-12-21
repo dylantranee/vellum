@@ -13,9 +13,6 @@ from enum import Enum
 from vellum.domain.layout.geometry import Side, Size
 
 
-# --- text, pre-wrapped by the application ---------------------------------
-
-
 @dataclass(frozen=True)
 class TextLine:
     """One rendered line. ``baseline`` is measured from the top of its block.
@@ -43,9 +40,6 @@ class TextBlock:
 # The router wraps edge labels to a width that depends on the route, so the
 # application injects this callable: (paragraphs, max_width) -> wrapped block.
 LabelWrapper = Callable[[Sequence[str], float], TextBlock]
-
-
-# --- constraints ----------------------------------------------------------
 
 
 class Axis(Enum):
@@ -107,9 +101,6 @@ class AbsoluteConstraint:
 
 
 AxisConstraint = DirectionalConstraint | AlignedConstraint | AbsoluteConstraint
-
-
-# --- problem --------------------------------------------------------------
 
 
 @dataclass(frozen=True)

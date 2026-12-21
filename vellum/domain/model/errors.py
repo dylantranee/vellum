@@ -6,8 +6,6 @@ from vellum.domain.model.values import Axis, Color, ElementId
 
 
 class ModelError(Exception):
-    """Base class for C4 model invariant violations."""
-
     def __init__(self, message: str, element_ids: tuple[ElementId, ...]) -> None:
         super().__init__(message)
         self.element_ids = element_ids
