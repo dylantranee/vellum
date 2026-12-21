@@ -11,6 +11,8 @@ export interface ExampleResponse {
 export interface AttributeReference {
   name: string;
   choices: string[] | null;
+  /** For a free-form attribute, an example value as written in source. */
+  example: string | null;
 }
 
 /** The placement words, field by field as LanguageReference names them. */
@@ -19,6 +21,9 @@ export interface PlacementReference {
   alignments: string[];
   gap: string;
   axes: string[];
+  gap_example: string | null;
+  /** One example relation per axis, in the order of axes. */
+  axis_examples: string[] | null;
 }
 
 /** GET /language: asdict(LanguageReference), built from the parser's own tables. */

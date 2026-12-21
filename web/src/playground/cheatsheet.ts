@@ -35,21 +35,19 @@ function row(name: string, value = ""): HTMLElement {
   return el("div", "cs-row", el("code", "cs-name", name), el("code", "cs-value", value));
 }
 
-const attributeRow = ({ name, choices }: AttributeReference): HTMLElement => row(name, choices ? alternatives(choices) : "…");
+/** An enum attribute lists its choices; a free-form one shows an example value. */
+const attributeRow = ({ name, choices, example }: AttributeReference): HTMLElement =>
+  row(name, choices ? alternatives(choices) : (example ?? ""));
 
 function group(heading: (Node | string)[], rows: HTMLElement[]): HTMLElement {
   return el("section", "cs-group", el("h3", "", ...heading), ...rows);
 }
 
 export function renderReference(reference: LanguageReference): HTMLElement[] {
-  const { statements, attributes, placement, relationship_arrow, theme_targets, ...rest } = reference;
+  // theme_targets is left out of the panel: the element kinds already head their own groups.
+  const { statements, attributes, placement, relationship_arrow, theme_targets: _, ...rest } = reference;
   const parts: HTMLElement[] = [];
-  // theme_targets are the kinds the statement named before "_targets" takes first.
-  const targeting = "theme_targets".split("_")[0];
-  for (const kind of statements) {
-    const lead = kind === targeting && theme_targets?.length ? [row("", alternatives(theme_targets))] : [];
-    parts.push(group([kind], [...lead, ...(attributes[kind] ?? []).map(attributeRow)]));
-  }
+  for (const kind of statements) parts.push(group([kind], (attributes[kind] ?? []).map(attributeRow)));
   for (const [kind, list] of Object.entries(attributes)) {
     if (statements.includes(kind)) continue;
     // The one kind that is not a statement is the arrow between two elements.
@@ -63,8 +61,8 @@ export function renderReference(reference: LanguageReference): HTMLElement[] {
         [
           row("", alternatives(placement.directions)),
           row("", alternatives(placement.alignments)),
-          row(placement.gap),
-          row(placement.axes.map((axis) => `${axis}:`).join(" ")),
+          row(placement.gap, placement.gap_example ?? ""),
+          row(placement.axes.map((axis) => `${axis}:`).join(" "), (placement.axis_examples ?? []).join(" ")),
         ],
       ),
     );
