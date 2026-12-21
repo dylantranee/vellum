@@ -153,7 +153,21 @@ def test_the_hero_editor_shows_the_hero_file_line_by_line(page):
     lines = [line.text() for line in source.find_all("span", cls="line")]
 
     assert lines == HERO.rstrip("\n").split("\n")
-    assert page.find(id="hero").find(cls="edit-me").words() == "Edit me"
+
+
+@pytest.mark.xfail(strict=True)
+def test_the_hero_editor_has_no_edit_me_label(page):
+    assert "Edit me" not in page.find(id="hero").text()
+
+
+@pytest.mark.xfail(strict=True)
+def test_a_text_cursor_waits_at_the_end_of_the_hero_source(page):
+    last_line = page.find(id="hero-source").find_all("span", cls="line")[-1]
+    cursor = last_line.children[-1]
+
+    assert isinstance(cursor, Node) and "hero-cursor" in cursor.classes
+    assert cursor.attrs.get("aria-hidden") == "true"
+    assert cursor.text() == ""
 
 
 def test_the_hero_drawing_is_the_compilers_drawing_of_the_hero_file(page):
@@ -224,6 +238,63 @@ def test_the_comparison_table_is_the_design_table_verbatim(page):
         [name, *(row[column] for row in design_rows)]
         for column, name in enumerate(design_header[1:], start=1)
     ]
+
+
+def _frame(node: Node, hide: str) -> str:
+    """The text of a looping clip in one frame: the swapped-out spans (class ``hide``)
+    and the line numbers left out."""
+    parts = []
+    for child in node.children:
+        if isinstance(child, str):
+            parts.append(child)
+        elif not ({hide, "ln"} & child.classes):
+            parts.append(_frame(child, hide))
+    return "".join(parts)
+
+
+def _mistake_clip(page) -> Node:
+    feature = next(
+        f for f in page.find("section", id="features").find_all(cls="feature")
+        if f.find("h3").words() == "Mistakes answer back"
+    )
+    return feature.find(cls="clip")
+
+
+@pytest.mark.xfail(strict=True)
+def test_the_mistake_clip_types_a_typo_and_fixes_it(page):
+    source = _mistake_clip(page).find("pre")
+
+    assert _frame(source, hide="good").split("\n") == [
+        'person reader "Reader"',
+        'person admin "Admin"',
+        "  below redaer",
+    ]
+    assert _frame(source, hide="typo").split("\n") == [
+        'person reader "Reader"',
+        'person admin "Admin"',
+        "  below reader",
+    ]
+    assert [s.text() for s in source.find_all(cls="squiggle")] == ["redaer"]
+    assert [s.text() for s in source.find_all(cls="ln")][:2] == ["1", "2"]
+
+
+@pytest.mark.xfail(strict=True)
+def test_the_mistake_clip_lists_the_problem_as_the_playground_does(page):
+    problems = _mistake_clip(page).find(cls="clip-problems")
+
+    assert problems.find(cls="clip-problems-head").words() == "1 problem"
+    row = problems.find(cls="clip-problem")
+    assert row.find(cls="clip-problem-pos").words() == "3:9"
+    assert row.find(cls="clip-problem-message").words() == "unknown element 'redaer'"
+    assert row.find(cls="clip-problem-hint").words() == "did you mean 'reader' (line 1)?"
+
+
+def test_the_mistake_clips_problem_is_the_compilers_own(client):
+    source = 'person reader "Reader"\nperson admin "Admin"\n  below redaer\n'
+    [error] = client.post("/compile", json={"source": source}).json()["errors"]
+
+    assert (error["line"], error["col"], error["message"]) == (3, 9, "unknown element 'redaer'")
+    assert (error["suggestion"], error["suggestion_line"]) == ("reader", 1)
 
 
 # The file is bad.c4, as on the boards and in the README; a longer name made the first
