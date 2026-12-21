@@ -7,7 +7,7 @@ import { tokenSpans } from "../src/shared/highlight.ts";
 const classesOf = (text: string): Map<string, string> =>
   new Map(tokenSpans(text).map(([from, to, cls]) => [text.slice(from, to), cls]));
 
-test("gap before = is an attribute name, like desc", { todo: "red" }, () => {
+test("gap before = is an attribute name, like desc", () => {
   const classes = classesOf('container api "API" right-of web gap=230 desc="Serves"');
   assert.equal(classes.get("gap"), "tok-attribute");
   assert.equal(classes.get("desc"), "tok-attribute");

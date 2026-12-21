@@ -32,8 +32,10 @@ const mark = (cls: string): Decoration => {
 
 function classOf(token: Token, next: Token | undefined): string | null {
   const word = literal(token.type);
+  const named = token.type === ID || isWord(word);
+  // Any name before "=" is an attribute, whether the grammar spells it (gap) or not (desc).
+  if (named && next?.type === EQUALS) return "tok-attribute";
   if (word) return isWord(word) ? "tok-keyword" : "tok-operator";
-  if (token.type === ID && next?.type === EQUALS) return "tok-attribute";
   const name = symbolic(token.type);
   return name ? `tok-${name.toLowerCase().replaceAll("_", "-")}` : null;
 }
