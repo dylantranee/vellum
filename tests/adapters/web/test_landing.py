@@ -226,7 +226,7 @@ def test_the_comparison_table_is_the_design_table_verbatim(page):
     ]
 
 
-# Named bad.c4 as on the boards and in the README; "mistake.c4" made the first
+# The file is bad.c4, as on the boards and in the README; a longer name made the first
 # line scroll sideways at 390 px. As on the board, the misspelt name is
 # underlined in the source line instead of a caret line under it.
 def test_the_mistake_is_the_compilers_own_message_with_the_name_underlined(page):

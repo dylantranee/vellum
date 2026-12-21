@@ -122,7 +122,7 @@ Sections, in order:
    | Structurizr DSL | Automatic, or arranged by hand in its diagram editor | Context, container, component and deployment views from one model |
    | C4-PlantUML | Graphviz decides; layout macros nudge it | C4 macros for PlantUML, which also draws UML |
    | Mermaid C4 | Statement order, wrapped into a set number per row | C4 among many diagram types |
-6. Mistakes in plain words: an error with its caret and "did you mean".
+6. Mistakes in plain words: the compiler's error for examples/bad.c4, with the misspelt name underlined in its source line and "did you mean".
 7. Run it on your machine: the venv and Docker commands.
 8. Closing call to action on a soft glow panel, with Vel.
 9. Footer: version and licence, Docs, source link.
