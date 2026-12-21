@@ -1,7 +1,7 @@
 // Entry point of the docs bundle (/static/dist/docs/main.js), whose CSS also styles
 // the 404 page. Fills in the current section in the contents (a card on desktop,
 // a chip row on a phone, docs/design.md "Docs"): the last ## heading that has
-// scrolled past the top of the window. On a phone the row scrolls sideways to
+// scrolled past the top of the window, or the first one above it. On a phone the row scrolls sideways to
 // keep that chip in view.
 import "../shared/base.css";
 import "./style.css";
@@ -17,7 +17,8 @@ let current: HTMLAnchorElement | null = null;
 function markCurrent(): void {
   // A heading counts as reached once it is in the top third of the window.
   const line = window.innerHeight / 3;
-  let reached: HTMLAnchorElement | null = null;
+  // Above the first heading (the intro) the first section counts, as on the boards.
+  let reached: HTMLAnchorElement | null = sections[0]?.link ?? null;
   for (const { link, heading } of sections) {
     if (heading.getBoundingClientRect().top <= line) reached = link;
   }
