@@ -176,7 +176,10 @@ and one button.
 
 Desktop: a top-left pill with the wordmark, Open, Save, Reset to example and
 "?"; the editor in a card on the left; the drawing on the ground to the right;
-zoom (−, %, +, Fit) and Export pills at the bottom right.
+zoom (−, %, +, Fit) and Export pills at the bottom right. Docs and GitHub
+are not on the desktop playground: the wordmark leads home and the Syntax
+panel's "Read the full docs" leads to Docs (option N0; mocked and not chosen:
+both in the top-left pill, a separate pill at the top right, a More menu).
 
 Phone: a top pill with the wordmark, "?" and a More menu (Open, Save, Reset to
 example, Docs, Vellum on GitHub). At the bottom, a Code / Drawing toggle on the
@@ -192,7 +195,9 @@ States:
   dimmed. On a phone the list sits above the bottom bar and Code gets a red
   dot.
 - Syntax reference: "?" opens a "Syntax" panel beside the editor, over the
-  drawing. It lists each element kind with its attributes and allowed values,
+  drawing. It lists each element kind with its attributes and allowed values (an
+  example value from MangaHub for a free-form attribute, such as `"Go, Gin"`,
+  `#2f62b8` or `230`; option V3, chosen over type hints and names only),
   then relationships and placement, and ends with a "Read the full docs"
   button. On a phone it is a sheet from the bottom; the list scrolls and the
   button stays.
