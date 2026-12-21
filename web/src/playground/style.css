@@ -350,8 +350,7 @@ body[data-view="offline"] .offline-line { display: flex; }
 
 .export-pill { position: relative; }
 
-/* Share, then "Copied" in green for two seconds (ShareS3, ShareCopiedS3). Both
-   labels share one grid cell, so the button keeps the wider one's width. */
+/* Share, then "Copied" in green for two seconds (ShareS3, ShareCopiedS3). */
 #share { display: inline-grid; }
 
 #share > * {
@@ -362,8 +361,6 @@ body[data-view="offline"] .offline-line { display: flex; }
   gap: 6px;
 }
 
-/* Beats the global [hidden] rule: the hidden label keeps its space but is not seen
-   or read. */
 #share > [hidden] { display: inline-flex !important; visibility: hidden; }
 
 #share .share-done { color: var(--success); }
