@@ -272,21 +272,31 @@ body[data-view="offline"] .offline-line { display: flex; }
 .offline-line .status { font-weight: 700; }
 .offline-line .outline-button { margin-left: auto; }
 
-/* The card's right edge resizes the editor; it shows only while in use. */
+/* The card's right edge resizes the editor; it shows only while in use. The
+   target is 24 px wide (WCAG 2.5.8) and starts at the card's edge, so it takes
+   nothing from the editor; the bar it shows straddles the edge. */
 .divider {
   position: fixed;
   z-index: 3;
-  left: calc(var(--edge) + var(--editor-width) - 4px);
+  left: calc(var(--edge) + var(--editor-width));
   top: 88px;
   bottom: 32px;
-  width: 8px;
-  border-radius: 4px;
+  width: 24px;
   cursor: col-resize;
   touch-action: none;
 }
 
-.divider:hover,
-.is-resizing .divider { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.divider::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -4px;
+  width: 8px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.divider:hover::before,
+.is-resizing .divider::before { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 
 .is-resizing { cursor: col-resize; user-select: none; }
 .is-resizing .sheet-viewport { pointer-events: none; }

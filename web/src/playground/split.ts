@@ -33,12 +33,15 @@ export function createSplit(page: HTMLElement, divider: HTMLElement, { onResize 
   set(Number.isFinite(saved) ? saved : DEFAULT, false);
   window.addEventListener("resize", () => set(wanted, false));
 
-  // The editor card starts 16 px from the window's left edge.
-  const widthAt = (clientX: number): number => clientX - 16;
+  // The editor card starts 16 px from the window's left edge. The divider is wider
+  // than the edge it moves, so a drag keeps the pointer where it grabbed.
+  let grab = 0;
+  const widthAt = (clientX: number): number => clientX - 16 - grab;
 
   divider.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
     event.preventDefault();
+    grab = event.clientX - 16 - width;
     divider.setPointerCapture(event.pointerId);
     page.classList.add("is-resizing");
   });
