@@ -23,13 +23,13 @@ tui     -> backend "Calls the API"
 backend -> db      "Reads and writes"
 `;
 
-test("each line starts when the one before it finishes; continuations share their statement's time", { todo: "red" }, () => {
+test("each line starts when the one before it finishes; continuations share their statement's time", () => {
   assert.deepEqual(typingSchedule(HERO).lines, [
     0, 0.5, 0.75, 1.25, 1.25, 1.75, 1.75, 2.25, 2.25, 2.75, 3.25, 3.5, 4, 4.5,
   ]);
 });
 
-test("each element appears just after its statement", { todo: "red" }, () => {
+test("each element appears just after its statement", () => {
   assert.deepEqual(typingSchedule(HERO).elements, {
     reader: 0.3,
     mangahub: 1.05,
@@ -39,7 +39,7 @@ test("each element appears just after its statement", { todo: "red" }, () => {
   });
 });
 
-test("each relationship appears just after its line, keyed as the SVG's data-edge", { todo: "red" }, () => {
+test("each relationship appears just after its line, keyed as the SVG's data-edge", () => {
   assert.deepEqual(typingSchedule(HERO).edges, {
     "reader->tui": 3.8,
     "tui->backend": 4.3,
@@ -47,7 +47,7 @@ test("each relationship appears just after its line, keyed as the SVG's data-edg
   });
 });
 
-test("a trailing newline adds no line, and an empty source has no schedule", { todo: "red" }, () => {
+test("a trailing newline adds no line, and an empty source has no schedule", () => {
   assert.equal(typingSchedule('person a "A"\n').lines.length, 1);
   assert.deepEqual(typingSchedule(""), { lines: [0], elements: {}, edges: {} });
 });
