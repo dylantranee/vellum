@@ -115,12 +115,6 @@ class _Translator:
         seen: set[str] = set()
         for attribute in _attribute_contexts(decl):
             name = attribute.ID().getText()
-            if name in seen:
-                self.errors.append(
-                    self.error(f"duplicate attribute '{name}'", attribute.ID().getSymbol())
-                )
-                ok = False
-            seen.add(name)
             if name not in allowed:
                 self.errors.append(
                     self.error(
@@ -131,6 +125,12 @@ class _Translator:
                     )
                 )
                 ok = False
+            elif name in seen:
+                self.errors.append(
+                    self.error(f"duplicate attribute '{name}'", attribute.ID().getSymbol())
+                )
+                ok = False
+            seen.add(name)
         return ok
 
     def valid_choices(self, decl) -> bool:

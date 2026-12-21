@@ -31,7 +31,6 @@ def test_repeated_attribute_is_reported_at_its_second_name():
     assert "duplicate attribute 'desc'" in error.message
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_repeated_unknown_attribute_gets_one_error_per_name_not_two():
     with pytest.raises(SourceError) as caught:
         AntlrModelSourceParser().parse('person a "A" colr=#fff colr=#000\n')
