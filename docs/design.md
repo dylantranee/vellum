@@ -209,7 +209,7 @@ States:
   replaces today's "Is vellum serve running?" hint.
 - Empty editor: Vel in the drawing area, "Nothing to draw yet", "Start with a
   person or a container, or load the MangaHub example." and one button, "Load
-  the example". Export is disabled. There is no "Open a file" button: Open is
+  the example". Export is disabled; Share stays enabled. There is no "Open a file" button: Open is
   always in reach, and this state only appears after clearing the source,
   since a first visit loads the example. If the example cannot load because
   the server is down, the server-unreachable line shows instead.
