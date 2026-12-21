@@ -53,3 +53,15 @@ def test_language_lists_the_container_shape(client):
     assert "container" in language["statements"]
     shape = next(a for a in language["attributes"]["container"] if a["name"] == "shape")
     assert shape["choices"] == ["box", "terminal", "browser", "database"]
+
+
+@pytest.mark.xfail(strict=True, reason="red")
+def test_language_carries_the_examples(client):
+    language = client.get("/language").json()
+
+    tech = next(a for a in language["attributes"]["container"] if a["name"] == "tech")
+    shape = next(a for a in language["attributes"]["container"] if a["name"] == "shape")
+    assert tech == {"name": "tech", "choices": None, "example": '"Go, Gin"'}
+    assert shape["example"] is None
+    assert language["placement"]["gap_example"] == "230"
+    assert language["placement"]["axis_examples"] == ["right-of tui", "below tui"]
