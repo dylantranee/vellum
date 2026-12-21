@@ -126,14 +126,12 @@ def test_the_headline_reads_as_one_sentence_with_architecture(page):
     assert h1.words(spoken=True) == "Describe your architecture. Vellum draws the diagram."
 
 
-@pytest.mark.xfail(strict=True, reason="red: landing page not built")
 def test_the_headline_word_cycles_through_three_words(page):
     pill = page.find("h1").find(cls="word-pill")
 
     assert [w.words() for w in pill.find_all("span", cls="word")] == ["architecture", "containers", "systems"]
 
 
-@pytest.mark.xfail(strict=True, reason="red: landing page not built")
 def test_the_subhead_is_the_design_copy(page):
     hero = page.find("section", id="hero")
 
@@ -143,7 +141,6 @@ def test_the_subhead_is_the_design_copy(page):
     )
 
 
-@pytest.mark.xfail(strict=True, reason="red: landing page not built")
 def test_the_hero_buttons_open_the_playground_and_the_docs(page):
     hero = page.find("section", id="hero")
     links = [(a.words(), a.attrs.get("href")) for a in hero.find_all("a", cls="button")]
@@ -151,7 +148,6 @@ def test_the_hero_buttons_open_the_playground_and_the_docs(page):
     assert links == [("Open the playground", "/playground"), ("Read the docs", "/docs")]
 
 
-@pytest.mark.xfail(strict=True, reason="red: landing page not built")
 def test_the_hero_editor_shows_the_hero_file_line_by_line(page):
     source = page.find(id="hero-source")
     lines = [line.text() for line in source.find_all("span", cls="line")]
@@ -160,7 +156,6 @@ def test_the_hero_editor_shows_the_hero_file_line_by_line(page):
     assert page.find(id="hero").find(cls="edit-me").words() == "Edit me"
 
 
-@pytest.mark.xfail(strict=True, reason="red: landing page not built")
 def test_the_hero_drawing_is_the_compilers_drawing_of_the_hero_file(page):
     drawing = page.find(id="hero-drawing").find("svg", cls="vellum-diagram")
 
@@ -174,7 +169,6 @@ def test_the_hero_drawing_is_the_compilers_drawing_of_the_hero_file(page):
 # -- Sections -----------------------------------------------------------------
 
 
-@pytest.mark.xfail(strict=True, reason="red: landing page not built")
 def test_the_sections_come_in_the_design_order(page):
     headings = [h.words() for h in page.find("main").find_all("h2")]
 
@@ -189,14 +183,12 @@ def test_the_sections_come_in_the_design_order(page):
     ]
 
 
-@pytest.mark.xfail(strict=True, reason="red: landing page not built")
 def test_how_it_works_has_three_steps(page):
     steps = page.find("section", id="how").find_all("h3")
 
     assert [h.words() for h in steps] == ["Write a .c4 file", "See the drawing", "Export it"]
 
 
-@pytest.mark.xfail(strict=True, reason="red: landing page not built")
 def test_the_timeline_shows_four_playground_features(page):
     steps = page.find("section", id="features").find_all("h3")
 
@@ -208,7 +200,6 @@ def test_the_timeline_shows_four_playground_features(page):
     ]
 
 
-@pytest.mark.xfail(strict=True, reason="red: landing page not built")
 def test_each_example_is_a_real_drawing_with_its_title_and_no_counts(page):
     cards = page.find("section", id="examples").find_all(cls="example")
 
@@ -219,7 +210,6 @@ def test_each_example_is_a_real_drawing_with_its_title_and_no_counts(page):
         assert not re.search(r"\d+ (people|person|containers?|relationships?)", card.words())
 
 
-@pytest.mark.xfail(strict=True, reason="red: landing page not built")
 def test_the_comparison_table_is_the_design_table_verbatim(page):
     # The page turns the design table sideways, as the board does: the four
     # tools across, "Layout" and "What it draws" down.
@@ -236,7 +226,6 @@ def test_the_comparison_table_is_the_design_table_verbatim(page):
     ]
 
 
-@pytest.mark.xfail(strict=True, reason="red: landing page not built")
 def test_the_mistake_is_the_compilers_own_message(page):
     error = page.find("section", id="mistakes").find("pre").text()
 
@@ -248,7 +237,6 @@ def test_the_mistake_is_the_compilers_own_message(page):
     ]
 
 
-@pytest.mark.xfail(strict=True, reason="red: landing page not built")
 def test_the_run_commands_appear_verbatim_in_the_readme(page):
     blocks = [pre.text().strip("\n").split("\n") for pre in page.find("section", id="run").find_all("pre")]
     readme_lines = {line.strip() for line in README.splitlines()}
@@ -259,7 +247,6 @@ def test_the_run_commands_appear_verbatim_in_the_readme(page):
             assert command in readme_lines
 
 
-@pytest.mark.xfail(strict=True, reason="red: landing page not built")
 def test_the_closing_panel_offers_the_playground_and_the_docs(page):
     closing = page.find("section", id="start")
     links = [(a.words(), a.attrs.get("href")) for a in closing.find_all("a", cls="button")]
@@ -267,7 +254,6 @@ def test_the_closing_panel_offers_the_playground_and_the_docs(page):
     assert links == [("Open the playground", "/playground"), ("Read the docs", "/docs")]
 
 
-@pytest.mark.xfail(strict=True, reason="red: landing page not built")
 def test_the_footer_has_version_licence_docs_and_source(page):
     footer = page.find("footer")
     links = [(a.words(), a.attrs.get("href")) for a in footer.find_all("a")]
@@ -276,7 +262,6 @@ def test_the_footer_has_version_licence_docs_and_source(page):
     assert links == [("Docs", "/docs"), ("github.com/DylanTran0/vellum", "https://github.com/DylanTran0/vellum")]
 
 
-@pytest.mark.xfail(strict=True, reason="red: landing page not built")
 def test_the_header_is_the_site_nav_with_a_playground_button(page):
     nav = page.find("nav", aria_label="Site")
     hrefs = [a.attrs.get("href") for a in nav.find_all("a")]

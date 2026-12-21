@@ -1,16 +1,229 @@
-{#- Landing page at / (docs/design.md, "Landing page"). Placeholder from the
-    scaffold; the landing track fills it.
+{#- Landing page at / (docs/design.md, "Landing page"; boards LandingPage,
+    LandingHero, LandingVel and PhoneLanding).
     Context: hero {source, svg}, examples [{stem, title, source, svg}] for
-    mangahub, shop and blog, mistake {source, error: DiagramError}. -#}
+    mangahub, shop and blog, mistake {source, error: DiagramError}.
+
+    Every drawing is the compiler's own SVG. Each inline copy gets its own arrow
+    marker id, so no two elements on the page share an id.
+    Links marked data-carry open the playground with a source (landing/carry.ts):
+    "hero" carries the hero editor's text once edited, any other value the
+    example source in <template id="source-VALUE">. -#}
 {% extends "base.html.j2" %}
+{% from "partials/vel.html.j2" import vel_mark %}
+
+{%- macro drawing(svg, key) -%}
+{{ svg | replace('vellum-arrow', 'vellum-arrow-' ~ key) }}
+{%- endmacro -%}
+
+{%- macro vel(size, label, cls="", cheeks=False, blink=False) -%}
+<svg class="vel {{ cls }}" viewBox="0 0 240 240" width="{{ size }}" height="{{ size }}" role="img" aria-label="{{ label }}"><path class="vel-sheet" d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" stroke-width="5"/><path class="vel-corner" d="M150 36 V60 Q150 70 160 70 H184" stroke-width="5"/><g class="vel-eyes{% if blink %} blink{% endif %}"><circle class="vel-eye" cx="102" cy="112" r="8"/><circle class="vel-eye" cx="140" cy="112" r="8"/><circle class="vel-glint" cx="104.5" cy="109.5" r="2.6"/><circle class="vel-glint" cx="142.5" cy="109.5" r="2.6"/></g>{% if cheeks %}<ellipse class="vel-cheek" cx="88" cy="132" rx="8" ry="4.5"/><ellipse class="vel-cheek" cx="154" cy="132" rx="8" ry="4.5"/>{% endif %}<path class="vel-mouth" d="M110 134 Q121 144 132 134" stroke-width="5"/></svg>
+{%- endmacro -%}
+
+{%- macro buttons() -%}
+<div class="buttons">
+  <a class="button primary" href="/playground" data-carry="hero">Open the playground</a>
+  <a class="button secondary" href="/docs">Read the docs</a>
+</div>
+{%- endmacro -%}
+
 {% block title %}Vellum{% endblock %}
 {% block assets %}
 <link rel="stylesheet" href="/static/dist/landing/main.css">
 <script type="module" src="/static/dist/landing/main.js"></script>
 {% endblock %}
+
+{% block nav %}
+<header class="site-header">
+  <nav class="wrap header-nav" aria-label="Site">
+    <a class="wordmark" href="/" aria-label="Vellum home" aria-current="page">{{ vel_mark(28) }}<span aria-hidden="true">Vellum</span></a>
+    <a class="nav-link" href="/docs">Docs</a>
+    <a class="nav-github" href="{{ repo_url }}" aria-label="Vellum on GitHub" title="Vellum on GitHub"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+    <a class="button primary nav-cta" href="/playground" data-carry="hero"><span class="long">Open the playground</span><span class="short">Playground</span></a>
+  </nav>
+</header>
+{% endblock %}
+
 {% block main %}
 <main>
-  <h1>Describe your architecture. Vellum draws the diagram.</h1>
-  <p><a href="/playground">Open the playground</a> <a href="/docs">Read the docs</a></p>
+<section id="hero" class="hero">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="hero-text">
+      <h1>Describe your <span class="nowrap"><span class="word-pill"><span class="word">architecture</span><span class="word" aria-hidden="true">containers</span><span class="word" aria-hidden="true">systems</span></span>.</span><br>
+        Vellum draws the diagram.</h1>
+      <p class="subhead">Say what each element is and where it sits. Vellum sizes the boxes, draws the system boundary and routes the arrows into a C4 container diagram.</p>
+      {{ buttons() }}
+    </div>
+    <div class="hero-panel" id="hero-panel">
+      <div class="hero-editor">
+        <div class="editor-bar"><span class="file-name">mangahub.c4</span><span class="edit-me">Edit me</span></div>
+        <pre id="hero-source" class="hero-source" tabindex="0" aria-label="Diagram source">
+          {%- for line in hero.source.rstrip("\n").split("\n") -%}
+          <span class="line">{{ line }}</span>
+          {%- endfor -%}
+        </pre>
+        <ul id="hero-problems" class="hero-problems" aria-live="polite"></ul>
+      </div>
+      <div id="hero-drawing" class="hero-drawing">{{ hero.svg }}</div>
+      {{ vel(120, "Vel, the Vellum mascot, peeking over the panel", "vel-peek", cheeks=True, blink=True) }}
+    </div>
+  </div>
+</section>
+
+<section id="how" class="section">
+  <h2>How it works</h2>
+  <div class="steps">
+    <div class="step">
+      <span class="step-number">1</span>
+      <h3>Write a .c4 file</h3>
+      <p>People, containers and relationships, each placed relative to another.</p>
+      <pre class="code light"><span class="tok-keyword">container</span> api <span class="tok-string">"API"</span>
+  <span class="tok-keyword">right-of</span> web <span class="tok-attribute">gap</span><span class="tok-operator">=</span><span class="tok-number">180</span></pre>
+    </div>
+    <div class="step">
+      <span class="step-number">2</span>
+      <h3>See the drawing</h3>
+      <p>Boxes sized to their text, a system boundary, and arrows routed at right angles with labels.</p>
+      <div class="step-drawing">{{ drawing(examples[1].svg, "step") }}</div>
+    </div>
+    <div class="step">
+      <span class="step-number">3</span>
+      <h3>Export it</h3>
+      <p>Download SVG or PNG from the playground, or build from the command line.</p>
+      <pre class="code dark">vellum build shop.c4 -o shop.svg</pre>
+    </div>
+  </div>
+</section>
+
+<section id="features" class="section">
+  <h2>What the playground does for you</h2>
+  <div class="timeline">
+    <div class="feature">
+      <span class="dot" aria-hidden="true"></span>
+      <div class="feature-text">
+        <h3>Redraws as you type</h3>
+        <p>Change a gap or a name and the drawing follows 300 ms after you stop typing.</p>
+      </div>
+      <div class="clip" aria-hidden="true">
+        <div class="clip-editor"><pre><span class="tok-keyword">container</span> web <span class="tok-string">"Web app"</span>
+<span class="tok-keyword">container</span> api <span class="tok-string">"API"</span>
+  <span class="tok-keyword">right-of</span> web <span class="tok-attribute">gap</span>=<span class="swap"><span class="loop gap-a">180</span><span class="loop gap-b">320</span></span><span class="caret"></span></pre></div>
+        <div class="clip-drawing"><div class="box" style="--x:24px;--y:70px">Web app</div><div class="arrow loop grow" style="--x:118px;--y:96px;--w:44px"></div><div class="box loop move" style="--x:164px;--y:70px">API</div></div>
+        <div class="clip-pills"><span class="pill">100%</span><span class="pill primary">Export</span></div>
+      </div>
+    </div>
+    <div class="feature">
+      <span class="dot" aria-hidden="true"></span>
+      <div class="feature-text">
+        <h3>Mistakes answer back</h3>
+        <p>Errors are underlined and listed with the line and column. The last good drawing stays on screen, dimmed, until you fix it.</p>
+      </div>
+      <div class="clip" aria-hidden="true">
+        <div class="clip-editor"><pre><span class="tok-keyword">person</span> admin <span class="tok-string">"Admin"</span>
+  <span class="tok-keyword">below</span> <span class="swap"><span class="loop good">reader</span><span class="loop typo squiggle">redaer</span></span></pre><div class="clip-problem-slot"><div class="clip-problem loop problem-in"><b>2:9</b>did you mean 'reader'?</div></div></div>
+        <div class="clip-drawing centred loop dim">{{ drawing(examples[1].svg, "clip-error") }}</div>
+        <div class="clip-pills"><span class="pill">100%</span><span class="pill primary">Export</span></div>
+      </div>
+    </div>
+    <div class="feature">
+      <span class="dot" aria-hidden="true"></span>
+      <div class="feature-text">
+        <h3>Zoom, pan and fit</h3>
+        <p>Look closely at one arrow, or fit the whole system on screen.</p>
+      </div>
+      <div class="clip" aria-hidden="true">
+        <div class="clip-editor"><pre><span class="tok-keyword">container</span> api <span class="tok-string">"API"</span>
+<span class="tok-keyword">container</span> db <span class="tok-string">"Orders"</span>
+  <span class="tok-keyword">below</span> api <span class="tok-attribute">gap</span>=<span class="tok-number">80</span></pre></div>
+        <div class="clip-drawing centred"><div class="loop zoom">{{ drawing(examples[1].svg, "clip-zoom") }}</div></div>
+        <div class="clip-pills"><span class="pill">−<span class="swap"><span class="loop zoom-a">100%</span><span class="loop zoom-b">190%</span></span>+ Fit</span><span class="pill primary">Export</span></div>
+      </div>
+    </div>
+    <div class="feature">
+      <span class="dot" aria-hidden="true"></span>
+      <div class="feature-text">
+        <h3>Export SVG or PNG</h3>
+        <p>Download the drawing, or build it from the command line.</p>
+      </div>
+      <div class="clip" aria-hidden="true">
+        <div class="clip-editor"><pre><span class="tok-keyword">system</span> shop <span class="tok-string">"Shop"</span> {
+  …
+}</pre></div>
+        <div class="clip-drawing centred">{{ drawing(examples[1].svg, "clip-export") }}</div>
+        <div class="clip-menu loop menu-in"><span>SVG</span><span class="loop pick">PNG</span></div>
+        <div class="clip-download loop download">shop.png</div>
+        <div class="clip-pills"><span class="pill">100%</span><span class="pill primary loop press">Export</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="examples" class="section">
+  <h2>Examples</h2>
+  <div class="examples">
+    {%- for example in examples %}
+    <a class="example" href="/playground" data-carry="{{ example.stem }}">
+      <span class="example-drawing">{{ drawing(example.svg, example.stem) }}</span>
+      <span class="example-title">{{ example.title }}</span>
+    </a>
+    <template id="source-{{ example.stem }}">{{ example.source }}</template>
+    {%- endfor %}
+  </div>
+</section>
+
+<section id="differs" class="section">
+  <h2>How Vellum differs</h2>
+  <p class="lead">Other diagram-as-code tools draw C4 too. Vellum does one diagram type and places each element where you say.</p>
+  <div class="comparison">
+    <table>
+      <thead><tr><th></th><th class="ours">Vellum</th><th>Structurizr DSL</th><th>C4-PlantUML</th><th>Mermaid C4</th></tr></thead>
+      <tbody>
+        <tr><td>Layout</td><td>You place each element relative to another: right-of, below, gap</td><td>Automatic, or arranged by hand in its diagram editor</td><td>Graphviz decides; layout macros nudge it</td><td>Statement order, wrapped into a set number per row</td></tr>
+        <tr><td>What it draws</td><td>C4 container diagrams</td><td>Context, container, component and deployment views from one model</td><td>C4 macros for PlantUML, which also draws UML</td><td>C4 among many diagram types</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{%- set error = mistake.error %}
+{%- set snippet = error.snippet.split("\n") %}
+<section id="mistakes" class="section split">
+  <div class="split-code"><pre class="code outlined">mistake.c4:{{ error.line }}:{{ error.col }}: <span class="error-word">error:</span> {{ error.message }}
+{{ snippet[0] }}{% if snippet | length > 1 %}
+<span class="error-caret">{{ snippet[1] }}</span>{% endif %}{% if error.suggestion %}
+  did you mean '{{ error.suggestion }}'?{% endif %}</pre></div>
+  <div class="split-text">
+    <h2>Mistakes in plain words</h2>
+    <p>Errors point at the line and column, underline the problem and suggest the name you probably meant.</p>
+  </div>
+</section>
+
+<section id="run" class="section split">
+  <div class="split-text">
+    <h2>Run it on your machine</h2>
+    <p>Vellum is a Python package with a command line and a local playground.</p>
+  </div>
+  <div class="split-code commands">
+<pre class="code dark">python -m venv .venv
+.venv/bin/pip install -e '.[dev]'
+.venv/bin/vellum serve</pre>
+<pre class="code dark">docker build -t vellum .
+docker run --rm -p 5050:5050 vellum</pre>
+  </div>
+</section>
+
+<section id="start" class="section">
+  <div class="closing">
+    {{ vel(132, "Vel, the Vellum mascot", "vel-closing") }}
+    <h2>Your next diagram is a few lines away.</h2>
+    {{ buttons() }}
+  </div>
+</section>
 </main>
+
+<footer class="site-footer wrap">
+  <span class="licence">Vellum {{ version }} - MIT License</span>
+  <a href="/docs">Docs</a>
+  <a href="{{ repo_url }}">{{ repo_url.split("://")[-1] }}</a>
+</footer>
 {% endblock %}

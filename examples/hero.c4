@@ -1,12 +1,14 @@
-// Placeholder for the landing hero; the landing track replaces it.
-person reader "Reader" desc="Reads the docs."
+person reader "Reader"
 
-system site "Docs site" {
-  container web "Web app" tech="TypeScript" shape=browser
-      desc="Shows the pages." right-of reader gap=200
-  container db "Pages" tech="SQLite" shape=database
-      desc="Stores the pages." below web gap=80
+system mangahub "MangaHub" {
+  container tui "TUI client"
+      shape=browser right-of reader gap=200
+  container backend "Backend"
+      shape=terminal right-of tui gap=200
+  container db "backend.db"
+      shape=database below backend gap=80
 }
 
-reader -> web "Reads pages in"
-web    -> db  "Reads from" tech="SQL"
+reader  -> tui     "Uses"
+tui     -> backend "Calls the API"
+backend -> db      "Reads and writes"
