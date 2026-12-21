@@ -103,3 +103,16 @@ test("Macs, iPhones and iPads use Cmd", () => {
   for (const name of ["MacIntel", "macOS", "iPhone", "iPad"]) assert.equal(platformOf(name), "mac", name);
   for (const name of ["Win32", "Windows", "Linux x86_64", "Android", ""]) assert.equal(platformOf(name), "other", name);
 });
+
+test("the editor's fold keys are left to the editor", () => {
+  for (const code of ["BracketLeft", "BracketRight"]) {
+    assert.equal(action(press(code, code === "BracketLeft" ? "{" : "}", { ...ctrl, shift: true })), null);
+    assert.equal(action(press(code, code === "BracketLeft" ? "[" : "]", { ...ctrl, alt: true })), null);
+    assert.equal(action(press(code, "“", { ...cmd, alt: true })), null);
+  }
+});
+
+test("Ctrl+K Ctrl+I, the declaration tooltip, is left to the editor", () => {
+  assert.equal(action(press("KeyK", "k", ctrl)), null);
+  assert.equal(action(press("KeyI", "i", ctrl)), null);
+});

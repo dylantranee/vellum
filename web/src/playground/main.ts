@@ -1,6 +1,6 @@
 import "../shared/base.css";
 import "./style.css";
-import { Compartment } from "@codemirror/state";
+import { Compartment, StateEffect } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { createEditor } from "../shared/editor.ts";
 import { createCompileLoop, type CompileLoop } from "../shared/compile.ts";
@@ -23,6 +23,9 @@ import { problemsLabel } from "../core/problems.ts";
 import { createProblemsHeader } from "./problems.ts";
 import { createFileTab } from "./filetab.ts";
 import { cursorLabel } from "../core/cursor.ts";
+import { fetchLanguage } from "../shared/api.ts";
+import { structure } from "./folding.ts";
+import { assist } from "./assist.ts";
 
 // /example sends only the source; this is the name of the file it comes from.
 const EXAMPLE_NAME = "mangahub.c4";
@@ -139,6 +142,19 @@ const editor = createEditor(byId("editor"), {
     loop?.schedule();
   },
 });
+// Folding, completion and templates take their words from GET /language, so they
+// join the editor once the reference arrives.
+const editorHost = byId("editor");
+void fetchLanguage()
+  .then((reference) =>
+    editor.dispatch({
+      effects: StateEffect.appendConfig.of([
+        structure(reference.blocks),
+        assist(reference, { lineWord: editorHost.dataset.lineWord ?? "" }),
+      ]),
+    }),
+  )
+  .catch(() => undefined);
 // CodeMirror draws no focus ring; the editor card shows one when the keyboard
 // brought focus there (a click shows the caret instead).
 let keyboard = false;

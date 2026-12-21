@@ -4,7 +4,7 @@
 // group per element kind, then relationships and placement.
 // "?" opens it beside the editor (a sheet from the bottom on phones); Esc or Close
 // shuts it and returns focus to "?".
-import { fetchJson, type AttributeReference, type LanguageReference } from "../shared/api.ts";
+import { fetchLanguage, type AttributeReference, type LanguageReference } from "../shared/api.ts";
 import { required } from "../shared/dom.ts";
 
 /** A value in the reference: a word, a list of alternatives, or a group of either. */
@@ -44,7 +44,8 @@ function group(heading: (Node | string)[], rows: HTMLElement[]): HTMLElement {
 
 export function renderReference(reference: LanguageReference): HTMLElement[] {
   // theme_targets is left out of the panel: the element kinds already head their own groups.
-  const { statements, attributes, placement, relationship_arrow, theme_targets: _, ...rest } = reference;
+  // blocks is for the editor's templates and completion.
+  const { statements, attributes, placement, relationship_arrow, theme_targets: _, blocks: __, ...rest } = reference;
   const parts: HTMLElement[] = [];
   for (const kind of statements) parts.push(group([kind], (attributes[kind] ?? []).map(attributeRow)));
   for (const [kind, list] of Object.entries(attributes)) {
@@ -86,7 +87,7 @@ export function createCheatSheet(panel: HTMLElement, toggle: HTMLElement, onTogg
   let loaded: Promise<void> | null = null;
 
   function load(): Promise<void> {
-    loaded ??= fetchJson<LanguageReference>("/language")
+    loaded ??= fetchLanguage()
       .then((reference) => body.replaceChildren(...renderReference(reference)))
       .catch(() => {
         loaded = null;
