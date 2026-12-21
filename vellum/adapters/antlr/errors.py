@@ -10,7 +10,7 @@ from antlr4 import Token
 from antlr4.error.ErrorListener import ErrorListener
 from antlr4.error.Errors import NoViableAltException
 
-from vellum.adapters.antlr.diagnostics import snippet, suggest
+from vellum.adapters.antlr.diagnostics import either, snippet, suggest
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
 from vellum.adapters.antlr.vocabulary import ATTRIBUTES, RELATIONSHIP
 from vellum.application.dto import DiagramError
@@ -135,10 +135,6 @@ def _after(stream, token) -> str:
     return previous.text
 
 
-def _either(words: list[str]) -> str:
-    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} or {words[-1]}"
-
-
 def _token_word(token_type: int) -> str:
     if token_type in _TOKEN_WORDS:
         return _TOKEN_WORDS[token_type]
@@ -187,10 +183,10 @@ def _plain(recognizer, offending, e) -> str:
         return f"expected '->' after '{after}'"
     if isinstance(recognizer._ctx, VellumParser.ThemeDeclContext):
         kinds = [k for k, _ in ATTRIBUTES.values() if k not in (RELATIONSHIP, "theme")]
-        return f"expected {_either(kinds)} after 'theme'"
+        return f"expected {either(kinds)} after 'theme'"
     if isinstance(recognizer._ctx, VellumParser.DiagramContext) or not expected:
         return f"unexpected {_shown(offending)}"
-    words = _either(sorted(_token_word(t) for t in expected))
+    words = either(sorted(_token_word(t) for t in expected))
     if at_end:
         return f"expected {words} after '{after}'"
     return f"unexpected {_shown(offending)}; expected {words}"

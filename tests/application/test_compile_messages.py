@@ -6,7 +6,6 @@ import pytest
 PRELUDE = 'person a "A"\nperson b "B"\n'
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 @pytest.mark.parametrize(
     "source, message",
     [
@@ -53,7 +52,6 @@ def test_messages_that_already_read_plainly_are_kept(compile_diagram, source, me
     assert compile_diagram.execute(source).errors[0].message == message
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_misspelt_side_still_suggests_the_side(compile_diagram):
     [error] = compile_diagram.execute(f'{PRELUDE}a -> b "x" from=lft\n').errors
 

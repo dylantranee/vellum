@@ -4,14 +4,20 @@ from __future__ import annotations
 
 from antlr4 import CommonTokenStream, InputStream
 
-from vellum.adapters.antlr.diagnostics import snippet, suggest
+from vellum.adapters.antlr.diagnostics import either, snippet, suggest
 from vellum.adapters.antlr.errors import CollectingErrorListener
 from vellum.adapters.antlr.generated.VellumLexer import VellumLexer
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
 from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES
 from vellum.application.dto import ParsedDiagram, SourceError, SourceSpan, DiagramError
 from vellum.domain.model.c4model import C4Model
-from vellum.domain.model.errors import InvalidColor, ModelError, UnknownElement, UnknownTheme
+from vellum.domain.model.errors import (
+    DuplicateElement,
+    InvalidColor,
+    ModelError,
+    UnknownElement,
+    UnknownTheme,
+)
 from vellum.domain.model.values import (
     Absolute,
     Aligned,
@@ -30,6 +36,9 @@ from vellum.domain.model.values import (
     Side,
     Technology,
 )
+
+# What the language calls an enum's values, where that differs from the attribute name.
+_CHOICE_WORDS = {Side: "side"}
 
 DEFAULT_GAP = 100.0
 MAX_GAP = 10000.0
@@ -108,7 +117,10 @@ class _Translator:
                     suggestion_line = self.spans[ElementId(suggestion)].line
             elif isinstance(error, UnknownTheme):
                 suggestion = suggest(error.kind, [k.value for k in ElementKind])
-            self.errors.append(self.error(str(error), token, suggestion, suggestion_line))
+            message = str(error)
+            if isinstance(error, DuplicateElement):
+                message = f"{message} on line {self.spans[error.element_id].line}"
+            self.errors.append(self.error(message, token, suggestion, suggestion_line))
             return False
         return True
 
@@ -123,8 +135,7 @@ class _Translator:
             if name not in allowed:
                 self.errors.append(
                     self.error(
-                        f"unknown attribute '{name}' for a {kind};"
-                        f" expected one of {', '.join(allowed)}",
+                        f"a {kind} has no '{name}'; expected {either(allowed)}",
                         attribute.ID().getSymbol(),
                         suggest(name, allowed),
                     )
@@ -150,8 +161,8 @@ class _Translator:
                 token = attribute.value().start
                 self.errors.append(
                     self.error(
-                        f"unknown {attribute.ID().getText()} '{value}';"
-                        f" expected one of {', '.join(allowed)}",
+                        f"unknown {_CHOICE_WORDS.get(enum, attribute.ID().getText())} '{value}';"
+                        f" expected {either(allowed)}",
                         token,
                         suggest(value, allowed),
                     )
@@ -235,8 +246,8 @@ class _Translator:
                 keyword = (relation.direction() or relation.alignment()).getText()
                 self.errors.append(
                     self.error(
-                        f"'{keyword}' places on the {axis_placement.axis.value} axis,"
-                        f" not after '{prefix.getText()}'",
+                        f"'{keyword}' places on the {axis_placement.axis.value} axis;"
+                        f" use '{axis_placement.axis.value}:'",
                         prefix.getSymbol(),
                     )
                 )

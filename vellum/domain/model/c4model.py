@@ -114,8 +114,8 @@ class C4Model:
         from_side: Side | None = None,
         to_side: Side | None = None,
     ) -> Relationship:
-        self._ensure_node(source, referenced_by=target)
-        self._ensure_node(target, referenced_by=source)
+        self._ensure_node(source, referenced_by=target, use="relate from")
+        self._ensure_node(target, referenced_by=source, use="relate to")
         if source == target:
             raise SelfRelationship(source)
         relationship = Relationship(source, target, description, technology, from_side, to_side)
@@ -136,7 +136,7 @@ class C4Model:
         self.element(element)
         target = _target_of(placement)
         if target is not None:
-            self._ensure_node(target, referenced_by=element)
+            self._ensure_node(target, referenced_by=element, use="place against")
             path = self._placement_path(target, element)
             if path is not None:
                 raise PlacementCycle((element, *path))
@@ -153,11 +153,11 @@ class C4Model:
         if not self._is_declared(id):
             raise UnknownElement(id, referenced_by=referenced_by)
 
-    def _ensure_node(self, id: ElementId, referenced_by: ElementId) -> None:
+    def _ensure_node(self, id: ElementId, referenced_by: ElementId, use: str) -> None:
         """``id`` is a declared person or container (a system is a boundary)."""
         self._ensure_declared(id, referenced_by)
         if id in self._systems:
-            raise SystemReference(id, referenced_by)
+            raise SystemReference(id, referenced_by, use)
 
     def _is_declared(self, id: ElementId) -> bool:
         return id in self._persons or id in self._systems or id in self._containers

@@ -13,7 +13,7 @@ class BoundaryOverlap(LayoutError):
     """A node that is not a member of ``boundary`` intersects it."""
 
     def __init__(self, node: str, boundary: str) -> None:
-        super().__init__(f"'{node}' overlaps the boundary of '{boundary}'", (node, boundary))
+        super().__init__(f"'{node}' overlaps system '{boundary}'", (node, boundary))
         self.node = node
         self.boundary = boundary
 

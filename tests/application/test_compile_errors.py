@@ -3,7 +3,6 @@ from pathlib import Path
 import pytest
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_duplicate_id_is_reported_at_the_second_declaration(compile_diagram):
     result = compile_diagram.execute(
         'person reader "Reader"\n'
