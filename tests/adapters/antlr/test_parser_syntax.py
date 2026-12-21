@@ -42,7 +42,6 @@ def _error(source: str):
     return error
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_missing_token_is_reported_after_the_last_token_not_on_the_next_line():
     error = _error('person a\nperson b "B"\n')
 
@@ -52,7 +51,6 @@ def test_a_missing_token_is_reported_after_the_last_token_not_on_the_next_line()
     assert error.snippet == "person a\n" + " " * 8 + "^"
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_an_id_that_looks_like_a_keyword_is_not_a_misspelt_keyword_in_a_relationship():
     error = _error('person system1 "S"\nperson a "A"\na -> system1 tech="x"\n')
 
@@ -62,7 +60,6 @@ def test_an_id_that_looks_like_a_keyword_is_not_a_misspelt_keyword_in_a_relation
     assert error.suggestion is None
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_an_id_that_looks_like_a_keyword_is_not_a_misspelt_keyword_in_a_declaration():
     error = _error('person person2\nperson a "A"\n')
 
