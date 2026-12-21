@@ -1,0 +1,12 @@
+// Placeholder for the landing hero; the landing track replaces it.
+person reader "Reader" desc="Reads the docs."
+
+system site "Docs site" {
+  container web "Web app" tech="TypeScript" shape=browser
+      desc="Shows the pages." right-of reader gap=200
+  container db "Pages" tech="SQLite" shape=database
+      desc="Stores the pages." below web gap=80
+}
+
+reader -> web "Reads pages in"
+web    -> db  "Reads from" tech="SQL"

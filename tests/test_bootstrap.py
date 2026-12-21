@@ -50,7 +50,6 @@ def test_the_example_ships_inside_the_package_so_a_non_editable_install_serves_i
     assert shipped.read_text(encoding="utf-8") == EXAMPLE.read_text(encoding="utf-8")
 
 
-@pytest.mark.xfail(strict=True, reason="red: docs, new examples and templates not shipped yet")
 @pytest.mark.parametrize(
     ("package_path", "checkout_path"),
     [

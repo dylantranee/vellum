@@ -1,0 +1,5 @@
+// Placeholder for the landing "Mistakes" section; the landing track replaces it.
+person reader "Reader"
+container web "Web app" right-of reader gap=120
+
+reader -> wbe "Uses"

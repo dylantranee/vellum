@@ -1,0 +1,12 @@
+// Placeholder for the Blog example; the landing track replaces it.
+person author "Author" desc="Writes posts."
+
+system blog "Blog" {
+  container editor "Editor" tech="TypeScript" shape=browser
+      desc="Edits the posts." right-of author gap=120
+  container db "Posts" tech="SQLite" shape=database
+      desc="Stores the posts." below editor gap=80
+}
+
+author -> editor "Writes in"
+editor -> db     "Saves to" tech="SQL"

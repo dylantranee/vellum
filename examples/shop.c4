@@ -1,0 +1,12 @@
+// Placeholder for the Shop example; the landing track replaces it.
+person buyer "Buyer" desc="Buys things."
+
+system shop "Shop" {
+  container web "Storefront" tech="TypeScript" shape=browser
+      desc="Lists the products." right-of buyer gap=120
+  container db "Orders" tech="PostgreSQL" shape=database
+      desc="Stores the orders." below web gap=80
+}
+
+buyer -> web "Shops in"
+web   -> db  "Writes orders to" tech="SQL"
