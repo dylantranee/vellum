@@ -21,6 +21,8 @@ import { platformOf, shortcutFor, type Shortcut } from "../core/shortcuts.ts";
 import { keepsMenuOpen } from "../core/menuitems.ts";
 import { problemsLabel } from "../core/problems.ts";
 import { createProblemsHeader } from "./problems.ts";
+import { createFileTab } from "./filetab.ts";
+import { cursorLabel } from "../core/cursor.ts";
 
 // /example sends only the source; this is the name of the file it comes from.
 const EXAMPLE_NAME = "mangahub.c4";
@@ -121,8 +123,16 @@ const cheatSheet = createCheatSheet(byId("cheatsheet"), byId("syntax"), (open) =
 // Code lines wrap on phones; the compartment switches it when the window changes.
 const wrapping = new Compartment();
 const wrap = (): ReturnType<Compartment["of"]> => wrapping.of(layout.phone.matches ? EditorView.lineWrapping : []);
+// The status bar's "Ln 12, Col 18" follows the main cursor; it is not announced.
+const cursorPosition = byId("cursor-position");
+const showCursor = EditorView.updateListener.of((update) => {
+  if (!update.selectionSet && !update.docChanged) return;
+  const head = update.state.selection.main.head;
+  const line = update.state.doc.lineAt(head);
+  cursorPosition.textContent = cursorLabel(line.number, line.text, head - line.from);
+});
 const editor = createEditor(byId("editor"), {
-  extensions: [wrap(), errorLineNumbers],
+  extensions: [wrap(), errorLineNumbers, showCursor],
   lintGutter: false,
   onChange: (text) => {
     files?.autosave(text);
@@ -157,12 +167,14 @@ const compileLoop = createCompileLoop({
 });
 loop = compileLoop;
 
+const fileTab = createFileTab(required(document, ".file-tab"), (name) => files?.rename(name));
 const sourceFiles = createFiles({
   view: editor,
   input: byId<HTMLInputElement>("open-input"),
   exampleName: EXAMPLE_NAME,
   onName: (name) => {
     document.title = playgroundTitle(name);
+    fileTab.show(name);
   },
   onReplaced: () => {
     preview.fitNext();
@@ -170,6 +182,7 @@ const sourceFiles = createFiles({
   },
 });
 files = sourceFiles;
+fileTab.show(sourceFiles.name);
 
 // Without the server the example cannot load: the unreachable line shows instead.
 const resetToExample = (): Promise<void> => sourceFiles.resetToExample().catch(() => show({ kind: "offline" }));

@@ -62,7 +62,15 @@
 <main id="workspace" class="workspace">
   <section class="source" aria-label="Source">
     <div class="editor-pane">
+      {#- The script fills in the stem and swaps the button for the field while renaming. #}
+      <div class="file-tabs">
+        <div class="file-tab">
+          <button id="file-name" class="file-name" type="button"><span class="sr-only">Rename</span> <span class="file-stem"></span><span class="file-ext">.c4</span></button>
+          <span class="file-rename" hidden><input id="file-stem-input" class="file-stem-input" type="text" aria-label="File name" spellcheck="false" autocomplete="off"><span class="file-ext" aria-hidden="true">.c4</span></span>
+        </div>
+      </div>
       <div id="editor" class="editor"></div>
+      <div class="editor-status"><span id="cursor-position">Ln 1, Col 1</span></div>
       <div class="offline-line">
         <span class="dot" aria-hidden="true"></span>
         <p id="status" class="status" role="status" data-offline="Can't reach the server"></p>

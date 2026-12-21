@@ -292,7 +292,6 @@ def test_copied_is_announced_through_a_polite_live_region(page):
     assert copied.has_class("sr-only")
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_file_tab_tops_the_editor_with_a_name_that_renames_the_file(page):
     [card] = page.find_all(lambda e: e.has_class("source"))
     [tab] = card.find_all(lambda e: e.has_class("file-tab"))
@@ -309,7 +308,6 @@ def test_a_file_tab_tops_the_editor_with_a_name_that_renames_the_file(page):
     assert tab.by_id("file-stem-input").attrs["aria-label"] == "File name"
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_status_bar_at_the_foot_of_the_editor_shows_the_cursor_position(page):
     [card] = page.find_all(lambda e: e.has_class("source"))
 

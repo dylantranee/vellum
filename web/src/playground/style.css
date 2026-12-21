@@ -202,7 +202,82 @@ button {
 .editor {
   flex: 1;
   min-height: 0;
-  padding-top: 4px;
+}
+
+/* The file tab: a strip on top of the editor card with the open file's name. */
+.file-tabs {
+  flex: none;
+  display: flex;
+  padding: 8px 10px 0;
+  background: var(--subtle);
+  border-bottom: 1px solid var(--rule);
+}
+
+.file-tab {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-bottom: -1px;
+  padding: 4px 6px;
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-bottom-color: var(--white);
+  border-radius: 8px 8px 0 0;
+  font: 600 12.5px / 1 var(--font-mono);
+  color: var(--ink);
+}
+
+.file-name {
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+}
+
+.file-name:hover { background: var(--hover); }
+
+.file-rename {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 6px;
+}
+
+/* While renaming, only the stem is outlined; ".c4" stays outside in muted text. */
+.file-stem-input {
+  max-width: 24ch;
+  height: 22px;
+  margin-right: 3px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.file-rename .file-ext { color: var(--muted); }
+
+/* The status bar: the cursor position at the foot of the editor. */
+.editor-status {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 5px 16px;
+  border-top: 1px solid var(--rule-soft);
+  color: var(--muted);
+  font: 500 12px / 1.4 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* The line number turns red instead of a dot in a gutter of its own (lintGutter: false). */
