@@ -1,4 +1,4 @@
-# Vellum: a declarative C4 diagram language compiled to SVG
+# Vellum: A Declarative Language for C4 Diagrams
 
 Class project report.
 
