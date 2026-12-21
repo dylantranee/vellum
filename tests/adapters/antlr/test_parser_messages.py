@@ -17,9 +17,6 @@ def _error(source: str):
     return caught.value.errors[0]
 
 
-pytestmark = pytest.mark.xfail(strict=True, reason="red")
-
-
 @pytest.mark.parametrize(
     "source, message",
     [
