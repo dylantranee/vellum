@@ -1,6 +1,7 @@
 """Smoke test of the FastAPI JSON API with the real use case wired in
 (``client`` comes from conftest.py)."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -87,3 +88,10 @@ def test_language_carries_blocks_and_placement_statements(client):
 
     assert language["blocks"] == {"open": "{", "close": "}", "holds": {"system": ["container"]}}
     assert language["placement"]["statements"] == ["person", "container"]
+
+
+def test_the_playground_tests_use_the_language_reference_as_served(client):
+    # web/test/completion.test.ts reads this copy; regenerate it when the reference changes.
+    fixture = Path(__file__).parents[3] / "web" / "test" / "language.json"
+
+    assert json.loads(fixture.read_text(encoding="utf-8")) == client.get("/language").json()
