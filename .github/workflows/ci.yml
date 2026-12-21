@@ -36,6 +36,9 @@ jobs:
       - name: Test
         run: make test
 
+      - name: Frontend tests
+        run: make web-test
+
       - name: Architecture contracts
         run: make lint-arch
 

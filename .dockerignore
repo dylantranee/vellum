@@ -18,3 +18,4 @@ dist
 vellum/adapters/web/static/dist
 .DS_Store
 /*.svg
+.playwright-cli

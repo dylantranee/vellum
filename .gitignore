@@ -13,3 +13,5 @@ dist/
 .antlr/
 web/node_modules/
 vellum/adapters/web/static/dist/
+.playwright-cli/
+.worktrees/
