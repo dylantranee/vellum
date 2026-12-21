@@ -26,6 +26,7 @@ pre, code { font-variant-ligatures: none; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   min-height: 24px;
   padding: 13px 22px;
   border-radius: var(--radius-pill);
