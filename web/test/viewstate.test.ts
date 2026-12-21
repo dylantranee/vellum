@@ -11,12 +11,12 @@ const EMPTY: Outcome = { kind: "drawing", drawn: false };
 const OFFLINE: Outcome = { kind: "offline" };
 const errors = (count: number): Outcome => ({ kind: "error", count });
 
-test("before the first compile there is nothing to export", { todo: "red" }, () => {
+test("before the first compile there is nothing to export", () => {
   assert.equal(INITIAL_VIEW.exportEnabled, false);
   assert.equal(INITIAL_VIEW.codeDot, null);
 });
 
-test("a drawing shows bright, with Export and no dot", { todo: "red" }, () => {
+test("a drawing shows bright, with Export and no dot", () => {
   const state = run(DRAWING);
   assert.equal(state.view, "drawing");
   assert.equal(state.exportEnabled, true);
@@ -24,7 +24,7 @@ test("a drawing shows bright, with Export and no dot", { todo: "red" }, () => {
   assert.equal(state.drawingDimmed, false);
 });
 
-test("nothing to draw is the empty state, with Export disabled", { todo: "red" }, () => {
+test("nothing to draw is the empty state, with Export disabled", () => {
   const state = run(DRAWING, EMPTY);
   assert.equal(state.view, "empty");
   assert.equal(state.exportEnabled, false);
@@ -32,7 +32,7 @@ test("nothing to draw is the empty state, with Export disabled", { todo: "red" }
   assert.equal(state.codeDot, null);
 });
 
-test("an error keeps the last good drawing, dimmed, and puts a red dot on Code", { todo: "red" }, () => {
+test("an error keeps the last good drawing, dimmed, and puts a red dot on Code", () => {
   const state = run(DRAWING, errors(1));
   assert.equal(state.view, "error");
   assert.equal(state.drawingDimmed, true);
@@ -40,7 +40,7 @@ test("an error keeps the last good drawing, dimmed, and puts a red dot on Code",
   assert.equal(state.codeDot, "error");
 });
 
-test("an error with no good drawing yet has nothing to dim or export", { todo: "red" }, () => {
+test("an error with no good drawing yet has nothing to dim or export", () => {
   const state = run(errors(2));
   assert.equal(state.view, "error");
   assert.equal(state.drawingDimmed, false);
@@ -48,7 +48,7 @@ test("an error with no good drawing yet has nothing to dim or export", { todo: "
   assert.equal(run(EMPTY, errors(1)).exportEnabled, false);
 });
 
-test("an unreachable server dims the drawing and marks Code", { todo: "red" }, () => {
+test("an unreachable server dims the drawing and marks Code", () => {
   const state = run(DRAWING, OFFLINE);
   assert.equal(state.view, "offline");
   assert.equal(state.drawingDimmed, true);
@@ -56,7 +56,7 @@ test("an unreachable server dims the drawing and marks Code", { todo: "red" }, (
   assert.equal(state.codeDot, "offline");
 });
 
-test("the next good compile clears the error and the dot", { todo: "red" }, () => {
+test("the next good compile clears the error and the dot", () => {
   const state = run(DRAWING, errors(1), OFFLINE, DRAWING);
   assert.equal(state.view, "drawing");
   assert.equal(state.codeDot, null);
@@ -64,7 +64,7 @@ test("the next good compile clears the error and the dot", { todo: "red" }, () =
   assert.equal(state.errorCount, 0);
 });
 
-test("only a change in the error count is announced", { todo: "red" }, () => {
+test("only a change in the error count is announced", () => {
   assert.equal(run(errors(1)).announce, 1);
   assert.equal(run(errors(1), errors(1)).announce, null);
   assert.equal(run(errors(1), errors(2)).announce, 2);
@@ -76,7 +76,7 @@ test("only a change in the error count is announced", { todo: "red" }, () => {
   assert.equal(run(errors(1), OFFLINE, errors(1)).announce, null);
 });
 
-test("a drawing is empty when it has no people, systems or containers", { todo: "red" }, () => {
+test("a drawing is empty when it has no people, systems or containers", () => {
   assert.equal(isDrawn({ people: 0, systems: 0, containers: 0, relationships: 0 }), false);
   assert.equal(isDrawn({ people: 1, systems: 0, containers: 0, relationships: 0 }), true);
   assert.equal(isDrawn({ people: 0, systems: 0, containers: 7, relationships: 0 }), true);

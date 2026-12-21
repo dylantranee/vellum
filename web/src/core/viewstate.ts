@@ -34,10 +34,35 @@ export const INITIAL_VIEW: ViewState = {
   announce: null,
 };
 
-export function isDrawn(_summary: Readonly<Record<string, number>> | null): boolean {
-  return true;
+/** The empty state: the drawing has no people, systems or containers. */
+export function isDrawn(summary: Readonly<Record<string, number>> | null): boolean {
+  if (!summary) return true;
+  return ["people", "systems", "containers"].some((key) => (summary[key] ?? 0) > 0);
 }
 
-export function nextView(state: ViewState, _outcome: Outcome): ViewState {
-  return state;
+export function nextView(state: ViewState, outcome: Outcome): ViewState {
+  const errorCount = outcome.kind === "error" ? outcome.count : outcome.kind === "drawing" ? 0 : state.errorCount;
+  const announce = errorCount !== state.errorCount ? errorCount : null;
+  if (outcome.kind === "drawing") {
+    const view = outcome.drawn ? "drawing" : "empty";
+    return {
+      view,
+      hasDrawing: outcome.drawn,
+      exportEnabled: outcome.drawn,
+      codeDot: null,
+      drawingDimmed: false,
+      errorCount,
+      announce,
+    };
+  }
+  // An error or an unreachable server keeps the last good drawing, dimmed.
+  return {
+    view: outcome.kind,
+    hasDrawing: state.hasDrawing,
+    exportEnabled: state.hasDrawing,
+    codeDot: outcome.kind,
+    drawingDimmed: state.hasDrawing,
+    errorCount,
+    announce,
+  };
 }
