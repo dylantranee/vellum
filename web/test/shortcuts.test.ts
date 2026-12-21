@@ -21,14 +21,14 @@ const ctrl = { ctrl: true } as const;
 const cmd = { meta: true, platform: "mac" } as const;
 const drawing = { focus: "drawing" } as const;
 
-test("Ctrl+O opens and Ctrl+S saves, wherever focus is", { todo: "red" }, () => {
+test("Ctrl+O opens and Ctrl+S saves, wherever focus is", () => {
   for (const focus of ["elsewhere", "drawing"] as const) {
     assert.equal(action(press("KeyO", "o", { ...ctrl, focus })), "open");
     assert.equal(action(press("KeyS", "s", { ...ctrl, focus })), "save");
   }
 });
 
-test("Mac uses Cmd where the table says Ctrl", { todo: "red" }, () => {
+test("Mac uses Cmd where the table says Ctrl", () => {
   assert.equal(action(press("KeyO", "o", cmd)), "open");
   assert.equal(action(press("KeyS", "s", cmd)), "save");
   // Ctrl on a Mac, and the Windows key elsewhere, are not the shortcut's modifier.
@@ -36,13 +36,13 @@ test("Mac uses Cmd where the table says Ctrl", { todo: "red" }, () => {
   assert.equal(action(press("KeyS", "s", { meta: true })), null);
 });
 
-test("Ctrl+Shift+E is Export; Ctrl+E is not", { todo: "red" }, () => {
+test("Ctrl+Shift+E is Export; Ctrl+E is not", () => {
   assert.equal(action(press("KeyE", "E", { ...ctrl, shift: true })), "export");
   assert.equal(action(press("KeyE", "E", { ...cmd, shift: true })), "export");
   assert.equal(action(press("KeyE", "e", ctrl)), null);
 });
 
-test("Shift+Alt+C copies the PNG, even though a Mac reports the key as Ç", { todo: "red" }, () => {
+test("Shift+Alt+C copies the PNG, even though a Mac reports the key as Ç", () => {
   assert.equal(action(press("KeyC", "C", { shift: true, alt: true })), "copy-png");
   assert.equal(action(press("KeyC", "Ç", { shift: true, alt: true, platform: "mac" })), "copy-png");
   assert.equal(action(press("KeyC", "C", { shift: true, alt: true, ...drawing })), "copy-png");
@@ -50,7 +50,7 @@ test("Shift+Alt+C copies the PNG, even though a Mac reports the key as Ç", { to
   assert.equal(action(press("KeyC", "C", { shift: true, alt: true, ctrl: true })), null);
 });
 
-test("= and - zoom, with or without Ctrl, only while the drawing has focus", { todo: "red" }, () => {
+test("= and - zoom, with or without Ctrl, only while the drawing has focus", () => {
   assert.equal(action(press("Equal", "=", drawing)), "zoom-in");
   assert.equal(action(press("Minus", "-", drawing)), "zoom-out");
   assert.equal(action(press("Equal", "=", { ...drawing, ...ctrl })), "zoom-in");
@@ -60,7 +60,7 @@ test("= and - zoom, with or without Ctrl, only while the drawing has focus", { t
   assert.equal(action(press("Minus", "-", ctrl)), null);
 });
 
-test("Shift+0 is 100 % and Shift+1 is Fit, by the key, not the character", { todo: "red" }, () => {
+test("Shift+0 is 100 % and Shift+1 is Fit, by the key, not the character", () => {
   assert.equal(action(press("Digit0", ")", { ...drawing, shift: true })), "zoom-actual");
   assert.equal(action(press("Digit1", "!", { ...drawing, shift: true })), "fit");
   assert.equal(action(press("Digit0", "0", drawing)), null);
@@ -68,7 +68,7 @@ test("Shift+0 is 100 % and Shift+1 is Fit, by the key, not the character", { tod
   assert.equal(action(press("Digit1", "!", { shift: true })), null);
 });
 
-test("arrow keys pan the drawing, further with Shift", { todo: "red" }, () => {
+test("arrow keys pan the drawing, further with Shift", () => {
   assert.deepEqual(shortcutFor(press("ArrowLeft", "ArrowLeft", drawing)), { action: "pan", x: -1, y: 0, far: false });
   assert.deepEqual(shortcutFor(press("ArrowRight", "ArrowRight", drawing)), { action: "pan", x: 1, y: 0, far: false });
   assert.deepEqual(shortcutFor(press("ArrowUp", "ArrowUp", drawing)), { action: "pan", x: 0, y: -1, far: false });
@@ -79,7 +79,7 @@ test("arrow keys pan the drawing, further with Shift", { todo: "red" }, () => {
   assert.equal(shortcutFor(press("ArrowLeft", "ArrowLeft")), null);
 });
 
-test("? opens Syntax with the drawing focused; Ctrl+Shift+/ anywhere", { todo: "red" }, () => {
+test("? opens Syntax with the drawing focused; Ctrl+Shift+/ anywhere", () => {
   assert.equal(action(press("Slash", "?", { ...drawing, shift: true })), "syntax");
   assert.equal(action(press("Slash", "?", { shift: true })), null);
   assert.equal(action(press("Slash", "?", { ...ctrl, shift: true })), "syntax");
@@ -88,18 +88,18 @@ test("? opens Syntax with the drawing focused; Ctrl+Shift+/ anywhere", { todo: "
   assert.equal(action(press("Minus", "?", { ...drawing, shift: true })), "syntax");
 });
 
-test("the editor's own Ctrl+/ and Ctrl+Shift+K are left alone", { todo: "red" }, () => {
+test("the editor's own Ctrl+/ and Ctrl+Shift+K are left alone", () => {
   assert.equal(shortcutFor(press("Slash", "/", ctrl)), null);
   assert.equal(shortcutFor(press("KeyK", "K", { ...ctrl, shift: true })), null);
 });
 
-test("plain typing is never a shortcut", { todo: "red" }, () => {
+test("plain typing is never a shortcut", () => {
   for (const [code, key] of [["KeyO", "o"], ["KeyS", "s"], ["Equal", "="], ["Digit0", "0"], ["Escape", "Escape"]]) {
     assert.equal(shortcutFor(press(code!, key!)), null, key);
   }
 });
 
-test("Macs, iPhones and iPads use Cmd", { todo: "red" }, () => {
+test("Macs, iPhones and iPads use Cmd", () => {
   for (const name of ["MacIntel", "macOS", "iPhone", "iPad"]) assert.equal(platformOf(name), "mac", name);
   for (const name of ["Win32", "Windows", "Linux x86_64", "Android", ""]) assert.equal(platformOf(name), "other", name);
 });
