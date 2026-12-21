@@ -4,6 +4,8 @@ keyword, a suggestion."""
 
 from __future__ import annotations
 
+import re
+
 from antlr4 import Token
 from antlr4.error.ErrorListener import ErrorListener
 from antlr4.error.Errors import NoViableAltException
@@ -12,6 +14,7 @@ from vellum.adapters.antlr.diagnostics import snippet, suggest
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
 from vellum.adapters.antlr.vocabulary import ATTRIBUTES, RELATIONSHIP
 from vellum.application.dto import DiagramError
+from vellum.domain.model.values import Alignment, Direction
 
 KEYWORDS = [
     name.strip("'")
@@ -31,6 +34,9 @@ _STATEMENT_STARTS = {
     *(_LITERAL[kind] for kind, _ in ATTRIBUTES.values() if kind != RELATIONSHIP),
     VellumParser.ID,
 }
+_STATEMENT_KEYWORDS = [kind for kind, _ in ATTRIBUTES.values() if kind != RELATIONSHIP]
+_PLACEMENT_KEYWORDS = [d.value for d in Direction] + [a.value for a in Alignment]
+_HYPHENATED = [k for k in KEYWORDS if "-" in k]
 _TOKEN_WORDS = {
     VellumParser.STRING: "a string in quotes",
     VellumParser.ID: "an id",
@@ -52,32 +58,42 @@ def _previous_default(stream, token):
     return None
 
 
-def _misspelled_keyword(recognizer, offending):
-    """The ID token at or just before ``offending`` that is close to a keyword,
-    with that keyword."""
+def _expected(recognizer, e) -> set[int]:
+    tokens = e.getExpectedTokens() if e is not None and e.offendingState >= 0 else recognizer.getExpectedTokens()
+    return set(tokens)
+
+
+def _keywords_starting(recognizer, token) -> list[str]:
+    """The keywords that can stand where ``token`` starts a statement: a
+    statement keyword, or a placement keyword continuing a person or container
+    on the same line or an indented one."""
+    words = list(_STATEMENT_KEYWORDS)
+    diagram = _enclosing(recognizer, VellumParser.DiagramContext)
+    statements = diagram.statement() if diagram is not None else []
+    if len(statements) >= 2 and token.column > 0:
+        previous = statements[-2]
+        if previous.personDecl() is not None or previous.containerDecl() is not None:
+            words += _PLACEMENT_KEYWORDS
+    return words
+
+
+def _misspelled_keyword(recognizer, offending, e):
+    """An ID token that is close to a keyword that fits where it stands, with
+    that keyword: ``offending`` itself, or the id a statement started with."""
     if offending is None or not hasattr(recognizer, "getTokenStream"):
         return None
-    stream = recognizer.getTokenStream()
-    candidates = [offending]
-    previous = _previous_default(stream, offending)
-    if previous is not None:
-        candidates.insert(0, previous)
-    for token in candidates:
-        before = _previous_default(stream, token)
-        if before is not None and before.text in _BEFORE_ID:
-            continue
-        if token.type == VellumParser.ID:
-            keyword = suggest(token.text, KEYWORDS)
-            if keyword is not None:
-                return token, keyword
+    expected = _expected(recognizer, e)
+    if offending.type == VellumParser.ID:
+        keyword = suggest(offending.text, [k for k in KEYWORDS if _LITERAL[k] in expected])
+        if keyword is not None:
+            return offending, keyword
+    statement = recognizer._ctx
+    if isinstance(statement, VellumParser.RelationshipDeclContext) and expected == {_LITERAL["->"]}:
+        source = statement.start
+        keyword = suggest(source.text, _keywords_starting(recognizer, source))
+        if keyword is not None:
+            return source, keyword
     return None
-
-
-_BEFORE_ID = {
-    "person", "container", "system", "theme", "->", "=",
-    "right-of", "left-of", "above", "below",
-    "align-left", "align-right", "align-center", "align-top", "align-bottom", "align-middle",
-}
 
 
 def _before_eof(recognizer, offending):
@@ -143,7 +159,7 @@ def _plain(recognizer, offending, e) -> str:
         if isinstance(recognizer._ctx, VellumParser.PlacementContext):
             return f"expected a number or a placement after '{after}'"
         return f"unexpected {_shown(offending)}"
-    expected = set(recognizer.getExpectedTokens()) - {Token.EOF}
+    expected = _expected(recognizer, e) - {Token.EOF}
     system = _enclosing(recognizer, VellumParser.SystemDeclContext)
     if system is not None and _LITERAL['}'] in expected:
         if at_end:
@@ -180,16 +196,27 @@ def _plain(recognizer, offending, e) -> str:
     return f"unexpected {_shown(offending)}; expected {words}"
 
 
-def _lexer_message(source: str, line: int, column: int, msg: str) -> tuple[str, str | None, int]:
-    """The message, suggestion and length for a character the lexer cannot
-    start a token with."""
+def _lexer_message(
+    source: str, line: int, column: int, msg: str
+) -> tuple[str, str | None, int, int]:
+    """The message, suggestion, column and length for a character the lexer
+    cannot start a token with."""
     char = msg[len(_LEXER_ERROR) + 1 : -1][:1]
     text = source.splitlines()[line - 1] if source else ""
     if char == '"':
-        return "missing closing '\"'", None, max(len(text) - column, 1)
+        return "missing closing '\"'", None, column, max(len(text) - column, 1)
     if char == "#" and not text[:column].strip():
-        return "unexpected character '#'", "//", 1
-    return f"unexpected character '{char}'", None, 1
+        return "unexpected character '#'", "//", column, 1
+    if char == "-":
+        # A hyphenated keyword lexes as an id, then a stray '-'.
+        left = re.search(r"[A-Za-z_][A-Za-z0-9_]*$", text[:column])
+        right = re.match(r"[A-Za-z0-9_-]*", text[column + 1 :]).group()
+        if left is not None and right:
+            word = f"{left.group()}-{right}"
+            keyword = suggest(word, _HYPHENATED)
+            if keyword is not None:
+                return f"unknown keyword '{word}'", keyword, left.start(), len(word)
+    return f"unexpected character '{char}'", None, column, 1
 
 
 class CollectingErrorListener(ErrorListener):
@@ -202,7 +229,7 @@ class CollectingErrorListener(ErrorListener):
         suggestion = None
         missing = msg.startswith("missing ")
         if offendingSymbol is None and msg.startswith(_LEXER_ERROR):
-            msg, suggestion, length = _lexer_message(self.source, line, column, msg)
+            msg, suggestion, column, length = _lexer_message(self.source, line, column, msg)
         else:
             msg = _plain(recognizer, offendingSymbol, e)
         previous = _before_eof(recognizer, offendingSymbol)
@@ -210,7 +237,7 @@ class CollectingErrorListener(ErrorListener):
             previous = _missing_before(recognizer, offendingSymbol, missing)
         if previous is not None:
             line, column, length = previous.line, previous.column + len(previous.text), 1
-        typo = _misspelled_keyword(recognizer, offendingSymbol)
+        typo = _misspelled_keyword(recognizer, offendingSymbol, e)
         if typo is not None:
             token, suggestion = typo
             line, column, length = token.line, token.column, len(token.text)

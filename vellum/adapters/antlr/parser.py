@@ -11,7 +11,7 @@ from vellum.adapters.antlr.generated.VellumParser import VellumParser
 from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES
 from vellum.application.dto import ParsedDiagram, SourceError, SourceSpan, DiagramError
 from vellum.domain.model.c4model import C4Model
-from vellum.domain.model.errors import InvalidColor, ModelError, UnknownElement
+from vellum.domain.model.errors import InvalidColor, ModelError, UnknownElement, UnknownTheme
 from vellum.domain.model.values import (
     Absolute,
     Aligned,
@@ -24,6 +24,7 @@ from vellum.domain.model.values import (
     Direction,
     Directional,
     ElementId,
+    ElementKind,
     Length,
     Name,
     Side,
@@ -105,6 +106,8 @@ class _Translator:
                 suggestion = suggest(error.element_id.value, self._declared_ids())
                 if suggestion is not None:
                     suggestion_line = self.spans[ElementId(suggestion)].line
+            elif isinstance(error, UnknownTheme):
+                suggestion = suggest(error.kind, [k.value for k in ElementKind])
             self.errors.append(self.error(str(error), token, suggestion, suggestion_line))
             return False
         return True

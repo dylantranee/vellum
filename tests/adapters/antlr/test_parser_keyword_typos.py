@@ -14,7 +14,6 @@ def _error(source: str):
     return caught.value.errors[0]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_misspelt_hyphenated_keyword_is_one_word_with_a_suggestion():
     error = _error('person a "A"\nperson b "B" rigt-of a\n')
 
@@ -29,14 +28,12 @@ def test_a_hyphen_between_two_words_that_are_no_keyword_stays_a_stray_character(
     assert (error.message, error.suggestion) == ("unexpected character '-'", None)
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_stray_word_on_its_own_line_suggests_no_placement_keyword():
     error = _error('person a "A"\nhello\n')
 
     assert (error.message, error.suggestion) == ("expected '->' after 'hello'", None)
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_placement_keyword_is_not_suggested_after_a_relationship():
     error = _error(f'{PRELUDE}a -> b "x" belw a\n')
 
@@ -60,7 +57,6 @@ def test_a_misspelt_keyword_is_suggested_where_it_fits(source, keyword):
     assert error.suggestion == keyword
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_misspelt_theme_kind_suggests_the_kind():
     error = _error("theme persn color=#fff\n")
 
