@@ -290,3 +290,31 @@ def test_copied_is_announced_through_a_polite_live_region(page):
 
     assert copied.attrs["role"] == "status"
     assert copied.has_class("sr-only")
+
+
+@pytest.mark.xfail(strict=True, reason="red")
+def test_a_file_tab_tops_the_editor_with_a_name_that_renames_the_file(page):
+    [card] = page.find_all(lambda e: e.has_class("source"))
+    [tab] = card.find_all(lambda e: e.has_class("file-tab"))
+
+    name = tab.by_id("file-name")
+    assert name.tag == "button"
+    assert name.attrs["type"] == "button"
+    # The script fills in the stem; the button reads "Rename mangahub.c4".
+    [hidden] = name.find_all(lambda e: e.has_class("sr-only"))
+    assert hidden.text == "Rename"
+    assert name.find_all(lambda e: e.has_class("file-stem"))
+    [ext] = name.find_all(lambda e: e.has_class("file-ext"))
+    assert ext.text == ".c4"
+    assert tab.by_id("file-stem-input").attrs["aria-label"] == "File name"
+
+
+@pytest.mark.xfail(strict=True, reason="red")
+def test_a_status_bar_at_the_foot_of_the_editor_shows_the_cursor_position(page):
+    [card] = page.find_all(lambda e: e.has_class("source"))
+
+    position = card.by_id("cursor-position")
+    assert position.text == "Ln 1, Col 1"
+    # It changes with every keystroke, so it is not announced.
+    assert "role" not in position.attrs
+    assert "aria-live" not in position.attrs
