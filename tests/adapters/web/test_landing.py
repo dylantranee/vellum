@@ -226,11 +226,14 @@ def test_the_comparison_table_is_the_design_table_verbatim(page):
     ]
 
 
+# Named bad.c4 as on the boards and in the README; "mistake.c4" made the first
+# line scroll sideways at 390 px.
+@pytest.mark.xfail(strict=True, reason="red")
 def test_the_mistake_is_the_compilers_own_message(page):
     error = page.find("section", id="mistakes").find("pre").text()
 
     assert error.split("\n") == [
-        "mistake.c4:2:28: error: unknown element 'redaer'",
+        "bad.c4:2:28: error: unknown element 'redaer'",
         'person admin "Admin" below redaer',
         "                           ^^^^^^",
         "  did you mean 'reader'?",
