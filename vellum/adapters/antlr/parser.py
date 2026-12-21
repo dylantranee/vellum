@@ -259,6 +259,9 @@ class _Translator:
             return
         attrs = _attributes(decl)
         source, target = decl.source, decl.target
+        if source.text in self.failed_ids:
+            self.run(lambda: self.model.element(ElementId(target.text)), target)
+            return
         self.run(
             lambda: self.model.relate(
                 ElementId(source.text),

@@ -13,7 +13,6 @@ def _errors(source: str):
     return [(e.line, e.col, e.message.split(";")[0], e.length) for e in caught.value.errors]
 
 
-@pytest.mark.xfail(strict=True)
 def test_an_unknown_target_of_a_failed_source_is_reported():
     assert _errors('person a "A" color=#zzz\nperson b "B"\na -> zz "uses"\n') == [
         (1, 20, "invalid color '#zzz'", 4),
