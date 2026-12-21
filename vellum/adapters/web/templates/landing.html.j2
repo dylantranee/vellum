@@ -188,7 +188,7 @@
 {%- set error = mistake.error %}
 {%- set snippet = error.snippet.split("\n") %}
 <section id="mistakes" class="section split">
-  <div class="split-code"><pre class="code outlined">mistake.c4:{{ error.line }}:{{ error.col }}: <span class="error-word">error:</span> {{ error.message }}
+  <div class="split-code"><pre class="code outlined">bad.c4:{{ error.line }}:{{ error.col }}: <span class="error-word">error:</span> {{ error.message }}
 {{ snippet[0] }}{% if snippet | length > 1 %}
 <span class="error-caret">{{ snippet[1] }}</span>{% endif %}{% if error.suggestion %}
   did you mean '{{ error.suggestion }}'?{% endif %}</pre></div>
