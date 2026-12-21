@@ -73,7 +73,12 @@
         <button id="retry" class="outline-button" type="button">Retry now</button>
       </div>
     </div>
-    <ul id="problems" class="problems" aria-label="Problems"></ul>
+    {#- A header counts the errors; once the list overflows it becomes a toggle that collapses the list. #}
+    <div id="problems-panel" class="problems-panel">
+      <p class="problems-head" hidden><span class="dot" aria-hidden="true"></span><span class="problems-label"></span></p>
+      <button id="problems-toggle" class="problems-head" type="button" aria-controls="problems" aria-expanded="true" hidden><span class="dot" aria-hidden="true"></span><span class="problems-label"></span>{{ icon("M6 9l6 6 6-6", 16) }}</button>
+      <ul id="problems" class="problems" aria-label="Problems"></ul>
+    </div>
   </section>
   <div id="divider" class="divider" role="separator" tabindex="0" aria-orientation="vertical"
        aria-label="Editor width" aria-valuemin="320" aria-valuemax="800" aria-valuenow="470"></div>

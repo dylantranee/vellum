@@ -229,7 +229,6 @@ def test_only_the_error_count_is_announced(page):
     assert count.has_class("sr-only")
 
 
-@pytest.mark.xfail(strict=True, reason="red: the problem list header")
 def test_the_problem_list_has_a_header_that_toggles_it(page):
     panel = page.by_id("problems-panel")
     toggle = panel.by_id("problems-toggle")

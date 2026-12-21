@@ -21,6 +21,8 @@ import { errorLineNumbers } from "./errorlines.ts";
 import { shareHash, sourceFromHash } from "../core/share.ts";
 import { platformOf, shortcutFor, type Shortcut } from "../core/shortcuts.ts";
 import { keepsMenuOpen } from "../core/menuitems.ts";
+import { problemsLabel } from "../core/problems.ts";
+import { createProblemsHeader } from "./problems.ts";
 
 // /example sends only the source; this is the name of the file it comes from.
 const EXAMPLE_NAME = "mangahub.c4";
@@ -91,7 +93,7 @@ const status = byId("status");
 const canvas = required(sheet, ".sheet-canvas");
 const codeDotLabel = byId("code-dot-label");
 const problemCount = byId("problem-count");
-const problems = (n: number): string => (n === 1 ? "1 problem" : `${n} problems`);
+const problemsHeader = createProblemsHeader(byId("problems-panel"));
 let state: ViewState = INITIAL_VIEW;
 
 function show(outcome: Outcome): void {
@@ -102,9 +104,10 @@ function show(outcome: Outcome): void {
   canvas.hidden = !state.hasDrawing;
   body.toggleAttribute("data-code-dot", state.codeDot !== null);
   codeDotLabel.textContent =
-    state.codeDot === "offline" ? ` ${codeDotLabel.dataset.offline ?? ""}` : state.codeDot ? ` ${problems(state.errorCount)}` : "";
+    state.codeDot === "offline" ? ` ${codeDotLabel.dataset.offline ?? ""}` : state.codeDot ? ` ${problemsLabel(state.errorCount)}` : "";
   status.textContent = state.view === "offline" ? (status.dataset.offline ?? "") : "";
-  if (state.announce !== null) problemCount.textContent = state.announce ? problems(state.announce) : "";
+  if (state.announce !== null) problemCount.textContent = state.announce ? problemsLabel(state.announce) : "";
+  problemsHeader.update(state.errorCount);
 }
 exportButton.setAttribute("aria-disabled", "true");
 
