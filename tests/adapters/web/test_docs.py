@@ -91,7 +91,6 @@ def test_every_link_on_the_docs_page_is_absolute_or_an_anchor_that_exists(client
             assert href == "/playground" or href.startswith(f"{REPO_URL}/blob/main/"), href
 
 
-@pytest.mark.xfail(strict=True)
 def test_the_docs_contents_start_with_lexical_elements_as_on_the_boards(client):
     html = client.get("/docs").text
     contents = html.split('class="contents"', 1)[1].split("</nav>", 1)[0]

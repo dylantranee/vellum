@@ -9,7 +9,7 @@ Comments start with `//` and run to the end of the line (`#` is reserved for
 colors). The parser ignores them; the lexer keeps them on a hidden channel so
 the playground can highlight them.
 
-Lexical elements:
+## Lexical elements
 
 | Token | Form | Example |
 |---|---|---|
