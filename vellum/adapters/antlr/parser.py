@@ -87,6 +87,8 @@ class _Translator:
         self.model = C4Model()
         self.spans: dict[ElementId, SourceSpan] = {}
         self.errors: list[DiagramError] = []
+        self.failed: set[int] = set()
+        self.failed_ids: set[str] = set()
 
     def run(self, step, token, locate=None) -> bool:
         """Apply one translation step. A model error is reported at the token
@@ -94,6 +96,8 @@ class _Translator:
         try:
             step()
         except ModelError as error:
+            if isinstance(error, UnknownElement) and error.element_id.value in self.failed_ids:
+                return False
             if locate is not None:
                 token = locate(error) or token
             suggestion = None
@@ -169,6 +173,7 @@ class _Translator:
         else:
             step = lambda: self._container(decl, system)  # noqa: E731
         if not (self.valid_attributes(decl) and self.valid_choices(decl)):
+            self._failed(decl)
             return
         values = _value_tokens(decl)
 
@@ -179,9 +184,16 @@ class _Translator:
             self.spans[ElementId(token.text)] = SourceSpan(
                 token.line, token.column, len(token.text)
             )
+        else:
+            self._failed(decl)
+
+    def _failed(self, decl) -> None:
+        self.failed.add(id(decl))
+        if decl.ID().getText() not in self._declared_ids():
+            self.failed_ids.add(decl.ID().getText())
 
     def place(self, decl) -> None:
-        if isinstance(decl, VellumParser.SystemDeclContext):
+        if isinstance(decl, VellumParser.SystemDeclContext) or id(decl) in self.failed:
             return
         element_id = ElementId(decl.ID().getText())
         for prop in decl.property_():
