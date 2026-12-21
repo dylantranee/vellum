@@ -97,16 +97,13 @@ def test_the_playground_tests_use_the_language_reference_as_served(client):
     assert json.loads(fixture.read_text(encoding="utf-8")) == client.get("/language").json()
 
 
-@pytest.mark.parametrize(
-    "name", ["mangahub", *(pytest.param(n, marks=pytest.mark.xfail(strict=True, reason="red")) for n in ("shop", "blog"))]
-)
+@pytest.mark.parametrize("name", ["mangahub", "shop", "blog"])
 def test_example_by_name_returns_that_landing_example(client, name):
     source = (Path(__file__).parents[3] / "examples" / f"{name}.c4").read_text(encoding="utf-8")
 
     assert client.get("/example", params={"name": name}).json() == {"source": source}
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 @pytest.mark.parametrize("name", ["bad", "hero", "nope"])
 def test_example_by_another_name_is_not_found(client, name):
     assert client.get("/example", params={"name": name}).status_code == 404

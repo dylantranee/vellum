@@ -19,7 +19,7 @@ export interface KeyPress {
 }
 
 export type Shortcut =
-  | { action: "open" | "save" | "export" | "copy-png" | "zoom-in" | "zoom-out" | "zoom-actual" | "fit" | "syntax" }
+  | { action: "open" | "save" | "download" | "copy-png" | "zoom-in" | "zoom-out" | "zoom-actual" | "fit" | "syntax" }
   | { action: "pan"; x: -1 | 0 | 1; y: -1 | 0 | 1; far: boolean };
 
 const ARROWS: Readonly<Record<string, readonly [-1 | 0 | 1, -1 | 0 | 1]>> = {
@@ -42,7 +42,7 @@ export function shortcutFor({ code, key, ctrl, meta, shift, alt, focus, platform
 
   if (mod && !alt) {
     if (shift) {
-      if (code === "KeyE") return { action: "export" };
+      if (code === "KeyE") return { action: "download" };
       if (code === "Slash") return { action: "syntax" };
       return null;
     }

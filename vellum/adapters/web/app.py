@@ -10,7 +10,8 @@ Pages, rendered per request from ``templates/`` with Jinja2:
 
 JSON:
 
-- ``GET /example`` answers ``{"source": "..."}``.
+- ``GET /example`` answers ``{"source": "..."}``; ``?name=shop`` picks one of the
+  landing examples (the playground's Examples menu), 404 for any other name.
 - ``GET /language`` answers the ``LanguageReference`` as JSON.
 - ``POST /compile`` takes ``{"source": "..."}`` and answers 200
   ``{"svg", "warnings": [{"message", "line", "col", "length", "snippet"}],
@@ -147,17 +148,23 @@ def create_app(
     def landing_page(request: Request) -> HTMLResponse:
         return page(request, "landing.html.j2", "landing", **landing)
 
+    playground_examples = [{"stem": stem, "title": title} for stem, title in LANDING_EXAMPLES]
+
     @app.get("/playground", response_class=HTMLResponse)
     def playground_page(request: Request) -> HTMLResponse:
-        return page(request, "playground.html.j2", "playground")
+        return page(request, "playground.html.j2", "playground", examples=playground_examples)
 
     @app.get("/docs", response_class=HTMLResponse)
     def docs(request: Request) -> HTMLResponse:
         return page(request, "docs.html.j2", "docs", docs=docs_page)
 
     @app.get("/example")
-    def example() -> dict:
-        return {"source": example_source}
+    def example(name: str | None = None) -> Response:
+        if name is None:
+            return JSONResponse({"source": example_source})
+        if name not in dict(LANDING_EXAMPLES):
+            return JSONResponse({"message": f"no example named {name!r}"}, status_code=404)
+        return JSONResponse({"source": examples[name]})
 
     @app.get("/language")
     def describe_language() -> dict:

@@ -28,6 +28,8 @@ export interface Files {
   open(): void;
   save(): void;
   resetToExample(): Promise<void>;
+  /** Load a landing example by stem ("shop") under its file name, as one undoable change. */
+  loadExample(stem: string): Promise<void>;
   /** Replace the source and its name as one undoable change, as Open does. */
   replace(text: string, name: string): void;
   /** Rename the file without touching the source; undo leaves the name alone. */
@@ -118,6 +120,12 @@ export function createFiles({ view, input, exampleName, onName, onReplaced }: Fi
 
     async resetToExample() {
       replaceFile(await exampleSource(), exampleName);
+      onReplaced();
+    },
+
+    async loadExample(stem) {
+      const { source } = await fetchJson<ExampleResponse>(`/example?name=${encodeURIComponent(stem)}`);
+      replaceFile(source, `${stem}${EXTENSION}`);
       onReplaced();
     },
 

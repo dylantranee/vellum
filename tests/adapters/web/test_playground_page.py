@@ -108,15 +108,11 @@ def test_the_ids_kept_from_the_old_playground_are_on_the_page(page, element_id):
     assert page.by_id(element_id)
 
 
-@pytest.mark.parametrize(
-    "element_id",
-    [pytest.param(i, marks=pytest.mark.xfail(strict=True, reason="red")) if i.startswith(("download", "examples")) else i for i in NEW_IDS],
-)
+@pytest.mark.parametrize("element_id", NEW_IDS)
 def test_the_new_frozen_ids_are_on_the_page(page, element_id):
     assert page.by_id(element_id)
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_the_top_pill_holds_the_wordmark_open_download_examples_and_the_syntax_button(page):
     [pill] = page.find_all(lambda e: e.has_class("top-pill"))
 
@@ -153,7 +149,6 @@ def test_zoom_has_out_level_in_and_fit(page):
     assert page.by_id("zoom-fit").attrs["aria-label"] == "Fit to screen"
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_download_opens_a_menu_of_the_source_the_drawing_and_the_copies(page):
     download = page.by_id("download")
     assert download.text == "Download"
@@ -175,7 +170,6 @@ def test_download_opens_a_menu_of_the_source_the_drawing_and_the_copies(page):
     assert _copied(page.by_id("copy-svg")) == ["Copied"]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_the_export_pill_is_gone_and_zoom_stays(client, page):
     html = client.get("/playground").text
 
@@ -184,7 +178,6 @@ def test_the_export_pill_is_gone_and_zoom_stays(client, page):
     assert page.by_id("zoom-fit")
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_examples_opens_a_menu_of_the_landing_examples(page):
     examples = page.by_id("examples")
     assert examples.text == "Examples"
@@ -278,7 +271,6 @@ def test_the_problem_list_has_a_header_that_toggles_it(page):
 
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_share_sits_at_the_right_end_of_the_file_tab_strip(page):
     [strip] = page.find_all(lambda e: e.has_class("file-tabs"))
     last = [e for e in strip.children if isinstance(e, Element)][-1]
@@ -302,7 +294,6 @@ def _copied(item):
     return [e.text for e in item.find_all(lambda e: e.has_class("copy-done"))]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_the_more_menu_lists_open_the_downloads_the_examples_docs_and_github(page):
     more = page.by_id("more")
     assert more.attrs["aria-label"] == "More"
