@@ -26,6 +26,7 @@ ON_HORIZONTAL_FIRST = Rect(300, 0, 100, 50)  # on y=25 between x 300..400
 ON_VERTICAL_FIRST = Rect(0, 200, 100, 60)  # on x=50 between y 200..260
 
 
+@pytest.mark.xfail(strict=True, reason="red")
 def test_a_hinted_route_that_crosses_a_node_keeps_its_sides_and_warns():
     placed = {"a": A, "b": B, "obstacle": ON_HORIZONTAL_FIRST}
     edge = LayoutEdge("a", "b", from_side=Side.RIGHT, to_side=Side.TOP)
@@ -33,7 +34,7 @@ def test_a_hinted_route_that_crosses_a_node_keeps_its_sides_and_warns():
     routes = OrthogonalRouter(no_wrap).route(placed, [edge])
 
     assert routes.routes[0].points == (Point(100, 25), Point(350, 25), Point(350, 200))
-    assert routes.warnings == ("route of a -> b crosses obstacle",)
+    assert [(w.message, w.edge) for w in routes.warnings] == [("arrow a -> b crosses obstacle", 0)]
 
 
 def test_when_both_l_routes_cross_a_node_route_a_z_through_the_vertical_midline():
@@ -54,6 +55,7 @@ def test_when_both_l_routes_cross_a_node_route_a_z_through_the_vertical_midline(
     assert routes.warnings == ()
 
 
+@pytest.mark.xfail(strict=True, reason="red")
 def test_when_every_route_crosses_a_node_keep_the_first_l_and_warn():
     # A third node on the midlines blocks both Z routes: x=200 between y 25..230
     # and y=125 between x 50..350.
@@ -68,4 +70,4 @@ def test_when_every_route_crosses_a_node_keep_the_first_l_and_warn():
     routes = OrthogonalRouter(no_wrap).route(placed, [LayoutEdge("a", "b")])
 
     assert routes.routes[0].points == (Point(100, 25), Point(350, 25), Point(350, 200))
-    assert routes.warnings == ("route of a -> b crosses n1",)
+    assert [(w.message, w.edge) for w in routes.warnings] == [("arrow a -> b crosses n1", 0)]

@@ -103,3 +103,23 @@ def test_the_web_templates_and_500_page_ship_inside_the_package(name):
     from importlib.resources import files
 
     assert files("vellum.adapters.web").joinpath(*name).is_file()
+
+
+@pytest.mark.xfail(strict=True, reason="red")
+def test_vd_check_prints_a_warning_at_its_relationship(tmp_path, capsys):
+    source = tmp_path / "through.c4"
+    source.write_text(
+        'person a "A" x: 0 y: 0\nperson b "B" x: 300 y: 0\nperson c "C" x: 600 y: 0\na -> c "x"\n',
+        encoding="utf-8",
+    )
+
+    assert main(["check", str(source)]) == 0
+    assert capsys.readouterr().err.split("\n") == [
+        f"{source}:4:1: warning: arrow a -> c crosses b",
+        'a -> c "x"',
+        "^^^^^^",
+        f"{source}:4:1: warning: label of a -> c overlaps an element or label",
+        'a -> c "x"',
+        "^^^^^^",
+        "",
+    ]
