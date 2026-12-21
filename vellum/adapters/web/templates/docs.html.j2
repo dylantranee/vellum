@@ -1,6 +1,8 @@
-{#- Docs at /docs (docs/design.md, "Docs"). Placeholder from the scaffold; the
-    pages track fills it. Context: docs, a DocsPage(html, contents: [(id, title)])
-    from vellum/adapters/web/docs.py. -#}
+{#- Docs at /docs (docs/design.md, "Docs"; boards AlignLanguage and DocsChips).
+    Context: docs, a DocsPage(html, contents: [(id, title)]) rendered once from
+    docs/language.md by vellum/adapters/web/docs.py. The contents are a card on
+    the left on desktop and a row of chips on a phone; docs/main.ts fills in the
+    current section. -#}
 {% extends "base.html.j2" %}
 {% block title %}Docs - Vellum{% endblock %}
 {% block assets %}
@@ -8,8 +10,15 @@
 <script type="module" src="/static/dist/docs/main.js"></script>
 {% endblock %}
 {% block main %}
-<main>
-  <h1>Language reference</h1>
-  {{ docs.html }}
-</main>
+<div class="docs">
+  <nav class="contents" aria-label="Contents">
+    {%- for id, title in docs.contents %}
+    <a href="#{{ id }}">{{ title }}</a>
+    {%- endfor %}
+  </nav>
+  <main class="reference">
+    <h1>Language reference</h1>
+    {{ docs.html }}
+  </main>
+</div>
 {% endblock %}

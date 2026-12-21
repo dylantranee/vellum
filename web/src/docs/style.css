@@ -24,6 +24,150 @@ body {
   color: var(--on-primary);
 }
 
+/* ---------- Docs: contents card beside the page, chips on a phone ---------- */
+
+[data-page="docs"] .site-nav { margin: 16px 0 0 16px; }
+
+.docs {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+  padding: 26px 16px 16px;
+}
+
+.contents {
+  position: sticky;
+  top: 16px;
+  box-sizing: border-box;
+  padding: 8px;
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.contents a {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.contents a:hover { background: var(--hover); }
+.contents a[aria-current] { background: var(--primary); color: var(--on-primary); }
+
+.reference {
+  min-width: 0;
+  min-height: calc(100vh - 100px);
+  box-sizing: border-box;
+  padding: 40px 56px;
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.reference h1 {
+  margin: 0 0 16px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.reference h2 {
+  margin: 32px 0 10px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+  scroll-margin-top: 16px;
+}
+
+.reference p,
+.reference ul { max-width: 68ch; margin: 0 0 12px; }
+.reference li + li { margin-top: 4px; }
+
+.reference a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.reference code {
+  padding: 1px 5px;
+  background: var(--subtle);
+  border-radius: 5px;
+  font: 13.5px var(--font-mono);
+}
+
+.table-scroll { margin: 0 0 12px; overflow-x: auto; }
+
+.reference table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.reference th {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+  font-weight: 600;
+  text-align: left;
+}
+
+.reference td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--subtle);
+  vertical-align: top;
+}
+
+@media (max-width: 599px) {
+  [data-page="docs"] .site-nav { margin: 12px 0 0 12px; }
+
+  .docs { display: block; padding: 0 12px 12px; }
+
+  .contents {
+    top: 0;
+    z-index: 1;
+    display: flex;
+    gap: 8px;
+    margin: 0 -12px;
+    padding: 16px 12px 14px;
+    overflow-x: auto;
+    background: var(--ground);
+    border-radius: 0;
+    box-shadow: none;
+    scrollbar-width: none;
+  }
+
+  .contents::-webkit-scrollbar { display: none; }
+
+  .contents a {
+    flex: none;
+    padding: 9px 14px;
+    background: var(--panel);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-pill);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .contents a[aria-current] { box-shadow: none; }
+
+  .reference { min-height: 0; padding: 24px 16px; }
+  .reference h1 { font-size: 24px; }
+  .reference h2 { scroll-margin-top: 72px; }
+
+  .table-scroll { margin: 0 -16px 12px; padding: 0 16px; }
+  .reference table { min-width: 560px; }
+}
+
 /* ---------- 404: Vel beside the text, above it on a phone ---------- */
 
 [data-page="not-found"] .site-nav {

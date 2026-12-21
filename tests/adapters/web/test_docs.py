@@ -20,7 +20,6 @@ def _h2_titles(markdown: str) -> list[str]:
     return re.findall(r"^## (.+)$", markdown, re.M)
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_the_contents_are_the_h2_headings_of_language_md_with_their_ids():
     page = render_docs(LANGUAGE_MD, REPO)
 
@@ -29,7 +28,6 @@ def test_the_contents_are_the_h2_headings_of_language_md_with_their_ids():
         assert f'<h2 id="{id_}">{title}</h2>' in page.html
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_heading_ids_are_lowercase_words_joined_by_hyphens():
     page = render_docs("## Statements\n\n## When errors are reported\n", REPO)
 
@@ -39,7 +37,6 @@ def test_heading_ids_are_lowercase_words_joined_by_hyphens():
     ]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_the_markdown_title_is_dropped():
     page = render_docs("# Vellum language reference\n\nIntro.\n\n## Statements\n", REPO)
 
@@ -48,7 +45,6 @@ def test_the_markdown_title_is_dropped():
     assert "<p>Intro.</p>" in page.html
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_relative_links_go_to_the_playground_or_the_repository():
     markdown = (
         "See [`examples/mangahub.c4`](../examples/mangahub.c4) and\n"
@@ -61,7 +57,6 @@ def test_relative_links_go_to_the_playground_or_the_repository():
     assert '<a href="https://example.test/vellum/blob/main/vellum/adapters/antlr/Vellum.g4">the grammar</a>' in html
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_each_table_scrolls_sideways_in_its_own_focusable_region():
     markdown = "| A | B |\n|---|---|\n| 1 | 2 |\n"
 
@@ -71,7 +66,6 @@ def test_each_table_scrolls_sideways_in_its_own_focusable_region():
     assert re.search(r"</table>\s*</div>", html)
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_the_docs_page_has_the_heading_contents_and_the_reference(client):
     html = client.get("/docs").text
 
@@ -82,7 +76,6 @@ def test_the_docs_page_has_the_heading_contents_and_the_reference(client):
     assert '<h2 id="attributes">Attributes</h2>' in html
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_every_link_on_the_docs_page_is_absolute_or_an_anchor_that_exists(client):
     html = client.get("/docs").text
     body = re.search(r"<body.*</body>", html, re.S).group(0)
