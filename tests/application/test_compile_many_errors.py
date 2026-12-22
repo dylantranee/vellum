@@ -11,7 +11,6 @@ SOURCES = {
 }
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 @pytest.mark.parametrize("name", SOURCES)
 def test_sixteen_thousand_errors_are_reported_within_five_seconds(compile_diagram, name):
     start = time.perf_counter()

@@ -11,6 +11,7 @@ from antlr4.error.ErrorListener import ErrorListener
 from antlr4.error.Errors import NoViableAltException
 
 from vellum.adapters.antlr.diagnostics import either, snippet, suggest
+from vellum.application.snippets import source_lines
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
 from vellum.adapters.antlr.vocabulary import ATTRIBUTES, RELATIONSHIP
 from vellum.application.dto import DiagramError
@@ -211,7 +212,8 @@ def _lexer_message(
     """The message, suggestion, column and length for a character the lexer
     cannot start a token with."""
     char = msg[len(_LEXER_ERROR) + 1 : -1][:1]
-    text = source.splitlines()[line - 1] if source else ""
+    lines = source_lines(source)
+    text = lines[line - 1] if line <= len(lines) else ""
     if char == '"':
         return "missing closing '\"'", None, column, max(len(text) - column, 1)
     if char == "#" and not text[:column].strip():

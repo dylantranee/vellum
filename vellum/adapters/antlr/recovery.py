@@ -4,6 +4,8 @@ is kept, so every broken statement is reported once and nothing cascades."""
 
 from __future__ import annotations
 
+from bisect import bisect_right
+
 from antlr4 import Token
 from antlr4.atn.ATNState import ATNState
 from antlr4.error.ErrorStrategy import DefaultErrorStrategy
@@ -193,7 +195,7 @@ def one_per_statement(
     kept: dict[int, DiagramError] = {}
     for errors in (lexer_errors, parser_errors):
         for error in sorted(errors, key=_position):
-            kept.setdefault(sum(1 for start in starts if start <= _position(error)), error)
+            kept.setdefault(bisect_right(starts, _position(error)), error)
     return sorted(kept.values(), key=_position)
 
 
