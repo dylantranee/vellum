@@ -153,8 +153,8 @@ class LayoutProblem:
     a constraint nor a column, with 80 px more per boundary line crossed, and puts those
     that nothing is placed against below the placed ones.
 
-    ``beside`` stand in a column left of the row when no node is placed; None keeps
-    them in the row.
+    When no node is placed, the row is lined up by the middle, with ``beside`` in a
+    column left of it. None lines it up by the top.
     """
 
     nodes: tuple[LayoutNode, ...]

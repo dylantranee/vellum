@@ -33,6 +33,8 @@ around it, laid out after the unconstrained elements in their row.
   to right in one row, lined up by the middle with the first person. Boxes are
   80 px apart, 80 px more for each boundary line between them, and further where
   the label between two of them needs it.
+- In a `landscape` view when nothing is placed, left to right in one row, lined up
+  by the middle, with the same space between boxes.
 - In a file with no view where something is placed, left to right in one row.
 - In a `context` view, in three columns 230 px apart: people on the left, the
   scope in the middle, everything else on the right. Each column is stacked 80 px

@@ -61,11 +61,13 @@ def test_people_alone_stay_in_a_row(compile_diagram):
     assert doc.node("a").y == doc.node("b").y
 
 
-def test_a_landscape_keeps_its_row(compile_diagram):
+def test_a_landscape_is_one_row_lined_up_by_the_middle(compile_diagram):
     source = 'person a "A"\nperson b "B"\nsystem s "S"\na -> s "Uses"\nview landscape\n'
     doc = parse_svg(compile_diagram.execute(source).svg)
 
-    assert doc.node("a").y == doc.node("b").y == doc.node("s").y
+    a, b, s = (doc.node(id) for id in "abs")
+    assert a.right < b.x < b.right < s.x
+    assert middle(a) == pytest.approx(middle(b), abs=0.02) == pytest.approx(middle(s), abs=0.02)
 
 
 def test_an_empty_system_stands_in_the_row_too(compile_diagram):
