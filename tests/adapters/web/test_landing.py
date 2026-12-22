@@ -340,7 +340,7 @@ def test_an_example_opens_in_the_playground_on_the_drawing_its_card_shows(page, 
 
     assert [(card.attrs["data-carry"], card.attrs["data-view"]) for card in cards] == [
         ("shop", "landscape"),
-        ("newsletter", "context-news"),
+        ("clinic", "context-booking"),
         ("shop", "containers-shop"),
         ("mangahub", "components-backend"),
     ]

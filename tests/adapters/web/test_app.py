@@ -163,11 +163,22 @@ def test_the_playground_tests_use_the_language_reference_as_served(client):
     assert json.loads(fixture.read_text(encoding="utf-8")) == client.get("/language").json()
 
 
-@pytest.mark.parametrize("name", ["mangahub", "shop", "newsletter"])
+@pytest.mark.parametrize("name", ["mangahub", "shop", "clinic"])
 def test_example_by_name_returns_that_landing_example(client, name):
     source = (Path(__file__).parents[3] / "examples" / f"{name}.c4").read_text(encoding="utf-8")
 
     assert client.get("/example", params={"name": name}).json() == {"source": source}
+
+
+@pytest.mark.parametrize("name", ["shop", "clinic"])
+def test_an_example_other_than_mangahub_draws_every_kind_of_diagram(client, name):
+    source = client.get("/example", params={"name": name}).json()["source"]
+
+    compiled = client.post("/compile", json={"source": source}).json()
+
+    kinds = [drawing["key"].split("-")[0] for drawing in compiled["drawings"]]
+    assert kinds == ["landscape", "context", "containers", "components"]
+    assert compiled["warnings"] == []
 
 
 @pytest.mark.parametrize("name", ["bad", "hero", "nope"])

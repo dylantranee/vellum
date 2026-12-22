@@ -1,4 +1,4 @@
-// Online shop: every system in the landscape, then the shop itself.
+// Online shop: every system in the landscape, then the shop, its containers and the parts of its API.
 person customer "Customer" desc="Orders shoes online."
 
 group "Shoe company" {
@@ -6,7 +6,12 @@ group "Shoe company" {
   system desk "Support desk" desc="Collects questions and refunds."
   system shop "Online shop" desc="Shows shoes and takes orders." {
     container web "Storefront" tech="Next.js" shape=browser desc="Shows the catalogue and the cart."
-    container orders "Order API" tech="Python, FastAPI" desc="Prices carts and tracks orders."
+    container orders "Order API" tech="Python, FastAPI" desc="Prices carts and tracks orders." {
+      component cart "Cart" tech="FastAPI router" desc="Prices items and applies discounts."
+      component checkout "Checkout" tech="FastAPI router" desc="Turns a paid cart into an order."
+      component tracking "Order tracking" tech="FastAPI router" desc="Reports where an order is."
+      component store "Order store" tech="SQLAlchemy" desc="Loads and saves orders."
+    }
     container db "Order database" tech="PostgreSQL" shape=database desc="Stores orders and customers."
   }
   system warehouse "Warehouse" desc="Tracks stock and packs orders."
@@ -23,6 +28,16 @@ orders -> warehouse "Sends paid orders to" tech="Kafka"
 agent -> desk "Answers questions in"
 desk -> orders "Looks up orders in" tech="HTTPS"
 warehouse -> courier "Books parcels with" tech="HTTPS"
+
+web -> cart "Adds shoes to" tech="HTTPS"
+web -> checkout "Pays through" tech="HTTPS"
+desk -> tracking "Looks up orders in" tech="HTTPS"
+checkout -> cart "Gets the total from"
+checkout -> store "Saves orders with"
+tracking -> store "Finds orders with"
+store -> db "Reads and writes" tech="SQL"
+checkout -> stripe "Charges cards with" tech="HTTPS"
+checkout -> warehouse "Sends paid orders to" tech="Kafka"
 
 view landscape {
   shop below customer gap=300
@@ -41,4 +56,14 @@ view containers shop {
   stripe right-of orders gap=310
   warehouse x: align-center stripe  y: align-middle db
   hide desk
+}
+view components orders {
+  checkout below cart gap=120
+  store below checkout gap=120
+  tracking below store gap=120
+  web left-of checkout gap=300
+  db right-of store gap=230
+  desk x: left-of web gap=120  y: align-middle tracking
+  stripe x: right-of db gap=170  y: align-middle cart
+  warehouse x: align-center stripe  y: align-middle checkout
 }

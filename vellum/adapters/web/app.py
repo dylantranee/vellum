@@ -51,16 +51,16 @@ STATIC = HERE / "static"
 TEMPLATES = HERE / "templates"
 
 # The examples by stem, in the order of the playground's menu.
-EXAMPLES = {"mangahub": "MangaHub", "shop": "Online shop", "newsletter": "Newsletter"}
+EXAMPLES = {"mangahub": "MangaHub", "shop": "Online shop", "clinic": "Clinic"}
 # The landing page's cards, one per kind of diagram: (stem, kind, what it shows, key
 # of the drawing).
 LANDING_CARDS = (
     ("shop", "System Landscape Diagram", "Every person and system, and how they connect.", "landscape"),
     (
-        "newsletter",
+        "clinic",
         "System Context Diagram",
         "One system, the people who use it and the systems it talks to.",
-        "context-news",
+        "context-booking",
     ),
     ("shop", "Container Diagram", "The apps, services and databases inside one system.", "containers-shop"),
     ("mangahub", "Component Diagram", "The parts inside one container.", "components-backend"),

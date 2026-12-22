@@ -134,7 +134,7 @@ Sections, in order:
 5. A diagram for each scope (FK2): a row for each kind, titled System
    Landscape Diagram, System Context Diagram, Container Diagram and Component Diagram,
    with a line on what each shows. The tabs keep the short names. The drawings are
-   Online shop, Newsletter, Online shop and MangaHub, each real compiler output. The words and the drawing
+   Online shop, Clinic, Online shop and MangaHub, each real compiler output. The words and the drawing
    trade sides from row to row, and stack on a phone. A row opens the playground
    on the drawing it shows. Not chosen: the same four as a list beside one drawing
    (SP2, FK1), four cards (EX2), close-ups (FK3) and cards of different sizes (FK4).
@@ -268,7 +268,7 @@ pan. Without a drawing the button is disabled. Phones don't have it. Mocked and
 not chosen: ways to hide only the editor (FV1-FV4, FV6-FV8).
 
 Phone: a top pill with the wordmark, "?" and a More menu (Open; Source (.c4),
-SVG, PNG, Copy as PNG, Copy as SVG; MangaHub, Online shop, Newsletter; Docs, Vellum on
+SVG, PNG, Copy as PNG, Copy as SVG; MangaHub, Online shop, Clinic; Docs, Vellum on
 GitHub; separators between the groups, no headings, no icons). At the bottom, a
 Code / Drawing toggle on the left and, in the Drawing view, Fit on the right. Code lines wrap. The drawing opens
 fitted to the screen, upright or sideways; pinch zooms. (MangaHub's containers view fits at
@@ -335,7 +335,7 @@ and the copies are of the open tab, and the files are named as the CLI names
 them, as in `mangahub-context-mangahub.svg`.
 
 Examples (R2, replacing "Reset to example"): a menu of the landing examples,
-MangaHub, Online shop and Newsletter, from `GET /example?name=<stem>`. Choosing one replaces
+MangaHub, Online shop and Clinic, from `GET /example?name=<stem>`. Choosing one replaces
 the source and the file name (shop.c4) as one undoable change: Ctrl+Z brings
 back both.
 

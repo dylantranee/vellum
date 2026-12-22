@@ -41,7 +41,7 @@ def _example_source() -> str:
 
 
 def _examples() -> dict[str, str]:
-    """Every shipped example by stem: mangahub, hero, shop, newsletter and bad."""
+    """Every shipped example by stem: mangahub, hero, shop, clinic and bad."""
     return {
         entry.name.removesuffix(".c4"): entry.read_text(encoding="utf-8")
         for entry in EXAMPLES.iterdir()
