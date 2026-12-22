@@ -5,7 +5,7 @@ from __future__ import annotations
 from vellum.domain.layout.errors import BoundariesOverlap, BoundaryOverlap, NodeOverlap
 from vellum.domain.layout.geometry import Rect, Size
 from vellum.domain.layout.grid import Grid, overlaps
-from vellum.domain.layout.metrics import BOUNDARY_LABEL_INSET
+from vellum.domain.layout.metrics import BOUNDARY_LABEL_INSET, head_height
 from vellum.domain.layout.problem import (
     AbsoluteConstraint,
     AlignedConstraint,
@@ -35,6 +35,23 @@ def _effective(node: LayoutNode, axis: Axis) -> AxisConstraint | None:
         alignment = Alignment.CENTER if axis is Axis.X else Alignment.MIDDLE
         return AlignedConstraint(alignment, other.target)
     return None
+
+
+def _middle(node: LayoutNode) -> float:
+    """The offset from the node's top to the middle of its body."""
+    return (head_height(node.shape, node.size.w) + node.size.h) / 2
+
+
+def _row_middles(stacks: list[list[LayoutNode]]) -> list[float]:
+    """The middles, around 0, of rows that hold the n-th box of every stack
+    ROOT_GAP or more apart."""
+    middles: list[float] = []
+    below = 0.0
+    for row in zip(*stacks):
+        above = max(_middle(n) for n in row)
+        middles.append(middles[-1] + below + ROOT_GAP + above if middles else 0.0)
+        below = max(n.size.h - _middle(n) for n in row)
+    return [m - middles[-1] / 2 for m in middles]
 
 
 class _Nesting:
@@ -165,8 +182,8 @@ class _Solver:
             areas = self._nesting.enclose(rects)
 
     def _lay_columns(self) -> None:
-        """Each column's unplaced boxes stacked around the line y = 0. One whose
-        spot is taken moves down, and so does what is placed against it. A box
+        """Each column's unplaced boxes stacked around the line y = 0, level with
+        those of the columns that hold as many when none is placed. One whose spot is taken moves down, and so does what is placed against it. A box
         placed only by its height keeps its column."""
         columns: dict[int, list[LayoutNode]] = {}
         for n in self._nodes.values():
@@ -188,9 +205,11 @@ class _Solver:
             taken.add(id, self.rect(id))
         for column in sorted(stacks, key=lambda c: (c != 1, c)):
             stack = stacks[column]
-            y = -(sum(n.size.h for n in stack) + ROOT_GAP * (len(stack) - 1)) / 2
-            for n in stack:
-                self._resolved[(n.id, Axis.Y)] = y
+            level = [s for c, s in stacks.items() if s == columns[c] and len(s) == len(stack)]
+            middles = _row_middles(level if stack == columns[column] else [stack])
+            y = float("-inf")
+            for n, middle in zip(stack, middles):
+                self._resolved[(n.id, Axis.Y)] = max(y, middle - _middle(n))
                 group = [n.id, *riders.get(n.id, ())]
                 while down := self._way_down(group, taken):
                     for id in group:
@@ -302,7 +321,7 @@ class _Solver:
             Alignment.CENTER: target.center.x - size / 2,
             Alignment.TOP: target.top,
             Alignment.BOTTOM: target.bottom - size,
-            Alignment.MIDDLE: target.center.y - size / 2,
+            Alignment.MIDDLE: target.top + _middle(self._nodes[constraint.target]) - _middle(node),
         }[constraint.alignment]
 
 

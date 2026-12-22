@@ -1,6 +1,7 @@
 import pytest
 
 from vellum.domain.layout.geometry import Rect, Size
+from vellum.domain.layout.metrics import person_body_top, person_height
 from vellum.domain.layout.placement import PlacementSolver
 from vellum.domain.layout.problem import (
     AbsoluteConstraint,
@@ -36,8 +37,8 @@ def test_columns_are_230px_apart_and_centred_on_the_scope():
         "reader": Rect(10, -240, 180, 200),  # centred in a column 200 wide
         "admin": Rect(0, 40, 200, 200),
         "shop": Rect(430, -25, 100, 50),
-        "mail": Rect(780, -90, 100, 50),  # centred in a column 140 wide
-        "bank": Rect(760, 40, 140, 50),
+        "mail": Rect(780, -165, 100, 50),  # centred in a column 140 wide, level with reader
+        "bank": Rect(760, 115, 140, 50),
     }
 
 
@@ -157,3 +158,49 @@ def test_a_box_placed_only_by_its_height_keeps_its_column(height):
 
     assert placed["bank"].center.x == placed["mail"].center.x
     assert placed["bank"].y == (400 if height == AbsoluteConstraint(Axis.Y, 400) else placed["admin"].center.y - 25)
+
+
+def person(id, column, w=180, x=None, y=None):
+    return LayoutNode(
+        id=id, kind="person", shape="person", size=Size(w, person_height(w)), x=x, y=y, column=column
+    )
+
+
+def body_middle(rect):
+    return (rect.top + person_body_top(rect.w) + rect.bottom) / 2
+
+
+def test_externals_are_level_with_the_bodies_of_as_many_people():
+    placed = solve(
+        person("reader", 0),
+        person("admin", 0),
+        node("shop", 1),
+        node("mail", 2),
+        node("bank", 2, h=90),
+    )
+
+    assert placed["mail"].center.y == pytest.approx(body_middle(placed["reader"]))
+    assert placed["bank"].center.y == pytest.approx(body_middle(placed["admin"]))
+    assert body_middle(placed["reader"]) == pytest.approx(-body_middle(placed["admin"]))
+    assert placed["shop"].center.y == 0
+
+
+def test_a_lone_person_and_external_are_level_with_the_scope():
+    placed = solve(person("reader", 0), node("shop", 1), node("mail", 2))
+
+    assert body_middle(placed["reader"]) == pytest.approx(0)
+    assert placed["shop"].center.y == placed["mail"].center.y == 0
+
+
+def test_the_middle_of_a_person_is_the_middle_of_the_body():
+    placed = solve(
+        person("reader", 0),
+        node("shop", 1, x=right_of("reader")),
+        node("mail", 2, x=right_of("shop"), y=AlignedConstraint(Alignment.MIDDLE, "reader")),
+        person("admin", 0, w=240, x=right_of("mail")),
+    )
+
+    middle = body_middle(placed["reader"])
+    assert placed["shop"].center.y == pytest.approx(middle)
+    assert placed["mail"].center.y == pytest.approx(middle)
+    assert body_middle(placed["admin"]) == pytest.approx(middle)

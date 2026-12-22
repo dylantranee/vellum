@@ -26,6 +26,13 @@ def person_text_area(w: float) -> tuple[float, float]:
     """(top, bottom) offsets from the node's top between which a person's text fits."""
     return 2 * PERSON_HEAD_RADIUS * w + PERSON_TEXT_GAP, person_height(w) - PERSON_TEXT_GAP - 4
 
+
+def head_height(shape: str, w: float) -> float:
+    """How far a shape's body starts below its top. Arrows meet the body, and the
+    middle of the body is the shape's middle."""
+    return person_body_top(w) if shape == "person" else 0.0
+
+
 # A terminal draws a ">_" prompt in its top-left corner, above the text.
 TERMINAL_PROMPT_BAND = 20.0
 
