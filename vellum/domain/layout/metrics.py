@@ -35,6 +35,11 @@ BROWSER_TITLE_BAR = 22.0
 # A database is a cylinder; its top cap is an ellipse with this vertical radius.
 DATABASE_CAP_RY = 10.0
 
+# A component has the two bars of the UML component icon across its left edge.
+COMPONENT_BAR_WIDTH = 22.0
+COMPONENT_BAR_HEIGHT = 9.0
+COMPONENT_BAR_STEP = 14.0
+
 
 def body_top(shape: str) -> float:
     """Offset from the node's top to the top of the shape's text area."""

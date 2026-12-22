@@ -17,6 +17,9 @@ EXAMPLES = [
     ("container", "desc", '"Serves the REST API."'),
     ("container", "tech", '"Go, Gin"'),
     ("container", "color", "#2f62b8"),
+    ("component", "desc", '"Records reading progress."'),
+    ("component", "tech", '"Gin, SQLite"'),
+    ("component", "color", "#2f62b8"),
     ("system", "desc", '"Stores the manga catalog."'),
     ("system", "color", "#2f62b8"),
     ("theme", "color", "#2f62b8"),
@@ -29,6 +32,8 @@ def _source(kind: str, tail: str) -> str:
         return f'{PRELUDE}a -> b "uses" {tail}\n'
     if kind == "theme":
         return f"theme person {tail}\n"
+    if kind == "component":
+        return f'{PRELUDE}container api "API" {{ component c "C" {tail} }}\nview components api\n'
     return f'{PRELUDE}{kind} c "C" {tail}\n'
 
 

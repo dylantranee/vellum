@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from xml.sax.saxutils import escape, quoteattr
 
+from vellum.domain.layout.geometry import Rect
 from vellum.domain.layout.metrics import (
     BOUNDARY_LABEL_INSET,
     BROWSER_TITLE_BAR,
+    COMPONENT_BAR_HEIGHT,
+    COMPONENT_BAR_STEP,
+    COMPONENT_BAR_WIDTH,
     DATABASE_CAP_RY,
     LABEL_PADDING,
     NODE_PADDING,
@@ -22,6 +27,7 @@ from vellum.domain.layout.scene import Route, Scene, SceneBoundary, SceneNode
 FONT_STACK = "Inter, Helvetica, Arial, sans-serif"
 EDGE_COLOR = "#444444"
 LABEL_COLOR = "#444444"
+_ARROWHEAD = 12
 
 # An open chevron: two strokes meeting at the tip, nothing filled.
 _DEFS = (
@@ -124,6 +130,32 @@ def _database(node: SceneNode) -> str:
     )
 
 
+def _bar_tops(rect: Rect, left_ends: Sequence[float]) -> tuple[float, float]:
+    """The heights of the component icon's two bars: near the top, or below the
+    arrowheads on the left edge, at ``left_ends``, that they would cover."""
+    first = rect.y + 8
+    room = _ARROWHEAD / 2 + 2
+    y, tops = first, []
+    for end in (*sorted(left_ends), float("inf")):
+        while len(tops) < 2 and y + COMPONENT_BAR_HEIGHT + room <= end:
+            tops.append(y)
+            y += COMPONENT_BAR_STEP
+        y = max(y, end + room)
+    if tops[1] + COMPONENT_BAR_HEIGHT > rect.bottom - 8:
+        return first, first + COMPONENT_BAR_STEP
+    return tops[0], tops[1]
+
+
+def _component(node: SceneNode, left_ends: Sequence[float]) -> str:
+    r = node.rect
+    return _box(node) + "".join(
+        f'<rect x="{_n(r.x - COMPONENT_BAR_WIDTH / 2)}" y="{_n(top)}"'
+        f' width="{_n(COMPONENT_BAR_WIDTH)}" height="{_n(COMPONENT_BAR_HEIGHT)}" rx="2"'
+        f' fill="#ffffff" stroke={quoteattr(node.color)} stroke-width="2"/>'
+        for top in _bar_tops(r, left_ends)
+    )
+
+
 _SHAPES = {
     "person": _person,
     "box": _box,
@@ -133,14 +165,28 @@ _SHAPES = {
 }
 
 
-def _node(node: SceneNode) -> str:
+def _node(node: SceneNode, left_ends: Sequence[float]) -> str:
     r = node.rect
-    shape = _SHAPES[node.shape](node)
+    if node.shape == "component":
+        shape = _component(node, left_ends)
+    else:
+        shape = _SHAPES[node.shape](node)
     return (
         f'<g class="vellum-node" data-id={quoteattr(node.id)} data-kind={quoteattr(node.kind)}'
         f' data-shape={quoteattr(node.shape)} data-x="{_n(r.x)}" data-y="{_n(r.y)}"'
         f' data-w="{_n(r.w)}" data-h="{_n(r.h)}">' + shape + _text(node) + "</g>"
     )
+
+
+def _left_ends(scene: Scene) -> dict[str, list[float]]:
+    """The heights at which arrows end on each node's left edge."""
+    left = {n.id: n.rect.left for n in scene.nodes}
+    ends: dict[str, list[float]] = {id: [] for id in left}
+    for route in scene.edges:
+        for id, p in ((route.source, route.points[0]), (route.target, route.points[-1])):
+            if p.x == left[id]:
+                ends[id].append(p.y)
+    return ends
 
 
 def _boundary(boundary: SceneBoundary) -> str:
@@ -210,7 +256,8 @@ class SvgSceneRenderer:
         w, h = _n(scene.width), _n(scene.height)
         body = "".join(_boundary(b) for b in scene.boundaries)
         body += "".join(_edge(e) for e in scene.edges)
-        body += "".join(_node(n) for n in scene.nodes)
+        left_ends = _left_ends(scene)
+        body += "".join(_node(n, left_ends[n.id]) for n in scene.nodes)
         body += "".join(
             _label(key, e) for key, e in zip(_label_keys(scene.edges), scene.edges)
         )
