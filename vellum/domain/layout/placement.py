@@ -113,6 +113,8 @@ class _Solver:
         self._resolved: dict[tuple[str, Axis], float] = {}
         self._empty_sizes = {b.id: _empty_size(b) for b in nesting.empty}
         self.empty: dict[str, Rect] = {}
+        self._new: list[str] = []
+        self._settled: dict[str, Rect] = {}
         row = [n.id for n in problem.nodes if n.x is None and n.y is None]
         row.extend(self._empty_sizes)
         if not problem.grouped:
@@ -122,20 +124,28 @@ class _Solver:
             getattr(constraint, "target", None) for n in problem.nodes for constraint in (n.x, n.y)
         }
         placed = any(n.x or n.y for n in problem.nodes)
-        new = [id for id in row if id not in targets] if placed else []
+        self._new = [id for id in row if id not in targets] if placed else []
+        new = set(self._new)
         self._lay_row(
             nesting.grouped([id for id in row if id not in new]), line_gap=BOUNDARY_PADDING
         )
-        self._lay_below(new)
+        rects = {id: self.rect(id) for id in self._nodes if id not in new}
+        self._settled = nesting.enclose(rects)
+        self._lay_below(rects)
 
-    def _lay_below(self, new: list[str]) -> None:
-        """Rows below everything placed, one for each boundary that already has
-        contents, inside it, from the innermost out."""
-        laid_later = set(new)
-        rects = {id: self.rect(id) for id in self._nodes if id not in laid_later}
-        areas = self._nesting.enclose(rects)
+    def grown_by(self, boundary: str, area: Rect) -> str | None:
+        """The new box without which ``boundary`` would not reach ``area``."""
+        settled = self._settled.get(boundary)
+        if settled is not None and _overlaps(settled, area):
+            return None
+        return next((id for id in self._new if boundary in self._nesting.around(id)), None)
+
+    def _lay_below(self, rects: dict[str, Rect]) -> None:
+        """Rows of the new boxes below everything placed, ``rects``: one for each
+        boundary that already has contents, inside it, from the innermost out."""
+        areas = self._settled
         rows: dict[tuple[str, ...], list[str]] = {}
-        for id in new:
+        for id in self._new:
             home = tuple(b for b in self._nesting.around(id) if b in areas)
             rows.setdefault(home, []).append(id)
         for home in sorted(rows, key=len, reverse=True):
@@ -264,11 +274,18 @@ class PlacementSolver:
             id = grid.first_overlap(area, skip=set(nesting.members(boundary.id)))
             if id is not None:
                 n = placed[id]
-                at = id if n.x or n.y else moved(boundary.id, nodes[id])
-                raise BoundaryOverlap(id, boundary.id, boundary.kind, at)
+                new = solver.grown_by(boundary.id, nodes[id])
+                at = new or (id if n.x or n.y else moved(boundary.id, nodes[id]))
+                raise BoundaryOverlap(id, boundary.id, boundary.kind, at, grown_by=new)
             earlier = areas.first_overlap(area, skip=nesting.around(boundary.id))
             if earlier is not None:
-                at = moved(boundary.id, boundaries[earlier]) or moved(earlier, area)
+                other = boundaries[earlier]
+                at = (
+                    solver.grown_by(boundary.id, other)
+                    or solver.grown_by(earlier, area)
+                    or moved(boundary.id, other)
+                    or moved(earlier, area)
+                )
                 raise BoundariesOverlap(
                     boundary.id, boundary.kind, earlier, by_id[earlier].kind, at
                 )

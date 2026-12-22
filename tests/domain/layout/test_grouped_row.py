@@ -2,6 +2,7 @@ from itertools import permutations
 
 import pytest
 
+from vellum.domain.layout.errors import BoundariesOverlap, BoundaryOverlap
 from vellum.domain.layout.geometry import Rect, Size
 from vellum.domain.layout.placement import PlacementSolver
 from vellum.domain.layout.problem import (
@@ -126,3 +127,36 @@ def test_a_new_boundary_does_not_widen_the_one_around_it_to_the_left():
     )
 
     assert placed.boundaries["shop"].left == -80
+
+
+def test_a_new_member_that_grows_its_boundary_onto_a_placed_box_is_named():
+    with pytest.raises(BoundaryOverlap) as caught:
+        solve(
+            [node("a"), node("web", y=below("a", 100)), node("new")],
+            [shop("web"), api("a", "new")],
+        )
+
+    assert (caught.value.node, caught.value.boundary, caught.value.at) == ("web", "api", "new")
+    assert str(caught.value) == "'web' overlaps container 'api', which grew to hold 'new'"
+
+
+def test_a_box_placed_onto_a_boundary_is_blamed_even_when_a_new_member_grew_it():
+    with pytest.raises(BoundaryOverlap) as caught:
+        solve(
+            [node("a"), node("web", y=below("a", 10)), node("new")],
+            [shop("web"), api("a", "new")],
+        )
+
+    assert (caught.value.node, caught.value.at) == ("web", "web")
+
+
+def test_a_new_member_that_grows_its_boundary_onto_another_boundary_is_blamed():
+    crm = LayoutBoundary("crm", members=("c",))
+
+    with pytest.raises(BoundariesOverlap) as caught:
+        solve(
+            [node("a"), node("c", x=right_of("a", 150), y=below("a", 250)), node("new")],
+            [LayoutBoundary("shop", members=("a", "new")), crm],
+        )
+
+    assert (caught.value.boundary, caught.value.other, caught.value.at) == ("crm", "shop", "new")
