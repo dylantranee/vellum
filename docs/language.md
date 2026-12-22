@@ -190,6 +190,7 @@ Some examples:
 | `/* note */` | `unexpected '/*'; comments start with '//'` |
 | `person a "A"` twice | `'a' is already declared on line 1` |
 | `a -> s` for a system `s` | `relate to a container of 's', not the system` |
+| `person a "A" below s` for a system `s` with no containers | `'s' has no containers to place against` |
 | `person a "A" tech="x"` | `a person has no 'tech'; expected desc or color` |
 | `theme persn` | `unknown kind 'persn'; expected person, container or system` |
 | `x: below a` | `'below' places on the y axis; use 'y:'` |
