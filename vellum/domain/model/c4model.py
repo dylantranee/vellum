@@ -9,6 +9,7 @@ Invariants (enforced here, tested at this seam):
 - each view's kind and scope are unique, and the scope is of the kind it takes
 - within a view, each element has at most one constraint per axis, placement has
   no cycles, and the scope is not hidden
+- the lines of a projected view name only what it draws (``check_view``)
 - once the model has views, placement and arrow sides are inside them
 """
 
@@ -370,7 +371,10 @@ class C4Model:
         return self._projector(view).mistakes()
 
     def project(self, view: ViewId | None = None) -> Projection:
-        """What ``view`` shows; None is the implicit view."""
+        """What ``view`` shows; None is the implicit view. Raises the first of
+        ``check_view``'s mistakes, if any."""
+        for mistake in self.check_view(view) if view is not None else ():
+            raise mistake
         return self._projector(view).project(lambda id: self._external_turns[id])
 
     def _projector(self, view: ViewId | None) -> Projector:

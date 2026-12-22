@@ -4,6 +4,7 @@ every expected fact off it by hand."""
 import pytest
 
 from vellum.domain.model.c4model import C4Model
+from vellum.domain.model.errors import NotInView
 from vellum.domain.model.projection import ShownArrow
 from vellum.domain.model.values import (
     ArrowSides,
@@ -279,6 +280,16 @@ def test_an_arrow_or_a_view_added_after_a_projection_is_in_the_next_one(model):
     model.add_view("context", eid("bank"))
     after = [b.external for b in model.project(CONTAINERS).boxes if b.external is not None]
     assert (before, after) == ([0, 1], [0, 3])
+
+
+def test_a_view_that_names_what_it_does_not_draw_is_not_projected(model):
+    model.add_view("containers", eid("shop"))
+    model.place(eid("web"), Directional(Direction.RIGHT_OF, eid("buyer"), Length(10)), CONTAINERS)
+
+    with pytest.raises(NotInView) as caught:
+        model.project(CONTAINERS)
+
+    assert (caught.value.element_id, caught.value.view) == (eid("buyer"), CONTAINERS)
 
 
 def test_a_view_line_names_only_what_its_view_draws(model):
