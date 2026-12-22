@@ -17,7 +17,6 @@ def _error(source: str):
     return error.line, error.col, error.message, error.suggestion, error.hint
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "source, expected",
     [
@@ -52,7 +51,6 @@ def test_a_syntax_error_says_what_was_most_likely_meant(source, expected):
     assert _error(source) == expected
 
 
-@pytest.mark.xfail(strict=True)
 def test_a_byte_order_mark_at_the_start_of_the_file_is_skipped():
     parsed = AntlrModelSourceParser().parse('\ufeffperson a "A"\n')
 
@@ -73,7 +71,6 @@ def test_a_keyword_on_the_next_line_is_not_taken_for_the_missing_id(source, expe
     assert _error(source) == expected
 
 
-@pytest.mark.xfail(strict=True)
 def test_the_fallback_words_match_the_other_messages():
     from vellum.adapters.antlr.errors import expected_words
 

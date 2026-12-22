@@ -514,7 +514,8 @@ class AntlrModelSourceParser:
     def parse(self, source: str) -> ParsedDiagram:
         lexer_listener = CollectingErrorListener(source)
         listener = CollectingErrorListener(source)
-        lexer = VellumLexer(InputStream(source))
+        # A byte-order mark at the start is read as a space, so columns still count it.
+        lexer = VellumLexer(InputStream(" " + source[1:] if source.startswith("\ufeff") else source))
         lexer.removeErrorListeners()
         lexer.addErrorListener(lexer_listener)
         stream = CommonTokenStream(lexer)

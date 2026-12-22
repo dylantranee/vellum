@@ -66,7 +66,7 @@ def test_a_comment_in_another_language_is_one_error(source, errors):
 
 def test_a_comment_after_a_broken_statement_is_its_own_error():
     assert _errors("person a\n# note\n") == [
-        (1, 9, 'expected a name in quotes, e.g. "Reader"', None, 1),
+        (1, 9, 'expected a name in quotes, e.g. "A"', None, 1),
         (2, 1, HASH, "//", 1),
     ]
 

@@ -11,7 +11,7 @@ def test_missing_quotes_around_a_name_is_a_syntax_error_at_the_name():
     [error] = caught.value.errors
     # 'person admin ' is 13 characters, so the bare name is at column 14.
     assert (error.line, error.col) == (2, 14)
-    assert error.message == 'expected a name in quotes, e.g. "Reader"'
+    assert error.message == 'expected a name in quotes, e.g. "Admin"'
 
 
 def test_input_ending_mid_declaration_is_reported_after_the_last_token():
@@ -47,7 +47,7 @@ def test_a_missing_token_is_reported_after_the_last_token_not_on_the_next_line()
 
     # 'person a' is 8 characters, so column 9 follows it.
     assert (error.line, error.col) == (1, 9)
-    assert error.message == 'expected a name in quotes, e.g. "Reader"'
+    assert error.message == 'expected a name in quotes, e.g. "A"'
     assert error.snippet == "person a\n" + " " * 8 + "^"
 
 
@@ -65,5 +65,5 @@ def test_an_id_that_looks_like_a_keyword_is_not_a_misspelt_keyword_in_a_declarat
 
     # 'person person2' is 14 characters, so column 15 follows it.
     assert (error.line, error.col) == (1, 15)
-    assert error.message == 'expected a name in quotes, e.g. "Reader"'
+    assert error.message == 'expected a name in quotes, e.g. "Person2"'
     assert error.suggestion is None

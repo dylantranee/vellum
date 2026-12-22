@@ -20,9 +20,9 @@ def _error(source: str):
 @pytest.mark.parametrize(
     "source, message",
     [
-        ("person a\n", 'expected a name in quotes, e.g. "Reader"'),
-        ("person a 12\n", 'expected a name in quotes, e.g. "Reader"'),
-        ("person admin Admin\n", 'expected a name in quotes, e.g. "Reader"'),
+        ("person a\n", 'expected a name in quotes, e.g. "A"'),
+        ("person a 12\n", 'expected a name in quotes, e.g. "A"'),
+        ("person admin Admin\n", 'expected a name in quotes, e.g. "Admin"'),
         (f"{PRELUDE}a -> b\n", "expected a description in quotes"),
         (f"{PRELUDE}person c \"C\" right-of\n", "expected an element id after 'right-of'"),
         (f"{PRELUDE}person c \"C\" right-of a gap=\n", "expected a number after 'gap='"),

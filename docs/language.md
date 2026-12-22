@@ -8,6 +8,7 @@ A file is a sequence of statements. Newlines and indentation do not matter,
 except that a theme's kind must be on the same line as `theme`, and an id
 followed by `->` at the start of a line always starts a relationship: it is
 never the target, placement target or value of the line before.
+A byte-order mark at the start of the file is ignored.
 Comments start with `//` and run to the end of the line (`#` is reserved for
 colors). The parser ignores them; the lexer keeps them on a hidden channel so
 the playground can highlight them.
@@ -188,11 +189,22 @@ Some examples:
 
 | Source | Message |
 |---|---|
-| `person a` | `expected a name in quotes, e.g. "Reader"` |
+| `person admin` | `expected a name in quotes, e.g. "Admin"` |
 | `theme` alone on a line | `expected person, container or system after 'theme'` |
 | `a -> b` | `expected a description in quotes` |
 | `a ->` with `b -> c "x"` on the next line | `expected an element id after '->'` |
 | `person b "B" right-of` | `expected an element id after 'right-of'` |
+| `a -> "b" "x"` | `expected an element id after '->'`, hint `write b without quotes` |
+| `a -> container "x"` | `'container' is a keyword` |
+| `person a "A" =` | `expected an attribute name before '='` |
+| `person b "B" gap=20` | `'gap' must follow right-of, left-of, above or below` |
+| `reader "Reader"` | `expected person, container or system before 'reader'` |
+| `system s "S" { } desc="x"` | `attributes of system 's' go before '{'` |
+| `person a 'A'` | `names use double quotes` |
+| `a > b "x"` | `unexpected character '>'`, did you mean `->` |
+| `person a “A”` | `unexpected character '“'`, did you mean `"` |
+| `x: -60` | `numbers can't be negative` |
+| a NUL character | `unexpected character U+0000` |
 | `gap 20` | `missing '=' after 'gap'` |
 | `desc= right-of b` | `expected a value after 'desc='` |
 | `system s "S" {` with no `}` | `missing '}' to close system 's'` |
