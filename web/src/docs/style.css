@@ -82,9 +82,7 @@ body {
   scroll-margin-top: 16px;
 }
 
-.reference p,
-.reference ul { max-width: 68ch; margin: 0 0 12px; }
-.reference li + li { margin-top: 4px; }
+.reference p { max-width: 68ch; margin: 0 0 12px; }
 
 .reference a {
   color: var(--ink);
