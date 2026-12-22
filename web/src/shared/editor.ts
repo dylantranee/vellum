@@ -1,10 +1,12 @@
 // The source editor, shared by the playground and the landing hero: CodeMirror 6 with line numbers, bracket and quote pairing,
 // two-space indentation on Tab and grammar-driven highlighting, then folding, guides
 // and completion once the language reference arrives.
-import { EditorState, StateEffect, type Extension } from "@codemirror/state";
+import { Compartment, EditorState, StateEffect, type Extension } from "@codemirror/state";
 import {
   EditorView,
   drawSelection,
+  gutter,
+  GutterMarker,
   keymap,
   lineNumbers,
 } from "@codemirror/view";
@@ -71,10 +73,19 @@ export interface EditorOptions {
   lineWord?: string;
 }
 
+/** An empty fold column, so the code doesn't shift when folding arrives with GET /language. */
+class Blank extends GutterMarker {
+  toDOM(): Node {
+    return document.createElement("span");
+  }
+}
+const foldColumn = gutter({ class: "cm-foldGutter", initialSpacer: () => new Blank() });
+
 export function createEditor(
   parent: HTMLElement,
   { doc = "", onChange = () => {}, extensions = [], lineWrapping = false, label = "Diagram source", lineWord = "" }: EditorOptions = {},
 ): EditorView {
+  const structureSlot = new Compartment();
   const view = new EditorView({
     parent,
     state: EditorState.create({
@@ -82,6 +93,7 @@ export function createEditor(
       extensions: [
         lineNumbers(),
         errorLineNumbers,
+        structureSlot.of(foldColumn),
         history(),
         drawSelection(),
         bracketMatching(),
@@ -106,7 +118,10 @@ export function createEditor(
   void fetchLanguage()
     .then((reference) =>
       view.dispatch({
-        effects: StateEffect.appendConfig.of([structure(reference.blocks), assist(reference, { lineWord })]),
+        effects: [
+          structureSlot.reconfigure(structure(reference.blocks)),
+          StateEffect.appendConfig.of(assist(reference, { lineWord })),
+        ],
       }),
     )
     .catch(() => undefined);

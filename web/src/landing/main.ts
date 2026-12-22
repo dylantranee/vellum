@@ -119,10 +119,13 @@ async function goLive(
   source: string,
   at: { x: number; y: number } | null,
 ): Promise<() => string> {
+  // The editor adds its fold column once the language reference is in; having it
+  // already lets that happen before the first paint, so the code doesn't shift.
   const [{ createEditor }, { createCompileLoop }, { createRenderMark }] = await Promise.all([
     import("../shared/editor.ts"),
     import("../shared/compile.ts"),
     import("../shared/rendermark.ts"),
+    import("../shared/api.ts").then(({ fetchLanguage }) => fetchLanguage().catch(() => undefined)),
   ]);
   panel.classList.remove("is-typing");
   // Take focus only if the visitor is still on the source: a Tab that went past it
