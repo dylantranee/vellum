@@ -1,8 +1,8 @@
 # Vellum design
 
-Status: decided, not yet built (December 2026). This document records what the
-landing page, Docs, error pages and playground should look like and why. The
-mockups are the reference for anything not spelled out here.
+Status: built (December 2026). This document records what the landing page,
+Docs, error pages and playground look like and why. The mockups are the
+reference for anything not spelled out here.
 
 ## Mockups
 
@@ -22,7 +22,7 @@ Private claude.ai artifacts owned by the project lead; ask them to share access.
 | Page | Route | Tab title |
 |---|---|---|
 | Landing page | `/` | Vellum |
-| Playground | `/playground` (today it is `/`) | Playground - Vellum |
+| Playground | `/playground` | Playground - Vellum |
 | Docs (the language reference) | `/docs` (`/language` stays the JSON API) | Docs - Vellum |
 | 404 | any unknown path | Page not found - Vellum |
 | 500 | server error | Server error - Vellum |
@@ -73,15 +73,15 @@ is the wordmark, the favicon and the character on the landing page, 404 and
 empty playground.
 
 Favicon: Vel outlined (white sheet, ink outline, pale blue corner). At 16 px
-the corner is dropped. It replaces today's blue box with an arrow in
-`vellum/adapters/web/static/favicon.svg`.
+the corner is dropped. It is `vellum/adapters/web/static/favicon.svg`.
 
 Link preview (`og:image`, 1200 x 630): the landing hero in one image, with
 the wordmark, the headline, a drawing and Vel.
 
 Page description (`<meta name="description">` and `og:description`): "Write C4
-container diagrams as text. Vellum sizes the boxes and routes the arrows." It
-differs from the headline so a shared link does not repeat itself.
+context, container and component diagrams as text. Vellum sizes the boxes and
+routes the arrows." It differs from the headline so a shared link does not
+repeat itself.
 
 Navigation, on every page: a white pill with the Vel wordmark (links home),
 Playground, Docs and the GitHub mark (icon only, labelled "Vellum on GitHub",
@@ -177,7 +177,7 @@ Motion below the hero, between pages and while loading (picked and built
 - Pages load plainly, with no fade between them (T2 was tried in a demo and
   dropped on 22 December 2026 as feeling slow).
 - L2: the playground shows its frame and editor at once and the drawing
-  appears when ready, without a fade (as today).
+  appears when ready, without a fade.
 - L5 with L7: while a new drawing renders the old one stays. If the render
   is still running after 400 ms, a 32 px white pill with a turning ring shows
   at the drawing's top right until it ends; fast renders never show it. In
@@ -289,15 +289,15 @@ States:
   drawing. It lists each element kind with its attributes and allowed values (an
   example value from MangaHub for a free-form attribute, such as `"Go, Gin"`,
   `#2f62b8` or `230`; option V3, chosen over type hints and names only),
-  then relationships and placement, and ends with a "Read the full docs"
+  then relationships, placement and views (the kinds with their scopes, `hide`
+  and an arrow's sides), and ends with a "Read the full docs"
   button. On a phone it is a sheet from the bottom; the list scrolls and the
   button stays.
 - Server unreachable: the drawing is dimmed and a line at the foot of the
   editor reads "Can't reach the server" with "Retry now". On a phone the
   Drawing view shows only the dimmed drawing and a red dot on Code (labelled
   "Can't reach the server" for screen readers); the line is in the Code view.
-  The playground also retries on the next edit, as it does today. This
-  replaces today's "Is vellum serve running?" hint.
+  The playground also retries on the next edit.
 - Empty editor: Vel in the drawing area, "Nothing to draw yet", "Start with a
   person or a container, or load the MangaHub example." and one button, "Load
   the example" (MangaHub). SVG, PNG and the copies are disabled; Source and Share stay enabled. There is no "Open a file" button: Open is
@@ -305,7 +305,7 @@ States:
   since a first visit loads the example. If the example cannot load because
   the server is down, the server-unreachable line shows instead.
 
-Behaviour to keep from today's playground: recompile 300 ms after typing
+Behaviour kept from the first playground: recompile 300 ms after typing
 stops, errors in the text and in a clickable list, the last good drawing kept
 while the source has errors, zoom, pan and Fit, SVG and PNG download, open and
 save `.c4`, autosave in the browser, and the syntax panel built from
@@ -360,11 +360,15 @@ status bar, I1 and I2):
   words of the current statement (a deeper-indented line continues the one
   above); an enum's values right after `=` (the only place the list opens
   without a typed prefix); declared ids after a placement word or `->`,
-  alphabetically, with the typed prefix emphasised. Ctrl+Space asks. Tab and
+  alphabetically, with the typed prefix emphasised. `view` offers the kinds, then
+  the scopes of the right kind; a line in a view offers the declared elements,
+  `hide`, the placement words and an arrow's `from` and `to`. Once a file has a
+  view, placement and sides are not offered outside one. Ctrl+Space asks. Tab and
   Enter accept, Esc closes. Every word comes from `GET /language`.
-- Templates (A4): Tab right after `person`, `container` or `system` at the
-  start of a line inserts `container id "Name" shape=box` (the first enum
-  attribute and its first value), `person id "Name"` or a system with an empty
+- Templates (A4): Tab right after `person`, `container`, `component` or
+  `system` at the start of a line where it may stand inserts `container id "Name"
+  shape=box` (the first enum attribute and its first value), `person id "Name"`,
+  `component id "Name"` or a system with an empty
   block on its own lines; Tab moves through id, Name and the value. Otherwise
   Tab accepts a completion or indents.
 - Declaration tooltip (A3): hovering an element id shows its declaration,
@@ -412,7 +416,7 @@ toast above the button, a tooltip, and a toast at the bottom centre.
 Requirements, by WCAG 2.2 criterion:
 
 - 1.4.3: text at 4.5:1 at least, including muted labels and code colours
-  (fix the two failing code colours above).
+  (two code colours above were changed for this).
 - 1.4.11: control borders, focus rings and icons at 3:1 at least.
 - 1.4.1: error, offline and pressed states carry a word or a shape as well as
   colour; the red dot on Code has a text label.
