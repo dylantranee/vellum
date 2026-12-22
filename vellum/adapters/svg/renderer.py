@@ -196,7 +196,10 @@ def _boundary(boundary: SceneBoundary) -> str:
     id, line = boundary.id, f' rx="12" fill="none" stroke={c} stroke-width="2"'
     if boundary.kind == "group":
         id = id[1:-1]
-        line = f' fill="none" stroke={c} stroke-width="2.5" stroke-dasharray="2.5 5"'
+        line = (
+            f' rx="12" fill="none" stroke={c} stroke-width="2.5"'
+            ' stroke-dasharray="0.1 6" stroke-linecap="round"'
+        )
     left = r.x + BOUNDARY_LABEL_INSET
     top = r.bottom - BOUNDARY_LABEL_INSET - boundary.text.size.h
     spans = "".join(

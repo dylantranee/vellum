@@ -34,12 +34,12 @@ def test_a_landscape_draws_a_group_around_its_members(compile_diagram):
         assert node.right <= group.x or group.right <= node.x
 
 
-def test_a_group_is_dotted_with_square_corners(compile_diagram):
+def test_a_group_is_dotted_with_the_rounded_corners_of_a_boundary(compile_diagram):
     [group] = parse_svg(compile_diagram.execute(BANK + "view landscape\n").svg).boundaries()
     [rect] = [el for el in group.el if el.tag.endswith("rect")]
 
-    assert rect.get("stroke-dasharray") == "2.5 5"
-    assert rect.get("rx") is None
+    assert (rect.get("stroke-dasharray"), rect.get("stroke-linecap")) == ("0.1 6", "round")
+    assert rect.get("rx") == "12"
     assert rect.get("stroke") == "#444444"
 
 
