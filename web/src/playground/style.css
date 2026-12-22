@@ -206,6 +206,13 @@ button {
   flex-direction: column;
 }
 
+/* On a desktop the status bar is the card's foot, below the problems (L1);
+   on a phone it stays in the editor card. */
+@media (min-width: 600px) and (min-height: 500px) {
+  .editor-pane { display: contents; }
+  .editor-status { order: 1; }
+}
+
 .editor {
   flex: 1;
   min-height: 0;
