@@ -225,13 +225,16 @@ class _Translator:
         for attribute in _attribute_contexts(decl):
             name = attribute.ID().getText()
             if name not in allowed:
-                self.errors.append(
-                    self.error(
-                        f"{owner} has no '{name}'; expected {either(allowed)}",
-                        attribute.ID().getSymbol(),
-                        suggest(name, allowed),
-                    )
+                error = self.error(
+                    f"{owner} has no '{name}'; expected {either(allowed)}",
+                    attribute.ID().getSymbol(),
+                    suggest(name, allowed),
                 )
+                number = attribute.value().NUMBER()
+                placeable = isinstance(decl, (VellumParser.PersonDeclContext, VellumParser.ContainerDeclContext))
+                if placeable and number is not None and name in [axis.value for axis in Axis]:
+                    error = replace(error, hint=f"write {name}: {number}")
+                self.errors.append(error)
                 ok = False
             elif name in seen:
                 self.errors.append(

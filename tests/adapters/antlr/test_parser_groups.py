@@ -33,7 +33,7 @@ def test_a_group_holds_people_and_systems_with_their_containers():
         ('group "" { }\n', [(1, 7, "the name is empty", None)]),
         ('group "A" {\n  container c "C"\n}\n', [(2, 3, "only people and systems can go inside a group", None)]),
         ('group "A" {\n  group "B" { }\n}\n', [(2, 3, "only people and systems can go inside a group", None)]),
-        ('group "A" {\n  a -> b "x"\n}\n', [(2, 3, "only people and systems can go inside a group", None)]),
+        ('group "A" {\n  a -> b "x"\n}\n', [(2, 3, "an arrow goes outside the group", None)]),
         ('group "A" {\n  persn p "P"\n}\n', [(2, 3, "unknown keyword 'persn'", "person")]),
         ('group "A" {\n  person p "P"\n', [(2, 15, "missing '}' to close group \"A\"", None)]),
         ('grup "A" {\n  person p "P"\n}\n', [(1, 1, "unknown keyword 'grup'", "group")]),

@@ -199,7 +199,7 @@ def test_a_statement_broken_before_a_relationship_keeps_its_own_error(broken, co
 def test_a_relationship_inside_a_system_is_not_a_container():
     source = f'{_DECLARED}system s "S" {{\n  a -> b "x"\n}}\n'
 
-    assert _errors(source) == [(6, 3, "only containers can go inside a system")]
+    assert _errors(source) == [(6, 3, "an arrow goes outside the system")]
 
 
 @pytest.mark.parametrize(

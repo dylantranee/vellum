@@ -111,6 +111,12 @@ def _misspelled_keyword(recognizer, offending, e):
         if keyword is not None:
             return offending, keyword
     statement = recognizer._ctx
+    if isinstance(statement, (VellumParser.SystemDeclContext, VellumParser.GroupDeclContext)):
+        # Its last person or container goes on.
+        if offending.type == VellumParser.ID and not first_on_line(recognizer.getTokenStream(), offending):
+            keyword = suggest(offending.text, _PLACEMENT_KEYWORDS)
+            if keyword is not None:
+                return offending, keyword
     if isinstance(statement, VellumParser.ViewLineContext):
         if offending.type == VellumParser.ID and offending.line == statement.start.line:
             keyword = suggest(offending.text, _PLACEMENT_KEYWORDS)
@@ -175,6 +181,10 @@ def _open_blocks(recognizer) -> list:
     return blocks
 
 
+def _block_word(block) -> str:
+    return type(block).__name__.removesuffix("DeclContext").lower()
+
+
 def _block_name(block) -> str:
     if isinstance(block, VellumParser.ViewDeclContext):
         kind = block.viewKind().kind
@@ -182,7 +192,7 @@ def _block_name(block) -> str:
         return f"'{' '.join(str(word) for word in words if word is not None)}'"
     if isinstance(block, VellumParser.GroupDeclContext):
         return f"group {block.STRING()}"
-    word = type(block).__name__.removesuffix("DeclContext").lower()
+    word = _block_word(block)
     return f"{word} '{block.ID()}'" if block.ID() is not None else f"the {word}"
 
 
@@ -284,6 +294,9 @@ def _meant(recognizer, offending, e):
     scope = _view_as_scope(recognizer, offending)
     if scope is not None:
         return "'view' is a keyword", scope, None
+    unit = _unit(recognizer, offending)
+    if unit is not None:
+        return unit
     if offending is None or offending.type == Token.EOF or not hasattr(recognizer, "getTokenStream"):
         return None
     stream = recognizer.getTokenStream()
@@ -297,6 +310,11 @@ def _meant(recognizer, offending, e):
     in_view = _in_view(recognizer, offending, previous)
     if in_view is not None:
         return in_view
+    blocks = _open_blocks(recognizer)
+    arrow = following is not None and following.type == _LITERAL["->"]
+    if arrow and blocks and blocks[0] is recognizer._ctx and not isinstance(blocks[0], VellumParser.ViewDeclContext):
+        if not _closes_too_few(recognizer, offending, blocks):
+            return f"an arrow goes outside the {_block_word(blocks[0])}", offending, None
     if same_line:
         header = _after_view_header(stream, offending, previous)
         if header is not None:
@@ -391,6 +409,24 @@ def _keyword_as_id(recognizer, offending, previous, following):
             and token.type not in PLACEMENT_STARTS
         ):
             return token
+    return None
+
+
+def _unit(recognizer, offending):
+    """The unit of ``gap=20px`` may read as the start of an arrow. Returns what ``_meant`` does."""
+    ctx = getattr(recognizer, "_ctx", None)
+    if offending is None or ctx is None:
+        return None
+    starts = isinstance(ctx, (VellumParser.RelationshipDeclContext, VellumParser.ViewLineContext))
+    for token in (offending, ctx.start) if starts else (offending,):
+        number = previous_default(recognizer.getTokenStream(), token)
+        if (
+            token.type == VellumParser.ID
+            and number is not None
+            and number.type == VellumParser.NUMBER
+            and token.start == number.stop + 1
+        ):
+            return "a number takes no unit", token, f"write {number.text}"
     return None
 
 
