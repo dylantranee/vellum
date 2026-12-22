@@ -17,8 +17,9 @@ JSON:
   landing examples (the playground's Examples menu), 404 for any other name.
 - ``GET /language`` answers the ``LanguageReference`` as JSON.
 - ``POST /compile`` takes ``{"source": "..."}`` and answers 200
-  ``{"svg", "warnings": [{"message", "line", "col", "length", "snippet"}],
-  "summary": {"people", "systems", "containers", "relationships"}}``, 422 ``{"errors": [{"message", "line", "col", "length",
+  ``{"drawings": [{"key", "label", "svg", "summary": {"people", "systems", "containers",
+  "relationships", "components"}}], "warnings": [{"message", "line", "col", "length", "snippet"}]}``
+  (and, until the playground reads ``drawings``, the only drawing's "svg" and "summary"), 422 ``{"errors": [{"message", "line", "col", "length",
   "snippet", "suggestion", "suggestion_line", "hint"}], "notes": [{"message", "line", "col", "length"}]}``,
   400 with one such error for a bad body, or 413 with one for a source over
   ``MAX_SOURCE_KB``. A lone surrogate in the source is read as U+FFFD.
@@ -43,7 +44,7 @@ from markupsafe import Markup
 from vellum.adapters.web.assets import REVALIDATE, CachedStaticFiles, Manifest
 from vellum.adapters.web.docs import render_docs
 from vellum.application.compile_diagram import CompileDiagram
-from vellum.application.dto import DiagramError, LanguageReference
+from vellum.application.dto import DiagramError, DiagramSummary, LanguageReference
 
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
@@ -70,6 +71,13 @@ def _well_formed(source: str) -> str:
     """``source`` with each lone surrogate, which JSON can carry but UTF-8
     cannot, replaced by U+FFFD."""
     return source.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+
+
+def _old_summary(summary: DiagramSummary | None) -> dict | None:
+    """The counts as they were before drawings, which have no components."""
+    if summary is None:
+        return None
+    return {name: count for name, count in asdict(summary).items() if name != "components"}
 
 
 def _drawing(compile_diagram: CompileDiagram, source: str) -> Markup:
@@ -209,9 +217,10 @@ def create_app(
             )
         return JSONResponse(
             {
-                "svg": result.svg,
+                "drawings": [asdict(d) for d in result.drawings],
                 "warnings": [asdict(w) for w in result.warnings],
-                "summary": asdict(result.summary) if result.summary else None,
+                "svg": result.svg,
+                "summary": _old_summary(result.summary),
             }
         )
 

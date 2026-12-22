@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from vellum.domain.model.c4model import C4Model
+from vellum.domain.model.entities import Container, Person, SoftwareSystem
+from vellum.domain.model.projection import Projection
 from vellum.domain.model.values import ElementId
 
 
@@ -62,34 +64,69 @@ class ParsedDiagram:
 
 @dataclass(frozen=True)
 class DiagramSummary:
+    """Counts of what one drawing shows, its boundaries included."""
+
     people: int
     systems: int
     containers: int
     relationships: int
+    components: int = 0
 
     @classmethod
-    def of(cls, model: C4Model) -> DiagramSummary:
+    def of(cls, projection: Projection) -> DiagramSummary:
+        shown = [s.element for s in (*projection.boxes, *projection.boundaries)]
+
+        def count(kind: type) -> int:
+            return sum(isinstance(element, kind) for element in shown)
+
         return cls(
-            people=len(model.persons),
-            systems=len(model.systems),
-            containers=len(model.containers),
-            relationships=len(model.relationships),
+            people=count(Person),
+            systems=count(SoftwareSystem),
+            containers=count(Container),
+            relationships=len(projection.arrows),
         )
 
 
 @dataclass(frozen=True)
-class CompileResult:
-    """``svg`` and ``summary`` are None when ``errors`` is non-empty."""
+class Drawing:
+    """One view's drawing. ``key`` names it in files and links ("context-mangahub",
+    or "diagram" for the implicit view); ``label`` is its tab, empty for that one."""
 
-    svg: str | None
+    key: str
+    label: str
+    svg: str
+    summary: DiagramSummary
+
+
+@dataclass(frozen=True)
+class CompileResult:
+    """``drawings`` is empty when ``errors`` is not."""
+
+    drawings: tuple[Drawing, ...] = ()
     warnings: tuple[DiagramWarning, ...] = ()
     errors: tuple[DiagramError, ...] = ()
-    summary: DiagramSummary | None = None
     notes: tuple[DiagramNote, ...] = ()
 
     @property
     def ok(self) -> bool:
         return not self.errors
+
+    @property
+    def svg(self) -> str | None:
+        """The only drawing's SVG; None when there are none or several."""
+        return self.drawings[0].svg if len(self.drawings) == 1 else None
+
+    @property
+    def summary(self) -> DiagramSummary | None:
+        """The only drawing's summary; None when there are none or several."""
+        return self.drawings[0].summary if len(self.drawings) == 1 else None
+
+    def drawing(self, key: str) -> Drawing:
+        """Raises ``KeyError`` when no drawing has ``key``."""
+        for drawing in self.drawings:
+            if drawing.key == key:
+                return drawing
+        raise KeyError(key)
 
 
 class SourceError(Exception):

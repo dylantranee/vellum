@@ -10,6 +10,7 @@ from vellum.application.dto import (
     DiagramNote,
     DiagramSummary,
     DiagramWarning,
+    Drawing,
     ParsedDiagram,
     SourceError,
 )
@@ -29,7 +30,8 @@ from vellum.domain.layout.scene import (
     SceneBoundary,
     SceneNode,
 )
-from vellum.domain.model.values import ElementId
+from vellum.domain.model.projection import Projection
+from vellum.domain.model.values import ElementId, ViewId
 
 MARGIN = 40.0
 
@@ -47,62 +49,99 @@ class CompileDiagram:
 
     def execute(self, source: str) -> CompileResult:
         outcome = lay_out(self._parser, self._text, source)
-        if outcome.scene is None:
-            return CompileResult(svg=None, errors=outcome.errors, notes=outcome.notes)
         return CompileResult(
-            svg=self._renderer.render(outcome.scene),
+            tuple(
+                Drawing(v.key, v.label, self._renderer.render(v.scene), v.summary)
+                for v in outcome.views
+            ),
             warnings=outcome.warnings,
-            summary=outcome.summary,
+            errors=outcome.errors,
+            notes=outcome.notes,
         )
 
 
 @dataclass(frozen=True)
-class LayoutOutcome:
-    """A laid-out scene, its warnings and the model's summary, or the errors
-    that stopped layout and their notes."""
+class LaidOutView:
+    """One view's scene, ready to render, with its drawing's key, label and summary."""
 
-    scene: Scene | None
+    key: str
+    label: str
+    scene: Scene
+    summary: DiagramSummary
+
+
+@dataclass(frozen=True)
+class LayoutOutcome:
+    """The laid-out views and their warnings, or the errors that stopped
+    layout, in any view, and their notes."""
+
+    views: tuple[LaidOutView, ...] = ()
     warnings: tuple[DiagramWarning, ...] = ()
     errors: tuple[DiagramError, ...] = ()
-    summary: DiagramSummary | None = None
     notes: tuple[DiagramNote, ...] = ()
 
 
 def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutOutcome:
-    """Parse, size, place and route ``source``."""
+    """Parse ``source``, then size, place and route each of its views."""
     try:
         parsed = parser.parse(source)
     except SourceError as error:
         return LayoutOutcome(
-            None,
             errors=tuple(sorted(error.errors, key=lambda e: (e.line, e.col))),
             notes=tuple(sorted(error.notes, key=lambda n: (n.line, n.col))),
         )
-    problem = to_layout_problem(parsed.model.project(), text)
-    try:
-        placements = PlacementSolver().solve(problem)
-    except LayoutError as error:
-        return LayoutOutcome(None, errors=(_locate(error, parsed),))
-    scene = _compose(problem, placements)
+    views: list[LaidOutView] = []
+    warnings = list(parsed.warnings)
+    errors: list[DiagramError] = []
+    for view in parsed.model.views:
+        projection = parsed.model.project(view.id)
+        try:
+            scene, route_warnings = _lay_out_view(projection, text)
+        except LayoutError as error:
+            errors.append(_locate(error, parsed))
+            continue
+        warnings.extend(_place_warning(w, projection, parsed) for w in route_warnings)
+        views.append(LaidOutView(drawing_key(view.id), _label(view.id), scene, DiagramSummary.of(projection)))
+    if errors:
+        return LayoutOutcome(errors=tuple(sorted(errors, key=lambda e: (e.line, e.col))))
+    return LayoutOutcome(tuple(views), tuple(sorted(warnings, key=lambda w: (w.line, w.col))))
+
+
+def drawing_key(view: ViewId | None) -> str:
+    """"context-mangahub", "landscape", or "diagram" for the implicit view."""
+    if view is None:
+        return "diagram"
+    return view.kind.value if view.scope is None else f"{view.kind.value}-{view.scope}"
+
+
+def _label(view: ViewId | None) -> str:
+    if view is not None:
+        raise NotImplementedError(f"view {view} has no label yet")
+    return ""
+
+
+def _lay_out_view(
+    projection: Projection, text: TextLayout
+) -> tuple[Scene, tuple[RouteWarning, ...]]:
+    """Raises ``LayoutError`` when the view's boxes cannot be placed."""
+    problem = to_layout_problem(projection, text)
+    scene = _compose(problem, PlacementSolver().solve(problem))
     routes = OrthogonalRouter(label_wrapper(text)).route(
         {n.id: n.rect for n in scene.nodes},
         problem.edges,
         boundaries=[b.rect for b in scene.boundaries],
     )
-    scene = _fit_labels(replace(scene, edges=routes.routes))
-    warnings = (*parsed.warnings, *(_place_warning(w, parsed) for w in routes.warnings))
-    return LayoutOutcome(
-        scene,
-        tuple(sorted(warnings, key=lambda w: (w.line, w.col))),
-        summary=DiagramSummary.of(parsed.model),
-    )
+    return _fit_labels(replace(scene, edges=routes.routes)), routes.warnings
 
 
-def _place_warning(warning: RouteWarning, parsed: ParsedDiagram) -> DiagramWarning:
+def _place_warning(
+    warning: RouteWarning, projection: Projection, parsed: ParsedDiagram
+) -> DiagramWarning:
     """Map a route warning to the relationship its edge was made from."""
-    if warning.edge >= len(parsed.relationship_spans):
+    index = projection.arrows[warning.edge].relationship
+    if index >= len(parsed.relationship_spans):
         return DiagramWarning(warning.message, 0, 0)
-    span = parsed.relationship_spans[warning.edge]
+    span = parsed.relationship_spans[index]
     col = span.col + 1
     return DiagramWarning(
         warning.message,
