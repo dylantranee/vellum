@@ -5,6 +5,7 @@ from __future__ import annotations
 from xml.sax.saxutils import escape, quoteattr
 
 from vellum.domain.layout.metrics import (
+    BOUNDARY_LABEL_INSET,
     BROWSER_TITLE_BAR,
     DATABASE_CAP_RY,
     LABEL_PADDING,
@@ -19,7 +20,6 @@ from vellum.domain.layout.metrics import (
 from vellum.domain.layout.scene import Route, Scene, SceneBoundary, SceneNode
 
 FONT_STACK = "Inter, Helvetica, Arial, sans-serif"
-BOUNDARY_LABEL_INSET = 20.0
 EDGE_COLOR = "#444444"
 LABEL_COLOR = "#444444"
 

@@ -64,6 +64,8 @@ dark grey (`#444444`) text on a white background.
 
 Persons and containers are placed relative to each other. Systems are not
 placed: a boundary is the bounding box of its containers plus 80 px of padding.
+A system with no containers is an empty boundary just big enough for its label,
+20 px around it, laid out after the unconstrained elements in their row.
 
 | Form | Axis | Meaning |
 |---|---|---|
@@ -92,6 +94,12 @@ Layout errors:
 
 - two nodes that overlap
 - a person or container that is not a member of a system but overlaps its boundary
+- two systems whose boundaries overlap
+
+A layout error is reported at the element whose placement caused it: of two
+overlapping nodes the placed one (the later one when both are placed), a node
+placed onto a boundary, or the member whose placement grew its boundary onto a
+node or another system.
 
 ## Relationships
 
@@ -109,7 +117,10 @@ itself. Routing is automatic:
   L-shapes would cross a node. If every option crosses a node, Vellum keeps the
   first L and prints a warning.
 - `from=` and `to=` force the sides. Perpendicular sides give an L, opposite
-  sides a Z, and the same side a U that runs 20 px outside it.
+  sides a Z, and the same side a U that runs 20 px outside it. When that shape
+  would run through either box, the arrow leaves its side, goes around the
+  boxes 20 px clear of them and enters the target side from outside; if it
+  still has to cross one of them, Vellum prints a warning.
 - When several arrows use the same side of a box, their attachment points are
   spread evenly over its middle two thirds, symmetric about its centre (two
   arrows sit at 1/6 and 5/6, three at 1/6, 1/2 and 5/6), ordered by where the

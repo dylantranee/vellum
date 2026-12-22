@@ -104,3 +104,111 @@ def test_a_non_member_just_outside_the_padding_is_fine():
     placed = PlacementSolver().solve(problem)
 
     assert placed.nodes["p"].x == 180
+
+
+def test_two_overlapping_systems_are_a_system_overlap_at_the_member_that_moved():
+    from vellum.domain.layout.errors import SystemOverlap
+    from vellum.domain.layout.problem import LayoutBoundary
+
+    problem = LayoutProblem(
+        nodes=(
+            node("a", 100, 50),
+            # s1 spans x -80..180; b at 200 makes s2 span 120..380.
+            node("b", 100, 50, x=DirectionalConstraint(Direction.RIGHT_OF, "a", 100)),
+        ),
+        boundaries=(
+            LayoutBoundary("s1", members=("a",)),
+            LayoutBoundary("s2", members=("b",)),
+        ),
+    )
+
+    with pytest.raises(SystemOverlap) as caught:
+        PlacementSolver().solve(problem)
+
+    assert (caught.value.system, caught.value.other) == ("s2", "s1")
+    assert caught.value.at == "b"
+
+
+def test_a_non_member_placed_into_a_boundary_is_blamed_on_itself():
+    from vellum.domain.layout.errors import BoundaryOverlap
+    from vellum.domain.layout.problem import LayoutBoundary
+
+    problem = LayoutProblem(
+        nodes=(
+            node("a", 100, 50),
+            node("p", 60, 40, x=DirectionalConstraint(Direction.RIGHT_OF, "a", 10)),
+        ),
+        boundaries=(LayoutBoundary("s", members=("a",)),),
+    )
+
+    with pytest.raises(BoundaryOverlap) as caught:
+        PlacementSolver().solve(problem)
+
+    assert caught.value.at == "p"
+
+
+def test_a_boundary_that_grows_onto_an_unplaced_node_is_blamed_on_the_member_placed_there():
+    from vellum.domain.layout.errors import BoundaryOverlap
+    from vellum.domain.layout.problem import LayoutBoundary
+
+    problem = LayoutProblem(
+        nodes=(
+            node("p", 60, 40),
+            node("a", 100, 50, y=DirectionalConstraint(Direction.BELOW, "p", 10)),
+        ),
+        boundaries=(LayoutBoundary("s", members=("a",)),),
+    )
+
+    with pytest.raises(BoundaryOverlap) as caught:
+        PlacementSolver().solve(problem)
+
+    assert (caught.value.node, caught.value.boundary) == ("p", "s")
+    assert caught.value.at == "a"
+
+
+def test_a_system_with_no_members_fits_its_label_and_joins_the_row():
+    from vellum.domain.layout.geometry import Size
+    from vellum.domain.layout.problem import LayoutBoundary, TextBlock
+
+    label = TextBlock((), Size(90, 43))
+    problem = LayoutProblem(
+        nodes=(node("a", 100, 50),),
+        boundaries=(LayoutBoundary("s", members=(), text=label),),
+    )
+
+    boundaries = PlacementSolver().solve(problem).boundaries
+
+    # The label is inset 20px on every side: 130 x 83. It follows a (0..100)
+    # after the 80px root gap.
+    assert boundaries["s"] == Rect(180, 0, 130, 83)
+
+
+def test_a_node_placed_onto_a_system_with_no_members_is_a_boundary_overlap():
+    from vellum.domain.layout.errors import BoundaryOverlap
+    from vellum.domain.layout.geometry import Size
+    from vellum.domain.layout.problem import LayoutBoundary, TextBlock
+
+    problem = LayoutProblem(
+        nodes=(
+            node("a", 100, 50),
+            node("p", 100, 50, x=DirectionalConstraint(Direction.RIGHT_OF, "a", 100)),
+        ),
+        boundaries=(LayoutBoundary("s", members=(), text=TextBlock((), Size(90, 43))),),
+    )
+
+    with pytest.raises(BoundaryOverlap) as caught:
+        PlacementSolver().solve(problem)
+
+    assert (caught.value.node, caught.value.boundary, caught.value.at) == ("p", "s", "p")
+
+
+def test_a_long_chain_declared_back_to_front_is_solved():
+    n = 5000
+    chain = [
+        node(f"n{i}", 10, 10, x=DirectionalConstraint(Direction.RIGHT_OF, f"n{i + 1}", 0))
+        for i in range(n - 1)
+    ]
+
+    placed = solve(*chain, node(f"n{n - 1}", 10, 10))
+
+    assert placed["n0"] == Rect((n - 1) * 10, 0, 10, 10)
