@@ -28,30 +28,26 @@ def test_mangahub_compiles_to_svg_with_a_summary(client):
 
     assert response.status_code == 200
     body = response.json()
-    assert "<svg" in body["svg"]
+    assert set(body) == {"drawings", "warnings"}
     assert body["warnings"] == []
-    assert body["summary"] == {"people": 2, "systems": 1, "containers": 7, "relationships": 8}
-
-
-def test_compile_sends_each_drawing_beside_the_only_ones_svg_and_summary(client):
-    body = client.post("/compile", json={"source": SOURCE}).json()
-
     [drawing] = body["drawings"]
     assert set(drawing) == {"key", "label", "svg", "summary"}
     assert (drawing["key"], drawing["label"]) == ("diagram", "")
-    assert drawing["svg"] == body["svg"]
-    assert drawing["summary"] == {**body["summary"], "components": 0}
+    assert "<svg" in drawing["svg"]
+    assert drawing["summary"] == {
+        "people": 2, "systems": 1, "containers": 7, "relationships": 8, "components": 0
+    }
 
 
-def test_with_several_drawings_the_old_svg_and_summary_are_the_first_ones(client):
+def test_compile_sends_a_drawing_per_view_in_the_order_of_the_source(client):
     source = 'person a "A"\nsystem s "S"\na -> s "uses"\nview context s\nview landscape\n'
 
     body = client.post("/compile", json={"source": source}).json()
 
-    first, second = body["drawings"]
-    assert [first["key"], second["key"]] == ["context-s", "landscape"]
-    assert body["svg"] == first["svg"]
-    assert {**body["summary"], "components": 0} == first["summary"]
+    assert [(d["key"], d["label"]) for d in body["drawings"]] == [
+        ("context-s", "Context"), ("landscape", "Landscape")
+    ]
+    assert set(body) == {"drawings", "warnings"}
 
 
 def test_a_warning_carries_the_position_of_its_relationship(client):
@@ -113,7 +109,7 @@ def test_a_lone_surrogate_in_the_source_still_gets_a_drawing(client):
     response = client.post("/compile", content=body, headers={"content-type": "application/json"})
 
     assert response.status_code == 200
-    assert "<svg" in response.json()["svg"]
+    assert "<svg" in response.json()["drawings"][0]["svg"]
 
 
 def test_a_source_over_200_kb_is_a_413_with_one_error(client):
