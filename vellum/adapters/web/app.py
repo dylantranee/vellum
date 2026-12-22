@@ -60,7 +60,7 @@ LANDING_EXAMPLES = (
 # The example whose compile error the landing page shows, by stem.
 LANDING_MISTAKE = "bad"
 
-# Far above any real diagram: examples/mangahub.c4 is about 3 KB.
+# Far above any real diagram: examples/mangahub.c4 is about 5 KB.
 MAX_SOURCE_KB = 200
 
 
