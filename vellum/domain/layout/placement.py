@@ -114,7 +114,9 @@ class PlacementSolver:
             area = boundaries[boundary.id]
             for id, rect in nodes.items():
                 if id not in boundary.members and _overlaps(rect, area):
-                    raise BoundaryOverlap(id, boundary.id)
+                    n = placed[id]
+                    at = id if n.x or n.y else moved(boundary.members, rect)
+                    raise BoundaryOverlap(id, boundary.id, at)
             for earlier in laid[:j]:
                 other = boundaries[earlier.id]
                 if _overlaps(area, other):

@@ -38,7 +38,6 @@ def test_two_systems_whose_boundaries_overlap_are_reported_at_the_member_placed_
     assert (error.line, error.col) == (5, 13)
 
 
-@pytest.mark.xfail(strict=True, reason="blamed on the node the boundary grew onto")
 def test_a_boundary_overlap_caused_by_a_member_placement_is_reported_at_that_member(
     compile_diagram,
 ):

@@ -147,7 +147,6 @@ def test_a_non_member_placed_into_a_boundary_is_blamed_on_itself():
     assert caught.value.at == "p"
 
 
-@pytest.mark.xfail(strict=True, reason="blamed on the node the boundary grew onto")
 def test_a_boundary_that_grows_onto_an_unplaced_node_is_blamed_on_the_member_placed_there():
     from vellum.domain.layout.errors import BoundaryOverlap
     from vellum.domain.layout.problem import LayoutBoundary

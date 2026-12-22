@@ -94,6 +94,10 @@ Layout errors:
 - a person or container that is not a member of a system but overlaps its boundary
 - two systems whose boundaries overlap
 
+A layout error is reported at the element whose placement caused it: the later
+of two overlapping nodes, a node placed onto a boundary, or the member whose
+placement grew its boundary onto a node or another system.
+
 ## Relationships
 
 `source -> target "Description" tech="..." from=SIDE to=SIDE`
