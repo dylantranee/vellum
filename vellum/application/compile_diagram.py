@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 
 from vellum.application import locate
@@ -21,10 +22,11 @@ from vellum.domain.layout.errors import LayoutError
 from vellum.domain.layout.geometry import Rect
 from vellum.domain.layout.metrics import LABEL_PADDING
 from vellum.domain.layout.placement import PlacementSolver
-from vellum.domain.layout.problem import LayoutProblem
+from vellum.domain.layout.problem import Axis, DirectionalConstraint, LayoutProblem
 from vellum.domain.layout.routing import OrthogonalRouter
 from vellum.domain.layout.scene import (
     Placements,
+    Push,
     RouteWarning,
     Scene,
     SceneBoundary,
@@ -37,6 +39,8 @@ from vellum.domain.model.values import ViewId, ViewKind
 MARGIN = 40.0
 # Routing takes most of a compile's time and nothing can stop it once it runs.
 MAX_ARROWS = 5000
+# How often a drawing may be spread and routed again to make room for labels.
+MAX_SPREADS = 2
 
 
 class CompileDiagram:
@@ -174,14 +178,64 @@ def _lay_out_view(
 ) -> tuple[Scene, tuple[RouteWarning, ...]]:
     """Raises ``LayoutError`` when the view's boxes cannot be placed."""
     problem = to_layout_problem(projection, text)
-    scene = _compose(problem, PlacementSolver().solve(problem))
-    routes = OrthogonalRouter(label_wrapper(text)).route(
-        {n.id: n.rect for n in scene.nodes},
-        problem.edges,
-        boundaries=[b.rect for b in scene.boundaries],
-        nodes=problem.nodes,
+    solver, router = PlacementSolver(), OrthogonalRouter(label_wrapper(text))
+    placements = solver.solve(problem)
+    grown: dict[int, float] = {}
+    for left in reversed(range(MAX_SPREADS + 1)):
+        scene = _compose(problem, placements)
+        routes = router.route(
+            {n.id: n.rect for n in scene.nodes},
+            problem.edges,
+            boundaries=[b.rect for b in scene.boundaries],
+            nodes=problem.nodes,
+        )
+        if not routes.pushes or not left:
+            break
+        pushes = _largest(routes.pushes)
+        for push in pushes:
+            grown[push.edge] = grown.get(push.edge, 0.0) + push.by
+        placements = solver.spread(problem, _placements(scene), pushes)
+    warnings = (*_grown_warnings(problem, grown), *routes.warnings)
+    return _fit_labels(replace(scene, edges=routes.routes)), warnings
+
+
+def _placements(scene: Scene) -> Placements:
+    return Placements(
+        {n.id: n.rect for n in scene.nodes}, {b.id: b.rect for b in scene.boundaries}
     )
-    return _fit_labels(replace(scene, edges=routes.routes)), routes.warnings
+
+
+def _largest(pushes: Sequence[Push]) -> list[Push]:
+    """One push for each line, since the arrows across it share the room."""
+    largest: dict[tuple[Axis, float], Push] = {}
+    for push in pushes:
+        key = (push.axis, push.at)
+        if key not in largest or push.by > largest[key].by:
+            largest[key] = push
+    return list(largest.values())
+
+
+def _grown_warnings(problem: LayoutProblem, grown: dict[int, float]) -> Iterator[RouteWarning]:
+    """What grew for the label of an arrow between boxes that the author placed."""
+    nodes = {n.id: n for n in problem.nodes}
+    for index, by in grown.items():
+        edge = problem.edges[index]
+        arrow = f"{edge.source} -> {edge.target}"
+        ends = (nodes[edge.source], nodes[edge.target])
+        gaps = [
+            (node.id, constraint.gap)
+            for node, other in (ends, ends[::-1])
+            for constraint in (node.x, node.y)
+            if isinstance(constraint, DirectionalConstraint) and constraint.target == other.id
+        ]
+        if gaps:
+            (node, gap), *_ = gaps
+            message = (
+                f"gap={gap:g} is too small for the label of {arrow}; drawn as gap={gap + by:g}"
+            )
+            yield RouteWarning(message, index, node)
+        elif any(node.x or node.y for node in ends):
+            yield RouteWarning(f"made {by:g} px more room for the label of {arrow}", index)
 
 
 def _compose(problem: LayoutProblem, placements: Placements) -> Scene:

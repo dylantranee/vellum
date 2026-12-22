@@ -61,11 +61,17 @@ def view_mistake(mistake: NotInView | NoSuchArrow, parsed: ParsedDiagram) -> Dia
 def route_warning(
     warning: RouteWarning, projection: Projection, parsed: ParsedDiagram
 ) -> DiagramWarning:
-    """At the view's side line for the arrow, else at the relationship it was made from."""
+    """At the line that places the warning's node, else at the view's side line for
+    the arrow, else at the relationship it was made from."""
     arrow = projection.arrows[warning.edge]
     message = warning.message
     if len(parsed.model.views) > 1:
         message = f"{message} in view {projection.view}"
+    if warning.node is not None:
+        id = ElementId(warning.node)
+        placed = parsed.spans if projection.view is None else parsed.view_spans[projection.view].placed
+        if id in placed:
+            return _warning(message, placed[id], parsed)
     if projection.view is not None:
         span = parsed.view_spans[projection.view].sides.get((arrow.source, arrow.target))
         if span is not None:

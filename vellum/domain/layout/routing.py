@@ -4,18 +4,20 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from math import ceil
 
 from vellum.domain.layout.geometry import Point, Rect, Side
 from vellum.domain.layout.grid import Grid, crosses, overlaps
 from vellum.domain.layout.metrics import LABEL_PADDING, head_height, outline_inset
-from vellum.domain.layout.problem import LabelWrapper, LayoutEdge, LayoutNode, TextBlock
-from vellum.domain.layout.scene import PlacedLabel, Route, Routes, RouteWarning
+from vellum.domain.layout.problem import Axis, LabelWrapper, LayoutEdge, LayoutNode, TextBlock
+from vellum.domain.layout.scene import PlacedLabel, Push, Route, Routes, RouteWarning
 
 MAX_LABEL_WIDTH = 180.0
 MIN_LABEL_WIDTH = 60.0
 LABEL_GAP = 8.0
 U_OFFSET = 20.0
 ARROW_CLEARANCE = 16.0  # the 12 px arrowhead plus a 4 px visible stub
+ROOM_STEP = 10.0  # by which a gap too small for a label is tried larger
 LINE_CLEARANCE = 6.0  # where a boundary line ends the part a label is on
 # Between two columns an arrow bends this far from the inner one, so that its long
 # part, which holds the label, is on the outer side. Arrows that would share the
@@ -203,6 +205,10 @@ def _inside(rect: Rect, area: Rect) -> bool:
     )
 
 
+def _lone_lines(block: TextBlock) -> int:
+    return sum(" " not in line.text for line in block.lines)
+
+
 def _straddles(rect: Rect, area: Rect) -> bool:
     """Whether ``rect`` lies across ``area``'s outline: overlapping it, not inside it."""
     return overlaps(rect, area) and not _inside(rect, area)
@@ -272,6 +278,7 @@ class OrthogonalRouter:
         steps = _column_steps(bodies, columns, edges, plans, ports)
         routes = []
         warnings: list[RouteWarning] = []
+        pushes: list[Push] = []
         for i, (edge, (straight, source_side, target_side)) in enumerate(
             zip(edges, plans)
         ):
@@ -327,6 +334,11 @@ class OrthogonalRouter:
                     ]
                     if crossed_areas:
                         label = self._label_outside(edge, points, taken, boundaries, crossed_areas)
+                        if label is None or self._is_cramped(edge, label, points, crossed_areas):
+                            outer = max(crossed_areas, key=lambda area: area.w * area.h)
+                            push = self._push(edge, i, a, b, outer, points)
+                            if push is not None:
+                                pushes.append(push)
                         if label is None and {edge.source, edge.target} & by_hand:
                             message = (
                                 "no room outside the boundary for the label of"
@@ -350,7 +362,80 @@ class OrthogonalRouter:
             end = _drawn_end(b, shapes.get(edge.target, "box"), target_side, points[-1])
             points = (start, *points[1:-1], end)
             routes.append(Route(edge.source, edge.target, points, label))
-        return Routes(routes=tuple(routes), warnings=tuple(warnings))
+        return Routes(tuple(routes), tuple(warnings), tuple(pushes))
+
+    def _push(
+        self,
+        edge: LayoutEdge,
+        index: int,
+        a: Rect,
+        b: Rect,
+        area: Rect,
+        points: Sequence[Point],
+    ) -> Push | None:
+        """The room that the label lacks between ``area`` and the end outside it,
+        on the axis along which the arrow meets that end; None if it lacks none."""
+        source_outside = not _inside(a, area)
+        box = a if source_outside else b
+        near, far = points[:2] if source_outside else points[:-3:-1]
+        # The arrowhead is at the target.
+        clearance = LINE_CLEARANCE if source_outside else ARROW_CLEARANCE
+        ends = 2 * (LABEL_PADDING + clearance)
+        x_axis = near.y == far.y
+        (lo, hi), (start, stop) = (
+            ((box.left, box.right), (area.left, area.right))
+            if x_axis
+            else ((box.top, box.bottom), (area.top, area.bottom))
+        )
+        if hi <= start:
+            space, at = start - hi, start
+        elif stop <= lo:
+            space, at = lo - stop, stop
+        else:
+            return None
+        needed = self._room_along(edge, ends, space) if x_axis else self._room_across(edge, ends)
+        if needed <= space:
+            return None
+        return Push(Axis.X if x_axis else Axis.Y, at, ceil(needed - space), index)
+
+    def _is_cramped(
+        self,
+        edge: LayoutEdge,
+        label: PlacedLabel,
+        points: Sequence[Point],
+        crossed: Sequence[Rect],
+    ) -> bool:
+        """Whether the label leaves a word alone that need not be, or hides the
+        whole part of the arrow that it is on."""
+        if _lone_lines(label.text) > self._fewest_lone_lines(edge):
+            return True
+        r = label.rect
+        for p, q in zip(points, points[1:]):
+            if p.x == q.x and r.left < p.x < r.right:
+                for a, b in _pieces(p, q, crossed):
+                    lo, hi = sorted((a.y, b.y))
+                    if lo <= r.center.y <= hi:
+                        return hi - lo < r.h + 2 * (LABEL_PADDING + LINE_CLEARANCE)
+        return False
+
+    def _fewest_lone_lines(self, edge: LayoutEdge) -> int:
+        return _lone_lines(self._wrap_label(edge.label, MAX_LABEL_WIDTH))
+
+    def _room_along(self, edge: LayoutEdge, ends: float, space: float) -> float:
+        """The shortest horizontal part, ``space`` or longer, that holds the label
+        with no more words alone on a line than at its full width."""
+        most = self._fewest_lone_lines(edge)
+        shortest = MIN_LABEL_WIDTH + 2 * (LABEL_PADDING + ARROW_CLEARANCE)
+        room = max(space, shortest)
+        while room - ends < MAX_LABEL_WIDTH:
+            block = self._wrap_label(edge.label, room - ends)
+            if block.size.w <= room - ends and _lone_lines(block) <= most:
+                return room
+            room += ROOM_STEP
+        return max(space, MAX_LABEL_WIDTH + ends)
+
+    def _room_across(self, edge: LayoutEdge, ends: float) -> float:
+        return self._wrap_label(edge.label, MAX_LABEL_WIDTH).size.h + ends
 
     def _label_outside(
         self,

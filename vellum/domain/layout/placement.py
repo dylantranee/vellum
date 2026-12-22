@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from vellum.domain.layout.errors import BoundariesOverlap, BoundaryOverlap, NodeOverlap
 from vellum.domain.layout.geometry import Rect, Size
 from vellum.domain.layout.grid import Grid, overlaps
@@ -18,7 +20,7 @@ from vellum.domain.layout.problem import (
     LayoutNode,
     LayoutProblem,
 )
-from vellum.domain.layout.scene import Placements
+from vellum.domain.layout.scene import Placements, Push
 
 BOUNDARY_PADDING = 80.0
 ROOT_GAP = 80.0
@@ -414,6 +416,22 @@ class PlacementSolver:
                 )
             areas.add(boundary.id, area)
         return Placements(nodes=nodes, boundaries=boundaries)
+
+    def spread(
+        self, problem: LayoutProblem, placements: Placements, pushes: Sequence[Push]
+    ) -> Placements:
+        """``placements`` with the ``pushes`` applied. What a push moves stays in
+        place relative to each other, so no two boxes come closer."""
+
+        def moved(rect: Rect) -> Rect:
+            dx = sum(p.by for p in pushes if p.axis is Axis.X and rect.left >= p.at)
+            dy = sum(p.by for p in pushes if p.axis is Axis.Y and rect.top >= p.at)
+            return Rect(rect.x + dx, rect.y + dy, rect.w, rect.h)
+
+        nesting = _Nesting(problem.boundaries)
+        nodes = {id: moved(rect) for id, rect in placements.nodes.items()}
+        empty = {b.id: moved(placements.boundaries[b.id]) for b in nesting.empty}
+        return Placements(nodes=nodes, boundaries=nesting.enclose({**nodes, **empty}))
 
 
 def _enclose(rects: list[Rect], levels: int = 1) -> Rect:

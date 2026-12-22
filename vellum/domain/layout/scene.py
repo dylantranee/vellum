@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from vellum.domain.layout.geometry import Point, Rect
-from vellum.domain.layout.problem import TextBlock
+from vellum.domain.layout.problem import Axis, TextBlock
 
 
 @dataclass(frozen=True)
@@ -39,9 +39,22 @@ class Route:
 
 @dataclass(frozen=True)
 class RouteWarning:
-    """A drawing problem with the route of the edge at index ``edge``."""
+    """A drawing problem with the route of the edge at index ``edge``, or with the
+    placement of ``node`` that it follows from."""
 
     message: str
+    edge: int
+    node: str | None = None
+
+
+@dataclass(frozen=True)
+class Push:
+    """Room that the label of the edge at index ``edge`` lacks: everything that
+    starts at or after ``at`` on ``axis`` has to move ``by`` further along it."""
+
+    axis: Axis
+    at: float
+    by: float
     edge: int
 
 
@@ -51,6 +64,7 @@ class Routes:
 
     routes: tuple[Route, ...]
     warnings: tuple[RouteWarning, ...] = ()
+    pushes: tuple[Push, ...] = ()
 
 
 @dataclass(frozen=True)

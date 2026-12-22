@@ -277,9 +277,10 @@ It is placed on the longest segment, moved aside if it would cover a node or an
 earlier label, and drawn on a white background. A label never sits across a
 boundary line: when an arrow crosses the boundary, the label goes on the
 part of the segment on the source side. The label of an arrow from a person that
-crosses a boundary stays outside it, on the longest part of the arrow there. With
-no room for it there, it goes inside, and Vellum prints a warning if one of the
-two boxes is placed. An arrow may run through a boundary's own name; Vellum
+crosses a boundary stays outside it, on the longest part of the arrow there. When
+the gap there is too small for it, Vellum makes the gap just large enough and
+moves everything beyond it along, so `gap=150` can be drawn as `gap=180`. It says
+so in a warning if one of the two boxes is placed. An arrow may run through a boundary's own name; Vellum
 does not route around it.
 
 ## When errors are reported
@@ -404,7 +405,8 @@ A misspelt keyword is suggested only where that keyword can stand: a statement
 keyword at the start of a statement, a placement keyword after a person or a
 container, or after an element's id in a view.
 
-Warnings do not stop the drawing. `no room for the arrow a -> b` is reported
+Warnings do not stop the drawing. `gap=150 is too small for
+the label of a -> b; drawn as gap=180` is reported at the line that places the box. `no room for the arrow a -> b` is reported
 at a `gap=0` between two elements an arrow joins, `the components of 'c' are not
 drawn; add view components c` at a container whose components have no view, and
 `'s' has no containers` or `'c' has no components` at the scope of a view with
