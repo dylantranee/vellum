@@ -75,7 +75,7 @@ view context mangahub {
 }
 
 view containers mangahub {
-  admin below reader gap=320
+  admin below reader gap=280
   tui right-of reader gap=230
   release right-of admin gap=230
   backend x: right-of tui gap=190  y: below tui gap=80
@@ -93,7 +93,7 @@ view components backend {
   sync below library gap=120
   notification below sync gap=120
   discussion below notification gap=120
-  tui left-of sync gap=300
+  tui left-of sync gap=330
   catalog_api right-of library gap=240
   release x: align-center catalog_api  y: above identity gap=130
   catalog x: right-of discussion gap=350  y: below discussion gap=130

@@ -235,8 +235,9 @@ arrows between the same elements need different descriptions. Routing is automat
   L-shapes would cross a node. If every option crosses a node, Vellum keeps the
   first L and prints a warning.
 - In a `context` view, an arrow between neighbouring columns leaves the outer
-  box at the middle of its side and bends 32 px from the scope. Where several
-  would share that bend, the next ones bend 14 px further out.
+  box at the middle of its side and bends 32 px from the scope, or runs straight
+  when it is level with the scope. Where several would share that bend, the next
+  ones bend 14 px further out. The label sits between the outer box and the bends.
 - Bends are rounded. An arrow meets a person at the body, the head or the
   shoulder, never in the empty space beside the head.
 - `from=` and `to=` force the sides. Perpendicular sides give an L, opposite

@@ -227,8 +227,8 @@ def test_a_label_sits_on_the_source_side_of_a_boundary_line_it_would_straddle():
     # Like Reader -> TUI client: a is outside a boundary whose left edge is x 260,
     # b is inside it. The segment (100,40) -> (400,40) has its midpoint at x 250,
     # so a centred 60 px label (x 220..280) would sit on the boundary line.
-    # The part on a's side runs x 100..260 (160 px): wrap to 160 - 40 = 120 and
-    # centre on x 180 -> x 150..210, clear of the line.
+    # The part on a's side runs x 100..260 (160 px) and holds no arrowhead: wrap to
+    # 160 - 2 * (4 + 6) = 140 and centre on x 180 -> x 150..210, clear of the line.
     wrapper = FixedLabelWrapper()
     boundary = Rect(260, -80, 320, 240)
 
@@ -236,7 +236,7 @@ def test_a_label_sits_on_the_source_side_of_a_boundary_line_it_would_straddle():
         STRAIGHT, [LayoutEdge("a", "b", LABEL)], boundaries=[boundary]
     )
 
-    assert wrapper.calls == [(LABEL, 120)]
+    assert wrapper.calls == [(LABEL, 140)]
     assert routes.routes[0].label.rect == Rect(150, 20, 60, 40)
     assert routes.warnings == ()
 
@@ -250,3 +250,28 @@ def test_a_label_that_only_meets_other_labels_warns_that_it_has_no_clear_spot():
     assert [(w.message, w.edge) for w in routes.warnings] == [
         ("no clear spot for the label of a -> b", 2)
     ]
+
+
+def test_a_label_is_not_squeezed_into_a_short_part_before_a_boundary_line():
+    # The arrow leaves b, inside the boundary, 80px from its left edge, x 420. That
+    # part has room for 80 - 40 = 40px with the usual stub, so the label goes outside.
+    wrapper = FixedLabelWrapper()
+    placed = {"a": Rect(0, 0, 100, 80), "b": Rect(500, 0, 100, 80)}
+
+    routes = OrthogonalRouter(wrapper).route(
+        placed, [LayoutEdge("b", "a", ("Pushes progress",))], boundaries=[Rect(420, -80, 260, 240)]
+    )
+
+    assert routes.routes[0].label.rect.right < 420
+
+
+def test_a_label_background_leaves_a_boundary_line_whole():
+    # The 60px label centred on x 230 ends at x 260; its background, 4px wider,
+    # would cover the line at x 262.
+    placed = {"a": Rect(200, 0, 60, 50), "b": Rect(200, 300, 60, 50)}
+
+    routes = OrthogonalRouter(FixedLabelWrapper()).route(
+        placed, [LayoutEdge("a", "b", LABEL)], boundaries=[Rect(262, 0, 200, 400)]
+    )
+
+    assert routes.routes[0].label.rect.right + 4 <= 262

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 
 from vellum.domain.layout.geometry import Point, Rect, Side
 from vellum.domain.layout.grid import Grid, crosses, overlaps
@@ -15,12 +16,14 @@ MIN_LABEL_WIDTH = 60.0
 LABEL_GAP = 8.0
 U_OFFSET = 20.0
 ARROW_CLEARANCE = 16.0  # the 12 px arrowhead plus a 4 px visible stub
+LINE_CLEARANCE = 6.0  # where a boundary line ends the part a label is on
 # Between two columns an arrow bends this far from the inner one, so that its long
 # part, which holds the label, is on the outer side. Arrows that would share the
-# bend's line are LANE_GAP apart, and a step under MIN_STEP is left out.
+# bend's line are LANE_GAP apart, and one that can reach the inner box level runs straight.
 BEND_OFFSET = 32.0
 LANE_GAP = 14.0
-MIN_STEP = 20.0
+MIN_STEP = 20.0  # a smaller one moves the outer end instead, when only it is there
+PORT_GAP = 12.0  # between a level arrow and the others, or a corner, on the inner side
 
 
 def _on_side(rect: Rect, side: Side, coord: float) -> Point:
@@ -187,6 +190,10 @@ def _quoted(ids: Sequence[str]) -> str:
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
 
 
+def _grown(rect: Rect, by: float) -> Rect:
+    return Rect(rect.x - by, rect.y - by, rect.w + 2 * by, rect.h + 2 * by)
+
+
 def _straddles(rect: Rect, area: Rect) -> bool:
     """Whether ``rect`` lies across ``area``'s outline: overlapping it, not inside it."""
     inside = (
@@ -256,8 +263,9 @@ class OrthogonalRouter:
             a, b = placed[edge.source], placed[edge.target]
             body_a, body_b = bodies[edge.source], bodies[edge.target]
             step = steps.get(i)
-            if step is not None and not obstacles.crossed(step):
-                points = step
+            part = None
+            if step is not None and not obstacles.crossed(step.points):
+                points = step.points
             elif straight:
                 if source_side in (Side.TOP, Side.BOTTOM):
                     lo, hi = max(a.left, b.left), min(a.right, b.right)
@@ -287,6 +295,8 @@ class OrthogonalRouter:
                         a, b, source_side, target_side, exit_coord, entry_coord, others
                     )
             crossed = obstacles.crossed(points)
+            if step is not None and points == step.points:
+                part = step.label_part
             if crossed:
                 warnings.append(
                     RouteWarning(
@@ -295,7 +305,7 @@ class OrthogonalRouter:
                 )
             label = None
             if edge.label:
-                label, clear = self._place_label(edge, points, taken, boundaries)
+                label, clear = self._place_label(edge, points, taken, boundaries, part)
                 taken.add(edge.label, label.rect)
                 if not clear:
                     arrow = f"{edge.source} -> {edge.target}"
@@ -317,22 +327,24 @@ class OrthogonalRouter:
         edge: LayoutEdge,
         points: Sequence[Point],
         taken: Grid,
-        boundaries: Sequence[Rect] = (),
+        boundaries: Sequence[Rect],
+        part: tuple[Point, Point] | None,
     ) -> tuple[PlacedLabel, bool]:
-        """The label and whether it found a slot clear of what is ``taken``
+        """The label, on ``part`` or else on the longest segment, and whether it found a slot clear of what is ``taken``
         (nodes and labels placed before it) that straddles no boundary line."""
-        _, p, q = max(
-            ((abs(q.x - p.x) + abs(q.y - p.y), p, q) for p, q in zip(points, points[1:])),
-            key=lambda s: s[0],
+        p, q = part or max(
+            zip(points, points[1:]), key=lambda s: abs(s[1].x - s[0].x) + abs(s[1].y - s[0].y)
         )
         # Boundary lines cut the segment into pieces; try them from the source
         # side on, so an arrow from a person keeps its label outside the system.
         pieces = _pieces(p, q, boundaries)
         for a, b in pieces:
-            block, candidates = self._label_slots(edge, a, b)
+            cut = b != q and (a != p or p == points[0])
+            block, candidates = self._label_slots(edge, a, b, cut)
             for rect in candidates:
+                background = _grown(rect, LABEL_PADDING)
                 if not taken.hits(rect) and not any(
-                    _straddles(rect, area) for area in boundaries
+                    _straddles(background, area) for area in boundaries
                 ):
                     return PlacedLabel(rect, block), True
         if len(pieces) > 1:
@@ -341,17 +353,19 @@ class OrthogonalRouter:
         return PlacedLabel(candidates[0], block), False
 
     def _label_slots(
-        self, edge: LayoutEdge, p: Point, q: Point
+        self, edge: LayoutEdge, p: Point, q: Point, cut: bool = False
     ) -> tuple[TextBlock, tuple[Rect, ...]]:
-        """The wrapped label for segment ``p``-``q`` and its slots, best first."""
+        """The wrapped label for segment ``p``-``q`` and its slots, best first.
+        A ``cut`` segment ends at a boundary line and holds no arrowhead or bend."""
         length = abs(q.x - p.x) + abs(q.y - p.y)
         # A label lies across a vertical segment, so only a horizontal one
         # bounds its width. Round away float noise (358.9 - 158.9 != 200).
         horizontal = p.y == q.y
         # The background must leave the arrowhead and a stub visible at both ends.
-        clearance = 2 * (LABEL_PADDING + ARROW_CLEARANCE)
-        width = min(MAX_LABEL_WIDTH, length - clearance) if horizontal else MAX_LABEL_WIDTH
-        if width < MIN_LABEL_WIDTH:
+        room = length - 2 * (LABEL_PADDING + ARROW_CLEARANCE)
+        gained = 2 * (ARROW_CLEARANCE - LINE_CLEARANCE) if cut else 0.0
+        width = min(MAX_LABEL_WIDTH, room + gained) if horizontal else MAX_LABEL_WIDTH
+        if horizontal and room < MIN_LABEL_WIDTH:
             # Too short to hold the label: wrap it normally and let it sit beside.
             width = MAX_LABEL_WIDTH
         block = self._wrap_label(edge.label, round(width, 6))
@@ -428,50 +442,93 @@ def _drawn_end(rect: Rect, shape: str, side: Side, point: Point) -> Point:
 _Plan = tuple[bool, Side, Side]
 
 
+@dataclass(frozen=True)
+class _Step:
+    """A path between two columns and the part of it that is free for the label."""
+
+    points: tuple[Point, ...]
+    label_part: tuple[Point, Point]
+
+
+@dataclass(frozen=True)
+class _Member:
+    """An arrow at a side of the inner box, by its edge: whether it runs inward, its
+    ends, and the body of the outer box when no other arrow uses that side of it."""
+
+    edge: int
+    inward: bool
+    outer: Point
+    inner: Point
+    free: Rect | None
+
+
 def _column_steps(
     bodies: Mapping[str, Rect],
     columns: Mapping[str, int],
     edges: Sequence[LayoutEdge],
     plans: Sequence[_Plan],
     ports: Mapping[tuple[int, str], float],
-) -> dict[int, tuple[Point, ...]]:
+) -> dict[int, _Step]:
     """The paths, by edge, of those that run sideways between neighbouring columns:
     from the middle of the outer box to a bend near the inner one, the one in
-    column 1, or straight across when the step would be too small to see."""
-    bends: dict[tuple[str, Side, bool], list[tuple[float, int]]] = {}
-    ends: dict[int, tuple[Point, Point, bool]] = {}
-    steps: dict[int, tuple[Point, ...]] = {}
+    column 1, or straight across when the two are about level."""
+    sides: dict[tuple[str, Side], list[_Member]] = {}
     for i, (edge, (straight, source_side, target_side)) in enumerate(zip(edges, plans)):
-        if straight or edge.from_side or edge.to_side or source_side is not _opposite(target_side):
-            continue
-        if source_side in (Side.TOP, Side.BOTTOM):
-            continue
         column, other = columns.get(edge.source), columns.get(edge.target)
         if column is None or other is None or abs(column - other) != 1:
+            continue
+        sideways = source_side in (Side.LEFT, Side.RIGHT) and target_side is _opposite(source_side)
+        if straight or edge.from_side or edge.to_side or not sideways:
             continue
         a, b = bodies[edge.source], bodies[edge.target]
         p = _on_side(a, source_side, ports.get((i, "source"), a.center.y))
         q = _on_side(b, target_side, ports.get((i, "target"), b.center.y))
-        inward = other == 1
-        outer, inner = (p, q) if inward else (q, p)
-        body = b if inward else a
-        if abs(p.y - q.y) < MIN_STEP and body.top < outer.y < body.bottom:
-            steps[i] = (Point(p.x, outer.y), Point(q.x, outer.y))
-            continue
-        ends[i] = (p, q, inward)
-        side = target_side if inward else source_side
-        inner_id = edge.target if inward else edge.source
-        bends.setdefault((inner_id, side, outer.y < inner.y), []).append(
-            (abs(p.y - q.y), i)
+        if other == 1:
+            free = a if (i, "source") not in ports else None
+            sides.setdefault((edge.target, target_side), []).append(_Member(i, True, p, q, free))
+        else:
+            free = b if (i, "target") not in ports else None
+            sides.setdefault((edge.source, source_side), []).append(_Member(i, False, q, p, free))
+    steps: dict[int, _Step] = {}
+    for (id, side), members in sides.items():
+        steps.update(_side_steps(bodies[id], side, members))
+    return steps
+
+
+def _side_steps(inner_body: Rect, side: Side, members: Sequence[_Member]) -> dict[int, _Step]:
+    """The steps that share ``side`` of the inner box."""
+    outer_ys = {m.edge: m.outer.y for m in members}
+    inner_ys = {m.edge: m.inner.y for m in members}
+    for m in members:
+        i, y = m.edge, m.outer.y
+        lo, hi = sorted((y, inner_ys[i]))
+        others = [other for k, other in inner_ys.items() if k != i]
+        inside = inner_body.top + PORT_GAP <= y <= inner_body.bottom - PORT_GAP
+        if inside and not any(lo - PORT_GAP < other < hi + PORT_GAP for other in others):
+            inner_ys[i] = y
+        elif hi - lo < MIN_STEP and m.free and m.free.top < inner_ys[i] < m.free.bottom:
+            outer_ys[i] = inner_ys[i]
+    bends: dict[int, float] = {}
+    gap = min(abs(m.outer.x - m.inner.x) for m in members)
+    first = min(BEND_OFFSET, gap / 2)
+    for above in (True, False):
+        lanes = sorted(
+            (-abs(outer_ys[i] - inner_ys[i]), i)
+            for i in outer_ys
+            if outer_ys[i] != inner_ys[i] and (outer_ys[i] < inner_ys[i]) is above
         )
-    for (_, side, _), members in bends.items():
-        gap = min(abs(ends[i][0].x - ends[i][1].x) for _, i in members)
-        first = min(BEND_OFFSET, gap / 2)
-        lane = min(LANE_GAP, (gap / 2 - first) / max(len(members) - 1, 1))
-        for n, (_, i) in enumerate(sorted(members, key=lambda m: (-m[0], m[1]))):
-            p, q, inward = ends[i]
-            x = _step(q if inward else p, side, first + n * lane).x
-            steps[i] = (p, Point(x, p.y), Point(x, q.y), q)
+        lane = min(LANE_GAP, (gap / 2 - first) / max(len(lanes) - 1, 1))
+        bends.update((i, first + n * lane) for n, (_, i) in enumerate(lanes))
+    steps: dict[int, _Step] = {}
+    for m in members:
+        start = Point(m.outer.x, outer_ys[m.edge])
+        end = Point(m.inner.x, inner_ys[m.edge])
+        points = (start, end)
+        if m.edge in bends:
+            x = _step(end, side, bends[m.edge]).x
+            points = (start, Point(x, start.y), Point(x, end.y), end)
+        part = (start, Point(_step(end, side, max(bends.values(), default=0.0)).x, start.y))
+        steps[m.edge] = _Step(points if m.inward else points[::-1], part if m.inward else part[::-1])
     return steps
 
 

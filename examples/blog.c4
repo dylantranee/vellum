@@ -4,9 +4,9 @@ person author "Author" desc="Writes posts." below reader gap=160
 
 system blog "Blog" {
   container site "Site" tech="Static HTML" shape=browser
-      desc="Serves the posts." right-of reader gap=200
+      desc="Serves the posts." right-of reader gap=210
   container cms "Editor" tech="Python"
-      desc="Drafts and publishes posts." right-of author gap=200
+      desc="Drafts and publishes posts." right-of author gap=210
   container db "Posts" tech="SQLite" shape=database
       desc="Stores posts and drafts." x: right-of cms gap=180  y: align-top cms
 }
