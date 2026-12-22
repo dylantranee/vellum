@@ -16,6 +16,7 @@ from vellum.adapters.antlr.recovery import (
     StatementRecovery,
     hide_foreign_comments,
     mark_relationship_sources,
+    mark_view_lines,
     mark_view_scopes,
     one_per_statement,
 )
@@ -714,7 +715,8 @@ class AntlrModelSourceParser:
         lexer_errors, comments = hide_foreign_comments(source, lexer_listener.errors, stream)
         mark_relationship_sources(stream)
         mark_view_scopes(stream)
-        parser._errHandler = StatementRecovery(lexer_errors)
+        mark_view_lines(stream)
+        parser._errHandler = StatementRecovery(lexer_errors, stream)
         tree = parser.diagram()
         if lexer_errors or listener.errors:
             raise SourceError(tuple(one_per_statement(lexer_errors, listener.errors, stream, comments)))

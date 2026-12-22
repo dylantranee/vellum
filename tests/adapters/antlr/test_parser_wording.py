@@ -35,7 +35,7 @@ def _error(source: str):
         ),
         (
             'reader "Reader" desc="x"\n',
-            (1, 1, "expected person, container or system before 'reader'", None, None),
+            (1, 1, "expected person, system or container before 'reader'", None, None),
         ),
         ('system s "S" { } desc="x"\n', (1, 18, "attributes of system 's' go before '{'", None, None)),
         ("person a 'A'\n", (1, 10, "names use double quotes", None, None)),
