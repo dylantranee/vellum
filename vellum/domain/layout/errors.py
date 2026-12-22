@@ -1,6 +1,11 @@
-"""Layout errors. Like model errors, they carry element ids only."""
+"""Like model errors, these carry element ids only."""
 
 from __future__ import annotations
+
+
+def _named(id: str) -> str:
+    """A group's id is its name in quotes already."""
+    return id if id.startswith('"') else f"'{id}'"
 
 
 class LayoutError(Exception):
@@ -13,30 +18,39 @@ class LayoutError(Exception):
 
 
 class BoundaryOverlap(LayoutError):
-    """A node that is not a member of ``boundary`` intersects it."""
+    """``grown_by`` is an unplaced member without which the boundary would not reach the node."""
 
-    def __init__(self, node: str, boundary: str, at: str | None = None) -> None:
-        super().__init__(
-            f"'{node}' overlaps system '{boundary}'", (node, boundary), at or node
-        )
+    def __init__(
+        self,
+        node: str,
+        boundary: str,
+        kind: str,
+        at: str | None = None,
+        *,
+        grown_by: str | None = None,
+    ) -> None:
+        message = f"'{node}' overlaps {kind} {_named(boundary)}"
+        if grown_by is not None:
+            message += f", which grew to hold '{grown_by}'"
+        super().__init__(message, (node, boundary), at or node)
         self.node = node
         self.boundary = boundary
 
 
-class SystemOverlap(LayoutError):
-    """Two boundaries intersect; ``system`` is the later one."""
-
-    def __init__(self, system: str, other: str, at: str | None = None) -> None:
+class BoundariesOverlap(LayoutError):
+    def __init__(
+        self, boundary: str, kind: str, other: str, other_kind: str, at: str | None = None
+    ) -> None:
         super().__init__(
-            f"system '{system}' overlaps system '{other}'", (system, other), at or system
+            f"{kind} {_named(boundary)} overlaps {other_kind} {_named(other)}",
+            (boundary, other),
+            at or boundary,
         )
-        self.system = system
+        self.boundary = boundary
         self.other = other
 
 
 class NodeOverlap(LayoutError):
-    """Two nodes were placed so that they intersect; ``node`` is the later one."""
-
     def __init__(self, node: str, other: str, at: str | None = None) -> None:
         super().__init__(f"'{node}' overlaps '{other}'", (node, other), at or node)
         self.node = node

@@ -10,11 +10,11 @@ const STEP = 0.5;
 const SHOW = 0.3;
 
 export interface TypingSchedule {
-  /** Seconds into the loop at which each line of the source appears. */
+  /** Seconds into the loop, by line. */
   lines: number[];
-  /** Element id (a node's or boundary's data-id) to the second it appears. */
+  /** Seconds, by data-id. */
   elements: Record<string, number>;
-  /** "from->to" (an edge label's data-edge) to the second it appears. */
+  /** Seconds, by data-edge ("from->to"). */
   edges: Record<string, number>;
 }
 

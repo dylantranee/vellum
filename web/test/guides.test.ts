@@ -1,4 +1,3 @@
-// Indent guides: one line every two spaces of a line's indentation.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { blockLines, guideCounts } from "../src/core/guides.ts";

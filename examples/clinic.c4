@@ -1,0 +1,62 @@
+// Clinic: every system in the landscape, then booking, its containers and the parts of its API.
+person patient "Patient" desc="Books and attends visits."
+
+group "City clinic" {
+  person doctor "Doctor" desc="Sees patients and writes notes."
+  system booking "Booking" desc="Offers free times and books visits." {
+    container portal "Patient portal" tech="React" shape=browser desc="Shows free times and booked visits."
+    container api "Booking API" tech="Java, Spring Boot" desc="Books, moves and cancels visits." {
+      component signin "Sign-in" tech="Spring Security" desc="Checks who the patient is."
+      component visits "Visits" tech="Spring service" desc="Books, moves and cancels visits."
+      component calendar "Calendar" tech="Spring service" desc="Works out which times are free."
+      component reminders "Reminders" tech="Scheduled job" desc="Reminds patients the day before."
+    }
+    container db "Visit database" tech="PostgreSQL" shape=database desc="Stores visits and opening hours."
+  }
+  system records "Patient records" desc="Stores notes, results and referrals."
+}
+
+system sms "Twilio" desc="Delivers text messages."
+system lab "Lab" desc="Tests samples and reports results."
+
+patient -> portal "Books visits using"
+portal -> api "Books visits with" tech="HTTPS"
+api -> db "Reads and writes" tech="SQL"
+api -> records "Adds visits to" tech="HTTPS"
+api -> sms "Texts patients with" tech="HTTPS"
+doctor -> records "Writes notes in"
+records -> lab "Orders tests from" tech="HL7"
+
+portal -> signin "Signs in through" tech="HTTPS"
+portal -> visits "Books visits with" tech="HTTPS"
+visits -> calendar "Finds free times with"
+visits -> records "Adds visits to" tech="HTTPS"
+visits -> db "Saves visits to" tech="SQL"
+calendar -> db "Reads opening hours from" tech="SQL"
+reminders -> db "Reads visits from" tech="SQL"
+reminders -> sms "Texts patients with" tech="HTTPS"
+
+view landscape {
+  booking below patient gap=300
+  records below booking gap=130
+  doctor left-of booking gap=230  align-middle records
+  sms right-of booking gap=340
+  lab align-center sms  align-middle records
+}
+view context booking
+view containers booking {
+  portal right-of patient gap=230
+  api right-of portal gap=210
+  db below api gap=90
+  sms right-of api gap=310
+  records align-center sms  align-middle db
+}
+view components api {
+  visits below signin gap=120
+  calendar below visits gap=120
+  reminders below calendar gap=120
+  portal left-of visits gap=300
+  db right-of calendar gap=280
+  records right-of db gap=170  align-middle visits
+  sms align-center records  align-middle reminders
+}

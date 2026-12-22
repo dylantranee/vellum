@@ -1,5 +1,3 @@
-"""Composition root: wires adapters and use cases."""
-
 from __future__ import annotations
 
 from importlib.metadata import version
@@ -20,7 +18,6 @@ EXAMPLES = files("vellum").joinpath("examples")
 EXAMPLE = EXAMPLES.joinpath("mangahub.c4")
 DOCS = files("vellum").joinpath("docs", "language.md")
 
-# A placeholder until the public repository exists; the one place it is written.
 REPO_URL = "https://github.com/dylantranee/vellum"
 
 
@@ -41,7 +38,6 @@ def _example_source() -> str:
 
 
 def _examples() -> dict[str, str]:
-    """Every shipped example by stem: mangahub, hero, shop, blog and bad."""
     return {
         entry.name.removesuffix(".c4"): entry.read_text(encoding="utf-8")
         for entry in EXAMPLES.iterdir()

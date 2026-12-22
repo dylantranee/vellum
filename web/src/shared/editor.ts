@@ -62,18 +62,17 @@ const look = EditorView.theme({
 
 export interface EditorOptions {
   doc?: string;
-  /** Runs after every document change, with the whole text. */
+  /** Gets the whole text. */
   onChange?: (text: string) => void;
   extensions?: Extension[];
-  /** Wrap long lines instead of scrolling sideways (phones). */
   lineWrapping?: boolean;
-  /** The editor's accessible name. */
+  /** The accessible name. */
   label?: string;
   /** "line" in the declaration tooltip's "line 15". */
   lineWord?: string;
 }
 
-/** An empty fold column, so the code doesn't shift when folding arrives with GET /language. */
+/** Keeps the code from shifting when folding arrives with GET /language. */
 class Blank extends GutterMarker {
   toDOM(): Node {
     return document.createElement("span");
@@ -128,13 +127,13 @@ export function createEditor(
   return view;
 }
 
-/** Offset of a 1-based line and 1-based code-point column, clamped to the document. */
+/** 1-based line and code-point column, clamped to the document. */
 export function offsetAt(state: EditorState, line: number, col: number): number {
   const l = state.doc.line(Math.min(Math.max(line, 1), state.doc.lines));
   return l.from + utf16Offset(l.text, col);
 }
 
-/** Put the cursor at a 1-based line and column, scrolled into view. */
+/** `line` and `col` are 1-based. */
 export function moveCursor(view: EditorView, line: number, col: number): void {
   const pos = offsetAt(view.state, line, col);
   view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });

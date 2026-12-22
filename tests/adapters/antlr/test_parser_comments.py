@@ -1,5 +1,4 @@
-"""Comments stay on the lexer's hidden channel, so a highlighter can see them,
-without moving where syntax errors are reported."""
+"""Comments stay on the lexer's hidden channel, so a highlighter can see them."""
 
 import pytest
 from antlr4 import InputStream, Token
@@ -27,7 +26,6 @@ def test_the_lexer_keeps_a_comment_on_the_hidden_channel():
 def test_end_of_input_error_lands_on_the_last_real_token_before_a_trailing_comment():
     error = _error('person a "A"\nperson b "B" right-of a gap= // pending\n')
 
-    # 'person b "B" right-of a gap=' is 28 characters, so column 29 follows it.
     assert (error.line, error.col) == (2, 29)
     assert error.snippet == 'person b "B" right-of a gap= // pending\n' + " " * 28 + "^"
 

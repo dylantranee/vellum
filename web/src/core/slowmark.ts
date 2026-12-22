@@ -10,9 +10,9 @@ export interface Timer {
 }
 
 export interface SlowMark {
-  /** A render began; returns its token. */
+  /** Returns the render's token. */
   start(): number;
-  /** The render with this token ended; only the newest one's end counts. */
+  /** Only the newest render's end counts. */
   finish(token: number): void;
 }
 

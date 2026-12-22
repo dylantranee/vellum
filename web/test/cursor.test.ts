@@ -1,5 +1,3 @@
-// The status bar at the foot of the editor card: "Ln 12, Col 18", 1-based, with
-// columns counted in characters the way the compiler counts them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cursorLabel } from "../src/core/cursor.ts";

@@ -3,9 +3,10 @@
 
 export type ViewName = "drawing" | "error" | "offline" | "empty";
 
-/** What one compile ended in, reduced to what the view needs. */
+/** "switched" is another drawing opened; the others are how a compile ended. */
 export type Outcome =
   | { kind: "drawing"; drawn: boolean }
+  | { kind: "switched"; drawn: boolean }
   | { kind: "error"; count: number }
   | { kind: "offline" };
 
@@ -15,12 +16,11 @@ export interface ViewState {
   /** A drawing with something in it is on the sheet (the last good one). */
   hasDrawing: boolean;
   exportEnabled: boolean;
-  /** The red dot on Code (phones), and why it is there. */
+  /** The red dot on Code (phones). */
   codeDot: "error" | "offline" | null;
-  /** The last good drawing is shown dimmed. */
   drawingDimmed: boolean;
   errorCount: number;
-  /** The new error count when it changed, for the live region; otherwise null. */
+  /** The new error count when it changed; otherwise null. */
   announce: number | null;
 }
 
@@ -34,13 +34,23 @@ export const INITIAL_VIEW: ViewState = {
   announce: null,
 };
 
-/** The empty state: the drawing has no people, systems or containers. */
-export function isDrawn(summary: Readonly<Record<string, number>> | null): boolean {
-  if (!summary) return true;
-  return ["people", "systems", "containers"].some((key) => (summary[key] ?? 0) > 0);
+export function isDrawn(summary: Readonly<Record<string, number>>): boolean {
+  return ["people", "systems", "containers", "components"].some((key) => (summary[key] ?? 0) > 0);
 }
 
 export function nextView(state: ViewState, outcome: Outcome): ViewState {
+  if (outcome.kind === "switched") {
+    const { drawn } = outcome;
+    const stale = state.codeDot !== null;
+    return {
+      ...state,
+      view: stale ? state.view : drawn ? "drawing" : "empty",
+      hasDrawing: drawn,
+      exportEnabled: drawn,
+      drawingDimmed: stale && drawn,
+      announce: null,
+    };
+  }
   const errorCount = outcome.kind === "error" ? outcome.count : outcome.kind === "drawing" ? 0 : state.errorCount;
   const announce = errorCount !== state.errorCount ? errorCount : null;
   if (outcome.kind === "drawing") {

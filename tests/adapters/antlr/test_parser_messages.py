@@ -1,6 +1,3 @@
-"""Syntax errors are worded in the language's own terms, never in the parser's
-token names."""
-
 import re
 
 import pytest
@@ -72,3 +69,41 @@ def test_no_syntax_error_names_a_parser_token(source):
 
     assert not re.search(r"\b(STRING|ID|NUMBER|HEX|AXIS|EOF)\b|<EOF>|\{'", message)
     assert not re.search(r"mismatched|extraneous|no viable|end of input|one of| at '", message)
+
+
+@pytest.mark.parametrize(
+    "source, at, message, suggestion, hint",
+    [
+        ('system s "S" {\n  container b "B" right of a\n}\n', (2, 19), "unknown keyword 'right'", "right-of", None),
+        ('system s "S" {\n  container b "B" abov a\n}\n', (2, 19), "unknown keyword 'abov'", "above", None),
+        ('group "G" {\n  person b "B" left of a\n}\n', (2, 16), "unknown keyword 'left'", "left-of", None),
+        (
+            'system s "S" {\n  container b "B" right-of a gap=200px\n}\n',
+            (2, 37),
+            "a number takes no unit",
+            None,
+            "write 200",
+        ),
+        (f'{PRELUDE}person c "C" right-of a gap=20px\n', (3, 31), "a number takes no unit", None, "write 20"),
+        ('person a "A" x: 20px\n', (1, 19), "a number takes no unit", None, "write 20"),
+        (
+            'container k "K" {\n  component a "A"\n  a -> k "x"\n}\n',
+            (3, 3),
+            "an arrow goes outside the container",
+            None,
+            None,
+        ),
+        ('person a "A" x=200\n', (1, 14), "a person has no 'x'; expected desc or color", None, "write x: 200"),
+    ],
+)
+def test_a_habit_from_another_language_is_told_what_to_write(source, at, message, suggestion, hint):
+    error = _error(source)
+
+    assert ((error.line, error.col), error.message) == (at, message)
+    assert (error.suggestion, error.hint) == (suggestion, hint)
+
+
+def test_an_arrow_after_a_block_that_is_not_closed_blames_the_block():
+    error = _error('system s "S" {\n  container a "A"\na -> a "x"\n')
+
+    assert error.message == "missing '}' to close system 's'"

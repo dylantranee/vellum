@@ -1,0 +1,62 @@
+import pytest
+
+from vellum.domain.model.c4model import C4Model
+from vellum.domain.model.errors import DuplicateGroup, UnknownGroup
+from vellum.domain.model.projection import ShownGroup
+from vellum.domain.model.values import ElementId, Name, ViewId, ViewKind
+
+LANDSCAPE = ViewId(ViewKind.LANDSCAPE)
+BANK, SHOP = Name("Big Bank"), Name("Shop")
+
+
+def eid(value: str) -> ElementId:
+    return ElementId(value)
+
+
+@pytest.fixture
+def model() -> C4Model:
+    model = C4Model()
+    model.add_group(BANK)
+    model.add_group(SHOP)
+    model.add_person(eid("buyer"), Name("Buyer"))
+    model.add_system(eid("atm"), Name("ATM"), group=BANK)
+    model.add_person(eid("clerk"), Name("Clerk"), group=BANK)
+    model.add_container(eid("app"), Name("App"), system=eid("atm"))
+    model.add_view("landscape")
+    model.add_view("context", eid("atm"))
+    model.add_view("containers", eid("atm"))
+    return model
+
+
+def test_a_landscape_shows_each_group_with_the_boxes_in_it(model):
+    # Shop is empty, so there is nothing to draw it around.
+    assert model.project(LANDSCAPE).groups == (ShownGroup(BANK, (eid("clerk"), eid("atm"))),)
+
+
+def test_a_hidden_member_is_left_out_of_its_group(model):
+    model.hide(eid("clerk"), LANDSCAPE)
+
+    assert model.project(LANDSCAPE).groups == (ShownGroup(BANK, (eid("atm"),)),)
+
+
+@pytest.mark.parametrize("kind", [ViewKind.CONTEXT, ViewKind.CONTAINERS])
+def test_no_other_view_shows_groups(model, kind):
+    assert model.project(ViewId(kind, eid("atm"))).groups == ()
+
+
+def test_the_implicit_view_shows_no_groups():
+    model = C4Model()
+    model.add_group(BANK)
+    model.add_person(eid("clerk"), Name("Clerk"), group=BANK)
+
+    assert model.project().groups == ()
+
+
+def test_a_group_name_is_used_once(model):
+    with pytest.raises(DuplicateGroup, match='group "Big Bank" is already declared'):
+        model.add_group(BANK)
+
+
+def test_a_member_needs_a_declared_group(model):
+    with pytest.raises(UnknownGroup):
+        model.add_system(eid("web"), Name("Web"), group=Name("Nope"))

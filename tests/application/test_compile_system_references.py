@@ -1,6 +1,3 @@
-"""A system is drawn as a boundary, not a node, so it cannot be a relationship
-endpoint or a placement target. Both are reported at the offending reference."""
-
 import pytest
 
 

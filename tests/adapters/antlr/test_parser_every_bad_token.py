@@ -1,5 +1,4 @@
-"""Every bad token of a statement is reported, one error each, in source order
-(docs/language.md, "When errors are reported")."""
+"""docs/internals.md, "When errors are reported"."""
 
 import pytest
 
@@ -7,7 +6,7 @@ from vellum.adapters.antlr.parser import AntlrModelSourceParser
 from vellum.application.dto import SourceError
 
 SIDES = "expected top, bottom, left or right"
-KINDS = "expected person, container or system"
+KINDS = "expected person, system, container or component"
 
 
 def _errors(source: str):

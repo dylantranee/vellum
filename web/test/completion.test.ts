@@ -91,7 +91,7 @@ test("a deeper-indented line continues the statement above", () => {
 });
 
 test("after theme the element kinds are offered", () => {
-  assert.deepEqual(words(`${MANGAHUB}theme |`, true), ["person", "system", "container"]);
+  assert.deepEqual(words(`${MANGAHUB}theme |`, true), ["person", "system", "container", "component"]);
 });
 
 test("nothing is offered while naming a new element, in a string or in a comment", () => {
@@ -140,6 +140,31 @@ test("Tab after system gives a template with an empty block", () => {
     templateAt(text, lexTokens(text), text.length, LANGUAGE)?.template,
     'system ${id} "${Name}" {\n\t${}\n}',
   );
+});
+
+test("a group is offered at the start of a line, with a template that has no id", () => {
+  assert.deepEqual(words(`${MANGAHUB}gr|`), ["group"]);
+  const text = `${MANGAHUB}group`;
+  assert.equal(templateAt(text, lexTokens(text), text.length, LANGUAGE)?.template, 'group "${Name}" {\n\t${}\n}');
+});
+
+test("nothing is offered where a group's name goes", () => {
+  assert.equal(words("group |", true), null);
+  assert.equal(words('group "Bank" |', true), null);
+});
+
+test("inside a group people and systems are offered", () => {
+  assert.deepEqual(words('group "Bank" {\n  |\n}', true), ["person", "system"]);
+  assert.deepEqual(words('group "Bank" {\n  system atm "ATM" {\n    |\n  }\n}', true), ["container"]);
+});
+
+test("a component is offered, with its template, only inside a container", () => {
+  assert.equal(words(`${MANGAHUB}comp|`), null);
+  assert.equal(templateAt("component", lexTokens("component"), 9, LANGUAGE), null);
+
+  const text = 'container web "Web" {\n  component';
+  assert.deepEqual(words(`${text}|`), ["component"]);
+  assert.equal(templateAt(text, lexTokens(text), text.length, LANGUAGE)?.template, 'component ${id} "${Name}"');
 });
 
 test("no template for a word that is not a keyword or not at the start of a line", () => {

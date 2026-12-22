@@ -1,8 +1,10 @@
 grammar Vellum;
 
 // The lexer never makes SOURCE: the parser adapter retypes an ID that starts a
-// line and is followed by '->', so no statement before it can take it.
-tokens { SOURCE }
+// line and is followed by '->', so no statement before it can take it. Nor does
+// it make SCOPE: the adapter retypes the id after a view's kind on the same line,
+// so a view without one never takes it from the next line.
+tokens { SOURCE, SCOPE }
 
 // Newlines are insignificant. Comments start with // (# is for hex colors).
 
@@ -12,21 +14,49 @@ statement     : themeDecl
               | personDecl
               | containerDecl
               | systemDecl
+              | groupDecl
               | relationshipDecl
+              | viewDecl
               ;
 
 themeDecl     : keyword='theme' themeKind[$keyword.line] attribute* ;
 
-// The one place a newline matters: a kind on the next line starts a statement.
-themeKind[int line] : {$start.line == $line}? kind=( 'person' | 'container' | 'system' | ID ) ;
+// A newline matters here, in viewKind and in SCOPE: a kind on the next line starts
+// a statement.
+themeKind[int line] : {$start.line == $line}? kind=( 'person' | 'container' | 'system' | 'component' | ID ) ;
 
 personDecl    : 'person' ID STRING property* ;
 
-containerDecl : 'container' ID STRING property* ;
+containerDecl : 'container' ID STRING property* ( '{' componentDecl* '}' )? ;
 
-systemDecl    : 'system' ID STRING attribute* ( '{' containerDecl* '}' )? ;
+systemDecl    : 'system' ID STRING ( attribute | strayPlacement )* ( '{' containerDecl* '}' )? ;
+
+groupDecl     : 'group' STRING '{' ( personDecl | systemDecl )* '}' ;
+
+componentDecl : 'component' ID STRING ( attribute | strayPlacement )* ;
+
+// Not a property: the parser adapter reports it, since these are placed in a view.
+strayPlacement : placement ;
 
 relationshipDecl : source=( SOURCE | ID ) '->' target=ID STRING attribute* ;
+
+viewDecl      : keyword='view' viewKind[$keyword.line] SCOPE? ( '{' viewLine* '}' )? ;
+
+// The kinds are not keywords. Three keywords are accepted so that a near miss,
+// 'view container x', is reported as an unknown kind.
+viewKind[int line] : {$start.line == $line}? kind=( ID | 'container' | 'component' | 'system' ) ;
+
+viewLine      : viewPlacement
+              | viewHide
+              | viewSides
+              ;
+
+viewPlacement : ID placement+ ;
+
+viewHide      : 'hide' ID ;
+
+// A description is accepted so that the parser adapter can report it.
+viewSides     : source=( SOURCE | ID ) '->' target=ID STRING? attribute* ;
 
 property      : attribute
               | placement

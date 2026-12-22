@@ -1,6 +1,3 @@
-"""The route table of the redesign (frozen contract): which page each path serves,
-its tab title and ``data-page``, and the 404 handler's reach."""
-
 import re
 
 import pytest
@@ -48,7 +45,7 @@ def test_a_wrong_method_on_the_api_stays_json(client):
     assert response.headers["content-type"].startswith("application/json")
 
 
-DESCRIPTION = "Write C4 container diagrams as text. Vellum sizes the boxes and routes the arrows."
+DESCRIPTION = "Write C4 context, container and component diagrams as text. Vellum sizes the boxes and routes the arrows."
 HTML_PAGES = [(path, title) for path, title, _ in PAGES]
 
 

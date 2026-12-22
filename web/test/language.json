@@ -2,7 +2,9 @@
   "statements": [
     "person",
     "container",
+    "component",
     "system",
+    "group",
     "theme"
   ],
   "attributes": {
@@ -45,6 +47,23 @@
         "example": "#2f62b8"
       }
     ],
+    "component": [
+      {
+        "name": "desc",
+        "choices": null,
+        "example": "\"Records reading progress.\""
+      },
+      {
+        "name": "tech",
+        "choices": null,
+        "example": "\"Gin, SQLite\""
+      },
+      {
+        "name": "color",
+        "choices": null,
+        "example": "#2f62b8"
+      }
+    ],
     "system": [
       {
         "name": "desc",
@@ -57,6 +76,7 @@
         "example": "#2f62b8"
       }
     ],
+    "group": [],
     "theme": [
       {
         "name": "color",
@@ -117,6 +137,10 @@
       "right-of tui",
       "below tui"
     ],
+    "coordinate_examples": [
+      "120",
+      "400"
+    ],
     "statements": [
       "person",
       "container"
@@ -126,15 +150,73 @@
   "theme_targets": [
     "person",
     "system",
-    "container"
+    "container",
+    "component"
   ],
   "blocks": {
     "open": "{",
     "close": "}",
     "holds": {
+      "container": [
+        "component"
+      ],
       "system": [
         "container"
+      ],
+      "group": [
+        "person",
+        "system"
       ]
     }
+  },
+  "nested": [
+    "component"
+  ],
+  "views": {
+    "keyword": "view",
+    "kinds": {
+      "landscape": null,
+      "context": "system",
+      "containers": "system",
+      "components": "container"
+    },
+    "hide": "hide",
+    "sides": [
+      {
+        "name": "from",
+        "choices": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "example": null
+      },
+      {
+        "name": "to",
+        "choices": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "example": null
+      }
+    ],
+    "forms": [
+      "view landscape",
+      "view context shop",
+      "view containers shop { ... }",
+      "view components api { ... }"
+    ]
+  },
+  "forms": {
+    "person": "person id \"Name\"",
+    "container": "container id \"Name\" { components }",
+    "component": "component id \"Name\"",
+    "system": "system id \"Name\" { containers }",
+    "group": "group \"Name\" { people and systems }",
+    "theme": "theme person color=#3b7a1e",
+    "relationship": "a -> b \"Description\""
   }
 }

@@ -1,0 +1,32 @@
+/* The pill of view tabs, over the playground's drawing and on the landing page. */
+.view-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  box-shadow: var(--shadow-pill);
+}
+
+.view-tabs[hidden] { display: none; }
+
+.view-tabs [role="tab"] {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink);
+  font: 500 13px / 1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.view-tabs [role="tab"]:hover { background: var(--hover); }
+
+.view-tabs [aria-selected="true"],
+.view-tabs [aria-selected="true"]:hover { background: var(--primary); color: var(--on-primary); }

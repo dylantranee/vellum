@@ -44,8 +44,53 @@ class VellumVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by VellumParser#groupDecl.
+    def visitGroupDecl(self, ctx:VellumParser.GroupDeclContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by VellumParser#componentDecl.
+    def visitComponentDecl(self, ctx:VellumParser.ComponentDeclContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by VellumParser#strayPlacement.
+    def visitStrayPlacement(self, ctx:VellumParser.StrayPlacementContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by VellumParser#relationshipDecl.
     def visitRelationshipDecl(self, ctx:VellumParser.RelationshipDeclContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by VellumParser#viewDecl.
+    def visitViewDecl(self, ctx:VellumParser.ViewDeclContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by VellumParser#viewKind.
+    def visitViewKind(self, ctx:VellumParser.ViewKindContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by VellumParser#viewLine.
+    def visitViewLine(self, ctx:VellumParser.ViewLineContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by VellumParser#viewPlacement.
+    def visitViewPlacement(self, ctx:VellumParser.ViewPlacementContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by VellumParser#viewHide.
+    def visitViewHide(self, ctx:VellumParser.ViewHideContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by VellumParser#viewSides.
+    def visitViewSides(self, ctx:VellumParser.ViewSidesContext):
         return self.visitChildren(ctx)
 
 

@@ -1,7 +1,3 @@
-"""OrthogonalRouter: routes avoid nodes other than their ends. When the L
-variants both cross a node, try a Z through the midline; when every route
-crosses, keep the first and record a warning naming the node."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence

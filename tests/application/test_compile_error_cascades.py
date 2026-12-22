@@ -1,6 +1,3 @@
-"""A declaration that fails validation still declares its id: references to it
-and its own placements add no errors of their own."""
-
 import pytest
 
 

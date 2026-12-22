@@ -1,4 +1,4 @@
-/* Docs and 404 styles (the 404 page loads this bundle's CSS too). */
+/* The 404 page loads this bundle's CSS too. */
 body {
   margin: 0;
   background: var(--ground);
@@ -22,8 +22,6 @@ body {
   background: var(--primary);
   color: var(--on-primary);
 }
-
-/* ---------- Docs: contents card beside the page, chips on a phone ---------- */
 
 [data-page="docs"] .site-nav { margin: 16px 0 0 16px; }
 
@@ -84,9 +82,7 @@ body {
   scroll-margin-top: 16px;
 }
 
-.reference p,
-.reference ul { max-width: 68ch; margin: 0 0 12px; }
-.reference li + li { margin-top: 4px; }
+.reference p { max-width: 68ch; margin: 0 0 12px; }
 
 .reference a {
   color: var(--ink);
@@ -100,6 +96,25 @@ body {
   border-radius: 5px;
   font: 13.5px var(--font-mono);
 }
+
+.reference pre {
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  overflow-x: auto;
+  background: var(--subtle);
+  border-radius: 8px;
+}
+
+.reference pre code { padding: 0; background: none; line-height: 1.5; }
+
+.docs-drawing {
+  margin: 0 0 12px;
+  background: var(--white);
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
+.docs-drawing svg { display: block; width: 100%; height: auto; border-radius: 8px; }
 
 .table-scroll { margin: 0 0 12px; overflow-x: auto; }
 
@@ -163,11 +178,12 @@ body {
   .reference h1 { font-size: 24px; }
   .reference h2 { scroll-margin-top: 72px; }
 
-  .table-scroll { margin: 0 -16px 12px; padding: 0 16px; }
-  .reference table { min-width: 560px; }
-}
+  .docs-drawing { overflow-x: auto; }
+  .docs-drawing svg { width: 760px; }
 
-/* ---------- 404: Vel beside the text, above it on a phone ---------- */
+  .table-scroll { margin: 0 -16px 12px; padding: 0 16px; }
+  .reference table:has(th:nth-child(3)) { min-width: 560px; }
+}
 
 [data-page="not-found"] .site-nav {
   position: absolute;

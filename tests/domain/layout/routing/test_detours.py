@@ -1,5 +1,3 @@
-"""OrthogonalRouter: forced sides that face away go around the boxes, 20 px clear."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -15,7 +13,6 @@ def no_wrap(paragraphs: Sequence[str], max_width: float) -> TextBlock:
     return TextBlock((), Size(0, 0))
 
 
-# b sits right of a with a 100 px gap, on the same row.
 A = Rect(0, 0, 100, 50)
 B = Rect(200, 0, 100, 50)
 

@@ -29,12 +29,11 @@ const ARROWS: Readonly<Record<string, readonly [-1 | 0 | 1, -1 | 0 | 1]>> = {
   ArrowDown: [0, 1],
 };
 
-/** The platform for navigator.platform (or userAgentData.platform). */
+/** `name` is navigator.platform or userAgentData.platform. */
 export function platformOf(name: string): Platform {
   return /^(mac|iphone|ipad|ipod)/i.test(name) ? "mac" : "other";
 }
 
-/** The shortcut a key press means here, or null when it is none. */
 export function shortcutFor({ code, key, ctrl, meta, shift, alt, focus, platform }: KeyPress): Shortcut | null {
   const mod = platform === "mac" ? meta && !ctrl : ctrl && !meta;
   const plain = !ctrl && !meta;

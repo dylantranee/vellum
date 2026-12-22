@@ -5,13 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from vellum.domain.layout.geometry import Point, Rect
-from vellum.domain.layout.problem import TextBlock
+from vellum.domain.layout.problem import Axis, TextBlock
 
 
 @dataclass(frozen=True)
 class Placements:
-    """Result of ``PlacementSolver.solve``: top-left rects by id."""
-
     nodes: dict[str, Rect]
     boundaries: dict[str, Rect]
 
@@ -24,8 +22,7 @@ class PlacedLabel:
 
 @dataclass(frozen=True)
 class Route:
-    """An orthogonal polyline from ``source`` to ``target`` (first/last point on
-    the node borders)."""
+    """The first and last point are on the node borders."""
 
     source: str
     target: str
@@ -39,18 +36,31 @@ class Route:
 
 @dataclass(frozen=True)
 class RouteWarning:
-    """A drawing problem with the route of the edge at index ``edge``."""
+    """``edge`` is an index; ``node`` is the one whose placement causes the problem."""
 
     message: str
+    edge: int
+    node: str | None = None
+
+
+@dataclass(frozen=True)
+class Push:
+    """Everything that starts at or after ``at`` on ``axis`` has to move ``by`` to make room
+    for the label of the edge at index ``edge``."""
+
+    axis: Axis
+    at: float
+    by: float
     edge: int
 
 
 @dataclass(frozen=True)
 class Routes:
-    """Result of ``OrthogonalRouter.route``; ``routes`` follows the edge order."""
+    """``routes`` follows the edge order."""
 
     routes: tuple[Route, ...]
     warnings: tuple[RouteWarning, ...] = ()
+    pushes: tuple[Push, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -69,6 +79,7 @@ class SceneBoundary:
     rect: Rect
     color: str
     text: TextBlock
+    kind: str = "system"
 
 
 @dataclass(frozen=True)

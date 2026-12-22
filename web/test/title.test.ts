@@ -1,5 +1,3 @@
-// Tab titles put the page name first, so tabs stay apart when cut short
-// (docs/design.md, "Pages"); the playground prepends the open file's name.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { playgroundTitle } from "../src/core/title.ts";

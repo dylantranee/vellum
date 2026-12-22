@@ -1,6 +1,3 @@
-"""Syntax errors say what the writer most likely meant, in the language's own
-words, with a hint where the fix is known."""
-
 import pytest
 
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
@@ -35,7 +32,7 @@ def _error(source: str):
         ),
         (
             'reader "Reader" desc="x"\n',
-            (1, 1, "expected person, container or system before 'reader'", None, None),
+            (1, 1, "expected person, system or container before 'reader'", None, None),
         ),
         ('system s "S" { } desc="x"\n', (1, 18, "attributes of system 's' go before '{'", None, None)),
         ("person a 'A'\n", (1, 10, "names use double quotes", None, None)),

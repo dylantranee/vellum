@@ -1,12 +1,17 @@
-"""``SceneRenderer`` adapter: hand-written SVG honouring docs/svg-contract.md."""
+"""The output honours docs/svg-contract.md."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from xml.sax.saxutils import escape, quoteattr
 
+from vellum.domain.layout.geometry import Point, Rect
 from vellum.domain.layout.metrics import (
     BOUNDARY_LABEL_INSET,
     BROWSER_TITLE_BAR,
+    COMPONENT_BAR_HEIGHT,
+    COMPONENT_BAR_STEP,
+    COMPONENT_BAR_WIDTH,
     DATABASE_CAP_RY,
     LABEL_PADDING,
     NODE_PADDING,
@@ -22,8 +27,9 @@ from vellum.domain.layout.scene import Route, Scene, SceneBoundary, SceneNode
 FONT_STACK = "Inter, Helvetica, Arial, sans-serif"
 EDGE_COLOR = "#444444"
 LABEL_COLOR = "#444444"
+_ARROWHEAD = 12
+_BEND_RADIUS = 10
 
-# An open chevron: two strokes meeting at the tip, nothing filled.
 _DEFS = (
     "<defs>"
     '<marker id="vellum-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12"'
@@ -124,6 +130,31 @@ def _database(node: SceneNode) -> str:
     )
 
 
+def _bar_tops(rect: Rect, left_ends: Sequence[float]) -> tuple[float, float]:
+    """Below the arrowheads on the left edge, at ``left_ends``, that the bars would cover."""
+    first = rect.y + 8
+    room = _ARROWHEAD / 2 + 2
+    y, tops = first, []
+    for end in (*sorted(left_ends), float("inf")):
+        while len(tops) < 2 and y + COMPONENT_BAR_HEIGHT + room <= end:
+            tops.append(y)
+            y += COMPONENT_BAR_STEP
+        y = max(y, end + room)
+    if tops[1] + COMPONENT_BAR_HEIGHT > rect.bottom - 8:
+        return first, first + COMPONENT_BAR_STEP
+    return tops[0], tops[1]
+
+
+def _component(node: SceneNode, left_ends: Sequence[float]) -> str:
+    r = node.rect
+    return _box(node) + "".join(
+        f'<rect x="{_n(r.x - COMPONENT_BAR_WIDTH / 2)}" y="{_n(top)}"'
+        f' width="{_n(COMPONENT_BAR_WIDTH)}" height="{_n(COMPONENT_BAR_HEIGHT)}" rx="2"'
+        f' fill="#ffffff" stroke={quoteattr(node.color)} stroke-width="2"/>'
+        for top in _bar_tops(r, left_ends)
+    )
+
+
 _SHAPES = {
     "person": _person,
     "box": _box,
@@ -133,9 +164,12 @@ _SHAPES = {
 }
 
 
-def _node(node: SceneNode) -> str:
+def _node(node: SceneNode, left_ends: Sequence[float]) -> str:
     r = node.rect
-    shape = _SHAPES[node.shape](node)
+    if node.shape == "component":
+        shape = _component(node, left_ends)
+    else:
+        shape = _SHAPES[node.shape](node)
     return (
         f'<g class="vellum-node" data-id={quoteattr(node.id)} data-kind={quoteattr(node.kind)}'
         f' data-shape={quoteattr(node.shape)} data-x="{_n(r.x)}" data-y="{_n(r.y)}"'
@@ -143,9 +177,26 @@ def _node(node: SceneNode) -> str:
     )
 
 
+def _left_ends(scene: Scene) -> dict[str, list[float]]:
+    left = {n.id: n.rect.left for n in scene.nodes}
+    ends: dict[str, list[float]] = {id: [] for id in left}
+    for route in scene.edges:
+        for id, p in ((route.source, route.points[0]), (route.target, route.points[-1])):
+            if p.x == left[id]:
+                ends[id].append(p.y)
+    return ends
+
+
 def _boundary(boundary: SceneBoundary) -> str:
     r = boundary.rect
     c = quoteattr(boundary.color)
+    id, line = boundary.id, f' rx="12" fill="none" stroke={c} stroke-width="2"'
+    if boundary.kind == "group":
+        id = id[1:-1]
+        line = (
+            f' rx="12" fill="none" stroke={c} stroke-width="2.5"'
+            ' stroke-dasharray="0.1 6" stroke-linecap="round"'
+        )
     left = r.x + BOUNDARY_LABEL_INSET
     top = r.bottom - BOUNDARY_LABEL_INSET - boundary.text.size.h
     spans = "".join(
@@ -156,18 +207,37 @@ def _boundary(boundary: SceneBoundary) -> str:
         for line in boundary.text.lines
     )
     return (
-        f'<g class="vellum-boundary" data-id={quoteattr(boundary.id)} data-kind="system"'
+        f'<g class="vellum-boundary" data-id={quoteattr(id)} data-kind={quoteattr(boundary.kind)}'
         f' data-x="{_n(r.x)}" data-y="{_n(r.y)}" data-w="{_n(r.w)}" data-h="{_n(r.h)}">'
-        f'<rect x="{_n(r.x)}" y="{_n(r.y)}" width="{_n(r.w)}" height="{_n(r.h)}" rx="12"'
-        f' fill="none" stroke={c} stroke-width="2"/>'
+        f'<rect x="{_n(r.x)}" y="{_n(r.y)}" width="{_n(r.w)}" height="{_n(r.h)}"{line}/>'
         f'<text text-anchor="start" fill={c}>{spans}</text></g>'
     )
 
 
-def _edge(route: Route) -> str:
-    d = " ".join(
-        f"{'M' if i == 0 else 'L'} {_n(p.x)} {_n(p.y)}" for i, p in enumerate(route.points)
+def _length(p: Point, q: Point) -> float:
+    return abs(q.x - p.x) + abs(q.y - p.y)
+
+
+def _towards(corner: Point, other: Point, distance: float) -> Point:
+    length = _length(corner, other)
+    part = distance / length if length else 0.0
+    return Point(
+        corner.x + (other.x - corner.x) * part, corner.y + (other.y - corner.y) * part
     )
+
+
+def _path_data(points: Sequence[Point]) -> str:
+    d = f"M {_n(points[0].x)} {_n(points[0].y)}"
+    for before, corner, after in zip(points, points[1:], points[2:]):
+        radius = min(_BEND_RADIUS, _length(before, corner) / 2, _length(corner, after) / 2)
+        start, end = _towards(corner, before, radius), _towards(corner, after, radius)
+        d += f" L {_n(start.x)} {_n(start.y)}"
+        d += f" Q {_n(corner.x)} {_n(corner.y)} {_n(end.x)} {_n(end.y)}"
+    return f"{d} L {_n(points[-1].x)} {_n(points[-1].y)}"
+
+
+def _edge(route: Route) -> str:
+    d = _path_data(route.points)
     return (
         f'<path class="vellum-edge" data-from={quoteattr(route.source)}'
         f' data-to={quoteattr(route.target)} data-bends="{route.bends}" d="{d}"'
@@ -195,7 +265,6 @@ def _label(key: str, route: Route) -> str:
 
 
 def _label_keys(routes: tuple[Route, ...]) -> list[str]:
-    """``SRC->DST``, with ``#n`` appended from the second repeat of a pair on."""
     seen: dict[str, int] = {}
     keys = []
     for route in routes:
@@ -210,7 +279,8 @@ class SvgSceneRenderer:
         w, h = _n(scene.width), _n(scene.height)
         body = "".join(_boundary(b) for b in scene.boundaries)
         body += "".join(_edge(e) for e in scene.edges)
-        body += "".join(_node(n) for n in scene.nodes)
+        left_ends = _left_ends(scene)
+        body += "".join(_node(n, left_ends[n.id]) for n in scene.nodes)
         body += "".join(
             _label(key, e) for key, e in zip(_label_keys(scene.edges), scene.edges)
         )

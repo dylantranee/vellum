@@ -1,9 +1,5 @@
-"""GET /playground: the playground page.
-
-The markup the page's scripts and the browser checks rely on, against
-docs/design.md ("Playground") and the frozen ids of the redesign plan. Layout,
-colour and behaviour are checked in the browser, not here.
-"""
+"""Expected markup comes from docs/design.md ("Playground"). Layout, colour and
+behaviour are checked in the browser, not here."""
 
 from __future__ import annotations
 
@@ -25,7 +21,6 @@ class Element:
 
     @property
     def text(self) -> str:
-        """The text a reader sees, whitespace collapsed."""
         parts = [c if isinstance(c, str) else c.text for c in self.children]
         return " ".join(" ".join(parts).split())
 
@@ -86,7 +81,6 @@ def body(page) -> Element:
 
 
 def _button_named(root: Element, name: str) -> Element:
-    """The one button or link whose accessible name is `name` (aria-label, else text)."""
     found = root.find_all(
         lambda e: e.tag in {"button", "a"} and (e.attrs.get("aria-label") or e.text) == name
     )
@@ -96,7 +90,7 @@ def _button_named(root: Element, name: str) -> Element:
 
 KEPT_IDS = [
     "editor", "problems", "status", "sheet", "open", "save", "syntax",
-    "zoom-out", "zoom-in", "zoom-actual", "zoom-fit",
+    "zoom-out", "zoom-in", "zoom-fit",
 ]
 NEW_IDS = [
     "download", "download-menu", "examples", "examples-menu", "share", "copy-png", "copy-svg", "more", "view-toggle",
@@ -142,11 +136,29 @@ def test_the_drawing_viewport_takes_focus(page):
     assert viewport.attrs["aria-label"] == "Drawing"
 
 
-def test_zoom_has_out_level_in_and_fit(page):
-    assert page.by_id("zoom-out").attrs["aria-label"] == "Zoom out"
-    assert page.by_id("zoom-actual").attrs["aria-label"] == "Zoom to 100%"
-    assert page.by_id("zoom-in").attrs["aria-label"] == "Zoom in"
-    assert page.by_id("zoom-fit").attrs["aria-label"] == "Fit to screen"
+def test_zoom_has_out_fit_and_in_and_no_level(page):
+    [pill] = page.find_all(lambda e: e.has_class("zoom-pill"))
+
+    buttons = [e for e in pill.iter() if e.tag == "button"]
+    assert [b.attrs["aria-label"] for b in buttons] == ["Zoom out", "Fit to screen", "Zoom in", "Present"]
+    assert "%" not in pill.text
+
+
+def test_the_view_tabs_wait_hidden_before_the_drawing_for_a_file_with_several(page):
+    views = page.by_id("views")
+    assert "hidden" in views.attrs
+    assert views.attrs["data-components"] == "Components"
+    [tablist] = views.find_all(lambda e: e.attrs.get("role") == "tablist")
+    assert tablist.attrs["aria-label"] == "Views"
+    [shared] = tablist.find_all(lambda e: e.attrs.get("role") == "tab")
+    assert (shared.attrs["aria-haspopup"], shared.attrs["aria-expanded"]) == ("menu", "false")
+    assert page.by_id(shared.attrs["aria-controls"]).has_class("sheet-viewport")
+    [menu] = views.find_all(lambda e: e.attrs.get("role") == "menu")
+    assert menu.attrs["aria-labelledby"] == shared.attrs["id"]
+    assert menu not in list(tablist.iter())
+
+    ids = [e.attrs.get("id") for e in page.by_id("workspace").iter()]
+    assert ids.index("views") < ids.index("sheet")
 
 
 def test_download_opens_a_menu_of_the_source_the_drawing_and_the_copies(page):
@@ -185,8 +197,8 @@ def test_examples_opens_a_menu_of_the_landing_examples(page):
     assert examples.attrs["aria-controls"] == "examples-menu"
 
     items = page.by_id("examples-menu").find_all(lambda e: e.attrs.get("role") == "menuitem")
-    assert [i.text for i in items] == ["MangaHub", "Shop", "Blog"]
-    assert [i.attrs["data-example"] for i in items] == ["mangahub", "shop", "blog"]
+    assert [i.text for i in items] == ["MangaHub", "Online shop", "Clinic"]
+    assert [i.attrs["data-example"] for i in items] == ["mangahub", "shop", "clinic"]
 
 
 def test_phones_switch_between_code_and_drawing(page, body):
@@ -208,6 +220,7 @@ def test_the_syntax_panel_ends_with_read_the_full_docs(page):
     assert heading.text == "Syntax"
     docs = _button_named(panel, "Read the full docs")
     assert docs.attrs["href"] == "/docs"
+    assert docs.attrs["target"] == "_blank"
     assert _button_named(panel, "Close").tag == "button"
 
 
@@ -285,7 +298,7 @@ def test_share_sits_at_the_right_end_of_the_file_tab_strip(page):
 
 
 def _label(item):
-    """A menu item's name; the copies also hold their "Copied" label, hidden until a copy."""
+    """The copies also hold their "Copied" label, hidden until a copy."""
     idle = item.find_all(lambda e: e.has_class("copy-idle"))
     return idle[0].text if idle else item.text
 
@@ -308,14 +321,14 @@ def test_the_more_menu_lists_open_the_downloads_the_examples_docs_and_github(pag
     assert rows == [
         "Open…", "|",
         "Source (.c4)", "SVG", "PNG", "Copy as PNG", "Copy as SVG", "|",
-        "MangaHub", "Shop", "Blog", "|",
+        "MangaHub", "Online shop", "Clinic", "|",
         "Docs", "Vellum on GitHub",
     ]
     items = menu.find_all(lambda e: e.attrs.get("role") == "menuitem")
     assert [i.attrs.get("data-action") for i in items[:6]] == [
         "open", "save", "download-svg", "download-png", "copy-png", "copy-svg",
     ]
-    assert [i.attrs.get("data-example") for i in items[6:9]] == ["mangahub", "shop", "blog"]
+    assert [i.attrs.get("data-example") for i in items[6:9]] == ["mangahub", "shop", "clinic"]
     assert "share" not in [i.attrs.get("data-action") for i in items]
     assert items[9].attrs["href"] == "/docs"
     assert items[10].attrs["href"] == REPO_URL
@@ -352,3 +365,10 @@ def test_a_status_bar_at_the_foot_of_the_editor_shows_the_cursor_position(page):
     # It changes with every keystroke, so it is not announced.
     assert "role" not in position.attrs
     assert "aria-live" not in position.attrs
+
+
+def test_presenting_ends_with_one_exit_button_which_starts_hidden(page):
+    exit_pill = page.by_id("present-exit")
+
+    assert "hidden" in exit_pill.attrs
+    assert [e.text for e in exit_pill.iter() if e.tag == "button"] == ["Exit"]

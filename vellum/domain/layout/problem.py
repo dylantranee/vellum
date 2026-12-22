@@ -1,6 +1,4 @@
-"""Input to layout: sized nodes, their relative constraints, boundaries and edges.
-
-The layout context is independent of the C4 model: ids are plain strings and
+"""The layout context is independent of the C4 model: ids are plain strings and
 text arrives already wrapped and measured (the layout never measures text).
 """
 
@@ -15,10 +13,8 @@ from vellum.domain.layout.geometry import Side, Size
 
 @dataclass(frozen=True)
 class TextLine:
-    """One rendered line. ``baseline`` is measured from the top of its block.
-
-    ``role`` is one of: "name", "meta", "desc", "label".
-    """
+    """``baseline`` is measured from the top of the block; ``role`` is "name", "meta",
+    "desc" or "label"."""
 
     text: str
     role: str
@@ -105,10 +101,12 @@ AxisConstraint = DirectionalConstraint | AlignedConstraint | AbsoluteConstraint
 
 @dataclass(frozen=True)
 class LayoutNode:
-    """A sized node. ``kind`` is "person" | "container"; ``shape`` is
-    "person" | "box" | "terminal" | "browser" | "database".
+    """``kind`` is "person" | "system" | "container" | "component"; ``shape`` is
+    "person" | "box" | "terminal" | "browser" | "database" | "component".
 
-    ``color`` and ``text`` pass through layout untouched into the ``Scene``.
+    ``column``, left to right from 0, is where the node goes when it has no constraint
+    or only one on its height; without a column it goes in the row. Either every node
+    of a problem has a column or none has.
     """
 
     id: str
@@ -119,16 +117,23 @@ class LayoutNode:
     text: TextBlock = field(default_factory=TextBlock.empty)
     x: AxisConstraint | None = None
     y: AxisConstraint | None = None
+    column: int | None = None
 
 
 @dataclass(frozen=True)
 class LayoutBoundary:
-    """A software-system boundary around ``members`` (node ids)."""
+    """A nested boundary's members are listed only on it, not on its ``parent``.
+
+    ``kind`` is "system", "container" or "group". The id of a group is its name in
+    quotes, which no other id can be.
+    """
 
     id: str
     members: tuple[str, ...]
     color: str = "#000000"
     text: TextBlock = field(default_factory=TextBlock.empty)
+    parent: str | None = None
+    kind: str = "system"
 
 
 @dataclass(frozen=True)
@@ -144,6 +149,16 @@ class LayoutEdge:
 
 @dataclass(frozen=True)
 class LayoutProblem:
+    """``grouped`` keeps each boundary's members together in the row of nodes with neither
+    a constraint nor a column, with 80 px more per boundary line crossed, and puts those
+    that nothing is placed against below the placed ones.
+
+    When no node is placed, the row is lined up by the middle, with ``beside`` in a
+    column left of it. None lines it up by the top.
+    """
+
     nodes: tuple[LayoutNode, ...]
     boundaries: tuple[LayoutBoundary, ...] = ()
     edges: tuple[LayoutEdge, ...] = ()
+    grouped: bool = False
+    beside: tuple[str, ...] | None = None

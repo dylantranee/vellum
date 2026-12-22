@@ -1,4 +1,3 @@
-// The file tab: only the stem before ".c4" is renamed; ".c4" stays.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileStem, renamed } from "../src/core/filename.ts";

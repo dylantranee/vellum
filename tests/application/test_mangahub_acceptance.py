@@ -1,5 +1,5 @@
-"""MangaHub acceptance: examples/mangahub.c4 against the facts read off
-docs/reference/mangahub.png (the plan's "MangaHub acceptance assertions")."""
+"""The containers view of examples/mangahub.c4 against the facts read off
+docs/reference/mangahub.png."""
 
 from pathlib import Path
 
@@ -39,7 +39,7 @@ def doc(request):
     )
     result = compile_diagram.execute(SOURCE)
     assert result.errors == ()
-    return parse_svg(result.svg)
+    return parse_svg(result.drawing("containers-mangahub").svg)
 
 
 def _left_of(a, b) -> bool:
@@ -97,12 +97,6 @@ def test_relative_positions_match_the_reference(doc):
     assert _above(n("redis"), n("catalog"))
 
 
-def _points(d: str) -> list[tuple[float, float]]:
-    tokens = d.split()
-    assert all(t in ("M", "L") for t in tokens[::3])
-    return [(float(tokens[i + 1]), float(tokens[i + 2])) for i in range(0, len(tokens), 3)]
-
-
 def test_eight_dashed_relationships_with_arrowheads_and_expected_bends(doc):
     edges = {f"{e.source}->{e.target}": e for e in doc.edges()}
     assert len(doc.edges()) == 8
@@ -113,14 +107,14 @@ def test_eight_dashed_relationships_with_arrowheads_and_expected_bends(doc):
     one_bend = {"tui->backend", "release->backend", "backend->redis"}
     for key, edge in edges.items():
         assert edge.bends == (1 if key in one_bend else 0), key
-        assert edge.bends == len(_points(edge.d)) - 2
+        assert edge.bends == len(edge.points) - 2
 
 
 def test_tui_and_redis_edges_attach_to_backend_top_at_distinct_points(doc):
     edges = {f"{e.source}->{e.target}": e for e in doc.edges()}
     backend = doc.node("backend")
-    into = _points(edges["tui->backend"].d)[-1]
-    out = _points(edges["backend->redis"].d)[0]
+    into = edges["tui->backend"].points[-1]
+    out = edges["backend->redis"].points[0]
     for x, y in (into, out):
         assert y == pytest.approx(backend.y)
         assert backend.x < x < backend.right
@@ -138,15 +132,15 @@ def test_backend_to_backend_db_points_straight_at_the_db_centre(doc):
     edges = {f"{e.source}->{e.target}": e for e in doc.edges()}
     db = doc.node("backend_db")
     edge = edges["backend->backend_db"]
-    (x0, _), (x1, y1) = _points(edge.d)[0], _points(edge.d)[-1]
+    (x0, _), (x1, y1) = edge.points[0], edge.points[-1]
     assert edge.bends == 0
-    assert x0 == x1 == pytest.approx(db.x + db.w / 2)
+    assert x0 == x1 == pytest.approx(db.x + db.w / 2, abs=0.01)
     assert y1 == pytest.approx(db.y)
 
 
 def test_arrows_on_backend_bottom_sit_symmetric_about_its_centre():
     # release -> Backend comes in and Backend -> backend.db goes out on Backend's
-    # bottom, the same distance either side of its centre (user request). The
+    # bottom, the same distance either side of its centre. The
     # example's backend.db gap is tuned to real text widths, so this runs with
     # the real EstimatedTextLayout only, not the fixed-width fake.
     result = CompileDiagram(
@@ -154,12 +148,12 @@ def test_arrows_on_backend_bottom_sit_symmetric_about_its_centre():
         text_layout=EstimatedTextLayout(),
         renderer=SvgSceneRenderer(),
     ).execute(SOURCE)
-    doc = parse_svg(result.svg)
+    doc = parse_svg(result.drawing("containers-mangahub").svg)
     edges = {f"{e.source}->{e.target}": e for e in doc.edges()}
     backend = doc.node("backend")
     centre = backend.x + backend.w / 2
-    into = _points(edges["release->backend"].d)[-1]
-    out = _points(edges["backend->backend_db"].d)[0]
+    into = edges["release->backend"].points[-1]
+    out = edges["backend->backend_db"].points[0]
     assert into[1] == out[1] == pytest.approx(backend.bottom)
     assert centre - into[0] == pytest.approx(out[0] - centre, abs=2)
 

@@ -19,8 +19,8 @@
   justify-content: center;
   width: 28px;
   color: var(--code-line-number);
-  cursor: pointer;
 }
+.vellum-editor.cm-editor .cm-foldGutter .cm-gutterElement:has(.cm-fold-marker) { cursor: pointer; }
 .vellum-editor.cm-editor .cm-fold-marker,
 .code-sheet .cm-fold-marker { display: flex; }
 .vellum-editor.cm-editor .cm-fold-closed svg { transform: rotate(-90deg); }
@@ -28,9 +28,14 @@
 .vellum-editor.cm-editor .cm-foldGutter .cm-activeLineGutter { background-color: var(--subtle); }
 /* Translucent, matching --subtle on white, so the selection drawn behind the text shows through. */
 .vellum-editor.cm-editor .cm-activeLine { background-color: color-mix(in srgb, var(--accent) 7%, transparent); }
+/* A folded line stands out from the active line's tint, also when it is the active line. */
+.vellum-editor.cm-editor .cm-line:has(.cm-foldPlaceholder),
+.vellum-editor.cm-editor .cm-foldGutter .cm-gutterElement:has(.cm-fold-closed) {
+  background-color: color-mix(in srgb, var(--accent) 13%, transparent);
+}
 
 /* With a pointer that hovers, open-block chevrons show while it is over the
-   gutters (F3); on touch they always show (F1). A folded block always shows. */
+   gutters; on touch they always show. A folded block always shows. */
 @media (hover: hover) {
   .vellum-editor.cm-editor .cm-fold-open,
   .code-sheet .cm-fold-open { visibility: hidden; }
@@ -43,7 +48,7 @@
   padding: 0 4px;
   border: 0;
   border-radius: 4px;
-  background: var(--hover);
+  background: var(--white);
   color: var(--ink-secondary);
 }
 
@@ -58,7 +63,6 @@
 
 .vellum-editor.cm-editor .cm-matchingBracket { background-color: var(--subtle); border-radius: 2px; }
 
-/* Completion: plain words in the editor's font on a white popup, the chosen row tinted. */
 .vellum-editor .cm-tooltip.cm-words { padding: 6px; }
 .vellum-editor .cm-tooltip.cm-words > ul {
   min-width: 150px;
@@ -79,7 +83,6 @@
   text-decoration: none;
 }
 
-/* The declaration tooltip over an element id. */
 .vellum-editor.cm-editor .cm-hovered-id { background: var(--hover); border-radius: 3px; }
 .vellum-editor .cm-declaration { padding: 10px 14px; }
 .vellum-editor .cm-declaration code { font: 12.5px / 1.5 var(--font-mono); color: var(--code-ink); white-space: pre; }

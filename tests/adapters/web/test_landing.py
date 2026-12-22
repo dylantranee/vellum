@@ -1,8 +1,6 @@
-"""GET /: the landing page.
-
-Expected copy comes from docs/design.md ("Landing page") and the LandingPage
-board; expected drawings and errors are the compiler's own output for the
-example files, checked through the ``vellum-*`` classes of docs/svg-contract.md.
+"""Expected copy comes from docs/design.md ("Landing page"); expected drawings
+and errors are the compiler's own output for the example files, checked through
+the ``vellum-*`` classes of docs/svg-contract.md.
 """
 
 from __future__ import annotations
@@ -14,8 +12,6 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parents[3]
-DESIGN = (ROOT / "docs" / "design.md").read_text(encoding="utf-8")
-README = (ROOT / "README.md").read_text(encoding="utf-8")
 HERO = (ROOT / "examples" / "hero.c4").read_text(encoding="utf-8")
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
@@ -31,7 +27,7 @@ class Node:
         return set((self.attrs.get("class") or "").split())
 
     def text(self, *, spoken: bool = False) -> str:
-        """All text inside; ``spoken`` skips aria-hidden subtrees, as a screen reader does."""
+        """``spoken`` skips aria-hidden subtrees, as a screen reader does."""
         parts = []
         for child in self.children:
             if isinstance(child, str):
@@ -102,22 +98,6 @@ def page(client) -> Node:
     return parse(response.text)
 
 
-def _design_table() -> list[list[str]]:
-    """The comparison table under "How Vellum differs" in docs/design.md."""
-    section = DESIGN.split("How Vellum differs", 1)[1]
-    rows = [line.strip() for line in section.splitlines() if line.strip().startswith("|")]
-    table = []
-    for row in rows:
-        cells = [cell.strip() for cell in row.strip("|").split("|")]
-        if all(set(cell) <= {"-"} for cell in cells):
-            continue
-        table.append(cells)
-        if len(table) == 5:
-            break
-    return table
-
-
-
 def test_the_headline_reads_as_one_sentence_with_architecture(page):
     h1 = page.find("h1")
 
@@ -134,8 +114,8 @@ def test_the_subhead_is_the_design_copy(page):
     hero = page.find("section", id="hero")
 
     assert hero.find("p", cls="subhead").words() == (
-        "Say what each element is and where it sits. Vellum sizes the boxes, draws the system "
-        "boundary and routes the arrows into a C4 container diagram."
+        "Say what each element is and where it sits. Vellum sizes the boxes and routes the arrows "
+        "into C4 context, container and component diagrams."
     )
 
 
@@ -194,29 +174,19 @@ def test_the_sections_come_in_the_design_order(page):
     headings = [h.words() for h in page.find("main").find_all("h2")]
 
     assert headings == [
-        "How it works",
+        "One model, every level",
+        "A diagram for each scope",
         "What the playground does for you",
-        "Examples",
-        "How Vellum differs",
-        "Mistakes in plain words",
-        "Run it on your machine",
         "Your next diagram is a few lines away.",
     ]
 
 
-def test_how_it_works_has_three_steps(page):
-    steps = page.find("section", id="how").find_all("h3")
-
-    assert [h.words() for h in steps] == ["Write a .c4 file", "See the drawing", "Export it"]
-
-
-def test_the_timeline_shows_four_playground_features(page):
+def test_the_timeline_shows_three_playground_features(page):
     steps = page.find("section", id="features").find_all("h3")
 
     assert [h.words() for h in steps] == [
         "Redraws as you type",
         "Mistakes answer back",
-        "Zoom, pan and fit",
         "Download SVG or PNG",
     ]
 
@@ -248,35 +218,107 @@ def test_the_download_clip_opens_the_playgrounds_download_menu(page, client):
     )
 
 
-def test_each_example_is_a_real_drawing_with_its_title_and_no_counts(page):
-    cards = page.find("section", id="examples").find_all(cls="example")
+def test_every_level_says_what_a_view_statement_does(page):
+    section = page.find("section", id="levels")
 
-    assert [card.find(cls="example-title").words() for card in cards] == ["MangaHub", "Shop", "Blog"]
+    assert section.find("p", cls="lead").words() == (
+        "Declare each element once. Each view statement draws it at one level: "
+        "context, containers or components."
+    )
+
+
+def test_every_level_draws_the_views_of_the_code_beside_it(page, client):
+    section = page.find("section", id="levels")
+    source = section.find("pre").text()
+    compiled = client.post("/compile", json={"source": source}).json()
+
+    assert compiled["warnings"] == []
+    assert [(d["key"], d["label"]) for d in compiled["drawings"]] == [
+        ("context-mangahub", "Context"), ("containers-mangahub", "Containers"), ("components-backend", "Backend"),
+    ]
+    panels = section.find_all(role="tabpanel")
+    assert len(panels) == len(compiled["drawings"])
+    for panel, drawing in zip(panels, compiled["drawings"], strict=True):
+        shown = {g.attrs["data-id"] for g in panel.find_all("g") if "data-id" in g.attrs}
+        assert shown == {g.attrs["data-id"] for g in parse(drawing["svg"]).find_all("g") if "data-id" in g.attrs}
+
+
+def test_every_level_shows_the_mangahub_example_whole(page):
+    code = page.find("section", id="levels").find("pre")
+
+    assert code.text().strip() == (ROOT / "examples" / "mangahub.c4").read_text(encoding="utf-8").strip()
+    assert code.attrs["tabindex"] == "0"
+
+
+def test_every_level_shows_an_external_system_a_database_and_the_components(page):
+    context, containers, components = page.find("section", id="levels").find_all(role="tabpanel")
+
+    assert "[Software System]" in context.text()
+    assert "backend.db" in containers.text()
+    shapes = [g.attrs["data-shape"] for g in components.find_all("g") if "data-shape" in g.attrs]
+    assert shapes.count("component") == 6
+
+
+def test_every_level_has_a_tab_per_drawing_and_starts_on_the_containers(page):
+    section = page.find("section", id="levels")
+    tabs = section.find(role="tablist").find_all(role="tab")
+    panels = section.find_all(role="tabpanel")
+
+    assert [tab.words() for tab in tabs] == ["Context", "Containers", "Components"]
+    assert [tab.attrs["aria-selected"] for tab in tabs] == ["false", "true", "false"]
+    assert [tab.attrs["aria-controls"] for tab in tabs] == [panel.attrs["id"] for panel in panels]
+    assert [panel.attrs["aria-labelledby"] for panel in panels] == [tab.attrs["id"] for tab in tabs]
+    assert ["hidden" in panel.attrs for panel in panels] == [True, False, True]
+
+
+def test_every_level_shows_no_tabs_until_the_script_can_switch_them(page):
+    assert "hidden" in page.find("section", id="levels").find(role="tablist").attrs
+
+
+def test_the_page_uses_no_id_twice(page):
+    ids = [n.attrs["id"] for n in page.iter() if "id" in n.attrs]
+
+    assert len(ids) == len(set(ids))
+
+
+def test_the_cards_show_every_kind_of_diagram_and_say_what_it_is_for(page):
+    section = page.find("section", id="examples")
+    cards = section.find_all(cls="example")
+
+    assert section.find("h2").words() == "A diagram for each scope"
+    assert [(c.find(cls="example-title").words(), c.find(cls="example-text").words()) for c in cards] == [
+        ("System Landscape Diagram", "Every person and system, and how they connect."),
+        ("System Context Diagram", "One system, the people who use it and the systems it talks to."),
+        ("Container Diagram", "The apps, services and databases inside one system."),
+        ("Component Diagram", "The parts inside one container."),
+    ]
     for card in cards:
         svg = card.find("svg", cls="vellum-diagram")
         assert svg.find_all("g", cls="vellum-node")
         assert not re.search(r"\d+ (people|person|containers?|relationships?)", card.words())
 
 
-def test_the_comparison_table_is_the_design_table_verbatim(page):
-    # The page turns the design table sideways, as the board does: the four
-    # tools across, "Layout" and "What it draws" down.
-    table = page.find("section", id="differs").find("table")
-    header = [th.words() for th in table.find("thead").find_all("th")]
-    body = [[td.words() for td in tr.find_all("td")] for tr in table.find("tbody").find_all("tr")]
-    [design_header, *design_rows] = _design_table()
+def test_an_example_opens_in_the_playground_on_the_drawing_its_card_shows(page, client):
+    cards = page.find("section", id="examples").find_all(cls="example")
 
-    assert header == ["", "Vellum", "Structurizr DSL", "C4-PlantUML", "Mermaid C4"]
-    assert header[1:] == [row[0] for row in design_rows]
-    assert body == [
-        [name, *(row[column] for row in design_rows)]
-        for column, name in enumerate(design_header[1:], start=1)
+    assert [(card.attrs["data-carry"], card.attrs["data-view"]) for card in cards] == [
+        ("shop", "landscape"),
+        ("shop", "context-shop"),
+        ("shop", "containers-shop"),
+        ("shop", "components-orders"),
     ]
+    for card in cards:
+        source = client.get("/example", params={"name": card.attrs["data-carry"]}).json()["source"]
+        assert page.find("template", id=f"source-{card.attrs['data-carry']}").text() == source
+        compiled = client.post("/compile", json={"source": source}).json()
+        assert compiled["warnings"] == []
+        [svg] = [d["svg"] for d in compiled["drawings"] if d["key"] == card.attrs["data-view"]]
+        shown = {g.attrs["data-id"] for g in card.find_all("g") if "data-id" in g.attrs}
+        assert shown == {g.attrs["data-id"] for g in parse(svg).find_all("g") if "data-id" in g.attrs}
 
 
 def _frame(node: Node, hide: str) -> str:
-    """The text of a looping clip in one frame: the swapped-out spans (class ``hide``)
-    and the line numbers left out."""
+    """``hide`` is the class of the spans swapped out in the frame."""
     parts = []
     for child in node.children:
         if isinstance(child, str):
@@ -339,33 +381,6 @@ def test_the_mistake_clips_problem_is_the_compilers_own(client):
 
     assert (error["line"], error["col"], error["message"]) == (3, 9, "unknown element 'redaer'")
     assert (error["suggestion"], error["suggestion_line"]) == ("reader", 1)
-
-
-# The file is bad.c4, as on the boards and in the README; a longer name made the first
-# line scroll sideways at 390 px. As on the board, the misspelt name is
-# underlined in the source line instead of a caret line under it.
-def test_the_mistake_is_the_compilers_own_message_with_the_name_underlined(page):
-    example = ROOT / "examples" / "bad.c4"
-    source_line = example.read_text(encoding="utf-8").splitlines()[1]
-    error = page.find("section", id="mistakes").find("pre")
-
-    assert error.text().split("\n") == [
-        f"{example.name}:2:28: error: unknown element 'redaer'",
-        source_line,
-        "  did you mean 'reader' (line 1)?",
-    ]
-    assert [span.text() for span in error.find_all("span", cls="squiggle")] == ["redaer"]
-    assert "^" not in error.text()
-
-
-def test_the_run_commands_appear_verbatim_in_the_readme(page):
-    blocks = [pre.text().strip("\n").split("\n") for pre in page.find("section", id="run").find_all("pre")]
-    readme_lines = {line.strip() for line in README.splitlines()}
-
-    assert [block[0] for block in blocks] == ["python -m venv .venv", "docker build -t vellum ."]
-    for block in blocks:
-        for command in block:
-            assert command in readme_lines
 
 
 def test_the_closing_panel_offers_the_playground_and_the_docs(page):

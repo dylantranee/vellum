@@ -1,5 +1,3 @@
-"""``ModelSourceParser`` adapter: ANTLR parse tree -> C4Model (Language -> Model)."""
-
 from __future__ import annotations
 
 import re
@@ -16,30 +14,43 @@ from vellum.adapters.antlr.recovery import (
     StatementRecovery,
     hide_foreign_comments,
     mark_relationship_sources,
+    mark_view_lines,
+    mark_view_scopes,
     one_per_statement,
 )
 from vellum.adapters.antlr.misspelt import UnknownReference, blame_declarations
-from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES, TEXT_ATTRIBUTES
+from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES, TEXT_ATTRIBUTES, VIEW_SIDES
 from vellum.application.dto import (
     DiagramError,
-    DiagramWarning,
+    DiagramNote,
     ParsedDiagram,
     SourceError,
     SourceSpan,
+    ViewSpans,
+    ZeroGap,
 )
 from vellum.domain.model.c4model import C4Model
 from vellum.domain.model.errors import (
     ConflictingPlacement,
+    ConflictingSides,
     DuplicateElement,
+    DuplicateGroup,
+    DuplicateView,
     InvalidColor,
+    MissingSides,
     ModelError,
+    SystemReference,
+    TooManyViews,
     UnknownElement,
     UnknownTheme,
+    UnknownViewKind,
+    WrongScope,
 )
 from vellum.domain.model.values import (
     Absolute,
     Aligned,
     Alignment,
+    ArrowSides,
     Axis,
     AxisPlacement,
     Color,
@@ -53,6 +64,8 @@ from vellum.domain.model.values import (
     Name,
     Side,
     Technology,
+    ViewId,
+    ViewKind,
 )
 
 # What the language calls an enum's values, where that differs from the attribute name.
@@ -75,14 +88,7 @@ def _value(ctx) -> str:
 
 
 def _attributes(decl) -> dict[str, str]:
-    if isinstance(
-        decl,
-        (VellumParser.SystemDeclContext, VellumParser.RelationshipDeclContext, VellumParser.ThemeDeclContext),
-    ):
-        attributes = decl.attribute()
-    else:
-        attributes = [p.attribute() for p in decl.property_() if p.attribute() is not None]
-    return {a.ID().getText(): _value(a.value()) for a in attributes}
+    return {a.ID().getText(): _value(a.value()) for a in _attribute_contexts(decl)}
 
 
 def _attribute_contexts(decl) -> list:
@@ -92,7 +98,6 @@ def _attribute_contexts(decl) -> list:
 
 
 def _value_tokens(decl) -> dict[str, object]:
-    """The first token of each attribute value, by attribute name."""
     return {a.ID().getText(): a.value().start for a in _attribute_contexts(decl)}
 
 
@@ -109,18 +114,50 @@ def _axis_placement(relation) -> AxisPlacement:
     return Aligned(Alignment(relation.alignment().getText()), target)
 
 
+def _placements(decl) -> list:
+    if isinstance(decl, (VellumParser.SystemDeclContext, VellumParser.ComponentDeclContext)):
+        return [stray.placement() for stray in decl.strayPlacement()]
+    return [p.placement() for p in decl.property_() if p.placement() is not None]
+
+
+def _span(token) -> SourceSpan:
+    return SourceSpan(token.line, token.column, len(token.text))
+
+
+def _arrow_span(decl) -> SourceSpan:
+    source, target = decl.source, decl.target
+    if target.line != source.line:
+        return _span(source)
+    return SourceSpan(source.line, source.column, target.column + len(target.text) - source.column)
+
+
+def _end_of(decl, error: ModelError):
+    id = getattr(getattr(error, "element_id", None), "value", None)
+    return {decl.source.text: decl.source, decl.target.text: decl.target}.get(id)
+
+
+def _ensure_view_kind(kind: str) -> None:
+    if kind not in {k.value for k in ViewKind}:
+        raise UnknownViewKind(kind)
+
+
 def _ensure_kind(kind: str) -> None:
     if kind not in {k.value for k in ElementKind}:
         raise UnknownTheme(kind)
 
 
 class _Translator:
-    """Language -> Model: walks the parse tree and builds the aggregate."""
-
-    def __init__(self, source: str) -> None:
+    def __init__(self, source: str, has_views: bool) -> None:
         self.source = source
+        self.has_views = has_views
         self.model = C4Model()
+        if has_views:
+            self.model.use_views()
+        self.view_spans: dict[ViewId, ViewSpans] = {}
+        self.over_view_limit = False
+        self.outside: list[tuple[str, str, object]] = []
         self.spans: dict[ElementId, SourceSpan] = {}
+        self.group_spans: dict[Name, SourceSpan] = {}
         self.relationship_spans: list[SourceSpan] = []
         self.errors: list[DiagramError] = []
         self.unknown: list[UnknownReference] = []
@@ -129,16 +166,20 @@ class _Translator:
         self.failed_ids: set[str] = set()
         self.themed: dict[str, int] = {}
         self.drawn: dict[tuple[str, str, str], int] = {}
-        self.zero_gaps: list[tuple[ElementId, ElementId, object]] = []
+        self.zero_gaps: dict[ViewId | None, tuple[ZeroGap, ...]] = {}
+        self.reported: set[tuple[int, int, str]] = set()
 
     def run(self, step, token, locate=None) -> bool:
-        """Apply one translation step. A model error is reported at the token
-        ``locate(error)`` returns, else at ``token``."""
+        """A model error is reported at the token ``locate(error)`` returns, else at ``token``."""
         try:
             step()
         except ModelError as error:
             if isinstance(error, UnknownElement) and error.element_id.value in self.failed_ids:
                 return False
+            if isinstance(error, TooManyViews):
+                if self.over_view_limit:
+                    return False
+                self.over_view_limit = True
             if locate is not None:
                 token = locate(error) or token
             suggestion = suggestion_line = None
@@ -148,12 +189,25 @@ class _Translator:
                     suggestion_line = self.spans[ElementId(suggestion)].line
             elif isinstance(error, UnknownTheme):
                 suggestion = suggest(error.kind, [k.value for k in ElementKind])
+            elif isinstance(error, UnknownViewKind):
+                suggestion = suggest(error.kind, [k.value for k in ViewKind])
             message = str(error)
             if isinstance(error, DuplicateElement):
                 message = f"{message} on line {self.spans[error.element_id].line}"
-            reported = self.error(message, token, suggestion, suggestion_line)
+            elif isinstance(error, DuplicateGroup):
+                message = f"{message} on line {self.group_spans[error.name].line}"
+            elif isinstance(error, DuplicateView):
+                message = f"{message} on line {self.view_spans[error.view].scope.line}"
+            if (token.line, token.column, message) in self.reported:
+                return False
+            self.reported.add((token.line, token.column, message))
+            if isinstance(error, MissingSides) or (isinstance(error, WrongScope) and error.scope is None):
+                reported = self.error_at(message, token.line, token.column + len(token.text), 1)
+            else:
+                reported = self.error(message, token, suggestion, suggestion_line)
             if isinstance(error, UnknownElement) and suggestion is None:
-                reported = replace(reported, hint="declare it with person, container or system")
+                kinds = either(k.value for k in ElementKind)
+                reported = replace(reported, hint=f"declare it with {kinds}")
             self.errors.append(reported)
             if isinstance(error, UnknownElement):
                 self.unknown.append(UnknownReference(error.element_id.value, reported))
@@ -161,21 +215,26 @@ class _Translator:
         return True
 
     def valid_attributes(self, decl) -> bool:
-        """Report every attribute name the declaration kind does not accept,
-        and every repeated one."""
-        kind, allowed = ATTRIBUTES[type(decl)]
+        if isinstance(decl, VellumParser.ViewSidesContext):
+            owner, allowed = "an arrow in a view", VIEW_SIDES
+        else:
+            kind, allowed = ATTRIBUTES[type(decl)]
+            owner = f"a {kind}"
         ok = True
         seen: set[str] = set()
         for attribute in _attribute_contexts(decl):
             name = attribute.ID().getText()
             if name not in allowed:
-                self.errors.append(
-                    self.error(
-                        f"a {kind} has no '{name}'; expected {either(allowed)}",
-                        attribute.ID().getSymbol(),
-                        suggest(name, allowed),
-                    )
+                error = self.error(
+                    f"{owner} has no '{name}'; expected {either(allowed)}",
+                    attribute.ID().getSymbol(),
+                    suggest(name, allowed),
                 )
+                number = attribute.value().NUMBER()
+                placeable = isinstance(decl, (VellumParser.PersonDeclContext, VellumParser.ContainerDeclContext))
+                if placeable and number is not None and name in [axis.value for axis in Axis]:
+                    error = replace(error, hint=f"write {name}: {number}")
+                self.errors.append(error)
                 ok = False
             elif name in seen:
                 self.errors.append(
@@ -188,8 +247,6 @@ class _Translator:
         return ok
 
     def valid_quoting(self, name: str, value) -> bool:
-        """Report a text attribute whose value is not in quotes, or another
-        attribute's value that is."""
         quoted = value.STRING() is not None
         if (name in TEXT_ATTRIBUTES) == quoted:
             return True
@@ -202,14 +259,12 @@ class _Translator:
         return False
 
     def valid_text(self, string, word: str) -> bool:
-        """Report a name or description written as empty quotes."""
         if string.text != '""':
             return True
         self.errors.append(self.error(f"the {word} is empty", string))
         return False
 
     def escapes(self, stream) -> None:
-        """Report every escape in a quoted text other than \\" and \\\\."""
         for token in stream.tokens:
             if token.type != VellumParser.STRING or token.channel != Token.DEFAULT_CHANNEL:
                 continue
@@ -226,7 +281,6 @@ class _Translator:
                 )
 
     def valid_choices(self, decl) -> bool:
-        """Report every enum-valued attribute whose value is not allowed."""
         choices = CHOICES.get(type(decl), {})
         ok = True
         for attribute in _attribute_contexts(decl):
@@ -262,7 +316,7 @@ class _Translator:
         suggestion: str | None = None,
         suggestion_line: int | None = None,
     ) -> DiagramError:
-        """An error at 0-based ``column`` of ``line``."""
+        """``column`` is 0-based."""
         col = column + 1
         return DiagramError(
             message,
@@ -276,16 +330,30 @@ class _Translator:
 
     def _declared_ids(self) -> list[str]:
         m = self.model
-        return [e.id.value for e in (*m.persons, *m.systems, *m.containers)]
+        return [e.id.value for e in (*m.persons, *m.systems, *m.containers, *m.components)]
 
-    def declare(self, decl, system: ElementId | None) -> None:
+    def group(self, decl) -> Name | None:
+        """None if it has an error, which is reported."""
+        token = decl.STRING().getSymbol()
+        name = Name(_unquote(token.text))
+        if not self.valid_text(token, "name"):
+            return None
+        if not self.run(lambda: self.model.add_group(name), token):
+            return None
+        self.group_spans[name] = _span(token)
+        return name
+
+    def declare(self, decl, parent: ElementId | Name | None) -> None:
+        """``parent`` is the element or group whose block ``decl`` is in."""
         token = decl.ID().getSymbol()
         if isinstance(decl, VellumParser.PersonDeclContext):
-            step = lambda: self._person(decl)  # noqa: E731
+            step = lambda: self._person(decl, parent)  # noqa: E731
         elif isinstance(decl, VellumParser.SystemDeclContext):
-            step = lambda: self._system(decl)  # noqa: E731
+            step = lambda: self._system(decl, parent)  # noqa: E731
+        elif isinstance(decl, VellumParser.ComponentDeclContext):
+            step = lambda: self._component(decl, parent)  # noqa: E731
         else:
-            step = lambda: self._container(decl, system)  # noqa: E731
+            step = lambda: self._container(decl, parent)  # noqa: E731
         text = self.valid_text(decl.STRING().getSymbol(), "name") & self.valid_descriptions(decl)
         if not (text and self.valid_attributes(decl) and self.valid_choices(decl)):
             self._failed(decl)
@@ -296,9 +364,7 @@ class _Translator:
             return values.get("color") if isinstance(error, InvalidColor) else None
 
         if self.run(step, token, locate):
-            self.spans[ElementId(token.text)] = SourceSpan(
-                token.line, token.column, len(token.text)
-            )
+            self.spans[ElementId(token.text)] = _span(token)
         else:
             self._failed(decl)
 
@@ -316,58 +382,164 @@ class _Translator:
             self.failed_ids.add(decl.ID().getText())
 
     def place(self, decl) -> None:
-        if isinstance(decl, VellumParser.SystemDeclContext) or id(decl) in self.failed:
+        placements = _placements(decl)
+        token = decl.ID().getSymbol()
+        if self.has_views:
+            for placement in placements:
+                if placement.relation() is not None:
+                    self.references[placement.relation().ID().getText()] += 1
+                self.outside.append(
+                    (f"'{token.text}' is placed outside a view", "move it into a view", placement.start)
+                )
             return
-        element_id = ElementId(decl.ID().getText())
-        for prop in decl.property_():
-            placement = prop.placement()
-            if placement is None:
-                continue
-            if placement.NUMBER() is not None:
-                axis = Axis(placement.AXIS().getText()[0])
-                value = float(placement.NUMBER().getText())
-                if value > MAX_LENGTH:
-                    self.errors.append(
-                        self.error(
-                            f"{axis.value} must be at most {MAX_LENGTH:g}",
-                            placement.NUMBER().getSymbol(),
-                        )
-                    )
-                    continue
-                absolute = Absolute(axis, Length(value))
-                self.run(
-                    lambda: self.model.place(element_id, absolute),
-                    placement.AXIS().getSymbol(),
-                )
-                continue
-            relation = placement.relation()
-            self.references[relation.ID().getText()] += 1
-            axis_placement = _axis_placement(relation)
-            gap = relation.gap()
-            if gap is not None and float(gap.NUMBER().getText()) > MAX_LENGTH:
-                self.errors.append(
-                    self.error(f"gap must be at most {MAX_LENGTH:g}", gap.NUMBER().getSymbol())
-                )
-                continue
-            prefix = placement.AXIS()
-            if prefix is not None and prefix.getText()[0] != axis_placement.axis.value:
-                keyword = (relation.direction() or relation.alignment()).getText()
+        if id(decl) in self.failed:
+            return
+        if isinstance(decl, (VellumParser.SystemDeclContext, VellumParser.ComponentDeclContext)):
+            if placements:
+                kind, _ = ATTRIBUTES[type(decl)]
+                self.errors.append(self.error(f"a {kind} is placed in a view", placements[0].start))
+            return
+        for placement in placements:
+            if placement.relation() is not None:
+                self.references[placement.relation().ID().getText()] += 1
+            self._place(token, placement, None)
+
+    def _place(self, element, placement, view: ViewId | None) -> None:
+        element_id = ElementId(element.text)
+
+        def locate(error: ModelError):
+            if isinstance(error, SystemReference) and error.use == "place":
+                return element
+            return keyword if isinstance(error, ConflictingPlacement) else None
+
+        if placement.NUMBER() is not None:
+            keyword = placement.AXIS().getSymbol()
+            axis = Axis(placement.AXIS().getText()[0])
+            value = float(placement.NUMBER().getText())
+            if value > MAX_LENGTH:
                 self.errors.append(
                     self.error(
-                        f"'{keyword}' places on the {axis_placement.axis.value} axis;"
-                        f" use '{axis_placement.axis.value}:'",
-                        prefix.getSymbol(),
+                        f"{axis.value} must be at most {MAX_LENGTH:g}", placement.NUMBER().getSymbol()
                     )
                 )
-                continue
-            keyword = (relation.direction() or relation.alignment()).start
-            placed = self.run(
-                lambda: self.model.place(element_id, axis_placement),
-                relation.ID().getSymbol(),
-                lambda error: keyword if isinstance(error, ConflictingPlacement) else None,
+                return
+            absolute = Absolute(axis, Length(value))
+            self.run(lambda: self.model.place(element_id, absolute, view), keyword, locate)
+            return
+        relation = placement.relation()
+        keyword = (relation.direction() or relation.alignment()).start
+        axis_placement = _axis_placement(relation)
+        gap = relation.gap()
+        if gap is not None and float(gap.NUMBER().getText()) > MAX_LENGTH:
+            self.errors.append(
+                self.error(f"gap must be at most {MAX_LENGTH:g}", gap.NUMBER().getSymbol())
             )
-            if placed and gap is not None and float(gap.NUMBER().getText()) == 0:
-                self.zero_gaps.append((element_id, axis_placement.target, gap.NUMBER().getSymbol()))
+            return
+        prefix = placement.AXIS()
+        if prefix is not None and prefix.getText()[0] != axis_placement.axis.value:
+            self.errors.append(
+                self.error(
+                    f"'{keyword.text}' places on the {axis_placement.axis.value} axis;"
+                    f" use '{axis_placement.axis.value}:'",
+                    prefix.getSymbol(),
+                )
+            )
+            return
+        placed = self.run(
+            lambda: self.model.place(element_id, axis_placement, view),
+            relation.ID().getSymbol(),
+            locate,
+        )
+        if placed and gap is not None and float(gap.NUMBER().getText()) == 0:
+            zero = ZeroGap(element_id, axis_placement.target, _span(gap.NUMBER().getSymbol()))
+            self.zero_gaps[view] = (*self.zero_gaps.get(view, ()), zero)
+
+    def view(self, decl) -> None:
+        kind = decl.viewKind().kind
+        scope = decl.SCOPE().getSymbol() if decl.SCOPE() is not None else None
+        view = self._add_view(kind, scope)
+        placed: dict[ElementId, SourceSpan] = {}
+        sides: dict[tuple[ElementId, ElementId], SourceSpan] = {}
+        hidden: dict[ElementId, SourceSpan] = {}
+        references: list[tuple[ElementId, SourceSpan]] = []
+        if view is not None:
+            self.view_spans[view] = ViewSpans(_span(scope or kind), placed, sides, hidden=hidden)
+
+        def known(token) -> bool:
+            references.append((ElementId(token.text), _span(token)))
+            return self._known(token)
+
+        for line in decl.viewLine():
+            if line.viewPlacement() is not None:
+                element = line.viewPlacement().ID().getSymbol()
+                element_known = known(element)
+                placed.setdefault(ElementId(element.text), _span(element))
+                for placement in line.viewPlacement().placement():
+                    relation = placement.relation()
+                    target_known = relation is None or known(relation.ID().getSymbol())
+                    if view is not None and element_known and target_known:
+                        self._place(element, placement, view)
+            elif line.viewHide() is not None:
+                element = line.viewHide().ID().getSymbol()
+                hidden.setdefault(ElementId(element.text), _span(element))
+                if known(element) and view is not None:
+                    self.run(lambda: self.model.hide(ElementId(element.text), view), element)
+            else:
+                arrow = line.viewSides()
+                ends_known = [known(arrow.source), known(arrow.target)]
+                sides.setdefault(
+                    (ElementId(arrow.source.text), ElementId(arrow.target.text)), _arrow_span(arrow)
+                )
+                self._route_sides(arrow, view if all(ends_known) else None)
+        if view is not None:
+            self.view_spans[view] = replace(self.view_spans[view], references=tuple(references))
+
+    def _add_view(self, kind, scope) -> ViewId | None:
+        """None if it has an error, which is reported."""
+        id = ElementId(scope.text) if scope is not None else None
+        if scope is not None and kind.text == ViewKind.LANDSCAPE.value:
+            self.errors.append(self.error(str(WrongScope(ViewKind.LANDSCAPE, id, None)), scope))
+            return None
+        scope_known = scope is None or self._known(scope)
+        if not self.run(lambda: _ensure_view_kind(kind.text), kind) or not scope_known:
+            return None
+        if not self.run(lambda: self.model.add_view(kind.text, id), scope or kind):
+            return None
+        return ViewId(ViewKind(kind.text), id)
+
+    def _known(self, token) -> bool:
+        """Also counts the reference."""
+        self.references[token.text] += 1
+        return self.run(lambda: self.model.element(ElementId(token.text)), token)
+
+    def _route_sides(self, decl, view: ViewId | None) -> None:
+        """The line is checked even when ``view`` is None."""
+        description = decl.STRING()
+        if description is not None:
+            reported = self.error("an arrow in a view takes no description", description.getSymbol())
+            self.errors.append(replace(reported, hint="write the arrow outside the view"))
+        valid = self.valid_attributes(decl) and self.valid_choices(decl)
+        if view is None or not valid or description is not None:
+            return
+        attrs = _attributes(decl)
+        sides = ArrowSides(_opt(Side, attrs.get("from")), _opt(Side, attrs.get("to")))
+        source, target = ElementId(decl.source.text), ElementId(decl.target.text)
+        self.run(
+            lambda: self.model.route_sides(source, target, sides, view),
+            decl.target,
+            lambda error: decl.source
+            if isinstance(error, ConflictingSides)
+            else _end_of(decl, error),
+        )
+
+    def outside_views(self) -> list[DiagramNote]:
+        """The first is reported as an error; the others are notes."""
+        if not self.outside:
+            return []
+        first, *others = sorted(self.outside, key=lambda o: (o[2].line, o[2].column))
+        message, hint, token = first
+        self.errors.append(replace(self.error(message, token), hint=hint))
+        return [DiagramNote(m, t.line, t.column + 1, len(t.text)) for m, _, t in others]
 
     def theme(self, decl) -> None:
         kind = decl.themeKind().kind
@@ -400,11 +572,14 @@ class _Translator:
 
     def relate(self, decl) -> None:
         source, target = decl.source, decl.target
-        self.references.update((source.text, target.text))
-        known = [
-            self.run(lambda end=end: self.model.element(ElementId(end.text)), end)
-            for end in (source, target)
-        ]
+        known = [self._known(end) for end in (source, target)]
+        if self.has_views:
+            message = f"the sides of {source.text} -> {target.text} are set outside a view"
+            self.outside.extend(
+                (message, "move them into a view", a.ID().getSymbol())
+                for a in decl.attribute()
+                if a.ID().getText() in VIEW_SIDES
+            )
         description = decl.STRING().getSymbol()
         valid = self.valid_text(description, "description")
         valid = self.valid_attributes(decl) and self.valid_choices(decl) and valid
@@ -421,6 +596,8 @@ class _Translator:
             )
             return
         attrs = _attributes(decl)
+        if self.has_views:
+            attrs = {name: value for name, value in attrs.items() if name not in VIEW_SIDES}
         related = self.run(
             lambda: self.model.relate(
                 ElementId(source.text),
@@ -432,36 +609,11 @@ class _Translator:
             ),
             # Report a bad endpoint at its own token.
             target if source.text in self._declared_ids() else source,
-            lambda error: {source.text: source, target.text: target}.get(
-                getattr(getattr(error, "element_id", None), "value", None)
-            ),
+            lambda error: _end_of(decl, error),
         )
         if related:
             self.drawn[drawn] = source.line
-            end = target.column + len(target.text) if target.line == source.line else None
-            length = end - source.column if end is not None else len(source.text)
-            self.relationship_spans.append(SourceSpan(source.line, source.column, length))
-
-    def gap_warnings(self) -> tuple[DiagramWarning, ...]:
-        """A warning at each zero gap between two elements an arrow joins."""
-        warnings = []
-        for element, target, token in self.zero_gaps:
-            arrow = next(
-                (r for r in self.model.relationships if {r.source, r.target} == {element, target}),
-                None,
-            )
-            if arrow is not None:
-                col = token.column + 1
-                warnings.append(
-                    DiagramWarning(
-                        f"no room for the arrow {arrow.source} -> {arrow.target}",
-                        token.line,
-                        col,
-                        len(token.text),
-                        snippet(self.source, token.line, col, len(token.text)),
-                    )
-                )
-        return tuple(warnings)
+            self.relationship_spans.append(_arrow_span(decl))
 
     def _named(self, decl) -> tuple[ElementId, Name, dict[str, str]]:
         return (
@@ -470,22 +622,24 @@ class _Translator:
             _attributes(decl),
         )
 
-    def _person(self, decl) -> None:
+    def _person(self, decl, group: Name | None) -> None:
         element_id, name, attrs = self._named(decl)
         self.model.add_person(
             element_id,
             name,
             _opt(Description, attrs.get("desc")),
             color=_opt(Color, attrs.get("color")),
+            group=group,
         )
 
-    def _system(self, decl) -> None:
+    def _system(self, decl, group: Name | None) -> None:
         element_id, name, attrs = self._named(decl)
         self.model.add_system(
             element_id,
             name,
             _opt(Description, attrs.get("desc")),
             color=_opt(Color, attrs.get("color")),
+            group=group,
         )
 
     def _container(self, decl, system: ElementId | None) -> None:
@@ -500,18 +654,40 @@ class _Translator:
             color=_opt(Color, attrs.get("color")),
         )
 
+    def _component(self, decl, container: ElementId) -> None:
+        element_id, name, attrs = self._named(decl)
+        self.model.add_component(
+            element_id,
+            name,
+            container=container,
+            technology=_opt(Technology, attrs.get("tech")),
+            description=_opt(Description, attrs.get("desc")),
+            color=_opt(Color, attrs.get("color")),
+        )
 
-def _declarations(tree) -> list[tuple[object, ElementId | None]]:
-    """Every declaration in source order, with the system that encloses it."""
-    out: list[tuple[object, ElementId | None]] = []
+
+def _declarations(tree, group_of) -> list[tuple[object, ElementId | Name | None]]:
+    """In source order, each with the element whose block it is in, or ``group_of`` its group."""
+    out: list[tuple[object, ElementId | Name | None]] = []
+
+    def add(decl, parent: ElementId | Name | None) -> None:
+        out.append((decl, parent))
+        own = ElementId(decl.ID().getText())
+        if isinstance(decl, VellumParser.SystemDeclContext):
+            for container in decl.containerDecl():
+                add(container, own)
+        elif isinstance(decl, VellumParser.ContainerDeclContext):
+            out.extend((component, own) for component in decl.componentDecl())
+
     for statement in tree.statement():
         decl = statement.personDecl() or statement.containerDecl() or statement.systemDecl()
-        if decl is None:
-            continue
-        out.append((decl, None))
-        if isinstance(decl, VellumParser.SystemDeclContext):
-            system = ElementId(decl.ID().getText())
-            out.extend((member, system) for member in decl.containerDecl())
+        if decl is not None:
+            add(decl, None)
+        elif statement.groupDecl() is not None:
+            name = group_of(statement.groupDecl())
+            for member in statement.groupDecl().getChildren():
+                if isinstance(member, (VellumParser.PersonDeclContext, VellumParser.SystemDeclContext)):
+                    add(member, name)
     return out
 
 
@@ -530,24 +706,30 @@ class AntlrModelSourceParser:
         parser.addErrorListener(listener)
         lexer_errors, comments = hide_foreign_comments(source, lexer_listener.errors, stream)
         mark_relationship_sources(stream)
-        parser._errHandler = StatementRecovery(lexer_errors)
+        mark_view_scopes(stream)
+        mark_view_lines(stream)
+        parser._errHandler = StatementRecovery(lexer_errors, stream)
         tree = parser.diagram()
         if lexer_errors or listener.errors:
             raise SourceError(tuple(one_per_statement(lexer_errors, listener.errors, stream, comments)))
 
-        translator = _Translator(source)
+        views = [s.viewDecl() for s in tree.statement() if s.viewDecl() is not None]
+        translator = _Translator(source, has_views=bool(views))
         translator.escapes(stream)
         for statement in tree.statement():
             if statement.themeDecl() is not None:
                 translator.theme(statement.themeDecl())
-        declarations = _declarations(tree)
-        for decl, system in declarations:
-            translator.declare(decl, system)
+        declarations = _declarations(tree, translator.group)
+        for decl, parent in declarations:
+            translator.declare(decl, parent)
         for decl, _ in declarations:
             translator.place(decl)
         for statement in tree.statement():
             if statement.relationshipDecl() is not None:
                 translator.relate(statement.relationshipDecl())
+        for view in views:
+            translator.view(view)
+        outside = translator.outside_views()
         if translator.errors:
             errors, notes = blame_declarations(
                 translator.errors,
@@ -556,11 +738,13 @@ class AntlrModelSourceParser:
                 translator.references,
                 source,
             )
-            raise SourceError(tuple(errors), tuple(notes))
+            raise SourceError(tuple(errors), (*notes, *outside))
         return ParsedDiagram(
             translator.model,
             translator.spans,
             source,
             tuple(translator.relationship_spans),
-            translator.gap_warnings(),
+            view_spans=translator.view_spans,
+            zero_gaps=translator.zero_gaps,
+            group_spans=translator.group_spans,
         )

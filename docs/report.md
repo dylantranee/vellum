@@ -4,17 +4,20 @@ Class project report.
 
 ## 1. Goal
 
-C4 container diagrams are usually drawn by hand in a vector editor, or written in
+C4 diagrams are usually drawn by hand in a vector editor, or written in
 a text tool that either needs absolute coordinates or lays everything out
 automatically and gives you little control. Vellum sits between those two options.
 The author states what each element is and where it sits relative to its
-neighbours (`right-of reader gap=230`, `y: align-top tui`). The compiler sizes
-every box from its text, solves the positions, draws the system boundary and
-routes the relationships.
+neighbours (`right-of reader gap=230`, `align-top tui`). The compiler sizes
+every box from its text, solves the positions, draws the boundaries and routes
+the relationships. A file is one model, and its views draw it as system context,
+landscape, container and component diagrams.
 
 The acceptance target was a real diagram: the MangaHub container diagram in
 `docs/reference/mangahub.png`. `examples/mangahub.c4` has to reproduce its
-structure and style, though not its exact pixels.
+structure and style, though not its exact pixels. The context diagram and the
+component diagram of its backend, in the same folder, were added as targets
+with the views.
 
 ## 2. Language design
 
@@ -22,12 +25,13 @@ structure and style, though not its exact pixels.
 
 - **Declarative and relative.** Coordinates are derived, not written. The
   absolute form (`x: 120`) exists but is the exception.
-- **C4 vocabulary as keywords.** `person`, `container`, `system`, `theme` and
-  `->` map one-to-one onto the ubiquitous language of the domain model, so a
+- **C4 vocabulary as keywords.** `person`, `system`, `container`, `component`,
+  `view`, `theme` and `->` map one-to-one onto the ubiquitous language of the domain model, so a
   reader of the source and a reader of the model code use the same words.
 - **One statement per element.** Everything about an element (name, technology,
-  shape, description, position) is in its declaration. Relationships are
-  separate statements after the elements.
+  shape, description) is in its declaration, once, however many views show it.
+  Its position belongs to a view, or to the declaration in a file with no view.
+  Relationships are separate statements.
 - **Newlines don't matter.** Long declarations can wrap freely, as they do in the
   MangaHub example.
 - **Comments are `//`**, because `#` is taken by hex colors.
@@ -91,6 +95,11 @@ the statements they apply to in [`docs/language.md`](language.md).
 | Orthogonal routing: straight, then L, then Z, with side hints | General shortest-path routing | It covers C4 diagrams with a simple, testable algorithm. Hints (`from=`, `to=`) let the author override it where it matters. |
 | Text measured by estimation (`0.55 em` per Latin glyph, `1 em` for East Asian wide glyphs, bold ×1.1) | Real font metrics | No font files and no native dependencies. Measuring sits behind the `TextLayout` port, so a real-metrics adapter can replace it. |
 | Labels: description plus `[tech]`, wrapped to ≤ 180 px, white background | Labels along the line | The white background keeps the line from running through the text. Labels never straddle a boundary line; on an arrow that crosses one, the label sits on the source side. |
+| `group "Name" { ... }` around people and systems, drawn only in a landscape | Groups in every view; groups inside groups | C4's own landscape example groups by owner. The other views have a scope, whose boundary already says what belongs to what. |
+| A gap too small for the label of an arrow from a person grows, with a warning | Label across the boundary line; label in narrow lines; label above the arrow | The label stays outside the system, on its arrow and with no word alone. Everything beyond the line moves by the same amount, so no two boxes come closer. |
+| Rounded bends; arrows meet the body of a person, whose middle counts as the person's middle | Square bends; the whole figure as one rectangle | An arrow used to start in the empty space beside a head, and boxes level with the figure stood above its body. |
+| One model, many views; an arrow is lifted to the nearest shown element | One file per diagram | An element is described once, and the levels cannot disagree. A written arrow replaces the lifted ones, so the author keeps the wording. |
+| A context view lays out people, scope and the rest in three columns, and an unplaced box keeps its column | One row; or unplaced boxes below everything placed | A context view needs no placement. Placing one box doesn't disturb the others, and a new neighbour causes no overlap. |
 | A frozen SVG contract (`docs/svg-contract.md`) | Snapshot tests of whole SVG files | Tests read `data-*` attributes and classes, so renderer styling can change without breaking them. |
 | Hand-written SVG writer | An SVG library | The output is small and fully specified, so a library would not save anything. |
 | Generated parser committed | Generate at install time | Graders and CI don't need Java. |
@@ -99,7 +108,7 @@ the statements they apply to in [`docs/language.md`](language.md).
 There is one known visual deviation from the reference. The plan first placed
 backend.db with `below backend`, which centers it under Backend. That put it in
 the path of the `release -> backend` arrow, which enters Backend's bottom. The
-example now places it with `x: right-of release gap=274`, which matches the
+example now places it with `right-of release gap=287`, which matches the
 reference, where backend.db sits to the right of that arrow.
 
 ## 4. Architecture
@@ -115,7 +124,7 @@ flowchart LR
         G["Vellum.g4 + generated parser<br/>parse tree with line/col"]
     end
     subgraph Model["Model context, core<br/>(domain/model)"]
-        M["C4Model aggregate<br/>Person, Container, SoftwareSystem,<br/>Relationship, Theme, Placement"]
+        M["C4Model aggregate<br/>Person, SoftwareSystem, Container,<br/>Component, Relationship, View<br/>-> Projection of each view"]
     end
     subgraph Layout["Layout context<br/>(domain/layout)"]
         L["LayoutProblem (sized nodes)<br/>PlacementSolver, OrthogonalRouter<br/>-> Scene"]
@@ -130,9 +139,9 @@ flowchart LR
 
 - **Language → Model.** The parser adapter walks the parse tree and calls the
   aggregate's commands. It returns `ParsedDiagram(model, spans)`, which records
-  the source span of every declaration.
-- **Model → Layout.** The application translator turns elements into sized
-  `LayoutNode`s. It wraps and measures text through the `TextLayout` port. The
+  the source span of every declaration and of every line in a view.
+- **Model → Layout.** `C4Model.project(view)` says what a view shows. The
+  application translator turns that `Projection` into sized `LayoutNode`s. It wraps and measures text through the `TextLayout` port. The
   layout context never measures text and never sees C4 types. Its ids are plain
   strings.
 - **Layout → Rendering.** The `Scene` is fully positioned, so the renderer
@@ -195,23 +204,31 @@ than by convention:
 ### 4.3 Domain model
 
 - **Aggregate root `C4Model`.** Its commands are `add_person`, `add_system`,
-  `add_container`, `relate`, `define_theme` and `place`. Every rule in
+  `add_container`, `add_component`, `relate`, `define_theme`, `add_view`, `place`,
+  `hide` and `route_sides`. Every rule in
   [`docs/language.md`](language.md) that does not need geometry is enforced
   here.
-- **Entities:** `Person`, `Container`, `SoftwareSystem`, `Relationship`.
+- **Entities:** `Person`, `SoftwareSystem`, `Container`, `Component`,
+  `Relationship`, and `View`, identified by its kind and scope and changed only
+  through the root. A file with no view has one implicit view.
 - **Value objects:** `ElementId`, `Name`, `Description`, `Technology`, `Color`,
   `Length`, `Theme`, `Placement` (per axis, one of `Directional`, `Aligned` or
-  `Absolute`), `Side`, `ContainerShape`.
+  `Absolute`), `Side`, `ContainerShape`, `ViewKind`, `ArrowSides`, and
+  `Projection`, what one view shows.
 - **Errors:** `DuplicateElement`, `UnknownElement`, `SystemReference`,
   `SelfRelationship`, `PlacementCycle`, `ConflictingPlacement`, `UnknownTheme`,
-  `InvalidColor`. The layout context adds `NodeOverlap` and `BoundaryOverlap`.
+  `InvalidColor`, and for views, among others, `WrongScope`, `DuplicateView`,
+  `NotInView` and `NoSuchArrow`. The layout context adds `NodeOverlap`,
+  `BoundaryOverlap` and `BoundariesOverlap`.
 
 ### 4.4 Pipeline
 
 `CompileDiagram.execute(source)` runs these steps:
 
 1. Parse to `ParsedDiagram` (syntax and model errors are raised as `SourceError`).
-2. Translate to a `LayoutProblem`, measuring text through `TextLayout`.
+   Steps 2 to 7 then run once for each view.
+2. Project the view and translate it to a `LayoutProblem`, measuring text through
+   `TextLayout`.
 3. Solve the placements.
 4. Compose the scene, shifting it into a 40 px margin.
 5. Route the edges and place their labels.
@@ -229,13 +246,15 @@ freely.
 
 | Seam | Catches | Misses | Tests |
 |---|---|---|---|
-| `CompileDiagram.execute` / `CheckDiagram.execute` | behavior end to end, asserted on the frozen SVG contract | exact geometry | 54 |
-| `C4Model` API | invariants | syntax, geometry | 40 |
-| `PlacementSolver.solve` / `OrthogonalRouter.route` | coordinates, route shapes, ports, labels | parsing, rendering | 40 |
-| `ModelSourceParser.parse` | grammar acceptance and rejection, line/col, suggestions | layout, rendering | 14 |
+| `CompileDiagram.execute` / `CheckDiagram.execute` | behavior end to end, asserted on the frozen SVG contract | exact geometry | 208 |
+| `C4Model` API | invariants, what each view shows | syntax, geometry | 105 |
+| `PlacementSolver.solve` / `OrthogonalRouter.route` | coordinates, route shapes, ports, labels | parsing, rendering | 222 |
+| `ModelSourceParser.parse` | grammar acceptance and rejection, line/col, suggestions | layout, rendering | 347 |
 
-Three more smoke tests run `vellum build` and `vellum check` through the composition
-root (`tests/test_bootstrap.py`), with the real adapters.
+Another 34 tests run the command line through the composition root
+(`tests/test_bootstrap.py`, `tests/adapters/cli/`), with the real adapters. The web
+redesign added 159 tests of the web adapter and 156 of the TypeScript modules
+(section 6.5). The counts are from the end of the views run.
 
 Rules that kept the tests honest:
 
@@ -273,14 +292,15 @@ step. From phase 5 onward, every cycle is two commits:
    `strict`, the test suite would fail if the test had started passing before
    the code went in.
 
-Phase 5 has 19 such red commits. The earlier history cannot be fixed without
+Phase 5 has 19 such red commits. The views run (section 6.6) went back to one
+commit per green cycle, so its history does not show the red step either. The earlier history cannot be fixed without
 rewriting it, so this section records the deviation instead.
 
 ### 5.3 MangaHub acceptance
 
 `tests/application/test_mangahub_acceptance.py` compiles `examples/mangahub.c4`
 twice, once with the estimated text layout and once with the fixed-width fake.
-It checks facts read off the reference image:
+For the containers view it checks facts read off the reference image:
 
 - 2 persons, both left of the boundary, with Reader above Admin
 - 1 boundary labelled `MangaHub` and `[Software System]`
@@ -294,6 +314,11 @@ It checks facts read off the reference image:
   backend→redis have exactly one bend each, and the other five are straight
 - tui→backend and backend→redis attach to Backend's top at distinct points
 - each label reads as its description followed by `[tech]`
+
+`test_mangahub_views_acceptance.py` does the same for the context view (4 boxes,
+3 arrows) and the Backend's components view (9 boxes, 10 arrows, the container
+boundary inside the system's). In the context view the reference puts people on
+top; Vellum puts them on the left, by choice.
 
 ## 6. How the project was built: a multi-agent AI workflow
 
@@ -417,6 +442,36 @@ that compared screenshots with the boards. Its findings (button heights,
 `gap` highlighted as a keyword, an active-line tint the mockups do not have,
 an 8 px divider target) were fixed; the rest are recorded as deviations.
 
+### 6.6 Views
+
+A third run added the context, landscape and component diagrams. The plan was
+again written and approved first; the tabs, the landing section and the wording
+were picked from mockups while the agents built the rest.
+
+There were nine agents. One refactored to a single implicit view and froze the
+new interfaces. Two worked in parallel worktrees, on layout and on the parser.
+One merged them and built the views slice by slice, the command line and the
+MangaHub example. Then came one for the web pages and one for the documents, two
+read-only reviewers, and one that fixed what they found. The layout agent
+stopped at a contradiction in the plan (where an unplaced box goes once another
+is placed) and the student decided it.
+
+The reviewers returned 16 findings, one of them twice. None was a wrong drawing
+of the reference. The ones that led to a fix in the code:
+
+- one drawing written to a directory or a missing folder ended in a traceback
+- dense views were slow, because each label was compared with every other one;
+  the router now looks only at what is near (44 to 13 seconds for the worst case
+  measured, with identical drawings)
+- two tabs could have the same label
+- the model projected a view whose lines name something it does not draw
+- a keyword used as an id got a misleading message when the view was written on
+  one line
+- MangaHub's card on the landing page opened the playground on another drawing
+
+Rules without a test got one. The findings left open are listed as limitations
+or were decisions for the student.
+
 ## 7. Limitations
 
 - **Text width is estimated**, not measured from a font. Long labels can come out
@@ -425,17 +480,26 @@ an 8 px divider target) were fixed; the rest are recorded as deviations.
   - Each edge is routed on its own. Two edges can still share a segment (for
     example, two Z routes through the same midline). Their labels then compete
     for space, and the second label may overlap the first, with a warning.
-  - Routes avoid nodes but not other routes or the boundary line.
+  - Routes avoid nodes but not other routes, the boundary line or a boundary's
+    name. An arrow through a name gives no warning, and neither does a label
+    that covers another arrow's line.
   - The label candidates are five fixed slots around the midpoint of the
     longest segment. If none of them is clear, the label stays centered and a
     warning is printed.
 - **Placement is not optimized.** The solver applies constraints exactly. It
-  reports overlaps but doesn't resolve them. Unconstrained roots are simply laid
-  out left to right.
-- **Only container diagrams.** There are no context, component or deployment
-  views, no nested systems, and no notes or legends.
-- **Systems cannot be relationship endpoints.** C4 context diagrams relate to
-  systems, but here a system is drawn only as a boundary.
+  reports overlaps but doesn't resolve them. Only a context view has a layout of
+  its own. In every other drawing unconstrained elements are laid out left to
+  right, so a containers, components or landscape view needs placement to read
+  well: without it, arrows cross boxes and labels, with warnings.
+- **Four kinds of view.** Context, landscape, container and component diagrams
+  exist. There are no deployment, dynamic or code diagrams, no nested systems,
+  and no titles, notes or legends in a drawing.
+- **Views are all or nothing.** Once a file has a view, placement and sides go
+  inside views only. A file with no view keeps the rules of a single container
+  diagram, where a system is only a boundary and cannot be an arrow's end.
+- **Size is limited.** A file has at most 50 views and draws at most 5,000 arrows
+  over all of them, about 240 times the MangaHub example. Routing time grows with
+  the arrows drawn, and a compile that has started cannot be stopped.
 - **One syntax error per statement.** The parser reports only the first error
   of each broken statement. Model errors are collected across the whole file,
   but only after the syntax is valid.

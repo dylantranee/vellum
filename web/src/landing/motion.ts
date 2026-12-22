@@ -40,7 +40,6 @@ function edgeKey(el: Element): string {
   return `${el.getAttribute("data-from")}->${el.getAttribute("data-to")}`;
 }
 
-// S3: the boundary, then each box, then the arrows with their labels.
 function schedulePlay(svg: SVGSVGElement): void {
   const set = (el: Element, ms: number): void => (el as SVGElement).style.setProperty("--play", `${ms}ms`);
   const boxes = [...svg.querySelectorAll("[data-id]:not(.vellum-boundary)")];
@@ -62,15 +61,15 @@ function beforeInPageOrder(a: Element, b: Element): number {
 }
 
 export function startMotion(reducedMotion: boolean): void {
-  document.querySelectorAll<HTMLElement>(".comparison, .section .code").forEach(edgeFade);
+  document.querySelectorAll<HTMLElement>(".section .code").forEach(edgeFade);
   if (reducedMotion) return;
   document.documentElement.classList.add("js-motion");
 
-  // E3 for the How it works and Examples headings, steps and cards; E1 for every other section.
+  // E3 for the Examples heading and cards; E1 for every other section.
   const items: HTMLElement[] = [];
   for (const section of document.querySelectorAll<HTMLElement>("main > .section")) {
-    if (section.id === "how" || section.id === "examples") {
-      items.push(...section.querySelectorAll<HTMLElement>(":scope > h2, .step, .example"));
+    if (section.id === "examples") {
+      items.push(...section.querySelectorAll<HTMLElement>(":scope > h2, .example"));
     } else {
       items.push(section);
     }

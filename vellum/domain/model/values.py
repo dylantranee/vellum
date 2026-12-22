@@ -38,8 +38,6 @@ class Technology:
 
 @dataclass(frozen=True)
 class Color:
-    """A hex color such as ``#2f62b8``."""
-
     value: str
 
     def __str__(self) -> str:
@@ -48,7 +46,7 @@ class Color:
 
 @dataclass(frozen=True)
 class Length:
-    """A distance in diagram units (px)."""
+    """In px."""
 
     value: float
 
@@ -57,6 +55,36 @@ class ElementKind(Enum):
     PERSON = "person"
     SYSTEM = "system"
     CONTAINER = "container"
+    COMPONENT = "component"
+
+
+class ViewKind(Enum):
+    LANDSCAPE = "landscape"
+    CONTEXT = "context"
+    CONTAINERS = "containers"
+    COMPONENTS = "components"
+
+    @property
+    def scope_kind(self) -> ElementKind | None:
+        return {
+            ViewKind.LANDSCAPE: None,
+            ViewKind.CONTEXT: ElementKind.SYSTEM,
+            ViewKind.CONTAINERS: ElementKind.SYSTEM,
+            ViewKind.COMPONENTS: ElementKind.CONTAINER,
+        }[self]
+
+    @property
+    def draws_boundary(self) -> bool:
+        return self in (ViewKind.CONTAINERS, ViewKind.COMPONENTS)
+
+
+@dataclass(frozen=True)
+class ViewId:
+    kind: ViewKind
+    scope: ElementId | None = None
+
+    def __str__(self) -> str:
+        return self.kind.value if self.scope is None else f"{self.kind.value} {self.scope}"
 
 
 class ContainerShape(Enum):
@@ -74,8 +102,14 @@ class Side(Enum):
 
 
 @dataclass(frozen=True)
+class ArrowSides:
+    from_side: Side | None = None
+    to_side: Side | None = None
+
+
+@dataclass(frozen=True)
 class Theme:
-    """Styling applied to every element of one kind (inline color= overrides)."""
+    """An inline ``color=`` overrides it."""
 
     kind: ElementKind
     color: Color
@@ -114,8 +148,6 @@ class Alignment(Enum):
 
 @dataclass(frozen=True)
 class Directional:
-    """Place an element on one side of ``target`` with ``gap`` between them."""
-
     direction: Direction
     target: ElementId
     gap: Length
@@ -127,8 +159,6 @@ class Directional:
 
 @dataclass(frozen=True)
 class Aligned:
-    """Align one edge (or the center) of an element with ``target``."""
-
     alignment: Alignment
     target: ElementId
 
@@ -139,8 +169,6 @@ class Aligned:
 
 @dataclass(frozen=True)
 class Absolute:
-    """Pin an element's coordinate on ``axis`` to ``value``."""
-
     axis: Axis
     value: Length
 
@@ -150,7 +178,9 @@ AxisPlacement = Directional | Aligned | Absolute
 
 @dataclass(frozen=True)
 class Placement:
-    """At most one constraint per axis."""
-
     x: AxisPlacement | None = None
     y: AxisPlacement | None = None
+
+    @property
+    def targets(self) -> tuple[ElementId, ...]:
+        return tuple(p.target for p in (self.x, self.y) if isinstance(p, Directional | Aligned))

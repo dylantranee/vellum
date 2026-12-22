@@ -1,12 +1,12 @@
-"""Smoke test of the FastAPI JSON API with the real use case wired in
-(``client`` comes from conftest.py)."""
-
 import json
 from pathlib import Path
 
 import pytest
 
-SOURCE = (Path(__file__).parents[3] / "examples" / "mangahub.c4").read_text(encoding="utf-8")
+EXAMPLE = (Path(__file__).parents[3] / "examples" / "mangahub.c4").read_text(encoding="utf-8")
+SOURCE = (Path(__file__).parents[2] / "fixtures" / "mangahub-no-views.c4").read_text(
+    encoding="utf-8"
+)
 
 
 def test_the_playground_is_html(client):
@@ -17,7 +17,7 @@ def test_the_playground_is_html(client):
 
 
 def test_example_returns_the_source(client):
-    assert client.get("/example").json() == {"source": SOURCE}
+    assert client.get("/example").json() == {"source": EXAMPLE}
 
 
 def test_mangahub_compiles_to_svg_with_a_summary(client):
@@ -25,9 +25,26 @@ def test_mangahub_compiles_to_svg_with_a_summary(client):
 
     assert response.status_code == 200
     body = response.json()
-    assert "<svg" in body["svg"]
+    assert set(body) == {"drawings", "warnings"}
     assert body["warnings"] == []
-    assert body["summary"] == {"people": 2, "systems": 1, "containers": 7, "relationships": 8}
+    [drawing] = body["drawings"]
+    assert set(drawing) == {"key", "label", "svg", "summary"}
+    assert (drawing["key"], drawing["label"]) == ("diagram", "")
+    assert "<svg" in drawing["svg"]
+    assert drawing["summary"] == {
+        "people": 2, "systems": 1, "containers": 7, "relationships": 8, "components": 0
+    }
+
+
+def test_compile_sends_a_drawing_per_view_in_the_order_of_the_source(client):
+    source = 'person a "A"\nsystem s "S"\na -> s "uses"\nview context s\nview landscape\n'
+
+    body = client.post("/compile", json={"source": source}).json()
+
+    assert [(d["key"], d["label"]) for d in body["drawings"]] == [
+        ("context-s", "Context"), ("landscape", "Landscape")
+    ]
+    assert set(body) == {"drawings", "warnings"}
 
 
 def test_a_warning_carries_the_position_of_its_relationship(client):
@@ -89,7 +106,7 @@ def test_a_lone_surrogate_in_the_source_still_gets_a_drawing(client):
     response = client.post("/compile", content=body, headers={"content-type": "application/json"})
 
     assert response.status_code == 200
-    assert "<svg" in response.json()["svg"]
+    assert "<svg" in response.json()["drawings"][0]["svg"]
 
 
 def test_a_source_over_200_kb_is_a_413_with_one_error(client):
@@ -123,12 +140,17 @@ def test_language_carries_the_examples(client):
     assert shape["example"] is None
     assert language["placement"]["gap_example"] == "230"
     assert language["placement"]["axis_examples"] == ["right-of tui", "below tui"]
+    assert language["placement"]["coordinate_examples"] == ["120", "400"]
 
 
 def test_language_carries_blocks_and_placement_statements(client):
     language = client.get("/language").json()
 
-    assert language["blocks"] == {"open": "{", "close": "}", "holds": {"system": ["container"]}}
+    assert language["blocks"] == {
+        "open": "{",
+        "close": "}",
+        "holds": {"container": ["component"], "system": ["container"], "group": ["person", "system"]},
+    }
     assert language["placement"]["statements"] == ["person", "container"]
 
 
@@ -139,11 +161,22 @@ def test_the_playground_tests_use_the_language_reference_as_served(client):
     assert json.loads(fixture.read_text(encoding="utf-8")) == client.get("/language").json()
 
 
-@pytest.mark.parametrize("name", ["mangahub", "shop", "blog"])
+@pytest.mark.parametrize("name", ["mangahub", "shop", "clinic"])
 def test_example_by_name_returns_that_landing_example(client, name):
     source = (Path(__file__).parents[3] / "examples" / f"{name}.c4").read_text(encoding="utf-8")
 
     assert client.get("/example", params={"name": name}).json() == {"source": source}
+
+
+@pytest.mark.parametrize("name", ["shop", "clinic"])
+def test_an_example_other_than_mangahub_draws_every_kind_of_diagram(client, name):
+    source = client.get("/example", params={"name": name}).json()["source"]
+
+    compiled = client.post("/compile", json={"source": source}).json()
+
+    kinds = [drawing["key"].split("-")[0] for drawing in compiled["drawings"]]
+    assert kinds == ["landscape", "context", "containers", "components"]
+    assert compiled["warnings"] == []
 
 
 @pytest.mark.parametrize("name", ["bad", "hero", "nope"])

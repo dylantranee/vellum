@@ -1,36 +1,16 @@
-"""FastAPI adapter: the Vellum site and its JSON API.
+"""An unknown path, including a missing ``/static/*`` file, gets the HTML 404 page; an
+unhandled exception gets ``static/500.html``, read once at start-up.
 
-Pages, rendered per request from ``templates/`` with Jinja2:
+``POST /compile`` answers 200 with drawings and warnings, 422 with errors and notes,
+400 with one error for a bad body, or 413 with one for a source over ``MAX_SOURCE_KB``.
 
-- ``GET /`` the landing page, ``GET /playground`` the playground, ``GET /docs``
-  the language reference.
-- Any unknown path (including a missing ``/static/*`` file) gets the HTML 404
-  page; an unhandled exception gets ``static/500.html``, a fully static file read
-  once at start-up.
-- Pages link the built frontend through the ``asset("landing/main.js")`` template
-  helper, by the hashed names in ``static/dist/manifest.json``, re-read when a
-  rebuild changes it (see ``assets``). Pages and un-hashed files are sent ``no-cache``.
-
-JSON:
-
-- ``GET /example`` answers ``{"source": "..."}``; ``?name=shop`` picks one of the
-  landing examples (the playground's Examples menu), 404 for any other name.
-- ``GET /language`` answers the ``LanguageReference`` as JSON.
-- ``POST /compile`` takes ``{"source": "..."}`` and answers 200
-  ``{"svg", "warnings": [{"message", "line", "col", "length", "snippet"}],
-  "summary": {"people", "systems", "containers", "relationships"}}``, 422 ``{"errors": [{"message", "line", "col", "length",
-  "snippet", "suggestion", "suggestion_line", "hint"}], "notes": [{"message", "line", "col", "length"}]}``,
-  400 with one such error for a bad body, or 413 with one for a source over
-  ``MAX_SOURCE_KB``. A lone surrogate in the source is read as U+FFFD.
-
-Slow inputs (the landing examples' drawings, the rendered docs) are computed
-once here, in ``create_app``. The use case, sources and settings are injected;
-this module never imports ``vellum.bootstrap`` or another adapter.
+Slow inputs (the landing examples' drawings, the rendered docs) are computed once, in
+``create_app``. The use case, sources and settings are injected; this module never
+imports ``vellum.bootstrap`` or another adapter.
 """
 
 from __future__ import annotations
 
-import re
 from dataclasses import asdict
 from pathlib import Path
 
@@ -49,12 +29,33 @@ HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
 TEMPLATES = HERE / "templates"
 
-# The landing page's examples, in the order it shows them: (stem, title).
-LANDING_EXAMPLES = (("mangahub", "MangaHub"), ("shop", "Shop"), ("blog", "Blog"))
-# The example whose compile error the landing page shows, by stem.
+# The examples by stem, in the order of the playground's menu.
+EXAMPLES = {"mangahub": "MangaHub", "shop": "Online shop", "clinic": "Clinic"}
+# The landing page's cards, one per kind of diagram: (stem, kind, what it shows, key
+# of the drawing).
+LANDING_CARDS = (
+    ("shop", "System Landscape Diagram", "Every person and system, and how they connect.", "landscape"),
+    (
+        "shop",
+        "System Context Diagram",
+        "One system, the people who use it and the systems it talks to.",
+        "context-shop",
+    ),
+    ("shop", "Container Diagram", "The apps, services and databases inside one system.", "containers-shop"),
+    ("shop", "Component Diagram", "The parts inside one container.", "components-orders"),
+)
+# "One model, every level": the example whose views it shows, and each view's tab
+# and drawing key.
+LANDING_LEVELS = "mangahub"
+LANDING_LEVEL_TABS = (
+    ("Context", "context-mangahub"),
+    ("Containers", "containers-mangahub"),
+    ("Components", "components-backend"),
+)
+# The example whose drawing the mistake clip dims, by stem.
 LANDING_MISTAKE = "bad"
 
-# Far above any real diagram: examples/mangahub.c4 is about 3 KB.
+# Far above any real diagram: examples/mangahub.c4 is about 5 KB.
 MAX_SOURCE_KB = 200
 
 
@@ -67,16 +68,15 @@ _TOO_LARGE = _unplaced_error(f"the source is over {MAX_SOURCE_KB} KB")
 
 
 def _well_formed(source: str) -> str:
-    """``source`` with each lone surrogate, which JSON can carry but UTF-8
-    cannot, replaced by U+FFFD."""
+    """JSON can carry a lone surrogate, UTF-8 cannot."""
     return source.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
 
 
-def _drawing(compile_diagram: CompileDiagram, source: str) -> Markup:
+def _drawing(compile_diagram: CompileDiagram, source: str, key: str = "diagram") -> Markup:
     result = compile_diagram.execute(source)
     if result.errors:
         raise ValueError(f"a landing example does not compile: {result.errors[0]}")
-    return Markup(result.svg)
+    return Markup(result.drawing(key).svg)
 
 
 def _first_error(compile_diagram: CompileDiagram, source: str) -> DiagramError:
@@ -87,26 +87,13 @@ def _first_error(compile_diagram: CompileDiagram, source: str) -> DiagramError:
 
 
 def _corrected(source: str, error: DiagramError) -> str:
-    """``source`` with the error's token replaced by its suggestion: the source
-    before the typo, which the mistake clip draws dimmed."""
+    """The source before the typo, which the mistake clip draws dimmed."""
     if not error.suggestion or not error.length:
         raise ValueError("the landing mistake example's error must carry a suggestion")
     lines = source.split("\n")
     line, start = lines[error.line - 1], error.col - 1
     lines[error.line - 1] = line[:start] + error.suggestion + line[start + error.length :]
     return "\n".join(lines)
-
-
-def _underlined(error: DiagramError) -> tuple[str, str, str]:
-    """The error's source line split around the span it covers: (before, span,
-    after). The span is the snippet's caret run (the compiler's own token span),
-    or the identifier at the error's column when the snippet has no carets."""
-    line, _, carets = error.snippet.partition("\n")
-    start, length = carets.find("^"), carets.count("^")
-    if start < 0:
-        start = error.col - 1
-        length = len(re.match(r"\w*", line[start:]).group())
-    return line[:start], line[start : start + length], line[start + length :]
 
 
 def create_app(
@@ -134,23 +121,30 @@ def create_app(
         "examples": [
             {
                 "stem": stem,
-                "title": title,
-                "source": examples[stem],
-                "svg": _drawing(compile_diagram, examples[stem]),
+                "title": kind,
+                "text": text,
+                "svg": _drawing(compile_diagram, examples[stem], key),
+                "view": key,
             }
-            for stem, title in LANDING_EXAMPLES
+            for stem, kind, text, key in LANDING_CARDS
         ],
+        "example_sources": {stem: examples[stem] for stem in EXAMPLES},
+        "levels": {
+            "source": examples[LANDING_LEVELS],
+            "drawings": [
+                {"label": label, "svg": _drawing(compile_diagram, examples[LANDING_LEVELS], key)}
+                for label, key in LANDING_LEVEL_TABS
+            ],
+        },
         "mistake": {
-            "name": f"{LANDING_MISTAKE}.c4",
-            "source": examples[LANDING_MISTAKE],
-            "error": mistake,
-            "line": _underlined(mistake),
             "drawing": _drawing(
                 compile_diagram, _corrected(examples[LANDING_MISTAKE], mistake)
             ),
         },
     }
-    docs_page = render_docs(docs_markdown, repo_url)
+    docs_page = render_docs(
+        docs_markdown, repo_url, lambda source: _drawing(compile_diagram, source)
+    )
 
     def page(request: Request, template: str, name: str, status_code: int = 200, **context) -> HTMLResponse:
         return templates.TemplateResponse(
@@ -165,7 +159,7 @@ def create_app(
     def landing_page(request: Request) -> HTMLResponse:
         return page(request, "landing.html.j2", "landing", **landing)
 
-    playground_examples = [{"stem": stem, "title": title} for stem, title in LANDING_EXAMPLES]
+    playground_examples = [{"stem": stem, "title": title} for stem, title in EXAMPLES.items()]
 
     @app.get("/playground", response_class=HTMLResponse)
     def playground_page(request: Request) -> HTMLResponse:
@@ -179,7 +173,7 @@ def create_app(
     def example(name: str | None = None) -> Response:
         if name is None:
             return JSONResponse({"source": example_source})
-        if name not in dict(LANDING_EXAMPLES):
+        if name not in EXAMPLES:
             return JSONResponse({"message": f"no example named {name!r}"}, status_code=404)
         return JSONResponse({"source": examples[name]})
 
@@ -209,9 +203,8 @@ def create_app(
             )
         return JSONResponse(
             {
-                "svg": result.svg,
+                "drawings": [asdict(d) for d in result.drawings],
                 "warnings": [asdict(w) for w in result.warnings],
-                "summary": asdict(result.summary) if result.summary else None,
             }
         )
 

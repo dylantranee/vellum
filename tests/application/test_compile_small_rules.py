@@ -1,8 +1,3 @@
-"""Rules the grammar accepts but the language does not: a theme with nothing
-to set, a kind themed twice, an arrow drawn twice, empty text, unknown
-escapes, wrongly quoted values, no room for an arrow, and the coordinate
-limit."""
-
 import pytest
 
 PAIR = 'person a "A"\nperson b "B" right-of a\n'

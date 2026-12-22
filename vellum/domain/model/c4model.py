@@ -1,22 +1,25 @@
-"""The ``C4Model`` aggregate root.
-
-Invariants (enforced here, tested at this seam):
+"""Invariants (enforced here, tested at this seam):
 - ids are unique
 - relationship and boundary references exist; no element relates to itself
-- each container belongs to at most one system
+- each container belongs to at most one system, each component to one container
+- group names are unique, and each person and system is in at most one group
+- no relationship joins an element and one that contains it
 - themes are valid
-- each element has at most one constraint per axis
-- placement has no cycles
+- each view's kind and scope are unique, and the scope is of the kind it takes
+- within a view, each element has at most one constraint per axis, placement has
+  no cycles, and the scope is not hidden
+- the lines of a projected view name only what it draws (``check_view``)
+- once the model has views, placement and arrow sides are inside them
 """
 
 from __future__ import annotations
 
 import re
-from collections import deque
-from collections.abc import Callable, Iterable
-from dataclasses import replace
+from collections.abc import Collection, Iterator
+from contextlib import contextmanager
 
 from vellum.domain.model.entities import (
+    Component,
     Container,
     Element,
     Person,
@@ -24,23 +27,35 @@ from vellum.domain.model.entities import (
     SoftwareSystem,
 )
 from vellum.domain.model.errors import (
-    ConflictingPlacement,
+    ContainedRelationship,
     DuplicateElement,
+    DuplicateGroup,
+    DuplicateView,
+    HiddenScope,
     InvalidColor,
-    PlacementCycle,
-    SelfPlacement,
+    MissingSides,
+    ModelError,
+    NoSuchArrow,
+    NotInView,
+    OutsideView,
     SelfRelationship,
     SystemReference,
+    TooManyViews,
     UnknownElement,
+    UnknownGroup,
     UnknownTheme,
+    UnknownView,
+    UnknownViewKind,
+    WrongScope,
 )
+from vellum.domain.model.projection import Projection
+from vellum.domain.model.projector import Projector
 from vellum.domain.model.values import (
-    Aligned,
+    ArrowSides,
     AxisPlacement,
     Color,
     ContainerShape,
     Description,
-    Directional,
     ElementId,
     ElementKind,
     Name,
@@ -48,21 +63,35 @@ from vellum.domain.model.values import (
     Side,
     Technology,
     Theme,
+    ViewId,
+    ViewKind,
 )
+from vellum.domain.model.view import View, target_of
 
 
 _HEX_COLOR = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})")
 
+MAX_VIEWS = 50
+
 
 class C4Model:
     def __init__(self) -> None:
+        self._groups: dict[Name, None] = {}
         self._persons: dict[ElementId, Person] = {}
         self._systems: dict[ElementId, SoftwareSystem] = {}
         self._containers: dict[ElementId, Container] = {}
+        self._components: dict[ElementId, Component] = {}
         self._relationships: list[Relationship] = []
         self._themes: dict[ElementKind, Theme] = {}
-        self._placements: dict[ElementId, Placement] = {}
-        self._placed_against: dict[ElementId, list[ElementId]] = {}
+        self._implicit: View | None = View(None)
+        self._views: dict[ViewId, View] = {}
+        self._projectors: dict[ViewId | None, Projector] = {}
+        self._turns: dict[ElementId, int] | None = None
+
+    def add_group(self, name: Name) -> None:
+        if name in self._groups:
+            raise DuplicateGroup(name)
+        self._groups[name] = None
 
     def add_person(
         self,
@@ -70,10 +99,12 @@ class C4Model:
         name: Name,
         description: Description | None = None,
         color: Color | None = None,
+        group: Name | None = None,
     ) -> Person:
         self._ensure_new(id)
+        self._ensure_group(group)
         _ensure_color(color)
-        person = Person(id, name, description, color)
+        person = Person(id, name, description, color, group)
         self._persons[id] = person
         return person
 
@@ -83,10 +114,12 @@ class C4Model:
         name: Name,
         description: Description | None = None,
         color: Color | None = None,
+        group: Name | None = None,
     ) -> SoftwareSystem:
         self._ensure_new(id)
+        self._ensure_group(group)
         _ensure_color(color)
-        system = SoftwareSystem(id, name, description, color)
+        system = SoftwareSystem(id, name, description, color, group)
         self._systems[id] = system
         return system
 
@@ -109,6 +142,24 @@ class C4Model:
         self._containers[id] = container
         return container
 
+    def add_component(
+        self,
+        id: ElementId,
+        name: Name,
+        *,
+        container: ElementId,
+        technology: Technology | None = None,
+        description: Description | None = None,
+        color: Color | None = None,
+    ) -> Component:
+        self._ensure_new(id)
+        if container not in self._containers:
+            raise UnknownElement(container, referenced_by=id)
+        _ensure_color(color)
+        component = Component(id, name, container, technology, description, color)
+        self._components[id] = component
+        return component
+
     def relate(
         self,
         source: ElementId,
@@ -118,16 +169,15 @@ class C4Model:
         from_side: Side | None = None,
         to_side: Side | None = None,
     ) -> Relationship:
-        self._ensure_node(source, referenced_by=target, use="relate from")
-        self._ensure_node(target, referenced_by=source, use="relate to")
-        if source == target:
-            raise SelfRelationship(source)
+        self._ensure_arrow(source, target, None)
+        if self._implicit is None and (from_side or to_side):
+            raise OutsideView("sides", (source, target))
         relationship = Relationship(source, target, description, technology, from_side, to_side)
         self._relationships.append(relationship)
+        self._forget_projections()
         return relationship
 
     def define_theme(self, kind: str, color: Color) -> Theme:
-        """Raises ``UnknownTheme`` if ``kind`` is not an element kind."""
         if kind not in {k.value for k in ElementKind}:
             raise UnknownTheme(kind)
         _ensure_color(color)
@@ -135,101 +185,128 @@ class C4Model:
         self._themes[theme.kind] = theme
         return theme
 
-    def place(self, element: ElementId, placement: AxisPlacement) -> None:
-        """Add one axis constraint (the axis is implied by ``placement``)."""
-        self.element(element)
-        target = _target_of(placement)
-        if target is not None:
-            self._ensure_node(target, referenced_by=element, use="place against")
-            if target == element:
-                raise SelfPlacement(element)
-            path = self._placement_path(target, element)
-            if path is not None:
-                raise PlacementCycle((element, *path))
-        current = self.placement_of(element)
-        if getattr(current, placement.axis.value) is not None:
-            raise ConflictingPlacement(element, placement.axis)
-        self._placements[element] = replace(current, **{placement.axis.value: placement})
-        if target is not None:
-            self._placed_against.setdefault(target, []).append(element)
+    def use_views(self) -> None:
+        """From now on placement and sides go inside views, and an arrow may start or end at a
+        system. Raises ``OutsideView`` if the model already breaks that."""
+        if self._implicit is None:
+            return
+        if self._implicit.placements:
+            raise OutsideView("placements", tuple(self._implicit.placements))
+        for r in self._relationships:
+            if r.from_side or r.to_side:
+                raise OutsideView("sides", (r.source, r.target))
+        self._implicit = None
+
+    def add_view(self, kind: str, scope: ElementId | None = None) -> View:
+        if kind not in {k.value for k in ViewKind}:
+            raise UnknownViewKind(kind)
+        view = ViewId(ViewKind(kind), scope)
+        actual = _kind_of(self.element(scope)) if scope is not None else None
+        if actual is not view.kind.scope_kind:
+            raise WrongScope(view.kind, scope, actual)
+        if view in self._views:
+            raise DuplicateView(view)
+        if len(self._views) >= MAX_VIEWS:
+            raise TooManyViews(view, MAX_VIEWS)
+        self.use_views()
+        self._views[view] = View(view)
+        self._forget_projections()
+        return self._views[view]
+
+    def place(
+        self, element: ElementId, placement: AxisPlacement, view: ViewId | None = None
+    ) -> None:
+        with self._changing(view) as changed:
+            if changed is None:
+                raise OutsideView("placements", (element,))
+            self.element(element)
+            target = target_of(placement)
+            if target is not None:
+                self._ensure_box(target, element, "place against", view)
+            if view is None:
+                for id in (element, target):
+                    if id in self._components:
+                        raise NotInView(id, None)
+            else:
+                self._ensure_box(element, element, "place", view)
+            changed._place(element, placement)
+
+    def hide(self, element: ElementId, view: ViewId) -> None:
+        with self._changing(view) as changed:
+            self.element(element)
+            if element == view.scope:
+                raise HiddenScope(element)
+            self._ensure_box(element, element, "hide", view)
+            changed._hide(element)
+            self._forget_projections()
+
+    def route_sides(
+        self, source: ElementId, target: ElementId, sides: ArrowSides, view: ViewId
+    ) -> None:
+        with self._changing(view) as changed:
+            self._ensure_arrow(source, target, view)
+            if sides == ArrowSides():
+                raise MissingSides(source, target)
+            changed._route_sides(source, target, sides)
+
+    @contextmanager
+    def _changing(self, view: ViewId | None) -> Iterator[View | None]:
+        """None for the implicit view of a model with written ones."""
+        try:
+            yield self._implicit if view is None else self.view(view)
+        except ModelError as error:
+            error.view = view
+            raise
 
     def _ensure_new(self, id: ElementId) -> None:
-        if id in self._persons or id in self._systems or id in self._containers:
+        if self._is_declared(id):
             raise DuplicateElement(id)
+        self._forget_projections()
+
+    def _ensure_group(self, name: Name | None) -> None:
+        if name is not None and name not in self._groups:
+            raise UnknownGroup(name)
 
     def _ensure_declared(self, id: ElementId, referenced_by: ElementId) -> None:
         if not self._is_declared(id):
             raise UnknownElement(id, referenced_by=referenced_by)
 
-    def _ensure_node(self, id: ElementId, referenced_by: ElementId, use: str) -> None:
-        """``id`` is a declared person or container (a system is a boundary)."""
+    def _ensure_box(
+        self, id: ElementId, referenced_by: ElementId, use: str, view: ViewId | None
+    ) -> None:
         self._ensure_declared(id, referenced_by)
+        if id not in self.boundaries(view):
+            return
         if id in self._systems:
-            has_containers = any(c.system == id for c in self._containers.values())
-            raise SystemReference(id, referenced_by, use, has_containers)
+            has_members = any(c.system == id for c in self._containers.values())
+            raise SystemReference(id, referenced_by, use, has_members)
+        has_members = any(c.container == id for c in self._components.values())
+        raise SystemReference(id, referenced_by, use, has_members, ElementKind.CONTAINER)
+
+    def _ensure_arrow(self, source: ElementId, target: ElementId, view: ViewId | None) -> None:
+        if view is None and self._implicit is None:
+            self._ensure_declared(source, referenced_by=target)
+            self._ensure_declared(target, referenced_by=source)
+        else:
+            self._ensure_box(source, target, "relate from", view)
+            self._ensure_box(target, source, "relate to", view)
+        if source == target:
+            raise SelfRelationship(source)
+        for outer, inner in ((source, target), (target, source)):
+            if outer in self.ancestors(inner):
+                raise ContainedRelationship(source, target, outer)
 
     def _is_declared(self, id: ElementId) -> bool:
-        return id in self._persons or id in self._systems or id in self._containers
+        return any(id in elements for elements in self._elements)
 
-    def _placement_path(
-        self, start: ElementId, goal: ElementId
-    ) -> tuple[ElementId, ...] | None:
-        """A path from ``start`` to ``goal`` following placement targets, if any.
+    @property
+    def _elements(self) -> tuple[dict[ElementId, Element], ...]:
+        return self._persons, self._systems, self._containers, self._components
 
-        Searches forwards from ``start`` and backwards from ``goal`` in turn and
-        stops when either side runs out, so a long chain costs only as much as
-        its shorter side."""
-        if start == goal:
-            return (start,)
-        forward: dict[ElementId, ElementId | None] = {start: None}
-        backward: dict[ElementId, ElementId | None] = {goal: None}
-        ahead, behind = deque([start]), deque([goal])
-        while ahead and behind:
-            meet = self._expand(ahead, forward, backward, self._targets_of)
-            if meet is None:
-                meet = self._expand(behind, backward, forward, self._placed_against_of)
-            if meet is not None:
-                head: list[ElementId] = []
-                node: ElementId | None = meet
-                while node is not None:
-                    head.append(node)
-                    node = forward[node]
-                tail: list[ElementId] = []
-                node = backward[meet]
-                while node is not None:
-                    tail.append(node)
-                    node = backward[node]
-                return (*reversed(head), *tail)
-        return None
-
-    @staticmethod
-    def _expand(
-        queue: deque[ElementId],
-        seen: dict[ElementId, ElementId | None],
-        other: dict[ElementId, ElementId | None],
-        step: Callable[[ElementId], Iterable[ElementId]],
-    ) -> ElementId | None:
-        """Visit the next element of ``queue``; returns where it meets ``other``."""
-        current = queue.popleft()
-        for nxt in step(current):
-            if nxt in seen:
-                continue
-            seen[nxt] = current
-            if nxt in other:
-                return nxt
-            queue.append(nxt)
-        return None
-
-    def _targets_of(self, id: ElementId) -> list[ElementId]:
-        placement = self.placement_of(id)
-        return [
-            t
-            for t in (_target_of(p) for p in (placement.x, placement.y) if p is not None)
-            if t is not None
-        ]
-
-    def _placed_against_of(self, id: ElementId) -> list[ElementId]:
-        return self._placed_against.get(id, [])
+    @property
+    def elements(self) -> tuple[Element, ...]:
+        """People, systems, containers, then components."""
+        return tuple(e for elements in self._elements for e in elements.values())
 
     @property
     def persons(self) -> tuple[Person, ...]:
@@ -244,6 +321,10 @@ class C4Model:
         return tuple(self._containers.values())
 
     @property
+    def components(self) -> tuple[Component, ...]:
+        return tuple(self._components.values())
+
+    @property
     def relationships(self) -> tuple[Relationship, ...]:
         return tuple(self._relationships)
 
@@ -251,18 +332,80 @@ class C4Model:
     def themes(self) -> dict[ElementKind, Theme]:
         return dict(self._themes)
 
+    @property
+    def groups(self) -> tuple[Name, ...]:
+        return tuple(self._groups)
+
+    def ancestors(self, id: ElementId) -> tuple[ElementId, ...]:
+        """Innermost first."""
+        element = self.element(id)
+        if isinstance(element, Component):
+            return (element.container, *self.ancestors(element.container))
+        if isinstance(element, Container) and element.system is not None:
+            return (element.system,)
+        return ()
+
     def element(self, id: ElementId) -> Element:
-        """Raises ``UnknownElement`` if ``id`` is not declared."""
-        for elements in (self._persons, self._systems, self._containers):
+        for elements in self._elements:
             if id in elements:
                 return elements[id]
         raise UnknownElement(id)
 
-    def placement_of(self, id: ElementId) -> Placement:
-        return self._placements.get(id, Placement())
+    def placement_of(self, id: ElementId, view: ViewId | None = None) -> Placement:
+        return self.view(view).placement_of(id)
+
+    @property
+    def views(self) -> tuple[View, ...]:
+        """Without written views, the one implicit view, whose id is None."""
+        return tuple(self._views.values()) if self._implicit is None else (self._implicit,)
+
+    def view(self, id: ViewId | None) -> View:
+        view = self._implicit if id is None else self._views.get(id)
+        if view is None:
+            raise UnknownView(id)
+        return view
+
+    def boundaries(self, view: ViewId | None = None) -> Collection[ElementId]:
+        """Outer ones first."""
+        if view is None:
+            return self._systems.keys()
+        if view.kind.draws_boundary:
+            return (*reversed(self.ancestors(view.scope)), view.scope)
+        return ()
+
+    def check_view(self, view: ViewId) -> tuple[NotInView | NoSuchArrow, ...]:
+        """Each element it does not show, once, then each side line that matches no arrow."""
+        return self._projector(view).mistakes()
+
+    def project(self, view: ViewId | None = None) -> Projection:
+        """Raises the first of ``check_view``'s mistakes, if any."""
+        for mistake in self.check_view(view) if view is not None else ():
+            raise mistake
+        return self._projector(view).project(lambda id: self._external_turns[id])
+
+    def _projector(self, view: ViewId | None) -> Projector:
+        if view not in self._projectors:
+            self._projectors[view] = Projector(self, self.view(view))
+        return self._projectors[view]
+
+    def _forget_projections(self) -> None:
+        self._projectors.clear()
+        self._turns = None
+
+    @property
+    def _external_turns(self) -> dict[ElementId, int]:
+        if self._turns is None:
+            external: set[ElementId] = set()
+            for view in self._views:
+                projector = self._projector(view)
+                external.update(
+                    id for id in projector.shown if projector.is_external(self.element(id))
+                )
+            ordered = [id for id in self._systems if id in external]
+            self._turns = {id: turn for turn, id in enumerate(ordered)}
+        return self._turns
 
     def color_of(self, id: ElementId) -> Color | None:
-        """Inline color, else the theme color for the element's kind, else None."""
         element = self.element(id)
         if element.color is not None:
             return element.color
@@ -280,10 +423,7 @@ def _kind_of(element: Element) -> ElementKind:
         return ElementKind.PERSON
     if isinstance(element, SoftwareSystem):
         return ElementKind.SYSTEM
-    return ElementKind.CONTAINER
+    if isinstance(element, Container):
+        return ElementKind.CONTAINER
+    return ElementKind.COMPONENT
 
-
-def _target_of(placement: AxisPlacement) -> ElementId | None:
-    if isinstance(placement, (Directional, Aligned)):
-        return placement.target
-    return None

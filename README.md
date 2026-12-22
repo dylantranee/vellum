@@ -1,10 +1,11 @@
 # Vellum
 
-Vellum is a small declarative language for C4 container diagrams, compiled to SVG.
+Vellum is a small declarative language for C4 context, container and component
+diagrams, compiled to SVG.
 You say what each element is and where it sits relative to the others
 (`right-of reader gap=230`). Vellum works out the coordinates, sizes each box from its
-text, draws the software-system boundary and routes the relationships as
-orthogonal dashed arrows with labels.
+text, draws the boundaries and routes the relationships as orthogonal dashed
+arrows with labels. One file is one model, and each `view` in it is one drawing.
 
 It is written in Python with an ANTLR 4 grammar, following Domain-Driven Design
 with a ports-and-adapters (hexagonal) architecture, and was built test-first.
@@ -13,7 +14,7 @@ with a landing page, docs and a playground with a live preview.
 
 ![MangaHub reference](docs/reference/mangahub.png)
 
-*The reference diagram that `examples/mangahub.c4` reproduces.*
+*The reference for the containers view of `examples/mangahub.c4`.*
 
 ## Install
 
@@ -42,10 +43,25 @@ make gen         # regenerate the Python parser and the JS lexer from Vellum.g4 
 ## CLI
 
 ```sh
-vellum build examples/mangahub.c4 -o mangahub.svg   # write an SVG file
-vellum build examples/mangahub.c4 > mangahub.svg    # or write to stdout
-vellum check examples/mangahub.c4                   # validate without writing SVG
-vellum serve --port 5050 --host 127.0.0.1           # serve the site
+vellum build examples/hero.c4 -o hero.svg      # write an SVG file
+vellum build examples/hero.c4 > hero.svg       # or write to stdout
+vellum build examples/mangahub.c4 -o diagrams  # several views: one file each, in a directory
+vellum build examples/mangahub.c4 --view context-mangahub -o context.svg  # or pick one
+vellum check examples/mangahub.c4              # validate without writing SVG
+vellum serve --port 5050 --host 127.0.0.1      # serve the site
+```
+
+A view's key is its kind and scope, and its file is the source's name and that
+key. The third command writes `mangahub-context-mangahub.svg`,
+`mangahub-containers-mangahub.svg` and `mangahub-components-backend.svg`, and
+creates the directory if needed. A file with several views, built with neither a
+directory nor `--view`, is an error that lists the keys:
+
+```
+vellum: examples/mangahub.c4 has 3 views; pick one with --view, or write them all with -o DIR
+  context-mangahub
+  containers-mangahub
+  components-backend
 ```
 
 `python -m vellum ...` works the same way.
@@ -70,7 +86,8 @@ Warnings (for example, an arrow that has to cross an element) are printed as
 source line, and do not stop the build.
 
 Exit codes: `0` success (warnings allowed), `1` errors in the source, `2` the
-file could not be read.
+file could not be read, the output could not be written, or the view was not
+picked or does not exist.
 
 ## Web
 
@@ -94,10 +111,12 @@ The pages talk to these endpoints, which you can also call directly:
 
 ```
 GET  /example  200 {"source": "..."}
-GET  /language 200 {"statements", "attributes", "placement", "relationship_arrow", "theme_targets"}
+GET  /language 200 {"statements", "attributes", "placement", "relationship_arrow", "theme_targets",
+                   "blocks", "nested", "views"}
 POST /compile  {"source": "..."}
-200 {"svg": "<svg ...>", "warnings": [...],
-     "summary": {"people", "systems", "containers", "relationships"}}
+200 {"drawings": [{"key": "context-mangahub", "label": "Context", "svg": "<svg ...>",
+                   "summary": {"people", "systems", "containers", "relationships", "components"}}],
+     "warnings": [...]}
 422 {"errors": [{"message", "line", "col", "snippet", "suggestion"}]}
 400 for a body without a "source" string
 413 for a source over 200 KB
@@ -135,31 +154,39 @@ and `make web-build`.
 
 ## Language
 
-A Vellum file declares people, containers and systems, places each one relative
-to the others, and lists the relationships between them:
+A Vellum file declares people, systems, containers and components, and lists the
+relationships between them. Each view draws them at one level and places what it
+shows, one element relative to another:
 
 ```
 person reader "Reader" desc="Tracks manga and chats."
 
 system mangahub "MangaHub" {
   container tui "TUI client" tech="Go, tview" shape=browser
-      right-of reader gap=230
   container backend "Backend" tech="Go, Gin" shape=terminal
-      x: right-of tui gap=190   y: below tui gap=80
 }
 
 reader -> tui     "Uses the terminal UI"
-tui    -> backend "Calls the API" tech="HTTP :8080" from=right to=top
+tui    -> backend "Calls the API" tech="HTTP :8080"
+
+view context mangahub
+view containers mangahub {
+  tui right-of reader gap=230
+  backend right-of tui gap=190  below tui gap=80
+  tui -> backend from=right to=top
+}
 ```
+
+A file with one drawing needs no view: placement then goes on the declarations, as
+in [`examples/hero.c4`](examples/hero.c4).
 
 The full language is described in [`docs/language.md`](docs/language.md), and
 the grammar is [`vellum/adapters/antlr/Vellum.g4`](vellum/adapters/antlr/Vellum.g4).
-[`examples/mangahub.c4`](examples/mangahub.c4) reproduces the reference diagram
-above:
-
-```sh
-vellum build examples/mangahub.c4 -o mangahub.svg
-```
+The rules for layout, routing and error reporting are in
+[`docs/internals.md`](docs/internals.md).
+[`examples/mangahub.c4`](examples/mangahub.c4) has a context, a containers and a
+components view, each drawn after a diagram in
+[`docs/reference/`](docs/reference/).
 
 ## Docker
 

@@ -1,16 +1,10 @@
-"""The built frontend's file names and the static files' caching.
+"""A hashed file never changes, so browsers may keep it for good; every other file, and
+every page, revalidates with its ETag on each load.
 
-``make web-build`` writes ``static/dist/`` with content-hashed names and
-``dist/manifest.json``, which maps each logical name (``"landing/main.js"``) to
-its hashed file (``"landing/main-K5ETTP5E.js"``). A hashed file never changes,
-so browsers may keep it for good; every other file, and every page, revalidates
-with its ETag on each load.
-
-The manifest is read at start-up and again whenever its modification time
-changes, so a rebuild reaches a running server, whose pages would otherwise link
-files the build deleted. Without a manifest (the frontend not built) pages link
-the logical names, which 404, so the playground shows its "not built yet"
-notice; nothing in ``dist/`` is then cached for good.
+The manifest is read again when its modification time changes, since a rebuild deletes
+the files a running server would otherwise link. Without a manifest (the frontend not
+built) pages link the logical names, which 404, so the playground shows its "not built
+yet" notice.
 """
 
 from __future__ import annotations
@@ -51,15 +45,12 @@ class Manifest:
         return self._names
 
     def url(self, name: str) -> str:
-        """The URL of the built file ``name`` ("landing/main.js")."""
         names = self.names()
         return f"/static/dist/{name if names is None else names[name]}"
 
 
 class CachedStaticFiles(StaticFiles):
-    """Static files whose responses carry ``Cache-Control``: ``IMMUTABLE`` for
-    the files of a build that has a ``manifest`` (but not the manifest itself),
-    ``REVALIDATE`` for the rest. A missing folder serves nothing."""
+    """A missing folder serves nothing."""
 
     def __init__(self, *, directory: Path, manifest: Manifest | None = None) -> None:
         super().__init__(directory=directory, check_dir=False)

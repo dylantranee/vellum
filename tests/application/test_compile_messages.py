@@ -1,6 +1,3 @@
-"""Model and layout errors use one pattern, "<what's wrong>; expected a, b or c",
-in the language's own words (kind, side, element, arrow)."""
-
 import pytest
 
 PRELUDE = 'person a "A"\nperson b "B"\n'
@@ -16,7 +13,7 @@ PRELUDE = 'person a "A"\nperson b "B"\n'
         ('person a "A"\na -> a "x"\n', "'a' cannot relate to itself"),
         ('person a "A" below b\nperson b "B" below a\n', "placement cycle: b, a, b"),
         ('person a "A"\nperson b "B" below a above a\n', "'b' is already placed on the y axis"),
-        ("theme persn color=#fff\n", "unknown kind 'persn'; expected person, container or system"),
+        ("theme persn color=#fff\n", "unknown kind 'persn'; expected person, system, container or component"),
         ('person a "A" tech="x"\n', "a person has no 'tech'; expected desc or color"),
         (f'{PRELUDE}a -> b "x" color=#fff\n', "a relationship has no 'color'; expected tech, from or to"),
         ('theme person desc="x"\n', "a theme has no 'desc'; expected color"),

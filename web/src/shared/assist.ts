@@ -51,7 +51,6 @@ function expandTemplate(vocabulary: Vocabulary) {
   };
 }
 
-/** `container backend "Backend"`, coloured as in the editor, then "line 15". */
 function declarationDOM({ text, line }: Declaration, lineWord: string): HTMLElement {
   const dom = document.createElement("div");
   dom.className = "cm-declaration";
@@ -86,7 +85,6 @@ const hovered = StateField.define({
   provide: (field) => EditorView.decorations.from(field),
 });
 
-/** The declaration tooltip for the id at `pos`, anchored to that id. */
 function declarationTooltip(state: EditorState, pos: number, vocabulary: Vocabulary, lineWord: string, onShow?: (from: number, to: number) => void, onHide?: () => void): Tooltip | null {
   const text = state.doc.toString();
   const found = declarationAt(text, lexTokens(text), pos, vocabulary);

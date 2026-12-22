@@ -1,6 +1,3 @@
-"""One syntax error per broken statement: the parser recovers at the next
-statement, so each broken line is reported once and valid ones not at all."""
-
 from pathlib import Path
 
 import pytest
@@ -8,7 +5,9 @@ import pytest
 from vellum.adapters.antlr.parser import AntlrModelSourceParser
 from vellum.application.dto import SourceError
 
-MANGAHUB = (Path(__file__).parents[3] / "examples" / "mangahub.c4").read_text(encoding="utf-8")
+MANGAHUB = (Path(__file__).parents[2] / "fixtures" / "mangahub-no-views.c4").read_text(
+    encoding="utf-8"
+)
 
 
 def _errors(source: str) -> list[tuple[int, int, str]]:
@@ -156,13 +155,13 @@ def test_a_token_missing_at_the_end_of_a_line_is_reported_just_after_the_token_b
 )
 def test_a_theme_takes_its_kind_from_its_own_line_only(next_line):
     assert _errors(f"theme\n{next_line}\n") == [
-        (1, 6, "expected person, container or system after 'theme'")
+        (1, 6, "expected person, system, container or component after 'theme'")
     ]
 
 
 def test_a_misspelt_keyword_after_a_bare_theme_is_its_own_error():
     assert _errors('theme\npersn x "X"\n') == [
-        (1, 6, "expected person, container or system after 'theme'"),
+        (1, 6, "expected person, system, container or component after 'theme'"),
         (2, 1, "unknown keyword 'persn'"),
     ]
 
@@ -200,7 +199,7 @@ def test_a_statement_broken_before_a_relationship_keeps_its_own_error(broken, co
 def test_a_relationship_inside_a_system_is_not_a_container():
     source = f'{_DECLARED}system s "S" {{\n  a -> b "x"\n}}\n'
 
-    assert _errors(source) == [(6, 3, "only containers can go inside a system")]
+    assert _errors(source) == [(6, 3, "an arrow goes outside the system")]
 
 
 @pytest.mark.parametrize(

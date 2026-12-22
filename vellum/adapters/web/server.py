@@ -1,5 +1,4 @@
-"""Runs the playground app under uvicorn, so the composition root never
-imports the server."""
+"""Separate, so the composition root never imports the server."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""``TextLayout`` adapter that estimates glyph widths without font files."""
+"""Estimates glyph widths, without font files."""
 
 from __future__ import annotations
 
@@ -44,8 +44,7 @@ class EstimatedTextLayout:
     def _chunks(
         self, word: str, max_width: float, font_size: float, bold: bool
     ) -> list[str]:
-        """``word`` cut into pieces that each fit ``max_width`` (at least one
-        character each)."""
+        """At least one character each."""
         chunks: list[str] = []
         current = ""
         for char in word:

@@ -1,8 +1,8 @@
 # Vellum design
 
-Status: decided, not yet built (December 2026). This document records what the
-landing page, Docs, error pages and playground should look like and why. The
-mockups are the reference for anything not spelled out here.
+Status: built (December 2026). This document records what the landing page,
+Docs, error pages and playground look like and why. The mockups are the
+reference for anything not spelled out here.
 
 ## Mockups
 
@@ -22,7 +22,7 @@ Private claude.ai artifacts owned by the project lead; ask them to share access.
 | Page | Route | Tab title |
 |---|---|---|
 | Landing page | `/` | Vellum |
-| Playground | `/playground` (today it is `/`) | Playground - Vellum |
+| Playground | `/playground` | Playground - Vellum |
 | Docs (the language reference) | `/docs` (`/language` stays the JSON API) | Docs - Vellum |
 | 404 | any unknown path | Page not found - Vellum |
 | 500 | server error | Server error - Vellum |
@@ -73,15 +73,15 @@ is the wordmark, the favicon and the character on the landing page, 404 and
 empty playground.
 
 Favicon: Vel outlined (white sheet, ink outline, pale blue corner). At 16 px
-the corner is dropped. It replaces today's blue box with an arrow in
-`vellum/adapters/web/static/favicon.svg`.
+the corner is dropped. It is `vellum/adapters/web/static/favicon.svg`.
 
 Link preview (`og:image`, 1200 x 630): the landing hero in one image, with
 the wordmark, the headline, a drawing and Vel.
 
 Page description (`<meta name="description">` and `og:description`): "Write C4
-container diagrams as text. Vellum sizes the boxes and routes the arrows." It
-differs from the headline so a shared link does not repeat itself.
+context, container and component diagrams as text. Vellum sizes the boxes and
+routes the arrows." It differs from the headline so a shared link does not
+repeat itself.
 
 Navigation, on every page: a white pill with the Vel wordmark (links home),
 Playground, Docs and the GitHub mark (icon only, labelled "Vellum on GitHub",
@@ -97,8 +97,8 @@ dependency is MIT, BSD-3-Clause, PSF-2.0 or SIL OFL 1.1. The licence text is in
 Hero: centred headline "Describe your architecture. Vellum draws the
 diagram.", with "architecture" cycling through "containers" and "systems";
 the subhead "Say what each element is and where it sits. Vellum sizes the
-boxes, draws the system boundary and routes the arrows into a C4 container
-diagram."; "Open the playground" (primary) and "Read the
+boxes and routes the arrows into C4 context, container and component
+diagrams." (LC1); "Open the playground" (primary) and "Read the
 docs" (secondary). The cycling word sits in a pill that resizes to each
 word: its width eases to the incoming word's width while the words cross-fade.
 The hero drawing does not follow the word; it keeps its own 14 s loop. Below it, one panel with the source and its drawing side by
@@ -117,27 +117,33 @@ lands where the visitor clicked.
 Sections, in order:
 
 1. Hero.
-2. How it works: write a `.c4` file, see the drawing, export it.
-3. What the playground does: a vertical timeline of four looping clips
+2. One model, every level (LP2): "Declare each element once. Each view
+   statement draws it at one level: context, containers or components.", then
+   the code beside one large drawing, under the playground's tabs: Context,
+   Containers and Components. The code is the whole of examples/mangahub.c4,
+   the real example, in a panel that scrolls, and it draws exactly the three
+   drawings (this replaced LP2c's smaller file). On a phone the code stacks
+   above the drawing.
+3. A diagram for each scope (FK2): a row for each kind, titled System
+   Landscape Diagram, System Context Diagram, Container Diagram and Component Diagram,
+   with a line on what each shows. The tabs keep the short names. The drawings are
+   all Online shop, so each row zooms further into one example, and each is real compiler output. The words and the drawing
+   trade sides from row to row, and stack on a phone. A row opens the playground
+   on the drawing it shows. Not chosen: the same four as a list beside one drawing
+   (SP2, FK1), four cards (EX2), close-ups (FK3) and cards of different sizes (FK4).
+4. What the playground does: a vertical timeline of three looping clips
    (changing a gap moves a box; a misspelt name is underlined and the drawing
-   dims; zoom and fit; the toolbar's Download opens its menu of Source (.c4),
-   SVG, PNG, Copy as PNG and Copy as SVG). The clips mirror the playground:
-   no Export pill, and only the zoom clip shows the zoom pill.
-4. Examples: MangaHub, Shop and Blog, each real compiler output.
-5. How Vellum differs: "Other diagram-as-code tools draw C4 too. Vellum does
-   one diagram type and places each element where you say.", then a two-row
-   table, checked against each tool's documentation on 21 December 2026:
+   dims; the toolbar's Download opens its menu of Source (.c4), SVG, PNG, Copy
+   as PNG and Copy as SVG). The clips mirror the playground, without an Export
+   pill. Their text cannot be selected.
+5. Closing call to action on a soft glow panel, with Vel.
+6. Footer: version and licence, Docs, source link.
 
-   | | Layout | What it draws |
-   |---|---|---|
-   | Vellum | You place each element relative to another: right-of, below, gap | C4 container diagrams |
-   | Structurizr DSL | Automatic, or arranged by hand in its diagram editor | Context, container, component and deployment views from one model |
-   | C4-PlantUML | Graphviz decides; layout macros nudge it | C4 macros for PlantUML, which also draws UML |
-   | Mermaid C4 | Statement order, wrapped into a set number per row | C4 among many diagram types |
-6. Mistakes in plain words: the compiler's error for examples/bad.c4, with the misspelt name underlined in its source line and "did you mean".
-7. Run it on your machine: the venv and Docker commands.
-8. Closing call to action on a soft glow panel, with Vel.
-9. Footer: version and licence, Docs, source link.
+Order LO1: the diagrams come before the playground. Removed as repeats: How it
+works (the hero shows it), Mistakes in plain words (the clip shows it), the zoom
+clip, and Run it on your machine (the commands are in the README). Not chosen:
+the same order with How it works kept (LO2). The comparison with Structurizr,
+C4-PlantUML and Mermaid (DF0 to DF3) was removed on 22 December 2026.
 
 Motion, CSS with a little JS (landing/motion.ts) for what enters the screen:
 
@@ -159,19 +165,18 @@ Motion below the hero, between pages and while loading (picked and built
 - S3: each example drawing plays once when 40 % of it is on screen: the
   boundary, then the boxes 70 ms apart, then the arrows with their labels.
   Until then its parts are hidden, so it never shows finished first.
-- S5: rows that scroll sideways (the comparison table when it scrolls, code
-  blocks that overflow) fade at the edge that has more to scroll. This stays
+- S5: rows that scroll sideways (code blocks that overflow) fade at the edge that has more to scroll. This stays
   under reduced motion, since it is a cue, not movement.
 - E1: sections fade and rise 20 px once as they enter (560 ms), instead of
   following the scroll.
-- E3: items that enter together (the How it works heading and steps, the
-  Examples heading and cards) appear 70 ms apart.
+- E3: items that enter together (the Examples heading and cards) appear 70 ms
+  apart.
 - E4: the example drawings scale from 92 % to full size as they enter; text
   does not.
 - Pages load plainly, with no fade between them (T2 was tried in a demo and
   dropped on 22 December 2026 as feeling slow).
 - L2: the playground shows its frame and editor at once and the drawing
-  appears when ready, without a fade (as today).
+  appears when ready, without a fade.
 - L5 with L7: while a new drawing renders the old one stays. If the render
   is still running after 400 ms, a 32 px white pill with a turning ring shows
   at the drawing's top right until it ends; fast renders never show it. In
@@ -187,12 +192,9 @@ Motion below the hero, between pages and while loading (picked and built
 
 Phones (under 600 px): the header button shortens to "Playground"; the
 headline drops to 40 px; buttons go full width; the hero panel and the
-timeline clips stack the source above the drawing. The comparison table puts
-each row's name on its own line with the four tools in columns below, and
-keeps the tool names pinned while it scrolls; keep the table to two or three
-rows, since each column is about 75 px wide.
+timeline clips stack the source above the drawing.
 
-Left out on purpose: About page, carousels, logo walls, testimonials, star
+Left out on purpose: About page, comparison with other tools, carousels, logo walls, testimonials, star
 counts, benchmarks, an install command in the hero, announcement bars, mega
 menus, flickering grids, scrolling logo strips, pulsing dots.
 
@@ -203,8 +205,13 @@ in a card on the right, 16 px apart. The page heading stays "Language
 reference".
 
 Phone: the contents become a row of chips under the nav that scrolls sideways,
-with the current section filled in. Tables keep their desktop columns and
-scroll sideways (WCAG 1.4.10 exempts data tables).
+with the current section filled in. A table of two columns fits the screen; one
+of three keeps its desktop columns and scrolls sideways (WCAG 1.4.10 exempts
+data tables).
+
+The page is a reference that starts with a whole example and its drawing, which
+the server draws from that example. It has no bulleted lists. The rules of layout,
+routing and error reporting are in docs/internals.md, not on the page.
 
 ## 404 and 500
 
@@ -222,18 +229,46 @@ and one button.
 
 Desktop: a top-left pill with the wordmark, Open, "Download ▾", "Examples ▾"
 and "?"; the editor in a card on the left; the drawing on the ground to the
-right; the zoom pill (−, %, +, Fit) at the bottom right. Docs and GitHub
+right; the zoom pill (−, the Fit icon, +, then Present; no percentage, options Z8 and B0)
+at the bottom right. Docs and GitHub
 are not on the desktop playground: the wordmark leads home and the Syntax
 panel's "Read the full docs" leads to Docs (option N0; mocked and not chosen:
 both in the top-left pill, a separate pill at the top right, a More menu).
 
+Tabs (W1, WM3, picked 22 December 2026): a file with several views gets a white
+pill of tabs centred over the drawing area, 16 px from the top, the open tab
+filled with `--primary` like the Code / Drawing toggle. With one drawing there
+are no tabs.
+
+- Labels are "Context", "Containers" and "Landscape". When two would be equal
+  the scope's name is added, as in "Containers - Shop", and its id instead when
+  the names are equal too.
+- Component diagrams share one tab, the last. With several it has a chevron and
+  opens a menu of the container names; it reads "Components" while none is open
+  and the container's name alone ("Backend", never "Components: Backend") while
+  one is. With exactly one it is a plain "Components" tab with no menu.
+- Tabs that still don't fit scroll sideways inside the pill, with a fade at the
+  edge that has more, and the open tab is scrolled into view.
+- A drawing's text cannot be selected on any page, since dragging moves the drawing.
+  It stays selectable in a downloaded SVG.
+- The tabs are a real tablist with arrow keys. The chosen tab stays open across
+  edits; when its view is deleted, the first opens. Switching fits the drawing.
+
+Presenting (FV5, picked 22 December 2026): the Present button leaves only the
+drawing, fitted to the whole window, its tabs, and an "Exit" pill at the top
+right; Esc exits too. The wheel, pinch and the drawing's keys still zoom and
+pan. Without a drawing the button is disabled. Phones don't have it. Mocked and
+not chosen: ways to hide only the editor (FV1-FV4, FV6-FV8).
+
 Phone: a top pill with the wordmark, "?" and a More menu (Open; Source (.c4),
-SVG, PNG, Copy as PNG, Copy as SVG; MangaHub, Shop, Blog; Docs, Vellum on
+SVG, PNG, Copy as PNG, Copy as SVG; MangaHub, Online shop, Clinic; Docs, Vellum on
 GitHub; separators between the groups, no headings, no icons). At the bottom, a
 Code / Drawing toggle on the left and, in the Drawing view, Fit on the right. Code lines wrap. The drawing opens
-fitted to the screen, upright or sideways; pinch zooms. (MangaHub fits at
+fitted to the screen, upright or sideways; pinch zooms. (MangaHub's containers view fits at
 about 22 % upright and 29 % sideways, too small to read descriptions, so
-reading detail means pinching in.)
+reading detail means pinching in.) With several drawings the tabs are a
+full-width row under the top pill, in the Drawing view only (WP1). No zoom
+level is shown, with one drawing or several.
 
 States:
 
@@ -260,18 +295,18 @@ States:
   the list or the errors are gone; the next errors open it expanded. The
   desktop does the same at the foot of the editor card.
 - Syntax reference: "?" opens a "Syntax" panel beside the editor, over the
-  drawing. It lists each element kind with its attributes and allowed values (an
-  example value from MangaHub for a free-form attribute, such as `"Go, Gin"`,
-  `#2f62b8` or `230`; option V3, chosen over type hints and names only),
-  then relationships and placement, and ends with a "Read the full docs"
-  button. On a phone it is a sheet from the bottom; the list scrolls and the
+  drawing. It lists each thing once, as you would type it and in the editor's
+  colours (SH2): statements (`person id "Name"`), attributes with where they go
+  unless every element takes them, placement and views. At 900 px high it fits
+  without scrolling. Not chosen: one group per element kind (SH1) and a whole
+  example first (SH3). It ends with a "Read the full docs"
+  button, which opens a new tab. On a phone it is a sheet from the bottom; the list scrolls and the
   button stays.
 - Server unreachable: the drawing is dimmed and a line at the foot of the
   editor reads "Can't reach the server" with "Retry now". On a phone the
   Drawing view shows only the dimmed drawing and a red dot on Code (labelled
   "Can't reach the server" for screen readers); the line is in the Code view.
-  The playground also retries on the next edit, as it does today. This
-  replaces today's "Is vellum serve running?" hint.
+  The playground also retries on the next edit.
 - Empty editor: Vel in the drawing area, "Nothing to draw yet", "Start with a
   person or a container, or load the MangaHub example." and one button, "Load
   the example" (MangaHub). SVG, PNG and the copies are disabled; Source and Share stay enabled. There is no "Open a file" button: Open is
@@ -279,7 +314,7 @@ States:
   since a first visit loads the example. If the example cannot load because
   the server is down, the server-unreachable line shows instead.
 
-Behaviour to keep from today's playground: recompile 300 ms after typing
+Behaviour kept from the first playground: recompile 300 ms after typing
 stops, errors in the text and in a clickable list, the last good drawing kept
 while the source has errors, zoom, pan and Fit, SVG and PNG download, open and
 save `.c4`, autosave in the browser, and the syntax panel built from
@@ -288,10 +323,12 @@ save `.c4`, autosave in the browser, and the syntax panel built from
 Download (X5, replacing Save and the Export pill): a menu of "Source (.c4)"
 (the file under the tab's name), a separator, "SVG", "PNG", a separator, "Copy
 as PNG" and "Copy as SVG". Without a drawing SVG, PNG and the copies are
-disabled; without a clipboard the copies are.
+disabled; without a clipboard the copies are. With several views the SVG, the PNG
+and the copies are of the open tab, and the files are named as the CLI names
+them, as in `mangahub-context-mangahub.svg`.
 
 Examples (R2, replacing "Reset to example"): a menu of the landing examples,
-MangaHub, Shop and Blog, from `GET /example?name=<stem>`. Choosing one replaces
+MangaHub, Online shop and Clinic, from `GET /example?name=<stem>`. Choosing one replaces
 the source and the file name (shop.c4) as one undoable change: Ctrl+Z brings
 back both.
 
@@ -322,7 +359,8 @@ status bar, I1 and I2):
   hovering pointer the chevrons show while the pointer is over the gutter; on
   touch they always show; a folded block's chevron always shows. The active
   line is tinted `--subtle` from the divider on. `{ ... }` blocks fold to
-  `{ ⋯ }`. Inside a block, a 1 px guide in `--divider` marks every two spaces
+  `{ ⋯ }`, and a folded line is tinted from the divider on in `--accent` at
+  13 %, about twice the active line's tint. Inside a block, a 1 px guide in `--divider` marks every two spaces
   of a line's indentation, at the left edge of the column; multi-line statements do not fold (the
   boards fold only the system block). Brackets match.
 - Completion (A1, A2): plain words, no tags or icons, in the editor's font on a
@@ -332,11 +370,15 @@ status bar, I1 and I2):
   words of the current statement (a deeper-indented line continues the one
   above); an enum's values right after `=` (the only place the list opens
   without a typed prefix); declared ids after a placement word or `->`,
-  alphabetically, with the typed prefix emphasised. Ctrl+Space asks. Tab and
+  alphabetically, with the typed prefix emphasised. `view` offers the kinds, then
+  the scopes of the right kind; a line in a view offers the declared elements,
+  `hide`, the placement words and an arrow's `from` and `to`. Once a file has a
+  view, placement and sides are not offered outside one. Ctrl+Space asks. Tab and
   Enter accept, Esc closes. Every word comes from `GET /language`.
-- Templates (A4): Tab right after `person`, `container` or `system` at the
-  start of a line inserts `container id "Name" shape=box` (the first enum
-  attribute and its first value), `person id "Name"` or a system with an empty
+- Templates (A4): Tab right after `person`, `container`, `component` or
+  `system` at the start of a line where it may stand inserts `container id "Name"
+  shape=box` (the first enum attribute and its first value), `person id "Name"`,
+  `component id "Name"` or a system with an empty
   block on its own lines; Tab moves through id, Name and the value. Otherwise
   Tab accepts a completion or indents.
 - Declaration tooltip (A3): hovering an element id shows its declaration,
@@ -358,6 +400,7 @@ Keyboard shortcuts (Mac uses Cmd where this says Ctrl):
 | Pan | arrow keys (Shift for bigger steps) | drawing focused |
 | Syntax panel | `?` with the drawing focused; Ctrl+Shift+/ anywhere | |
 | Close a panel | Esc | panel focused |
+| Stop presenting | Esc | while presenting |
 | Fold, unfold a block | Ctrl+Shift+[ and ] (Mac: Cmd+Alt+[ and ]) | editor focused |
 | Fold all, unfold all | Ctrl+Alt+[ and ] | editor focused |
 | Declaration of the id at the cursor | Ctrl+K Ctrl+I | editor focused |
@@ -371,8 +414,9 @@ checked.
 New: a shareable link. A quiet "Share" button with a share icon (a box with
 an arrow) sits at the right end of the editor's file tab strip (H4), on phones
 too. It copies a URL with the
-source compressed into it; opening the link loads that source, with no server
-storage. After a click the button reads "✓ Copied" in green (`#1B6B3A`,
+source compressed into it, and with several views the open tab (`&v=` and the
+drawing's key); opening the link loads that source, with no server storage. Links
+without a tab open the first. After a click the button reads "✓ Copied" in green (`#1B6B3A`,
 6.54:1 on white) for two seconds, announced through a polite live region. On a
 phone, it stays in the tab strip of the Code view. Mocked and not chosen: Share in the top
 pill, "Copy link" in the Export menu, an icon-only button; for the feedback, a
@@ -383,7 +427,7 @@ toast above the button, a tooltip, and a toast at the bottom centre.
 Requirements, by WCAG 2.2 criterion:
 
 - 1.4.3: text at 4.5:1 at least, including muted labels and code colours
-  (fix the two failing code colours above).
+  (two code colours above were changed for this).
 - 1.4.11: control borders, focus rings and icons at 3:1 at least.
 - 1.4.1: error, offline and pressed states carry a word or a shape as well as
   colour; the red dot on Code has a text label.
@@ -465,10 +509,6 @@ cards; Raycast scrolls sideways.
 - UI framework: https://github.com/terrastruct/d2-playground,
   https://github.com/dreampuf/GraphvizOnline,
   https://github.com/plantuml/plantuml-server
-- Comparison table: https://docs.structurizr.com/dsl/language,
-  https://docs.structurizr.com/server/diagrams/editor,
-  https://github.com/plantuml-stdlib/C4-PlantUML/blob/master/LayoutOptions.md,
-  https://mermaid.js.org/syntax/c4.html
 - Error reporting: https://github.com/golang/go/blob/master/src/cmd/compile/internal/syntax/parser.go,
   https://github.com/microsoft/TypeScript/blob/main/tsc/internal/parser/parser.go,
   https://github.com/elm/compiler/blob/master/compiler/src/Compile.hs,

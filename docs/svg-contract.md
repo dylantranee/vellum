@@ -17,7 +17,7 @@ origin top-left, written as plain numbers.
 </svg>
 ```
 
-## Nodes (persons and containers)
+## Nodes (persons, systems, containers and components)
 
 ```xml
 <g class="vellum-node" data-id="ID" data-kind="KIND" data-shape="SHAPE"
@@ -25,21 +25,25 @@ origin top-left, written as plain numbers.
   ...shape drawing...
   <text>
     <tspan class="vellum-name">Name</tspan>
-    <tspan class="vellum-meta">[Person]</tspan>          <!-- or [Container: tech] / [Container] -->
+    <tspan class="vellum-meta">[Person]</tspan>          <!-- or one of the type lines below -->
     <tspan class="vellum-desc">first description line</tspan>
     <tspan class="vellum-desc">next line</tspan>
   </text>
 </g>
 ```
 
-- `data-kind`: `person` | `container`.
-- `data-shape`: `person` | `box` | `terminal` | `browser` | `database`.
+- `data-kind`: `person` | `system` | `container` | `component`.
+- `data-shape`: `person` | `box` | `terminal` | `browser` | `database` | `component`.
+  A system is a `box`; a component is always shape `component`, a box with two
+  small bars across its left edge that `data-x` and `data-w` do not count.
+- The type line is `[Person]`, `[Software System]`,
+  `[Container]`, `[Container: tech]`, `[Component]` or `[Component: tech]`.
 - `data-x`, `data-y`, `data-w`, `data-h`: the node's bounding rect (for a
   person this includes the head).
 - Each wrapped line is one `<tspan>`; a role class is one of `vellum-name`,
   `vellum-meta`, `vellum-desc`.
 
-## Boundaries (software systems)
+## Boundaries (software systems, and the container of a components view)
 
 ```xml
 <g class="vellum-boundary" data-id="ID" data-kind="system"
@@ -52,18 +56,27 @@ origin top-left, written as plain numbers.
 </g>
 ```
 
+- `data-kind`: `system` | `container` | `group`; a container's type line is `[Container: tech]`
+  or `[Container]`.
+- A nested boundary comes after the one around it.
+- A group is a dark grey (`#444444`) box of round dots, with the
+  rounded corners of a boundary. Its `data-id`
+  is its name, which an element's id can equal, and it has no type line.
+
 The label sits at the bottom-left inside the boundary.
 
 ## Edges (relationships)
 
 ```xml
 <path class="vellum-edge" data-from="SRC" data-to="DST" data-bends="N"
-      d="M x0 y0 L x1 y1 ..." stroke-dasharray="..." marker-end="url(#vellum-arrow)"/>
+      d="M x0 y0 L x1 y1 Q cx cy x2 y2 L x3 y3 ..." stroke-dasharray="..." marker-end="url(#vellum-arrow)"/>
 ```
 
-- `d` uses only absolute `M` and `L` commands; the first point is on the
-  source border and the last on the target border.
-- `data-bends` = number of points in `d` minus 2.
+- `d` uses only absolute `M`, `L` and `Q` commands; the first point is on the
+  outline drawn for the source and the last on that of the target.
+- Each bend is a `Q` curve whose control point is the corner it rounds, 10 px
+  from it on both sides, or half of the shorter part when that is under 20 px.
+- `data-bends` = number of `Q` commands in `d`.
 - Every edge is dashed and has `marker-end="url(#vellum-arrow)"`.
 
 ## Edge labels

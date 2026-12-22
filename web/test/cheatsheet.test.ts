@@ -1,0 +1,63 @@
+// The syntax panel's lines (docs/design.md, "Syntax reference"), from language.json.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { cheatSections } from "../src/core/cheatsheet.ts";
+import type { LanguageReference } from "../src/shared/api.ts";
+
+const LANGUAGE: LanguageReference = JSON.parse(readFileSync(new URL("./language.json", import.meta.url), "utf8"));
+const lines = (title: string): string[] =>
+  (cheatSections(LANGUAGE).find((s) => s.title === title)?.lines ?? []).map((l) => (l.on ? `${l.code} (${l.on})` : l.code));
+
+test("the sections are statements, attributes, placement and views", () => {
+  assert.deepEqual(cheatSections(LANGUAGE).map((s) => s.title), ["Statements", "Attributes", "Placement", "Views"]);
+});
+
+test("statements are written as you type them, the arrow after the elements", () => {
+  assert.deepEqual(lines("Statements"), [
+    'person id "Name"',
+    'system id "Name" { containers }',
+    'container id "Name" { components }',
+    'component id "Name"',
+    'a -> b "Description"',
+    'group "Name" { people and systems }',
+    "theme person color=#3b7a1e",
+  ]);
+});
+
+test("each attribute is listed once, with where it goes unless every element takes it", () => {
+  assert.deepEqual(lines("Attributes"), [
+    'desc="..."',
+    'tech="..." (container, component, arrow)',
+    "shape= (container)",
+    "box | terminal | browser | database",
+    "color=#2f62b8",
+    "from= to= (arrow)",
+    "top | bottom | left | right",
+  ]);
+});
+
+test("placement starts with an example, then the words, both axes and coordinates", () => {
+  assert.deepEqual(lines("Placement"), [
+    "right-of tui gap=230",
+    "left-of | right-of | above | below",
+    "align-left | align-right | align-center | align-top | align-bottom | align-middle",
+    "right-of tui  below tui",
+    "x: 120  y: 400",
+  ]);
+});
+
+test("views end with hide", () => {
+  assert.deepEqual(lines("Views"), [
+    "view landscape",
+    "view context shop",
+    "view containers shop { ... }",
+    "view components api { ... }",
+    "hide id",
+  ]);
+});
+
+test("only the lists of choices are muted", () => {
+  const muted = cheatSections(LANGUAGE).flatMap((s) => s.lines.filter((l) => l.choices).map((l) => l.code.split(" ")[0]));
+  assert.deepEqual(muted, ["box", "top", "left-of", "align-left"]);
+});

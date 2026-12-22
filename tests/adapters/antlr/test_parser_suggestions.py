@@ -1,6 +1,3 @@
-"""Errors carry a source snippet (the line plus carets under the offending
-token) and, for a near-miss name, a "did you mean" suggestion."""
-
 import pytest
 
 from vellum.adapters.antlr.parser import AntlrModelSourceParser
@@ -17,7 +14,6 @@ def _error(source: str):
 def test_misspelled_placement_target_suggests_the_declared_id_with_a_snippet():
     error = _error('person reader "Reader"\nperson admin "Admin" below reder\n')
 
-    # 'person admin "Admin" below ' is 27 characters: 'reder' starts at col 28.
     assert (error.line, error.col) == (2, 28)
     assert error.suggestion == "reader"
     assert error.snippet == (
@@ -31,7 +27,6 @@ def test_misspelled_relationship_target_is_reported_at_the_target():
         'person reader "Reader"\ncontainer tui "TUI client"\nreader -> tiu "Uses"\n'
     )
 
-    # 'reader -> ' is 10 characters: 'tiu' starts at col 11.
     assert (error.line, error.col) == (3, 11)
     assert error.suggestion == "tui"
     assert error.snippet == 'reader -> tiu "Uses"\n' + " " * 10 + "^^^"
@@ -40,7 +35,6 @@ def test_misspelled_relationship_target_is_reported_at_the_target():
 def test_misspelled_shape_suggests_the_shape():
     error = _error('container c "C" shape=terminl\n')
 
-    # 'container c "C" shape=' is 22 characters: the value starts at col 23.
     assert (error.line, error.col) == (1, 23)
     assert error.suggestion == "terminal"
     assert "terminl" in error.message

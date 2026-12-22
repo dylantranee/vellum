@@ -1,7 +1,7 @@
 // The fold chevron, drawn the same in the editor's fold gutter and in static code.
 const SVG = "http://www.w3.org/2000/svg";
 
-/** A thin stroked chevron pointing down; CSS turns it right when the block is folded. */
+/** Points down; CSS turns it right when the block is folded. */
 export function chevron(open: boolean): HTMLElement {
   const marker = document.createElement("span");
   marker.className = `cm-fold-marker ${open ? "cm-fold-open" : "cm-fold-closed"}`;

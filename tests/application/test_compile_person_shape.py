@@ -1,8 +1,6 @@
-"""Person proportions come from c4model.com, as written down in the c4-editorial
-skill: for a person of width w, head radius 0.224w, body top 0.174w below the
-head's centre, body height 0.6w (so the whole figure is about w tall), body
-corner radius 0.174w. The skill also draws two faint arm lines; the MangaHub
-reference has none, and they run through the description text, so Vellum omits them."""
+"""Person proportions come from c4model.com, as written down in the c4-editorial skill.
+The skill also draws two faint arm lines; they run through the description text, so
+Vellum omits them."""
 
 import pytest
 
@@ -31,7 +29,7 @@ def test_person_uses_c4model_proportions(compile_diagram):
     assert float(body.get("y")) == near(y + 0.398 * w)
     assert float(body.get("height")) == near(0.6 * w)
     assert float(body.get("rx")) == near(0.174 * w)
-    assert _children(reader, "line") == []  # no arm lines, as in the reference
+    assert _children(reader, "line") == []
 
 
 def test_person_text_sits_below_the_head_inside_the_body(compile_diagram):

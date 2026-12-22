@@ -1,13 +1,12 @@
-// Pure: the `{ ... }` blocks of the source, for folding and the indent guide.
 import type { Token } from "./tokens.ts";
 
 export interface Block {
-  /** Offsets of the opening and the closing brace. */
+  /** Offsets of the two braces. */
   open: number;
   close: number;
 }
 
-/** Matched blocks in the order they close; an unclosed one is left out. */
+/** In the order they close; an unclosed one is left out. */
 export function blocks(tokens: readonly Token[], open: string, close: string): Block[] {
   const found: Block[] = [];
   const stack: number[] = [];

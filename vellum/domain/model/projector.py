@@ -1,0 +1,177 @@
+from __future__ import annotations
+
+from collections.abc import Callable, Collection
+from typing import TYPE_CHECKING
+
+from vellum.domain.model.entities import Component, Container, Element, Person, SoftwareSystem
+from vellum.domain.model.errors import NoSuchArrow, NotInView
+from vellum.domain.model.projection import Projection, ShownArrow, ShownBoundary, ShownBox, ShownGroup
+from vellum.domain.model.values import ArrowSides, ElementId, Name, ViewKind
+from vellum.domain.model.view import View
+
+if TYPE_CHECKING:
+    from vellum.domain.model.c4model import C4Model
+
+
+class Projector:
+    """``hidden`` are the boxes that would show without the view's ``hide`` lines."""
+
+    def __init__(self, model: C4Model, view: View) -> None:
+        self._model = model
+        self._view = view
+        self._boundaries: Collection[ElementId] = model.boundaries(view.id)
+        self._stand_ins: dict[ElementId, ElementId | None] = {}
+        self._joined = [
+            (index, r, source, target)
+            for index, r in enumerate(model.relationships)
+            if (source := self._stand_in(r.source)) is not None
+            and (target := self._stand_in(r.target)) is not None
+            and source != target
+        ]
+        found = self._found()
+        self.hidden = found & view.hidden
+        self.shown = found - view.hidden
+
+    def _stand_in(self, id: ElementId) -> ElementId | None:
+        """The outermost of ``id`` and what contains it that is not a boundary here."""
+        if id not in self._stand_ins:
+            path = (id, *self._model.ancestors(id))
+            self._stand_ins[id] = next(
+                (outer for outer in reversed(path) if outer not in self._boundaries), None
+            )
+        return self._stand_ins[id]
+
+    def _found(self) -> set[ElementId]:
+        id = self._view.id
+        if id is None or id.scope is None:
+            boxes = {self._stand_in(e.id) for e in self._model.elements}
+            return {box for box in boxes if box is not None}
+        if id.kind is ViewKind.CONTEXT:
+            own = {id.scope}
+        else:
+            own = {e.id for e in self._model.elements if _parent(e) == id.scope}
+        found = set(own)
+        for _, _, source, target in self._joined:
+            if source in own:
+                found.add(target)
+            if target in own:
+                found.add(source)
+        return found
+
+    def is_external(self, element: Element) -> bool:
+        id = self._view.id
+        return (
+            isinstance(element, SoftwareSystem)
+            and id is not None
+            and id.kind is not ViewKind.LANDSCAPE
+            and element.id != id.scope
+        )
+
+    def project(self, turn: Callable[[ElementId], int]) -> Projection:
+        elements = [e for e in self._model.elements if e.id in self.shown]
+        if self._view.id is not None:
+            elements.sort(key=self._rank)
+        return Projection(
+            view=self._view.id,
+            boxes=tuple(self._box(e, turn) for e in elements),
+            boundaries=self._shown_boundaries(elements),
+            arrows=self.arrows(),
+            groups=self._shown_groups(elements),
+        )
+
+    def _shown_groups(self, elements: list[Element]) -> tuple[ShownGroup, ...]:
+        if self._view.id is None or self._view.id.kind is not ViewKind.LANDSCAPE:
+            return ()
+        groups = [
+            ShownGroup(name, tuple(e.id for e in elements if _group(e) == name))
+            for name in self._model.groups
+        ]
+        return tuple(group for group in groups if group.members)
+
+    def _rank(self, element: Element) -> int:
+        if isinstance(element, Person):
+            return 0
+        scope = self._view.id.scope if self._view.id else None
+        return 1 if element.id == scope or _parent(element) is not None else 2
+
+    def _box(self, element: Element, turn: Callable[[ElementId], int]) -> ShownBox:
+        placement = self._view.placement_of(element.id)
+        if self.is_external(element):
+            return ShownBox(element, placement, element.color, turn(element.id))
+        return ShownBox(element, placement, self._model.color_of(element.id))
+
+    def _shown_boundaries(self, elements: list[Element]) -> tuple[ShownBoundary, ...]:
+        members: dict[ElementId, list[ElementId]] = {id: [] for id in self._boundaries}
+        for element in elements:
+            parent = _parent(element)
+            if parent is not None:
+                members[parent].append(element.id)
+        boundaries = []
+        for id in self._boundaries:
+            element = self._model.element(id)
+            assert isinstance(element, (SoftwareSystem, Container))
+            boundaries.append(
+                ShownBoundary(element, tuple(members[id]), _parent(element), self._model.color_of(id))
+            )
+        return tuple(boundaries)
+
+    def arrows(self) -> tuple[ShownArrow, ...]:
+        drawn = [j for j in self._joined if j[2] in self.shown and j[3] in self.shown]
+        written = {
+            frozenset((source, target))
+            for _, r, source, target in drawn
+            if (r.source, r.target) == (source, target)
+        }
+        arrows = []
+        lifted = set()
+        for index, r, source, target in drawn:
+            if (r.source, r.target) != (source, target):
+                key = (source, target, r.description, r.technology)
+                if frozenset((source, target)) in written or key in lifted:
+                    continue
+                lifted.add(key)
+            sides = self._view.sides.get((source, target), ArrowSides(r.from_side, r.to_side))
+            arrows.append(
+                ShownArrow(
+                    index,
+                    source,
+                    target,
+                    r.description,
+                    r.technology,
+                    sides.from_side,
+                    sides.to_side,
+                )
+            )
+        return tuple(arrows)
+
+    def mistakes(self) -> tuple[NotInView | NoSuchArrow, ...]:
+        view = self._view
+        assert view.id is not None
+        named = [
+            id
+            for element, placement in view.placements.items()
+            for id in (element, *placement.targets)
+        ]
+        # A hidden element was in the view, so only its own line may name it.
+        named += [id for id in sorted(view.hidden) if id not in self.hidden]
+        named += [end for arrow in view.sides for end in arrow]
+        missing = dict.fromkeys(id for id in named if id not in self.shown)
+        drawn = {(a.source, a.target) for a in self.arrows()}
+        return (
+            *(NotInView(id, view.id) for id in missing),
+            *(
+                NoSuchArrow(source, target, view.id)
+                for source, target in view.sides
+                if not missing.keys() & {source, target} and (source, target) not in drawn
+            ),
+        )
+
+
+def _group(element: Element) -> Name | None:
+    return element.group if isinstance(element, (Person, SoftwareSystem)) else None
+
+
+def _parent(element: Element) -> ElementId | None:
+    if isinstance(element, Component):
+        return element.container
+    return element.system if isinstance(element, Container) else None

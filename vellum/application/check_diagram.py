@@ -1,5 +1,3 @@
-"""Use case: validate Vellum source (syntax, model and layout) without rendering."""
-
 from __future__ import annotations
 
 from vellum.application.compile_diagram import lay_out

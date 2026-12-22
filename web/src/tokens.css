@@ -1,15 +1,14 @@
-/* Vellum design tokens: the only place colour values live (see docs/design.md, "Look").
-   Rows marked "mockups" are used by the chosen boards but not named in design.md. */
+/* Vellum design tokens: the only place colour values live (see docs/design.md, "Look"). */
 
 :root {
   --ground: #E2EDF8;
   --panel: #FFFFFFEB;          /* panels and pills, white at 92 % */
   --white: #FFFFFF;            /* the drawing, Vel's sheet, button text */
   --hover: #E6EAEE;
-  --subtle: #EEF3F8;           /* mockups: inline code ground, light rules */
-  --rule: #D5E2EF;             /* mockups: table rules */
-  --rule-soft: #E6EEF6;        /* mockups: rules inside a card */
-  --divider: #C9D8E8;          /* mockups: the bar between pill groups */
+  --subtle: #EEF3F8;           /* inline code ground, light rules */
+  --rule: #D5E2EF;             /* table rules */
+  --rule-soft: #E6EEF6;        /* rules inside a card */
+  --divider: #C9D8E8;          /* the bar between pill groups */
 
   --ink: #10263D;              /* 12.95 on ground */
   --ink-secondary: #2A4058;    /* 8.97 on ground */
@@ -21,17 +20,17 @@
 
   --danger-text: #A3201B;      /* on --danger-tint, 6.61 */
   --danger-tint: #FDECEA;
-  --danger-rule: #F3D5D2;      /* mockups: rule inside the danger tint */
+  --danger-rule: #F3D5D2;      /* rule inside the danger tint */
   --danger: #C62828;           /* dots, squiggles */
   --success: #1B6B3A;          /* "Copied", 6.54 on white */
-  --blush: #F7B6B6;            /* mockups: Vel's cheeks */
+  --blush: #F7B6B6;            /* Vel's cheeks */
 
   /* Soft glows (decorative) */
   --glow-blue: #CFE4FB;
   --glow-green: #D8F1E6;
   --glow-violet: #E4DDF8;
 
-  --code-ink: #1B3550;         /* mockups: plain code text */
+  --code-ink: #1B3550;
   --code-keyword: #10263D;     /* semibold */
   --code-string: #0A55A8;
   --code-hex: #9A3F12;
@@ -47,9 +46,9 @@
   --radius-panel: 16px;
   --radius-pill: 999px;
   --shadow-panel: 0 1px 2px #0A2A4A1F, 0 8px 28px #0A2A4A1A;
-  --shadow-pill: 0 1px 2px #0A2A4A1F, 0 4px 16px #0A2A4A14;   /* mockups: nav and tool pills */
-  --shadow-menu: 0 8px 24px #0A2A4A26;                         /* mockups: dropdown menus */
-  --shadow-hero: 0 0 0 1px #FFFFFF, 0 30px 80px #0A55A833;     /* mockups: hero panel */
+  --shadow-pill: 0 1px 2px #0A2A4A1F, 0 4px 16px #0A2A4A14;   /* nav and tool pills */
+  --shadow-menu: 0 8px 24px #0A2A4A26;
+  --shadow-hero: 0 0 0 1px #FFFFFF, 0 30px 80px #0A55A833;
 
   --font-ui: "Onest", system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;

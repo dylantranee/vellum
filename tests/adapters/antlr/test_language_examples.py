@@ -1,6 +1,5 @@
-"""The Syntax panel shows an example value after each free-form attribute. The
-examples come from the catalog, so each one must still compile: a source that
-uses it goes through the real use case with no errors."""
+import re
+from pathlib import Path
 
 import pytest
 
@@ -8,7 +7,6 @@ from vellum.adapters.antlr.catalog import AntlrLanguageCatalog
 
 REFERENCE = AntlrLanguageCatalog().describe()
 
-# Every declared id the sources below refer to.
 PRELUDE = 'person a "A"\nperson b "B"\nperson tui "TUI"\n'
 
 EXAMPLES = [
@@ -17,6 +15,9 @@ EXAMPLES = [
     ("container", "desc", '"Serves the REST API."'),
     ("container", "tech", '"Go, Gin"'),
     ("container", "color", "#2f62b8"),
+    ("component", "desc", '"Records reading progress."'),
+    ("component", "tech", '"Gin, SQLite"'),
+    ("component", "color", "#2f62b8"),
     ("system", "desc", '"Stores the manga catalog."'),
     ("system", "color", "#2f62b8"),
     ("theme", "color", "#2f62b8"),
@@ -29,6 +30,8 @@ def _source(kind: str, tail: str) -> str:
         return f'{PRELUDE}a -> b "uses" {tail}\n'
     if kind == "theme":
         return f"theme person {tail}\n"
+    if kind == "component":
+        return f'{PRELUDE}container api "API" {{ component c "C" {tail} }}\nview components api\n'
     return f'{PRELUDE}{kind} c "C" {tail}\n'
 
 
@@ -63,6 +66,29 @@ def test_placement_examples_are_the_mangahub_values_and_compile(compile_diagram)
     assert placement.axis_examples == ("right-of tui", "below tui")
 
     gap = f"{direction} tui {placement.gap}={placement.gap_example}"
-    axes = " ".join(f"{axis}: {example}" for axis, example in zip(placement.axes, placement.axis_examples, strict=True))
-    for tail in (gap, axes):
+    axes = " ".join(placement.axis_examples)
+    pins = " ".join(f"{axis}: {n}" for axis, n in zip(placement.axes, placement.coordinate_examples, strict=True))
+    for tail in (gap, axes, pins):
         assert compile_diagram.execute(_source("container", tail)).errors == ()
+
+
+LANGUAGE_DOC = (Path(__file__).parents[3] / "docs" / "language.md").read_text(encoding="utf-8")
+FIRST, *OTHERS = re.findall(r"^```\n(.*?)^```", LANGUAGE_DOC, re.S | re.M)
+
+
+@pytest.mark.parametrize("block", [FIRST, *OTHERS], ids=lambda b: b.split("\n", 1)[0])
+def test_every_example_in_the_docs_draws_without_a_warning(compile_diagram, block):
+    source = f"{FIRST}\n{block}" if block.startswith("view") else block
+
+    result = compile_diagram.execute(source)
+
+    assert (result.errors, result.warnings) == ((), ())
+
+
+def test_the_docs_name_every_word_that_cannot_be_an_id(compile_diagram):
+    listed = re.search(r"These words cannot be ids: (.*?)\.", LANGUAGE_DOC, re.S).group(1)
+    words = set(re.findall(r"`([a-z]+)`", LANGUAGE_DOC)) | set(re.findall(r"`([a-z]+)`", listed))
+
+    refused = {w for w in words if compile_diagram.execute(f'person {w} "A"\n').errors}
+
+    assert set(re.findall(r"`([a-z]+)`", listed)) == refused

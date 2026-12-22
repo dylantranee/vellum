@@ -22,7 +22,6 @@ lint-arch:
 web-build:
 	cd web && npm ci && npm run build
 
-# Unit tests of the pure TypeScript modules (Node's type stripping).
 # The glob is quoted for node, since a bare directory argument fails on Node 24.
 web-test:
 	cd web && node --test 'test/**/*.test.ts'

@@ -1,5 +1,3 @@
-"""OrthogonalRouter: straight routes when the rects overlap on an axis."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence

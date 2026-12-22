@@ -1,37 +1,44 @@
-"""Use case: compile Vellum source text to SVG."""
-
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 
+from vellum.application import locate
 from vellum.application.dto import (
     CompileResult,
     DiagramError,
     DiagramNote,
     DiagramSummary,
     DiagramWarning,
-    ParsedDiagram,
+    Drawing,
     SourceError,
 )
-from vellum.application.snippets import snippet
 from vellum.application.ports import ModelSourceParser, SceneRenderer, TextLayout
 from vellum.application.translators import label_wrapper, to_layout_problem
 from vellum.domain.layout.errors import LayoutError
 from vellum.domain.layout.geometry import Rect
 from vellum.domain.layout.metrics import LABEL_PADDING
 from vellum.domain.layout.placement import PlacementSolver
-from vellum.domain.layout.problem import LayoutProblem
+from vellum.domain.layout.problem import Axis, DirectionalConstraint, LayoutProblem
 from vellum.domain.layout.routing import OrthogonalRouter
 from vellum.domain.layout.scene import (
     Placements,
+    Push,
     RouteWarning,
     Scene,
     SceneBoundary,
     SceneNode,
 )
-from vellum.domain.model.values import ElementId
+from vellum.domain.model.c4model import C4Model
+from vellum.domain.model.projection import Projection
+from vellum.domain.model.values import ViewId, ViewKind
 
 MARGIN = 40.0
+# Routing takes most of a compile's time and nothing can stop it once it runs.
+MAX_ARROWS = 5000
+# How often a drawing may be spread and routed again to make room for labels.
+MAX_SPREADS = 2
 
 
 class CompileDiagram:
@@ -47,86 +54,177 @@ class CompileDiagram:
 
     def execute(self, source: str) -> CompileResult:
         outcome = lay_out(self._parser, self._text, source)
-        if outcome.scene is None:
-            return CompileResult(svg=None, errors=outcome.errors, notes=outcome.notes)
         return CompileResult(
-            svg=self._renderer.render(outcome.scene),
+            tuple(
+                Drawing(v.key, v.label, self._renderer.render(v.scene), v.summary)
+                for v in outcome.views
+            ),
             warnings=outcome.warnings,
-            summary=outcome.summary,
+            errors=outcome.errors,
+            notes=outcome.notes,
         )
 
 
 @dataclass(frozen=True)
-class LayoutOutcome:
-    """A laid-out scene, its warnings and the model's summary, or the errors
-    that stopped layout and their notes."""
+class LaidOutView:
+    key: str
+    label: str
+    scene: Scene
+    summary: DiagramSummary
 
-    scene: Scene | None
+
+@dataclass(frozen=True)
+class LayoutOutcome:
+    """An error in any view leaves ``views`` empty."""
+
+    views: tuple[LaidOutView, ...] = ()
     warnings: tuple[DiagramWarning, ...] = ()
     errors: tuple[DiagramError, ...] = ()
-    summary: DiagramSummary | None = None
     notes: tuple[DiagramNote, ...] = ()
 
 
 def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutOutcome:
-    """Parse, size, place and route ``source``."""
     try:
         parsed = parser.parse(source)
     except SourceError as error:
         return LayoutOutcome(
-            None,
             errors=tuple(sorted(error.errors, key=lambda e: (e.line, e.col))),
             notes=tuple(sorted(error.notes, key=lambda n: (n.line, n.col))),
         )
-    problem = to_layout_problem(parsed.model, text)
-    try:
-        placements = PlacementSolver().solve(problem)
-    except LayoutError as error:
-        return LayoutOutcome(None, errors=(_locate(error, parsed),))
-    scene = _compose(problem, placements)
-    routes = OrthogonalRouter(label_wrapper(text)).route(
-        {n.id: n.rect for n in scene.nodes},
-        problem.edges,
-        boundaries=[b.rect for b in scene.boundaries],
-    )
-    scene = _fit_labels(replace(scene, edges=routes.routes))
-    warnings = (*parsed.warnings, *(_place_warning(w, parsed) for w in routes.warnings))
-    return LayoutOutcome(
-        scene,
-        tuple(sorted(warnings, key=lambda w: (w.line, w.col))),
-        summary=DiagramSummary.of(parsed.model),
-    )
-
-
-def _place_warning(warning: RouteWarning, parsed: ParsedDiagram) -> DiagramWarning:
-    """Map a route warning to the relationship its edge was made from."""
-    if warning.edge >= len(parsed.relationship_spans):
-        return DiagramWarning(warning.message, 0, 0)
-    span = parsed.relationship_spans[warning.edge]
-    col = span.col + 1
-    return DiagramWarning(
-        warning.message,
-        span.line,
-        col,
-        span.length,
-        snippet(parsed.source, span.line, col, span.length),
-    )
-
-
-def _locate(error: LayoutError, parsed: ParsedDiagram) -> DiagramError:
-    """Map a layout error to the declaration of the element that caused it."""
-    for id in (error.at, *error.element_ids):
-        span = parsed.spans.get(ElementId(id))
-        if span is not None:
-            col = span.col + 1
-            return DiagramError(
-                str(error),
-                span.line,
-                col,
-                snippet(parsed.source, span.line, col, span.length),
-                length=span.length,
+    views: list[LaidOutView] = []
+    warnings = [
+        *parsed.warnings,
+        *locate.undrawn_component_warnings(parsed),
+        *locate.group_warnings(parsed),
+    ]
+    errors: list[DiagramError] = []
+    labels = _labels(parsed.model)
+    projections: list[Projection] = []
+    for view in parsed.model.views:
+        mistakes = parsed.model.check_view(view.id) if view.id is not None else ()
+        if mistakes:
+            errors.extend(locate.view_mistake(m, parsed) for m in mistakes)
+        else:
+            projections.append(parsed.model.project(view.id))
+    if sum(len(p.arrows) for p in projections) > MAX_ARROWS:
+        errors.append(locate.too_many_arrows(projections, MAX_ARROWS, parsed))
+        projections = []
+    for projection in projections:
+        try:
+            scene, route_warnings = _lay_out_view(projection, text)
+        except LayoutError as error:
+            errors.append(locate.layout_error(error, projection.view, parsed))
+            continue
+        warnings.extend(locate.empty_view_warnings(projection, parsed))
+        warnings.extend(locate.gap_warnings(projection, parsed))
+        warnings.extend(locate.route_warning(w, projection, parsed) for w in route_warnings)
+        views.append(
+            LaidOutView(
+                drawing_key(projection.view),
+                labels[projection.view],
+                scene,
+                DiagramSummary.of(projection),
             )
-    return DiagramError(str(error), 1, 1)
+        )
+    if errors:
+        return LayoutOutcome(errors=tuple(sorted(errors, key=lambda e: (e.line, e.col))))
+    return LayoutOutcome(tuple(views), tuple(sorted(warnings, key=lambda w: (w.line, w.col))))
+
+
+def drawing_key(view: ViewId | None) -> str:
+    if view is None:
+        return "diagram"
+    return view.kind.value if view.scope is None else f"{view.kind.value}-{view.scope}"
+
+
+def _labels(model: C4Model) -> dict[ViewId | None, str]:
+    """Equal ones add the name of their system; those still equal, the id of their scope."""
+    kinds = {view.id: _label(view.id, model) for view in model.views}
+    labels = dict(kinds)
+    for id in _shared(kinds):
+        system = model.ancestors(id.scope) if id.kind is ViewKind.COMPONENTS else (id.scope,)
+        if system:
+            labels[id] = f"{kinds[id]} - {model.element(system[0]).name}"
+    for id in _shared(labels):
+        labels[id] = f"{kinds[id]} - {id.scope}"
+    return labels
+
+
+def _shared(labels: dict[ViewId | None, str]) -> list[ViewId]:
+    uses = Counter(labels.values())
+    return [id for id, label in labels.items() if id and id.scope and uses[label] > 1]
+
+
+def _label(view: ViewId | None, model: C4Model) -> str:
+    if view is None:
+        return ""
+    if view.kind is ViewKind.COMPONENTS:
+        return model.element(view.scope).name.value
+    return view.kind.value.capitalize()
+
+
+def _lay_out_view(
+    projection: Projection, text: TextLayout
+) -> tuple[Scene, tuple[RouteWarning, ...]]:
+    """Raises ``LayoutError`` when the view's boxes cannot be placed."""
+    problem = to_layout_problem(projection, text)
+    solver, router = PlacementSolver(), OrthogonalRouter(label_wrapper(text))
+    placements = solver.solve(problem)
+    grown: dict[int, float] = {}
+    for left in reversed(range(MAX_SPREADS + 1)):
+        scene = _compose(problem, placements)
+        routes = router.route(
+            {n.id: n.rect for n in scene.nodes},
+            problem.edges,
+            boundaries=[b.rect for b in scene.boundaries],
+            nodes=problem.nodes,
+        )
+        if not routes.pushes or not left:
+            break
+        pushes = _largest(routes.pushes)
+        for push in pushes:
+            grown[push.edge] = grown.get(push.edge, 0.0) + push.by
+        placements = solver.spread(problem, _placements(scene), pushes)
+    warnings = (*_grown_warnings(problem, grown), *routes.warnings)
+    return _fit_labels(replace(scene, edges=routes.routes)), warnings
+
+
+def _placements(scene: Scene) -> Placements:
+    return Placements(
+        {n.id: n.rect for n in scene.nodes}, {b.id: b.rect for b in scene.boundaries}
+    )
+
+
+def _largest(pushes: Sequence[Push]) -> list[Push]:
+    """The arrows across a line share its room, so one push for each is enough."""
+    largest: dict[tuple[Axis, float], Push] = {}
+    for push in pushes:
+        key = (push.axis, push.at)
+        if key not in largest or push.by > largest[key].by:
+            largest[key] = push
+    return list(largest.values())
+
+
+def _grown_warnings(problem: LayoutProblem, grown: dict[int, float]) -> Iterator[RouteWarning]:
+    nodes = {n.id: n for n in problem.nodes}
+    for index, by in grown.items():
+        edge = problem.edges[index]
+        arrow = f"{edge.source} -> {edge.target}"
+        ends = (nodes[edge.source], nodes[edge.target])
+        gaps = [
+            (node.id, constraint.gap)
+            for node, other in (ends, ends[::-1])
+            for constraint in (node.x, node.y)
+            if isinstance(constraint, DirectionalConstraint) and constraint.target == other.id
+        ]
+        if gaps:
+            (node, gap), *_ = gaps
+            message = (
+                f"gap={gap:g} is too small for the label of {arrow}; drawn as gap={gap + by:g}"
+            )
+            yield RouteWarning(message, index, node)
+        elif any(node.x or node.y for node in ends):
+            yield RouteWarning(f"made {by:g} px more room for the label of {arrow}", index)
 
 
 def _compose(problem: LayoutProblem, placements: Placements) -> Scene:
@@ -145,7 +243,7 @@ def _compose(problem: LayoutProblem, placements: Placements) -> Scene:
         for n in problem.nodes
     )
     boundaries = tuple(
-        SceneBoundary(b.id, shift(placements.boundaries[b.id]), b.color, b.text)
+        SceneBoundary(b.id, shift(placements.boundaries[b.id]), b.color, b.text, b.kind)
         for b in problem.boundaries
         if b.id in placements.boundaries
     )
@@ -158,7 +256,6 @@ def _compose(problem: LayoutProblem, placements: Placements) -> Scene:
 
 
 def _fit_labels(scene: Scene) -> Scene:
-    """Grow the canvas so every label background fits inside the margin."""
     width, height = scene.width, scene.height
     for route in scene.edges:
         if route.label is not None:

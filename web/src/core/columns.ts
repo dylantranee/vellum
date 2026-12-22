@@ -1,6 +1,6 @@
 // The compiler counts columns in code points; the editor counts UTF-16 units.
 
-/** The UTF-16 offset in `line` of the 1-based code-point column `col`, clamped to the line. */
+/** `col` is 1-based and counts code points; the offset is clamped to the line. */
 export function utf16Offset(line: string, col: number): number {
   let offset = 0;
   for (let n = 1; n < col && offset < line.length; n += 1) {
@@ -9,11 +9,7 @@ export function utf16Offset(line: string, col: number): number {
   return Math.min(offset, line.length);
 }
 
-/**
- * The UTF-16 range in `line` to underline for an error at code-point column `col`:
- * `length` code points, or up to the next space when the length is unknown. An
- * empty range marks the character before it instead.
- */
+/** Without a length, up to the next space. An empty range marks the character before it instead. */
 export function errorSpan(line: string, col: number, length: number | null | undefined): { start: number; end: number } {
   let start = utf16Offset(line, col);
   let end = start;
@@ -26,7 +22,7 @@ export function errorSpan(line: string, col: number, length: number | null | und
   return { start, end };
 }
 
-/** The 1-based code-point column of the UTF-16 `offset` in `line`. */
+/** 1-based, in code points; `offset` is in UTF-16 units. */
 export function codePointColumn(line: string, offset: number): number {
   return [...line.slice(0, offset)].length + 1;
 }

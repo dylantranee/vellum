@@ -1,12 +1,9 @@
-"""Model errors, notes and warnings name what they concern in quotes and say
-where to look, without repeating the underlined text."""
-
 import pytest
 
 THROUGH_B = (
     'person a "A" x: 0 y: 0\n'
-    'person b "B" x: 300 y: 0\n'
-    'person c "C" x: 600 y: 0\n'
+    'person b "B" x: 200 y: 0\n'
+    'person c "C" x: 400 y: 0\n'
     'a -> c "goes through b with a long description label"\n'
 )
 
@@ -20,7 +17,7 @@ def _errors(result):
     [
         (
             'person a "A"\na -> zzz "x"\n',
-            (2, 6, 3, "unknown element 'zzz'", "declare it with person, container or system"),
+            (2, 6, 3, "unknown element 'zzz'", "declare it with person, system, container or component"),
         ),
         ('person a "A" desc="x" desc="y"\n', (1, 23, 4, "'desc' is already set", None)),
         ('person a "A" below a\n', (1, 20, 1, "'a' cannot be placed against itself", None)),

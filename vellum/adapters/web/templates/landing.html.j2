@@ -1,5 +1,5 @@
-{#- Context: hero {source, svg}, examples [{stem, title, source, svg}] for
-    mangahub, shop and blog, mistake {name, source, error: DiagramError, line: (before, span, after)},
+{#- Context: hero {source, svg}, examples [{stem, title, text, svg, view}], one
+    card per kind of diagram, example_sources {stem: source}, levels {source, drawings: [{label, svg}]}, mistake {name, source, error: DiagramError, line: (before, span, after)},
     blocks: the language's block braces {open, close}.
 
     Every drawing is the compiler's own SVG. Each inline copy gets its own arrow
@@ -62,7 +62,7 @@
     <div class="hero-text">
       <h1>Describe your <span class="nowrap"><span class="word-pill"><span class="word">architecture</span><span class="word" aria-hidden="true">containers</span><span class="word" aria-hidden="true">systems</span></span>.</span><br>
         Vellum draws the diagram.</h1>
-      <p class="subhead">Say what each element is and where it sits. Vellum sizes the boxes, draws the system boundary and routes the arrows into a C4 container diagram.</p>
+      <p class="subhead">Say what each element is and where it sits. Vellum sizes the boxes and routes the arrows into C4 context, container and component diagrams.</p>
       {{ buttons() }}
     </div>
     <div class="hero-panel" id="hero-panel">
@@ -77,29 +77,38 @@
   </div>
 </section>
 
-<section id="how" class="section">
-  <h2>How it works</h2>
-  <div class="steps">
-    <div class="step">
-      <span class="step-number">1</span>
-      <h3>Write a .c4 file</h3>
-      <p>People, containers and relationships, each placed relative to another.</p>
-      <pre class="code light"><span class="tok-keyword">container</span> api <span class="tok-string">"API"</span>
-  <span class="tok-keyword">right-of</span> web <span class="tok-attribute">gap</span><span class="tok-operator">=</span><span class="tok-number">180</span></pre>
-    </div>
-    <div class="step">
-      <span class="step-number">2</span>
-      <h3>See the drawing</h3>
-      <p>Boxes sized to their text, a system boundary, and arrows routed at right angles with labels.</p>
-      <div class="step-drawing" role="img" aria-label="A small shop diagram drawn by Vellum">{{ drawing(examples[1].svg, "step") }}</div>
-    </div>
-    <div class="step">
-      <span class="step-number">3</span>
-      <h3>Export it</h3>
-      <p>Download SVG or PNG from the playground, or build from the command line.</p>
-      <pre class="code dark">vellum build shop.c4 -o shop.svg</pre>
+{#- Without JS the tabs stay hidden and the containers drawing shows. #}
+<section id="levels" class="section">
+  <h2>One model, every level</h2>
+  <p class="lead">Declare each element once. Each view statement draws it at one level: context, containers or components.</p>
+  <div class="levels">
+    <pre class="code" id="levels-source" tabindex="0" role="region" aria-label="mangahub.c4">{{ levels.source.rstrip("\n") }}</pre>
+    <div class="levels-stage">
+      <div class="view-tabs" role="tablist" aria-label="Views" hidden>
+        {%- for drawing in levels.drawings %}
+        <button id="level-tab-{{ loop.index }}" type="button" role="tab" aria-controls="level-{{ loop.index }}" aria-selected="{{ 'true' if drawing.label == 'Containers' else 'false' }}">{{ drawing.label }}</button>
+        {%- endfor %}
+      </div>
+      {%- for level in levels.drawings %}
+      <div id="level-{{ loop.index }}" class="level" role="tabpanel" aria-labelledby="level-tab-{{ loop.index }}"{% if level.label != 'Containers' %} hidden{% endif %}><div class="level-drawing">{{ drawing(level.svg, "level-" ~ loop.index) }}</div></div>
+      {%- endfor %}
     </div>
   </div>
+</section>
+
+<section id="examples" class="section">
+  <h2>A diagram for each scope</h2>
+  <div class="examples">
+    {%- for example in examples %}
+    <a class="example" href="/playground" data-carry="{{ example.stem }}" data-view="{{ example.view }}">
+      <span class="example-words"><span class="example-title">{{ example.title }}</span><span class="example-text">{{ example.text }}</span></span>
+      <span class="example-drawing" aria-hidden="true">{{ drawing(example.svg, example.stem ~ "-" ~ example.view) }}</span>
+    </a>
+    {%- endfor %}
+  </div>
+  {%- for stem, source in example_sources.items() %}
+  <template id="source-{{ stem }}">{{ source }}</template>
+  {%- endfor %}
 </section>
 
 <section id="features" class="section">
@@ -140,21 +149,6 @@
     <div class="feature">
       <span class="dot" aria-hidden="true"></span>
       <div class="feature-text">
-        <h3>Zoom, pan and fit</h3>
-        <p>Look closely at one arrow, or fit the whole system on screen.</p>
-      </div>
-      <div class="clip clip-zoom" aria-hidden="true">
-        {%- set code %}<span class="tok-keyword">container</span> api <span class="tok-string">"API"</span>
-<span class="tok-keyword">container</span> db <span class="tok-string">"Orders"</span>
-  <span class="tok-keyword">below</span> api <span class="tok-attribute">gap</span>=<span class="tok-number">80</span>{% endset %}
-        <div class="clip-editor">{{ sheet(code.split("\n")) }}</div>
-        <div class="clip-drawing centred"><div class="loop zoom">{{ drawing(examples[1].svg, "clip-zoom") }}</div></div>
-        <div class="clip-pills"><span class="pill">−<span class="swap"><span class="loop zoom-a">100%</span><span class="loop zoom-b">190%</span></span>+ Fit</span></div>
-      </div>
-    </div>
-    <div class="feature">
-      <span class="dot" aria-hidden="true"></span>
-      <div class="feature-text">
         <h3>Download SVG or PNG</h3>
         <p>Copy it to the clipboard, or build it from the command line.</p>
       </div>
@@ -168,59 +162,6 @@
         <div class="clip-download loop download">shop.png</div>
       </div>
     </div>
-  </div>
-</section>
-
-<section id="examples" class="section">
-  <h2>Examples</h2>
-  <div class="examples">
-    {%- for example in examples %}
-    <a class="example" href="/playground" data-carry="{{ example.stem }}">
-      <span class="example-drawing" aria-hidden="true">{{ drawing(example.svg, example.stem) }}</span>
-      <span class="example-title">{{ example.title }}</span>
-    </a>
-    <template id="source-{{ example.stem }}">{{ example.source }}</template>
-    {%- endfor %}
-  </div>
-</section>
-
-<section id="differs" class="section">
-  <h2>How Vellum differs</h2>
-  <p class="lead">Other diagram-as-code tools draw C4 too. Vellum does one diagram type and places each element where you say.</p>
-  <div class="comparison">
-    <table>
-      <thead><tr><th></th><th class="ours">Vellum</th><th>Structurizr DSL</th><th>C4-PlantUML</th><th>Mermaid C4</th></tr></thead>
-      <tbody>
-        <tr><td>Layout</td><td>You place each element relative to another: right-of, below, gap</td><td>Automatic, or arranged by hand in its diagram editor</td><td>Graphviz decides; layout macros nudge it</td><td>Statement order, wrapped into a set number per row</td></tr>
-        <tr><td>What it draws</td><td>C4 container diagrams</td><td>Context, container, component and deployment views from one model</td><td>C4 macros for PlantUML, which also draws UML</td><td>C4 among many diagram types</td></tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-
-{%- set error = mistake.error %}
-{%- set before, word, after = mistake.line %}
-<section id="mistakes" class="section split">
-  <div class="split-code"><pre class="code outlined">{{ mistake.name }}:{{ error.line }}:{{ error.col }}: <span class="error-word">error:</span> {{ error.message }}
-{{ before }}<span class="squiggle">{{ word }}</span>{{ after }}{% if error.suggestion %}
-  did you mean '{{ error.suggestion }}'{% if error.suggestion_line %} (line {{ error.suggestion_line }}){% endif %}?{% endif %}</pre></div>
-  <div class="split-text">
-    <h2>Mistakes in plain words</h2>
-    <p>Errors point at the line and column, underline the problem and suggest the name you probably meant.</p>
-  </div>
-</section>
-
-<section id="run" class="section split">
-  <div class="split-text">
-    <h2>Run it on your machine</h2>
-    <p>Vellum is a Python package with a command line and a local playground.</p>
-  </div>
-  <div class="split-code commands">
-<pre class="code dark">python -m venv .venv
-.venv/bin/pip install -e '.[dev]'
-.venv/bin/vellum serve</pre>
-<pre class="code dark">docker build -t vellum .
-docker run --rm -p 5050:5050 vellum</pre>
   </div>
 </section>
 

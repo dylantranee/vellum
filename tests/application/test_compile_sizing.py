@@ -1,4 +1,4 @@
-"""Sizing through the fake text layout: every character is 10px wide."""
+"""In the fake text layout every character is 10px wide."""
 
 from tests.svgquery import parse_svg
 

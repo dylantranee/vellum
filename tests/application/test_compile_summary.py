@@ -1,11 +1,10 @@
-"""The compile result summarises the parsed model: the counts the playground's
-title block shows come from the application layer, not the browser."""
-
 from pathlib import Path
 
 from vellum.application.dto import DiagramSummary
 
-SOURCE = (Path(__file__).parents[2] / "examples" / "mangahub.c4").read_text(encoding="utf-8")
+SOURCE = (Path(__file__).parents[1] / "fixtures" / "mangahub-no-views.c4").read_text(
+    encoding="utf-8"
+)
 
 
 def test_compile_result_summarises_people_systems_containers_and_relationships(

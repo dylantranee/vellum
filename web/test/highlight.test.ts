@@ -1,5 +1,5 @@
 // Code colours (docs/design.md, "Look"): attribute names in the muted colour,
-// keywords in ink. In every board `gap` is coloured like desc and tech.
+// keywords in ink. `gap` is coloured like desc and tech.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { tokenSpans } from "../src/shared/highlight.ts";

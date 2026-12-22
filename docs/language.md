@@ -1,245 +1,197 @@
 # Vellum language reference
 
-This is the one full reference for the Vellum language. The grammar itself is
-[`vellum/adapters/antlr/Vellum.g4`](../vellum/adapters/antlr/Vellum.g4), and
-[`examples/mangahub.c4`](../examples/mangahub.c4) is a complete example.
+A `.c4` file lists people, systems and the arrows between them. As you type it in
+the playground, the drawing appears beside it, and Download then saves it as SVG
+or PNG.
 
-A file is a sequence of statements. Newlines and indentation do not matter,
-except that a theme's kind must be on the same line as `theme`, and an id
-followed by `->` at the start of a line always starts a relationship: it is
-never the target, placement target or value of the line before.
-A byte-order mark at the start of the file is ignored.
-Comments start with `//` and run to the end of the line (`#` is reserved for
-colors). The parser ignores them; the lexer keeps them on a hidden channel so
-the playground can highlight them.
+If you prefer the command line, `vellum check shop.c4` looks for errors and
+`vellum build shop.c4 -o shop.svg` draws the file.
 
-## Lexical elements
+## First diagram
 
-| Token | Form | Example |
-|---|---|---|
-| identifier | letter or `_`, then letters, digits, `_` | `backend_db` |
-| string | double-quoted; `\"` and `\\` are the only escapes | `"Go, Gin"` |
-| number | digits with an optional fraction | `140`, `12.5` |
-| color | `#` then 3 or 6 hex digits | `#2f62b8` |
+```
+person customer "Customer"
 
-## Statements
+system shop "Shop" {
+  container web "Web app" tech="React" shape=browser
+  container api "API" tech="Go"
+  container db "Database" tech="Postgres" shape=database
+}
 
-| Statement | Form |
+customer -> web "Buys shoes in"
+web -> api "Calls" tech="HTTPS"
+api -> db "Reads and writes" tech="SQL"
+```
+
+A system is a whole product, while a container is a part of it that runs on its
+own, such as an app or a database. A component, in turn, is a part inside a
+container.
+
+Each element has an id (`web`), which the rest of the file uses, and a name
+(`"Web app"`), which the drawing shows. For a longer example, open Examples in the
+playground and choose MangaHub.
+
+## Elements and arrows
+
+| Statement | Example |
 |---|---|
-| theme | `theme KIND attribute*` |
-| person | `person ID "Name" (attribute \| placement)*` |
-| container | `container ID "Name" (attribute \| placement)*` |
-| system | `system ID "Name" attribute* { container* }` (the block is optional) |
-| relationship | `SOURCE -> TARGET "Description" attribute*` |
+| person | `person customer "Customer"` |
+| system | `system shop "Shop" { ... }` |
+| container | `container api "API" { ... }` |
+| component | `component cart "Cart"` |
+| arrow | `web -> api "Calls"` |
+| group | `group "Company" { ... }` |
+| theme | `theme person color=#3b7a1e` |
+| view | `view context shop` |
 
-A name or description may not be empty (`""`).
+A system holds containers, a container holds components, and a group holds people
+and systems. You can leave out the block in `{ }` when there is nothing to put in
+it, except for a group. A container can also stand outside a system, but a
+component must be inside a container, and it shows only in a `components` view.
 
-Ids are unique across persons, systems and containers, and every id a
-statement refers to must be declared somewhere in the file, before or after
-that statement. A container written inside a `system { ... }` block belongs to
-that system and is drawn inside its boundary.
+An id is made of letters, digits and `_`, but it cannot start with a digit.
+Because the rest of the file refers to an element by its id, no two elements can
+share one. These words cannot be ids: `person`, `system`, `container`,
+`component`, `group`, `theme`, `view`, `hide`, `above`, `below` and `gap`.
+
+Names and descriptions go in double quotes and cannot be empty. To use a quote or
+a backslash inside them, write `\"` or `\\`.
+
+An arrow always needs a description, and it cannot join an element to itself or to
+something that contains it. If two arrows go the same way between the same
+elements, give them different descriptions.
+
+Statements can come in any order, and comments start with `//`. Line breaks do not
+matter either, except that `theme person` and `view context shop` each go on one
+line.
 
 ## Attributes
 
-An attribute is `name=value`. Each declaration kind accepts only its own
-attributes, each at most once. `desc` and `tech` take text in quotes; every
-other value is written without quotes and must be one of the listed choices or
-a valid color. Anything else is an error with a suggestion.
+Attributes go after the name or description, but before any `{`.
 
-| Attribute | On | Value | Meaning |
-|---|---|---|---|
-| `desc` | person, container, system | text in quotes | Description, wrapped under the name |
-| `tech` | container | text in quotes | Technology, shown as `[Container: tech]` |
-| `tech` | relationship | text in quotes | Technology, shown as `[tech]` under the label |
-| `shape` | container | `box` (default), `terminal`, `browser`, `database` | Container shape |
-| `color` | person, container, system, theme | `#rgb` or `#rrggbb` | Stroke and text color |
-| `from` | relationship | `top`, `bottom`, `left`, `right` | Side of the source the arrow leaves |
-| `to` | relationship | `top`, `bottom`, `left`, `right` | Side of the target the arrow enters |
+| Attribute | On | Value |
+|---|---|---|
+| `desc` | person, system, container, component | text in quotes, shown under the name |
+| `tech` | container, component, arrow | the technology, in quotes |
+| `shape` | container | `box` (default), `terminal`, `browser` or `database` |
+| `color` | person, system, container, component, theme | `#rgb` or `#rrggbb`, for the outline and the text |
+| `from` | arrow | the side it leaves: `top`, `bottom`, `left` or `right` |
+| `to` | arrow | the side it enters: `top`, `bottom`, `left` or `right` |
 
-## Themes
+Arrows go around boxes where they can. However, if a warning says an arrow crosses
+a box, move one of the boxes. You can also use `from` and `to` to choose the
+sides.
 
-`theme person color=#3b7a1e` colors every element of that kind. The kinds are
-`person`, `container` and `system`. A theme sets at least one attribute, and
-each kind is themed at most once. An inline `color=` on an element overrides
-its theme. Without either, persons are green (`#3b7a1e`) and containers and
-systems are blue (`#2f62b8`).
+A theme colors every element of one kind: `person`, `system`, `container` or
+`component`. If an element has its own `color`, that wins over the theme. Without
+either, people are green and everything else is blue.
 
-Every element has a white fill, with its stroke and text in its color.
-Relationships are always dark grey (`#444444`) dashed lines with an open chevron, and labels are
-dark grey (`#444444`) text on a white background.
+## Views
+
+Use views to draw the same system at several levels of detail.
+
+Without a view, the file is one drawing of its people and containers. In that
+case, place each one on the line that declares it, as in
+`container api "API" tech="Go" right-of web gap=150`, and draw arrows to
+containers, not to systems.
+
+With views, each view is a drawing of its own, so placement, `from` and `to` go
+inside the view instead. Arrows can then join systems too. For example, add these
+to the first diagram to get two drawings:
+
+```
+view context shop
+
+view containers shop {
+  web right-of customer gap=230
+  api right-of web gap=150
+  db below api gap=120
+  api -> db from=bottom to=top
+}
+```
+
+| View | Shows |
+|---|---|
+| `view landscape` | every person and system, and containers outside a system |
+| `view context shop` | the system as one box, and what it is joined to |
+| `view containers shop` | its containers, and what they are joined to |
+| `view components api` | a container's components, and what they are joined to |
+
+You write each arrow only once, and every view draws it between the boxes it
+shows. In `view context shop`, for example, `customer -> web` is drawn from
+Customer to Shop, because Shop is the box that holds `web`. If you also write
+`customer -> shop "Shops at"`, that arrow is drawn there instead.
+
+Every system other than the one in view gets its own color, so that you can tell them
+apart.
+
+| Line in a view | Meaning |
+|---|---|
+| `web right-of customer gap=230` | place an element |
+| `hide customer` | leave out an element and its arrows |
+| `web -> api from=right to=left` | choose the sides of an arrow |
+
+A line can only name what the view shows. A file can have up to 50 views, with up
+to 5000 arrows over all of them.
+
+When you build a file with several views on the command line, give a directory to
+get one file per view: `vellum build shop.c4 -o drawings`.
+
+## Groups
+
+To draw a company's systems in one picture, use `view landscape`. There, a group
+puts a dotted box around the people and systems that belong together, such as
+those of one company. Other views do not show groups.
+
+```
+person buyer "Buyer"
+
+group "Shoe company" {
+  person agent "Support agent"
+  system store "Online store"
+}
+
+buyer -> store "Orders shoes in"
+agent -> store "Looks up orders in"
+
+view landscape {
+  store right-of buyer gap=300
+  agent below store gap=120
+}
+```
+
+A person or system can be in only one group, and a group cannot hold another.
 
 ## Placement
 
-Persons and containers are placed relative to each other. Systems are not
-placed: a boundary is the bounding box of its containers plus 80 px of padding.
-A system with no containers is an empty boundary just big enough for its label,
-20 px around it, laid out after the unconstrained elements in their row.
+You can place an element against another one, or at a coordinate.
 
-| Form | Axis | Meaning |
-|---|---|---|
-| `right-of T gap=N` | x | left edge N px right of T's right edge |
-| `left-of T gap=N` | x | right edge N px left of T's left edge |
-| `below T gap=N` | y | top edge N px below T's bottom edge |
-| `above T gap=N` | y | bottom edge N px above T's top edge |
-| `align-left T`, `align-right T`, `align-center T` | x | line up that edge, or the center, with T |
-| `align-top T`, `align-bottom T`, `align-middle T` | y | line up that edge, or the middle, with T |
-| `x: N`, `y: N` | x or y | pin the coordinate to N |
-
-Rules:
-
-- `gap` defaults to 100 and may be at most 10000, as may `x:` and `y:`.
-- `gap=0` between two elements an arrow joins leaves no room for the arrow: a
-  warning, not an error.
-- A single directional constraint also centers the element on the other axis.
-  `right-of reader` puts the element beside `reader`, vertically centered on it.
-- Use the `x:` and `y:` prefixes to set both axes separately:
-  `x: right-of tui gap=190  y: below tui gap=80`. A prefix must match its
-  relation (`x: below a` is an error).
-- An element has at most one constraint per axis.
-- Placement may not form a cycle (`a right-of b`, `b below a`).
-- The target must be a person or a container, not a system.
-- Elements with no constraint at all are laid out left to right.
-
-Layout errors:
-
-- two nodes that overlap
-- a person or container that is not a member of a system but overlaps its boundary
-- two systems whose boundaries overlap
-
-A layout error is reported at the element whose placement caused it: of two
-overlapping nodes the placed one (the later one when both are placed), a node
-placed onto a boundary, or the member whose placement grew its boundary onto a
-node or another system.
-
-## Relationships
-
-`source -> target "Description" tech="..." from=SIDE to=SIDE`
-
-Both ends must be persons or containers, and an element cannot relate to
-itself. The same arrow (source, target and description) is drawn once; two
-arrows between the same elements need different descriptions. Routing is automatic:
-
-- **Straight**, when the two boxes overlap horizontally or vertically. The
-  arrow points at the target's centre when that centre lies in the overlap and
-  no other arrow uses that side of the target.
-- **L-shape** (one bend) otherwise, choosing the variant that does not cross
-  another node.
-- **Z-shape** (two bends) through the midline between the two boxes, when both
-  L-shapes would cross a node. If every option crosses a node, Vellum keeps the
-  first L and prints a warning.
-- `from=` and `to=` force the sides. Perpendicular sides give an L, opposite
-  sides a Z, and the same side a U that runs 20 px outside it. When that shape
-  would run through either box, the arrow leaves its side, goes around the
-  boxes 20 px clear of them and enters the target side from outside; if it
-  still has to cross one of them, Vellum prints a warning.
-- When several arrows use the same side of a box, their attachment points are
-  spread evenly over its middle two thirds, symmetric about its centre (two
-  arrows sit at 1/6 and 5/6, three at 1/6, 1/2 and 5/6), ordered by where the
-  other end is.
-
-The label is the description followed by `[tech]`. It is wrapped to at most
-180 px, narrower on a short horizontal segment so the arrowhead stays visible.
-It is placed on the longest segment, moved aside if it would cover a node or an
-earlier label, and drawn on a white background. A label never sits across a
-system boundary line: when an arrow crosses the boundary, the label goes on the
-part of the segment on the source side, so arrows from persons keep their
-labels outside the system.
-
-## When errors are reported
-
-The grammar accepts more than the language does. Syntax errors come from the
-parser, one per broken statement: after an error the parser skips to the next
-line that starts a statement (a keyword, `}` or an id not followed by `=`), so
-every broken line is reported and the lines after it add no errors of their
-own. A `#` comment at the start of a line or a `/* */` comment is one error,
-at its first character, and the parser reads past it. A statement other than
-a container inside a system is `only containers can go inside a system` when a
-later `}` closes the system, and `missing '}' to close system 's'` when none
-does. Every rule above that the grammar cannot express (unique and declared
-ids, attribute names and values, quoting, escapes, empty names and
-descriptions, themes, repeated arrows, placement targets and cycles,
-relationship endpoints, the `gap`, `x:` and `y:` limit) is checked once the syntax is clean and reported at
-the token it concerns, one error per token, so both unknown ends of an arrow
-are reported, and a bad side with them. A declaration with an error still
-declares its id: its own placements are skipped and references to it add no
-errors.
-Overlaps are found last, after layout. Errors are listed in source order. Every
-error has a line and column, counted in characters, the source line with carets
-under the problem and, for a near miss, a "did you mean" suggestion; a suggested
-element names the line it is declared on: `did you mean 'catalog' (line 21)?`.
-A missing token is reported just after the token before it, also when it is
-missing at the end of a line.
-
-A misspelt declaration is blamed instead of its references. When two or more
-references use a name declared nowhere, a single declared id is its near miss,
-and that id has fewer references of its own, the one error is at the
-declaration, `3 references use 'catalog', not 'catalo'` with the hint
-`rename it 'catalog'`, and each reference gets a note,
-`declared as 'catalo' on line 21`. Otherwise (one reference, or a well-used
-declaration) each reference keeps its error and the near miss's declaration
-gets a note, `used as 'redaer' on line 3`. An unknown element with no near miss
-has the hint `declare it with person, container or system`. When two declared ids are
-equally near, or one id is the near miss of two names, there are no notes.
-Notes are not errors: they are not counted, and the CLI prints them after the
-errors as `file:line:col: note: message`.
-
-Messages use the language's own words (element, kind, side, arrow), never the
-parser's token names, and follow one pattern: what is wrong, then what was
-expected, as in `unknown side 'lft'; expected top, bottom, left or right`.
-Some examples:
-
-| Source | Message |
+| Placement | Meaning |
 |---|---|
-| `person admin` | `expected a name in quotes, e.g. "Admin"` |
-| `theme` alone on a line | `expected person, container or system after 'theme'` |
-| `a -> b` | `expected a description in quotes` |
-| `a ->` with `b -> c "x"` on the next line | `expected an element id after '->'` |
-| `person b "B" right-of` | `expected an element id after 'right-of'` |
-| `a -> "b" "x"` | `expected an element id after '->'`, hint `write b without quotes` |
-| `a -> container "x"` | `'container' is a keyword` |
-| `person a "A" =` | `expected an attribute name before '='` |
-| `person b "B" gap=20` | `'gap' must follow right-of, left-of, above or below` |
-| `reader "Reader"` | `expected person, container or system before 'reader'` |
-| `system s "S" { } desc="x"` | `attributes of system 's' go before '{'` |
-| `person a 'A'` | `names use double quotes` |
-| `a > b "x"` | `unexpected character '>'`, did you mean `->` |
-| `person a “A”` | `unexpected character '“'`, did you mean `"` |
-| `x: -60` | `numbers can't be negative` |
-| a NUL character | `unexpected character U+0000` |
-| `gap 20` | `missing '=' after 'gap'` |
-| `desc= right-of b` | `expected a value after 'desc='` |
-| `system s "S" {` with no `}` | `missing '}' to close system 's'` |
-| `person p "P"` inside a system closed later | `only containers can go inside a system` |
-| `person 1a "A"` | `an id must start with a letter or '_'` |
-| `rigt-of b` | `unknown keyword 'rigt-of'`, did you mean `right-of` |
-| `# note` | `unexpected character '#'`, did you mean `//` |
-| `/* note */` | `unexpected '/*'; comments start with '//'` |
-| `person a "A"` twice | `'a' is already declared on line 1` |
-| `desc="x" desc="y"` | `'desc' is already set` |
-| `person a "A" below a` | `'a' cannot be placed against itself` |
-| `below a above a` | `'b' is already placed on the y axis`, at `above` |
-| `a -> s` for a system `s` | `relate to a container of 's', not the system` |
-| `person a "A" below s` for a system `s` with no containers | `'s' has no containers to place against` |
-| `person a "A" tech="x"` | `a person has no 'tech'; expected desc or color` |
-| `theme persn` | `unknown kind 'persn'; expected person, container or system` |
-| `x: below a` | `'below' places on the y axis; use 'y:'` |
-| `theme person` | `expected an attribute after 'theme person'` |
-| `theme person color=#222` after `theme person color=#111` | `person is already themed on line 1` |
-| `a -> b "x"` twice | `a -> b "x" is already drawn on line 3` |
-| `person a ""` | `the name is empty` |
-| `a -> b ""` | `the description is empty` |
-| `"A\q"` | `unknown escape '\q'; use \" or \\` |
-| `desc=hello` | `desc takes text in quotes`, hint `write "hello"` |
-| `color="#fff"` | `color takes a value without quotes`, hint `write #fff` |
-| `x: 20000` | `x must be at most 10000` |
+| `right-of web`, `left-of web` | beside it, level with its middle |
+| `below web`, `above web` | under or over it, centered on it |
+| `align-top web`, `align-middle web`, `align-bottom web` | level with that part of it |
+| `align-left web`, `align-center web`, `align-right web` | in line with that part of it |
+| `x: 120`, `y: 80` | at that coordinate |
 
-A misspelt keyword is suggested only where that keyword can stand: a statement
-keyword at the start of a statement, a placement keyword after a person or a
-container.
+After `right-of`, `left-of`, `above` or `below`, you can add `gap=230` to set the
+space between the two boxes, in px. If you leave it out, the gap is 100, and it
+can be at most 10000. To place an element on both axes at once, write two
+placements, as in `db right-of web gap=190 below web gap=80`.
 
-Warnings do not stop the drawing. `no room for the arrow a -> b` is reported
-at a `gap=0` between two elements an arrow joins. Every other warning names the
-arrow it concerns and is reported at that relationship: `arrow a -> c crosses 'b'`
-when every route has to cross an element, and, when no clear place for the
-label is left, `label of a -> c overlaps 'b'`, or `no clear spot for the label
-of a -> c` when it meets only other labels or a boundary line.
+Place boxes against other boxes rather than against a system drawn as an outline,
+so write `web right-of customer`, not `shop right-of customer`. Since the outline
+sits 80 px outside its boxes, leave more than 80 px between a box inside it and
+one outside. Also, boxes cannot overlap, and two elements cannot each be placed
+against the other.
+
+With nothing placed, Vellum arranges the boxes for you. However, once you place
+one, others may move, so it is best to place every box in that drawing. If the
+space is still too small for the label of an arrow from a person into a system,
+Vellum widens it and prints a warning.
+
+## Errors and warnings
+
+An error gives the line, the problem and often a fix. Syntax errors come first, so
+fixing them can reveal others. A warning, on the other hand, does not stop the
+drawing.

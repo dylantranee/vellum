@@ -19,7 +19,6 @@ def test_input_ending_mid_declaration_is_reported_after_the_last_token():
         AntlrModelSourceParser().parse('person a "A"\nperson b "B" right-of a gap=\n')
 
     [error] = caught.value.errors
-    # 'person b "B" right-of a gap=' is 28 characters, so column 29 follows it.
     assert (error.line, error.col) == (2, 29)
     assert error.message == "expected a number after 'gap='"
     assert error.snippet == 'person b "B" right-of a gap=\n' + " " * 28 + "^"
@@ -45,7 +44,6 @@ def _error(source: str):
 def test_a_missing_token_is_reported_after_the_last_token_not_on_the_next_line():
     error = _error('person a\nperson b "B"\n')
 
-    # 'person a' is 8 characters, so column 9 follows it.
     assert (error.line, error.col) == (1, 9)
     assert error.message == 'expected a name in quotes, e.g. "A"'
     assert error.snippet == "person a\n" + " " * 8 + "^"

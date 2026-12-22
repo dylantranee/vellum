@@ -1,7 +1,3 @@
-"""The language catalog describes the vocabulary the parser accepts, for the
-playground's cheat sheet. It is built from the generated parser and the
-parser's own attribute tables, so it cannot drift from what parses."""
-
 import re
 from pathlib import Path
 
@@ -17,7 +13,6 @@ LANGUAGE_DOC = (ROOT / "docs" / "language.md").read_text(encoding="utf-8")
 
 REFERENCE = AntlrLanguageCatalog().describe()
 
-# Every declared id the sources below refer to.
 PRELUDE = 'person a "A"\nperson b "B"\n'
 
 
@@ -37,6 +32,8 @@ def _source(kind: str, attribute: str) -> str:
         return f'{PRELUDE}a -> b "uses" {attribute}\n'
     if kind == "theme":
         return f"theme person {attribute}\n"
+    if kind in REFERENCE.nested:
+        return f'container outer "Outer" {{ {kind} c "C" {attribute} }}\n'
     return f'{PRELUDE}{kind} c "C" {attribute}\n'
 
 
@@ -47,7 +44,7 @@ def test_container_attributes_include_shape_with_its_choices():
 
 
 def test_statements_are_the_declaration_keywords():
-    assert set(REFERENCE.statements) == {"person", "container", "system", "theme"}
+    assert set(REFERENCE.statements) == {"person", "container", "component", "system", "group", "theme"}
 
 
 def test_placement_words_match_the_grammar():
@@ -59,7 +56,7 @@ def test_placement_words_match_the_grammar():
 
 def test_relationship_arrow_and_theme_targets():
     assert REFERENCE.relationship_arrow == "->"
-    assert REFERENCE.theme_targets == ("person", "system", "container")
+    assert REFERENCE.theme_targets == ("person", "system", "container", "component")
 
 
 @pytest.mark.parametrize(
@@ -71,7 +68,7 @@ def test_every_listed_attribute_parses(kind, attribute):
     AntlrModelSourceParser().parse(_source(kind, f"{attribute.name}={_value(attribute)}"))
 
 
-@pytest.mark.parametrize("kind", list(REFERENCE.attributes))
+@pytest.mark.parametrize("kind", [kind for kind, attrs in REFERENCE.attributes.items() if attrs])
 def test_an_attribute_the_catalog_does_not_list_is_rejected(kind):
     with pytest.raises(SourceError) as caught:
         AntlrModelSourceParser().parse(_source(kind, 'unlisted="x"'))
@@ -90,6 +87,9 @@ def test_the_language_doc_mentions_every_word_in_the_reference():
         REFERENCE.placement.gap,
         *REFERENCE.placement.axes,
         REFERENCE.relationship_arrow,
+        REFERENCE.views.keyword,
+        REFERENCE.views.hide,
+        *REFERENCE.views.kinds,
     }
 
     def mentioned(word: str) -> bool:
@@ -102,8 +102,29 @@ def test_the_language_doc_mentions_every_word_in_the_reference():
 # The playground's templates and completions need to know which statements hold
 # a block of others and which take placement; both come from the grammar.
 def test_blocks_say_which_statements_hold_others_and_in_which_braces():
-    assert REFERENCE.blocks.holds == {"system": ("container",)}
+    assert REFERENCE.blocks.holds == {
+        "group": ("person", "system"),
+        "system": ("container",),
+        "container": ("component",),
+    }
     assert (REFERENCE.blocks.open, REFERENCE.blocks.close) == ("{", "}")
+
+
+def test_a_component_only_stands_inside_a_block():
+    assert REFERENCE.nested == ("component",)
+
+
+def test_each_view_kind_says_which_scope_it_takes():
+    assert REFERENCE.views.keyword == "view"
+    assert REFERENCE.views.hide == "hide"
+    assert REFERENCE.views.kinds == {
+        "landscape": None,
+        "context": "system",
+        "containers": "system",
+        "components": "container",
+    }
+    sides = ("top", "bottom", "left", "right")
+    assert [(a.name, a.choices) for a in REFERENCE.views.sides] == [("from", sides), ("to", sides)]
 
 
 def test_placement_lists_the_statements_that_take_it():
@@ -113,5 +134,38 @@ def test_placement_lists_the_statements_that_take_it():
 def test_a_listed_block_parses_with_its_braces():
     blocks = REFERENCE.blocks
     for outer, inner in blocks.holds.items():
-        source = f'{outer} s "S" {blocks.open}\n  {inner[0]} c "C"\n{blocks.close}\n'
+        head = outer if outer == "group" else f"{outer} s"
+        source = f'{head} "S" {blocks.open}\n  {inner[0]} c "C"\n{blocks.close}\n'
         AntlrModelSourceParser().parse(source)
+
+
+def test_each_kind_has_the_form_it_is_written_in():
+    assert REFERENCE.forms == {
+        "person": 'person id "Name"',
+        "container": 'container id "Name" { components }',
+        "component": 'component id "Name"',
+        "system": 'system id "Name" { containers }',
+        "group": 'group "Name" { people and systems }',
+        "theme": "theme person color=#3b7a1e",
+        "relationship": 'a -> b "Description"',
+    }
+    assert REFERENCE.views.forms == (
+        "view landscape",
+        "view context shop",
+        "view containers shop { ... }",
+        "view components api { ... }",
+    )
+
+
+@pytest.mark.parametrize("kind", REFERENCE.forms)
+def test_each_form_parses_with_an_empty_block(kind):
+    form = re.sub(r"\{ .* \}", "{ }", REFERENCE.forms[kind])
+    source = f'container c "C" {{ {form} }}\n' if kind in REFERENCE.nested else f"{form}\n"
+
+    AntlrModelSourceParser().parse(PRELUDE + source if kind == "relationship" else source)
+
+
+def test_each_view_form_parses_with_an_empty_block():
+    forms = "\n".join(form.replace("...", "") for form in REFERENCE.views.forms)
+
+    AntlrModelSourceParser().parse(f'system shop "Shop" {{ container api "API" }}\n{forms}\n')

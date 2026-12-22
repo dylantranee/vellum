@@ -3,12 +3,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from vellum.domain.model.c4model import C4Model
-from vellum.domain.model.values import ElementId
+from vellum.domain.model.entities import Component, Container, Person, SoftwareSystem
+from vellum.domain.model.projection import Projection
+from vellum.domain.model.values import ElementId, Name, ViewId
 
 
 @dataclass(frozen=True)
 class SourceSpan:
-    """1-based line, 0-based column (ANTLR convention), of a declaration."""
+    """1-based ``line``, 0-based ``col`` (ANTLR convention)."""
 
     line: int
     col: int
@@ -30,7 +32,7 @@ class DiagramError:
 
 @dataclass(frozen=True)
 class DiagramNote:
-    """Context for an error, at a token it concerns: not a problem of its own."""
+    """Context for an error, not a problem of its own."""
 
     message: str
     line: int
@@ -40,7 +42,7 @@ class DiagramNote:
 
 @dataclass(frozen=True)
 class DiagramWarning:
-    """A problem that does not stop the drawing, at the relationship it concerns."""
+    """Does not stop the drawing."""
 
     message: str
     line: int
@@ -50,52 +52,104 @@ class DiagramWarning:
 
 
 @dataclass(frozen=True)
+class ViewSpans:
+    """``scope`` is at the view's kind when it has no scope. ``placed`` is at each element's
+    first placement line. ``references`` is every id the view's lines name, in source order."""
+
+    scope: SourceSpan
+    placed: dict[ElementId, SourceSpan] = field(default_factory=dict)
+    sides: dict[tuple[ElementId, ElementId], SourceSpan] = field(default_factory=dict)
+    references: tuple[tuple[ElementId, SourceSpan], ...] = ()
+    hidden: dict[ElementId, SourceSpan] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ZeroGap:
+    element: ElementId
+    target: ElementId
+    span: SourceSpan
+
+
+@dataclass(frozen=True)
 class ParsedDiagram:
-    """``relationship_spans`` follows ``model.relationships``."""
+    """``relationship_spans`` follows ``model.relationships``. ``zero_gaps`` has None for the
+    implicit view."""
 
     model: C4Model
     spans: dict[ElementId, SourceSpan] = field(default_factory=dict)
     source: str = ""
     relationship_spans: tuple[SourceSpan, ...] = ()
     warnings: tuple[DiagramWarning, ...] = ()
+    view_spans: dict[ViewId, ViewSpans] = field(default_factory=dict)
+    zero_gaps: dict[ViewId | None, tuple[ZeroGap, ...]] = field(default_factory=dict)
+    group_spans: dict[Name, SourceSpan] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
 class DiagramSummary:
+    """Boundaries are counted too."""
+
     people: int
     systems: int
     containers: int
     relationships: int
+    components: int = 0
 
     @classmethod
-    def of(cls, model: C4Model) -> DiagramSummary:
+    def of(cls, projection: Projection) -> DiagramSummary:
+        shown = [s.element for s in (*projection.boxes, *projection.boundaries)]
+
+        def count(kind: type) -> int:
+            return sum(isinstance(element, kind) for element in shown)
+
         return cls(
-            people=len(model.persons),
-            systems=len(model.systems),
-            containers=len(model.containers),
-            relationships=len(model.relationships),
+            people=count(Person),
+            systems=count(SoftwareSystem),
+            containers=count(Container),
+            relationships=len(projection.arrows),
+            components=count(Component),
         )
 
 
 @dataclass(frozen=True)
-class CompileResult:
-    """``svg`` and ``summary`` are None when ``errors`` is non-empty."""
+class Drawing:
+    """For the implicit view ``key`` is "diagram" and ``label`` is empty."""
 
-    svg: str | None
+    key: str
+    label: str
+    svg: str
+    summary: DiagramSummary
+
+
+@dataclass(frozen=True)
+class CompileResult:
+    """``drawings`` is empty when ``errors`` is not."""
+
+    drawings: tuple[Drawing, ...] = ()
     warnings: tuple[DiagramWarning, ...] = ()
     errors: tuple[DiagramError, ...] = ()
-    summary: DiagramSummary | None = None
     notes: tuple[DiagramNote, ...] = ()
 
     @property
     def ok(self) -> bool:
         return not self.errors
 
+    @property
+    def svg(self) -> str | None:
+        return self.drawings[0].svg if len(self.drawings) == 1 else None
+
+    @property
+    def summary(self) -> DiagramSummary | None:
+        return self.drawings[0].summary if len(self.drawings) == 1 else None
+
+    def drawing(self, key: str) -> Drawing:
+        for drawing in self.drawings:
+            if drawing.key == key:
+                return drawing
+        raise KeyError(key)
+
 
 class SourceError(Exception):
-    """Raised by ``ModelSourceParser.parse`` for syntax or model errors, already
-    mapped to source positions."""
-
     def __init__(
         self, errors: tuple[DiagramError, ...], notes: tuple[DiagramNote, ...] = ()
     ) -> None:
@@ -117,8 +171,8 @@ class CheckResult:
 
 @dataclass(frozen=True)
 class AttributeReference:
-    """An attribute name and, for an enum-valued one, its allowed values; for a
-    free-form one, an example value as it is written in source."""
+    """``choices`` is for an enum-valued attribute, ``example``, as written in source, for
+    any other."""
 
     name: str
     choices: tuple[str, ...] | None = None
@@ -133,14 +187,14 @@ class PlacementReference:
     axes: tuple[str, ...]
     gap_example: str | None = None
     axis_examples: tuple[str, ...] | None = None
+    coordinate_examples: tuple[str, ...] | None = None
     statements: tuple[str, ...] = ()
     """The statement keywords that take placement."""
 
 
 @dataclass(frozen=True)
 class BlockReference:
-    """The statements that hold others between ``open`` and ``close``, mapped
-    to the statement keywords allowed inside."""
+    """``holds`` maps a statement to the statement keywords allowed inside."""
 
     open: str
     close: str
@@ -148,12 +202,19 @@ class BlockReference:
 
 
 @dataclass(frozen=True)
-class LanguageReference:
-    """The vocabulary of the language, for the playground's cheat sheet.
+class ViewReference:
+    """``kinds`` maps each view kind to the keyword of the scope it takes, None for no scope."""
 
-    ``attributes`` maps each declaration kind (the statements plus
-    ``relationship``) to the attributes it accepts.
-    """
+    keyword: str
+    kinds: dict[str, str | None]
+    hide: str
+    sides: tuple[AttributeReference, ...]
+    forms: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class LanguageReference:
+    """The keys of ``attributes`` are the statements plus ``relationship``."""
 
     statements: tuple[str, ...]
     attributes: dict[str, tuple[AttributeReference, ...]]
@@ -161,3 +222,8 @@ class LanguageReference:
     relationship_arrow: str
     theme_targets: tuple[str, ...]
     blocks: BlockReference | None = None
+    nested: tuple[str, ...] = ()
+    """The statements that only stand inside a block."""
+    views: ViewReference | None = None
+    forms: dict[str, str] = field(default_factory=dict)
+    """How each key of ``attributes`` is written, for a reader: words stand for a block's contents."""

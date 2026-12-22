@@ -2,8 +2,6 @@ from tests.svgquery import SVG_NS, parse_svg
 
 
 def _colors(group) -> set[str]:
-    """Every stroke and text fill used inside a node or boundary group,
-    ignoring the white fills that every shape has."""
     colors = set()
     for el in group.el.iter():
         if el.get("stroke"):

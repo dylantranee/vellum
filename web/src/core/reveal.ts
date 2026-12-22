@@ -1,14 +1,13 @@
 // Pure: when each landing item and each part of an example drawing comes in
 // (docs/design.md, "Landing page", motion E3 and S3). node --test runs it.
 
-/** Items that enter together come in this far apart, in page order. */
 export const STAGGER_MS = 70;
 
 export function staggerDelays(count: number, step: number = STAGGER_MS): number[] {
   return Array.from({ length: count }, (_, i) => i * step);
 }
 
-/** Milliseconds after a drawing starts playing at which each of its parts comes in. */
+/** Milliseconds after the drawing starts playing. */
 export interface PlaySchedule {
   boundary: number;
   boxes: number[];
@@ -21,7 +20,7 @@ const BOX_MS = 70;
 const EDGE_MS = 60;
 const LABEL_AFTER_MS = 80;
 
-/** Edges and labels are given by their "from->to" key; an arrow drawn in several paths shares one time. */
+/** Edges and labels are "from->to" keys; an arrow drawn in several paths shares one time. */
 export function playSchedule(boxes: number, edges: readonly string[], labels: readonly string[]): PlaySchedule {
   const boxTimes = Array.from({ length: boxes }, (_, i) => BEAT_MS + i * BOX_MS);
   let t = BEAT_MS + boxes * BOX_MS + BEAT_MS;

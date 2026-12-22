@@ -1,11 +1,8 @@
-"""Port fakes. They behave like the real adapters, only simpler and predictable."""
-
 from __future__ import annotations
 
 
 class FixedWidthTextLayout:
-    """``TextLayout`` where every character is ``char_width`` px wide, whatever
-    the font size or weight. Wrapping is greedy by words, like the real adapter."""
+    """Every character is ``char_width`` px wide, whatever the font size or weight."""
 
     def __init__(self, char_width: float = 10.0) -> None:
         self.char_width = char_width

@@ -16,7 +16,6 @@
   outline-offset: 1px;
 }
 
-/* The nav pill: wordmark, Playground, Docs, GitHub (partials/nav.html.j2). */
 .site-nav {
   display: flex;
   align-items: center;
@@ -62,3 +61,5 @@
 .vel-sheet { fill: var(--white); stroke: var(--ink); stroke-linejoin: round; }
 .vel-corner { fill: var(--glow-blue); stroke: var(--ink); stroke-linejoin: round; }
 .vel-eye { fill: var(--ink); }
+
+.vellum-node, .vellum-boundary, .vellum-label { -webkit-user-select: none; user-select: none; }
