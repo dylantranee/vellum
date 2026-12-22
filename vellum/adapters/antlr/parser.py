@@ -267,11 +267,8 @@ class _Translator:
         self.errors.append(replace(reported, hint=hint))
         return False
 
-    def valid_text(self, string, word: str) -> bool:
-        if string.text != '""':
-            return True
-        self.errors.append(self.error(f"the {word} is empty", string))
-        return False
+    def valid_text(self, string, kind: type[Name] | type[Description]) -> bool:
+        return self.run(lambda: kind(_unquote(string.text)), string)
 
     def escapes(self, stream) -> None:
         for token in stream.tokens:
@@ -344,9 +341,9 @@ class _Translator:
     def group(self, decl) -> Name | None:
         """None if it has an error, which is reported."""
         token = decl.STRING().getSymbol()
-        name = Name(_unquote(token.text))
-        if not self.valid_text(token, "name"):
+        if not self.valid_text(token, Name):
             return None
+        name = Name(_unquote(token.text))
         if not self.run(lambda: self.model.add_group(name), token):
             return None
         self.group_spans[name] = _span(token)
@@ -363,7 +360,7 @@ class _Translator:
             step = lambda: self._component(decl, parent)  # noqa: E731
         else:
             step = lambda: self._container(decl, parent)  # noqa: E731
-        text = self.valid_text(decl.STRING().getSymbol(), "name") & self.valid_descriptions(decl)
+        text = self.valid_text(decl.STRING().getSymbol(), Name) & self.valid_descriptions(decl)
         if not (text and self.valid_attributes(decl) and self.valid_choices(decl)):
             self._failed(decl)
             return
@@ -382,7 +379,7 @@ class _Translator:
         for attribute in _attribute_contexts(decl):
             string = attribute.value().STRING()
             if attribute.ID().getText() == "desc" and string is not None:
-                ok = self.valid_text(string.getSymbol(), "description") and ok
+                ok = self.valid_text(string.getSymbol(), Description) and ok
         return ok
 
     def _failed(self, decl) -> None:
@@ -585,7 +582,7 @@ class _Translator:
                 if a.ID().getText() in VIEW_SIDES
             )
         description = decl.STRING().getSymbol()
-        valid = self.valid_text(description, "description")
+        valid = self.valid_text(description, Description)
         valid = self.valid_attributes(decl) and self.valid_choices(decl) and valid
         if not (all(known) and valid):
             return

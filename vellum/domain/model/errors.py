@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
+from vellum.domain.model.invalid import ModelError
 from vellum.domain.model.values import (
     Axis,
     Color,
@@ -19,16 +20,6 @@ from vellum.domain.model.values import (
 def _either(words: Iterable[str]) -> str:
     *most, last = words
     return f"{', '.join(most)} or {last}" if most else last
-
-
-class ModelError(Exception):
-    """``view`` is the view being changed, None outside a written view."""
-
-    view: ViewId | None = None
-
-    def __init__(self, message: str, element_ids: tuple[ElementId, ...]) -> None:
-        super().__init__(message)
-        self.element_ids = element_ids
 
 
 class DuplicateElement(ModelError):
