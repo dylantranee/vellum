@@ -35,6 +35,7 @@ from vellum.domain.model.errors import (
     ConflictingSides,
     DuplicateElement,
     DuplicateGroup,
+    DuplicateTheme,
     DuplicateView,
     InvalidColor,
     MissingSides,
@@ -164,7 +165,7 @@ class _Translator:
         self.references: Counter[str] = Counter()
         self.failed: set[int] = set()
         self.failed_ids: set[str] = set()
-        self.themed: dict[str, int] = {}
+        self.themed: dict[ElementKind, int] = {}
         self.drawn: dict[tuple[str, str, str], int] = {}
         self.zero_gaps: dict[ViewId | None, tuple[ZeroGap, ...]] = {}
         self.reported: set[tuple[int, int, str]] = set()
@@ -196,6 +197,8 @@ class _Translator:
                 message = f"{message} on line {self.spans[error.element_id].line}"
             elif isinstance(error, DuplicateGroup):
                 message = f"{message} on line {self.group_spans[error.name].line}"
+            elif isinstance(error, DuplicateTheme):
+                message = f"{message} on line {self.themed[error.kind]}"
             elif isinstance(error, DuplicateView):
                 message = f"{message} on line {self.view_spans[error.view].scope.line}"
             if (token.line, token.column, message) in self.reported:
@@ -556,11 +559,6 @@ class _Translator:
             return
         if not self.valid_attributes(decl):
             return
-        if kind.text in self.themed:
-            self.errors.append(
-                self.error(f"{kind.text} is already themed on line {self.themed[kind.text]}", kind)
-            )
-            return
         color = _attributes(decl)["color"]
         themed = self.run(
             lambda: self.model.define_theme(kind.text, Color(color)),
@@ -568,7 +566,7 @@ class _Translator:
             lambda error: _value_tokens(decl)["color"] if isinstance(error, InvalidColor) else None,
         )
         if themed:
-            self.themed[kind.text] = kind.line
+            self.themed[ElementKind(kind.text)] = kind.line
 
     def relate(self, decl) -> None:
         source, target = decl.source, decl.target

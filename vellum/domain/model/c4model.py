@@ -4,7 +4,7 @@
 - each container belongs to at most one system, each component to one container
 - group names are unique, and each person and system is in at most one group
 - no relationship joins an element and one that contains it
-- themes are valid
+- themes are valid, one for each kind
 - each view's kind and scope are unique, and the scope is of the kind it takes
 - within a view, each element has at most one constraint per axis, placement has
   no cycles, and the scope is not hidden
@@ -30,6 +30,7 @@ from vellum.domain.model.errors import (
     ContainedRelationship,
     DuplicateElement,
     DuplicateGroup,
+    DuplicateTheme,
     DuplicateView,
     HiddenScope,
     InvalidColor,
@@ -180,8 +181,10 @@ class C4Model:
     def define_theme(self, kind: str, color: Color) -> Theme:
         if kind not in {k.value for k in ElementKind}:
             raise UnknownTheme(kind)
-        _ensure_color(color)
         theme = Theme(ElementKind(kind), color)
+        if theme.kind in self._themes:
+            raise DuplicateTheme(theme.kind)
+        _ensure_color(color)
         self._themes[theme.kind] = theme
         return theme
 

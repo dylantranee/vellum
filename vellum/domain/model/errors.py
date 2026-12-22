@@ -107,6 +107,12 @@ class UnknownTheme(ModelError):
         self.kind = kind
 
 
+class DuplicateTheme(ModelError):
+    def __init__(self, kind: ElementKind) -> None:
+        super().__init__(f"{kind.value} is already themed", ())
+        self.kind = kind
+
+
 class InvalidColor(ModelError):
     def __init__(self, color: Color) -> None:
         super().__init__(f"invalid color '{color}'; expected #rgb or #rrggbb", ())

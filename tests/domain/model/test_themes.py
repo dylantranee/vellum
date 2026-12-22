@@ -1,7 +1,7 @@
 import pytest
 
 from vellum.domain.model.c4model import C4Model
-from vellum.domain.model.errors import InvalidColor, UnknownTheme
+from vellum.domain.model.errors import DuplicateTheme, InvalidColor, UnknownTheme
 from vellum.domain.model.values import Color, ElementId, ElementKind, Name, Theme
 
 
@@ -77,3 +77,15 @@ def test_an_element_without_theme_or_inline_color_has_no_color():
     model.add_container(eid("tui"), Name("TUI client"))
 
     assert model.color_of(eid("tui")) is None
+
+
+def test_a_kind_is_themed_once():
+    model = C4Model()
+    model.define_theme("person", Color("#111111"))
+
+    with pytest.raises(DuplicateTheme) as caught:
+        model.define_theme("person", Color("#222222"))
+
+    assert caught.value.kind == ElementKind.PERSON
+    assert str(caught.value) == "person is already themed"
+    assert model.themes == {ElementKind.PERSON: Theme(ElementKind.PERSON, Color("#111111"))}
