@@ -4,9 +4,9 @@ export function problemsLabel(count: number): string {
   return count === 1 ? "1 problem" : `${count} problems`;
 }
 
-export function problemsHead(state: { count: number; overflows: boolean; collapsed: boolean }): ProblemsHead {
+export function problemsHead(state: { count: number; collapsed: boolean }): ProblemsHead {
   if (state.count === 0) return "none";
-  if (!state.overflows) return "plain";
+  if (state.count === 1) return "plain";
   return state.collapsed ? "collapsed" : "expanded";
 }
 

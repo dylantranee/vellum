@@ -14,10 +14,7 @@ export function createProblemsHeader(panel: HTMLElement): ProblemsHeader {
   let collapsed = false;
 
   function render(): void {
-    // Measured open: a collapsed list still counts as overflowing if it would.
-    list.hidden = false;
-    const overflows = count > 0 && list.scrollHeight > list.clientHeight;
-    const head = problemsHead({ count, overflows, collapsed });
+    const head = problemsHead({ count, collapsed });
     plain.hidden = head !== "plain";
     toggle.hidden = head !== "expanded" && head !== "collapsed";
     toggle.setAttribute("aria-expanded", String(head !== "collapsed"));
@@ -28,7 +25,6 @@ export function createProblemsHeader(panel: HTMLElement): ProblemsHeader {
     collapsed = toggle.getAttribute("aria-expanded") === "true";
     render();
   });
-  new ResizeObserver(render).observe(panel.parentElement ?? panel);
 
   return {
     update(n) {

@@ -16,12 +16,12 @@ test("without errors there is no header", () => {
   assert.equal(problemsHead({ count: 0, collapsed: true }), "none");
 });
 
-test("one problem gets a plain header, with nothing to collapse", { todo: "red" }, () => {
+test("one problem gets a plain header, with nothing to collapse", () => {
   assert.equal(problemsHead({ count: 1, collapsed: false }), "plain");
   assert.equal(problemsHead({ count: 1, collapsed: true }), "plain");
 });
 
-test("two problems or more get a toggle, open until the user collapses it", { todo: "red" }, () => {
+test("two problems or more get a toggle, open until the user collapses it", () => {
   assert.equal(problemsHead({ count: 2, collapsed: false }), "expanded");
   assert.equal(problemsHead({ count: 2, collapsed: true }), "collapsed");
   assert.equal(problemsHead({ count: 100, collapsed: true }), "collapsed");
