@@ -14,6 +14,8 @@ Private claude.ai artifacts owned by the project lead; ask them to share access.
   https://claude.ai/artifact/Gc8NazBrP6jikRLvrZiKYa
 - Landing page motion research (16 patterns from 24 sites, with recordings):
   https://claude.ai/artifact/JX7z1hmp6xz5XQ2EAC6F8y
+- Motion below the hero, between pages and while loading (23 options, each
+  recorded on real products): https://claude.ai/artifact/U84btPsecJY3DvABYaM85Q
 
 ## Pages
 
@@ -141,6 +143,29 @@ Motion, all CSS:
   scrolls.
 - Under `prefers-reduced-motion: reduce` nothing moves: the finished hero
   shows and only the first headline word appears.
+
+Motion below the hero, between pages and while loading (picked 22 December
+2026; not built yet):
+
+- S1: the hero panel settles into place as the page scrolls on.
+- S3: each example drawing plays when it enters the screen, not at page load.
+- S5: on phones, rows that scroll sideways (comparison table, examples) fade
+  at the edge that has more.
+- E1: sections fade and rise once as they enter, over a short distance,
+  instead of following the scroll.
+- E3: the How it works steps and the example cards appear one after another,
+  each step quick.
+- E4: the example drawings scale up slightly as they enter; text does not.
+- T2: a cross-document fade between the landing page, playground and docs;
+  browsers without view transitions load the page plainly.
+- L2: the playground shows its frame and editor at once and the drawing fills
+  in (as today).
+- L5 with L7: while a new drawing renders the old one stays; an indicator
+  shows only when a render is slow.
+- Skipped: parallax, pinned scrollytelling, blur-in, text wipes, slide-in,
+  a page with no motion, plain loads without a fade, a client router, a top
+  progress bar, a blank page until ready, a centred spinner, skeletons and a
+  spinner on every render.
 
 Phones (under 600 px): the header button shortens to "Playground"; the
 headline drops to 40 px; buttons go full width; the hero panel and the
