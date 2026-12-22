@@ -109,6 +109,15 @@ body {
 
 .reference pre code { padding: 0; background: none; line-height: 1.5; }
 
+.docs-drawing {
+  margin: 0 0 12px;
+  background: var(--white);
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--rule);
+}
+
+.docs-drawing svg { display: block; width: 100%; height: auto; border-radius: 8px; }
+
 .table-scroll { margin: 0 0 12px; overflow-x: auto; }
 
 .reference table {
@@ -170,6 +179,9 @@ body {
   .reference { min-height: 0; padding: 24px 16px; }
   .reference h1 { font-size: 24px; }
   .reference h2 { scroll-margin-top: 72px; }
+
+  .docs-drawing { overflow-x: auto; }
+  .docs-drawing svg { width: 760px; }
 
   .table-scroll { margin: 0 -16px 12px; padding: 0 16px; }
   .reference table:has(th:nth-child(3)) { min-width: 560px; }

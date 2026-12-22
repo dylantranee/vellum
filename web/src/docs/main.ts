@@ -1,9 +1,9 @@
 // Entry point of the docs bundle ("docs/main.js" in the build manifest), whose CSS also styles
-// the 404 page. Fills in the current section in the contents: the last ## heading that has
-// scrolled past the top of the window, or the first one above it. On a phone the row scrolls sideways to
-// keep that chip in view.
+// the 404 page. Fills in the current section in the contents. On a phone the row scrolls
+// sideways to keep that chip in view.
 import "../shared/base.css";
 import "./style.css";
+import { currentSection } from "../core/section.ts";
 
 const contents = document.querySelector<HTMLElement>("nav.contents");
 const links = contents ? [...contents.querySelectorAll<HTMLAnchorElement>("a[href^='#']")] : [];
@@ -13,16 +13,16 @@ const sections = links
 
 let current: HTMLAnchorElement | null = null;
 
+let chosen: number | null = null;
+
 function markCurrent(): void {
-  const line = window.innerHeight / 3;
-  // Above the first heading (the intro) the first section counts.
-  let reached: HTMLAnchorElement | null = sections[0]?.link ?? null;
-  for (const { link, heading } of sections) {
-    if (heading.getBoundingClientRect().top <= line) reached = link;
-  }
-  // At the foot of the page the last sections may never reach the line.
-  const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-  if (atEnd && sections.length > 0) reached = sections[sections.length - 1].link;
+  const index = currentSection({
+    tops: sections.map(({ heading }) => heading.getBoundingClientRect().top),
+    line: window.innerHeight / 3,
+    atEnd: window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2,
+    chosen,
+  });
+  const reached = sections[index]?.link ?? null;
   if (reached === current) return;
   current?.removeAttribute("aria-current");
   current = reached;
@@ -46,5 +46,14 @@ if (sections.length > 0) {
   };
   window.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", schedule);
+  const choose = (index: number): void => {
+    chosen = index < 0 ? null : index;
+    schedule();
+  };
+  sections.forEach(({ link }, index) => link.addEventListener("click", () => choose(index)));
+  for (const event of ["wheel", "touchmove", "pointerdown", "keydown"]) {
+    window.addEventListener(event, () => (chosen = null), { passive: true });
+  }
+  choose(sections.findIndex(({ link }) => link.hash === location.hash));
   markCurrent();
 }
