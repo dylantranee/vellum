@@ -205,8 +205,12 @@ in a card on the right, 16 px apart. The page heading stays "Language
 reference".
 
 Phone: the contents become a row of chips under the nav that scrolls sideways,
-with the current section filled in. Tables keep their desktop columns and
-scroll sideways (WCAG 1.4.10 exempts data tables).
+with the current section filled in. A table of two columns fits the screen; one
+of three keeps its desktop columns and scrolls sideways (WCAG 1.4.10 exempts
+data tables).
+
+The page is a reference that starts with a whole example. The rules of layout,
+routing and error reporting are in docs/internals.md, not on the page.
 
 ## 404 and 500
 

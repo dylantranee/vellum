@@ -1,4 +1,4 @@
-"""docs/language.md, "When errors are reported"."""
+"""docs/internals.md, "When errors are reported"."""
 
 import pytest
 

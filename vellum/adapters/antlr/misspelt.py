@@ -1,4 +1,4 @@
-"""The rule is in docs/language.md, "When errors are reported"."""
+"""The rule is in docs/internals.md, "When errors are reported"."""
 
 from __future__ import annotations
 

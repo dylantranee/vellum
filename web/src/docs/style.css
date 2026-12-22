@@ -172,7 +172,7 @@ body {
   .reference h2 { scroll-margin-top: 72px; }
 
   .table-scroll { margin: 0 -16px 12px; padding: 0 16px; }
-  .reference table { min-width: 560px; }
+  .reference table:has(th:nth-child(3)) { min-width: 560px; }
 }
 
 [data-page="not-found"] .site-nav {

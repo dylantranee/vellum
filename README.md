@@ -182,6 +182,8 @@ in [`examples/hero.c4`](examples/hero.c4).
 
 The full language is described in [`docs/language.md`](docs/language.md), and
 the grammar is [`vellum/adapters/antlr/Vellum.g4`](vellum/adapters/antlr/Vellum.g4).
+The rules for layout, routing and error reporting are in
+[`docs/internals.md`](docs/internals.md).
 [`examples/mangahub.c4`](examples/mangahub.c4) has a context, a containers and a
 components view, each drawn after a diagram in
 [`docs/reference/`](docs/reference/).

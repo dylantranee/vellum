@@ -1,3 +1,6 @@
+import re
+from pathlib import Path
+
 import pytest
 
 from vellum.adapters.antlr.catalog import AntlrLanguageCatalog
@@ -66,3 +69,25 @@ def test_placement_examples_are_the_mangahub_values_and_compile(compile_diagram)
     axes = " ".join(f"{axis}: {example}" for axis, example in zip(placement.axes, placement.axis_examples, strict=True))
     for tail in (gap, axes):
         assert compile_diagram.execute(_source("container", tail)).errors == ()
+
+
+LANGUAGE_DOC = (Path(__file__).parents[3] / "docs" / "language.md").read_text(encoding="utf-8")
+FIRST, *OTHERS = re.findall(r"^```\n(.*?)^```", LANGUAGE_DOC, re.S | re.M)
+
+
+@pytest.mark.parametrize("block", [FIRST, *OTHERS], ids=lambda b: b.split("\n", 1)[0])
+def test_every_example_in_the_docs_draws_without_a_warning(compile_diagram, block):
+    source = f"{FIRST}\n{block}" if block.startswith("view") else block
+
+    result = compile_diagram.execute(source)
+
+    assert (result.errors, result.warnings) == ((), ())
+
+
+def test_the_docs_name_every_word_that_cannot_be_an_id(compile_diagram):
+    listed = re.search(r"These words cannot be ids: (.*?)\.", LANGUAGE_DOC, re.S).group(1)
+    words = set(re.findall(r"`([a-z]+)`", LANGUAGE_DOC)) | set(re.findall(r"`([a-z]+)`", listed))
+
+    refused = {w for w in words if compile_diagram.execute(f'person {w} "A"\n').errors}
+
+    assert set(re.findall(r"`([a-z]+)`", listed)) == refused
