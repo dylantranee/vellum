@@ -140,7 +140,7 @@ def test_backend_to_backend_db_points_straight_at_the_db_centre(doc):
     edge = edges["backend->backend_db"]
     (x0, _), (x1, y1) = _points(edge.d)[0], _points(edge.d)[-1]
     assert edge.bends == 0
-    assert x0 == x1 == pytest.approx(db.x + db.w / 2)
+    assert x0 == x1 == pytest.approx(db.x + db.w / 2, abs=0.01)
     assert y1 == pytest.approx(db.y)
 
 

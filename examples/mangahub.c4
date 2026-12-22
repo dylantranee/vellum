@@ -81,7 +81,7 @@ view containers mangahub {
   backend x: right-of tui gap=190  y: below tui gap=80
   redis x: right-of backend gap=200  y: align-top tui
   catalog right-of backend gap=200
-  backend_db x: right-of release gap=274  y: below backend gap=80
+  backend_db x: right-of release gap=287  y: below backend gap=80
   catalog_db below catalog gap=80
   tui -> backend from=right to=top
   release -> backend from=right to=bottom

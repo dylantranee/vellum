@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from vellum.application.ports import TextLayout
+from vellum.application.wrapping import has_lone_word, wrap_in_company
 from vellum.domain.layout.geometry import Side, Size
 from vellum.domain.layout.metrics import (
     NODE_PADDING,
@@ -40,6 +41,8 @@ DESC_SIZE = 14.0
 LINE_HEIGHT = 1.3
 LABEL_SIZE = 13.0
 DESC_WRAP = 200.0
+MAX_DESC_WRAP = 240.0  # reached only to keep a word from standing alone
+MAX_GROWN_PERSON = 240.0  # likewise
 MIN_NODE_WIDTH = 160.0
 PERSON_COLOR = "#3b7a1e"
 CONTAINER_COLOR = "#2f62b8"
@@ -61,7 +64,7 @@ def _text_block(
         (meta, "meta", META_SIZE, False),
     ]
     if description:
-        for line in text.wrap(description, wrap, DESC_SIZE):
+        for line in wrap_in_company(text, description, wrap, DESC_SIZE):
             rows.append((line, "desc", DESC_SIZE, False))
 
     lines: list[TextLine] = []
@@ -74,11 +77,39 @@ def _text_block(
     return TextBlock(tuple(lines), Size(widest, y)), widest
 
 
+def _person_floor(text: TextLayout, projection: Projection) -> float:
+    """The width that people share: the smallest at which none of their
+    descriptions leaves a word alone, as far as MAX_GROWN_PERSON allows."""
+    floor = PERSON_MIN_WIDTH
+    for box in projection.boxes:
+        if isinstance(box.element, Person) and box.element.description:
+            description = box.element.description.value
+            width = _desc_width(
+                text,
+                description,
+                floor - 2 * NODE_PADDING,
+                MAX_GROWN_PERSON - 2 * NODE_PADDING,
+            )
+            floor = width + 2 * NODE_PADDING
+    return floor
+
+
+def _desc_width(text: TextLayout, description: str, width: float, limit: float) -> float:
+    """``width``, or the first wider one, in 10px steps up to ``limit``, at which
+    no word of ``description`` stands alone."""
+    wider = width
+    while wider <= limit:
+        if not has_lone_word(wrap_in_company(text, description, wider, DESC_SIZE)):
+            return wider
+        wider += 10
+    return width
+
+
 def _person_size(
-    text: TextLayout, name: str, description: str | None
+    text: TextLayout, name: str, description: str | None, floor: float
 ) -> tuple[float, TextBlock]:
-    """Smallest width (from PERSON_MIN_WIDTH, in 10px steps) whose text fits the body."""
-    width = PERSON_MIN_WIDTH
+    """Smallest width (from ``floor``, in 10px steps) whose text fits the body."""
+    width = floor
     while True:
         inner = width - 2 * NODE_PADDING
         block, widest = _text_block(text, name, "[Person]", description, wrap=inner)
@@ -108,9 +139,11 @@ def _color(color: values.Color | None, default: str) -> str:
     return color.value if color is not None else default
 
 
-def _person_node(box: ShownBox, person: Person, text: TextLayout) -> LayoutNode:
+def _person_node(
+    box: ShownBox, person: Person, text: TextLayout, floor: float
+) -> LayoutNode:
     description = person.description.value if person.description else None
-    width, block = _person_size(text, person.name.value, description)
+    width, block = _person_size(text, person.name.value, description, floor)
     return LayoutNode(
         id=person.id.value,
         kind="person",
@@ -131,7 +164,8 @@ def _box_node(
 ) -> LayoutNode:
     element = box.element
     description = element.description.value if element.description else None
-    block, widest = _text_block(text, element.name.value, meta, description)
+    wrap = _desc_width(text, description, DESC_WRAP, MAX_DESC_WRAP) if description else DESC_WRAP
+    block, widest = _text_block(text, element.name.value, meta, description, wrap)
     width = max(MIN_NODE_WIDTH, widest + 2 * NODE_PADDING)
     height = body_top(shape) + block.size.h + 2 * NODE_PADDING
     return LayoutNode(
@@ -145,10 +179,10 @@ def _box_node(
     )
 
 
-def _node(box: ShownBox, text: TextLayout) -> LayoutNode:
+def _node(box: ShownBox, text: TextLayout, person_floor: float) -> LayoutNode:
     element = box.element
     if isinstance(element, Person):
-        return _person_node(box, element, text)
+        return _person_node(box, element, text, person_floor)
     if isinstance(element, Container):
         meta = _type_line("Container", element.technology)
         return _box_node(box, text, "container", element.shape.value, meta, CONTAINER_COLOR)
@@ -200,9 +234,10 @@ def _edge(arrow: ShownArrow) -> LayoutEdge:
 
 
 def to_layout_problem(projection: Projection, text: TextLayout) -> LayoutProblem:
+    floor = _person_floor(text, projection)
     return LayoutProblem(
         nodes=tuple(
-            replace(_node(box, text), column=_column(box, projection.view))
+            replace(_node(box, text, floor), column=_column(box, projection.view))
             for box in projection.boxes
         ),
         boundaries=tuple(_boundary(b, text) for b in projection.boundaries),
@@ -219,7 +254,7 @@ def label_wrapper(text: TextLayout) -> LabelWrapper:
         y = 0.0
         widest = 0.0
         for paragraph in paragraphs:
-            for content in text.wrap(paragraph, max_width, LABEL_SIZE):
+            for content in wrap_in_company(text, paragraph, max_width, LABEL_SIZE):
                 y += LABEL_SIZE * LINE_HEIGHT
                 lines.append(
                     TextLine(content, "label", LABEL_SIZE, False, baseline=y - LABEL_SIZE * 0.3)
