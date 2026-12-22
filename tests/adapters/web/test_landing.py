@@ -300,7 +300,7 @@ def test_the_page_uses_no_id_twice(page):
 
 def test_the_comparison_lead_says_what_sets_vellum_apart(page):
     assert page.find("section", id="differs").find("p", cls="lead").words() == (
-        "Other diagram-as-code tools draw C4 too. Vellum places each element where you say."
+        "In Vellum you write where each box goes in the file."
     )
 
 

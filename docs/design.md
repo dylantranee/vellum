@@ -136,16 +136,17 @@ Sections, in order:
    dims; the toolbar's Download opens its menu of Source (.c4), SVG, PNG, Copy
    as PNG and Copy as SVG). The clips mirror the playground, without an Export
    pill. Their text cannot be selected.
-5. How Vellum differs: "Other diagram-as-code tools draw C4 too. Vellum
-   places each element where you say." (LC2), then a two-row
-   table, checked against each tool's documentation on 21 December 2026:
+5. How Vellum differs (DF3): "In Vellum you write where each box goes in the
+   file.", then a two-row table, checked against each tool's documentation on
+   22 December 2026. Not chosen: one task in all four tools (DF1) and the same
+   system drawn by Vellum and Mermaid (DF2).
 
    | | Layout | What it draws |
    |---|---|---|
-   | Vellum | You place each element relative to another: right-of, below, gap | Landscape, context, container and component views from one model |
-   | Structurizr DSL | Automatic, or arranged by hand in its diagram editor | Context, container, component and deployment views from one model |
-   | C4-PlantUML | Graphviz decides; layout macros nudge it | C4 macros for PlantUML, which also draws UML |
-   | Mermaid C4 | Statement order, wrapped into a set number per row | C4 among many diagram types |
+   | Vellum | You place elements relative to one another; unplaced ones get defaults | Landscape, context, container and component |
+   | Structurizr DSL | Automatic, or dragged in its editor and saved outside the DSL | Landscape, context, container, component, dynamic, deployment and custom |
+   | C4-PlantUML | Graphviz decides; direction and distance macros steer it | Landscape, context, container, component, dynamic, deployment and C4-styled sequence |
+   | Mermaid C4 | Statement order, wrapped into a set number per row | Context, container, component, dynamic and deployment |
 6. Closing call to action on a soft glow panel, with Vel.
 7. Footer: version and licence, Docs, source link.
 
@@ -520,6 +521,9 @@ cards; Raycast scrolls sideways.
 - Comparison table: https://docs.structurizr.com/dsl/language,
   https://docs.structurizr.com/server/diagrams/editor,
   https://github.com/plantuml-stdlib/C4-PlantUML/blob/master/LayoutOptions.md,
+  https://github.com/plantuml-stdlib/C4-PlantUML#supported-diagram-types,
+  https://docs.structurizr.com/as-code,
+  https://docs.structurizr.com/local/troubleshooting,
   https://mermaid.js.org/syntax/c4.html
 - Error reporting: https://github.com/golang/go/blob/master/src/cmd/compile/internal/syntax/parser.go,
   https://github.com/microsoft/TypeScript/blob/main/tsc/internal/parser/parser.go,
