@@ -10,6 +10,8 @@
 .vellum-editor.cm-editor .cm-lineNumbers { border-right: 2px solid var(--divider); }
 .vellum-editor.cm-editor .cm-lineNumbers .cm-gutterElement,
 .code-sheet .ln { padding: 0 12px 0 14px; }
+/* Two digits wide from the start, so the code doesn't shift when an example loads. */
+.vellum-editor.cm-editor .cm-lineNumbers .cm-gutterElement { min-width: calc(2ch + 26px); box-sizing: border-box; }
 .vellum-editor.cm-editor .cm-foldGutter .cm-gutterElement,
 .code-sheet .fold {
   display: flex;
