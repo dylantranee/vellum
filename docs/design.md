@@ -129,7 +129,7 @@ Sections, in order:
    Context, Containers and Components. On a phone the code stacks above the
    drawing.
 5. Examples: MangaHub (its containers view), Shop and Blog, each real compiler
-   output.
+   output. A card opens the playground on the drawing it shows.
 6. How Vellum differs: "Other diagram-as-code tools draw C4 too. Vellum
    places each element where you say." (LC2), then a two-row
    table, checked against each tool's documentation on 21 December 2026:

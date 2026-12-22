@@ -151,6 +151,7 @@ def create_app(
                 "title": title,
                 "source": examples[stem],
                 "svg": _drawing(compile_diagram, examples[stem], key),
+                "view": key if key != "diagram" else None,
             }
             for stem, title, key in LANDING_EXAMPLES
         ],

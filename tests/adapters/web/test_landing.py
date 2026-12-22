@@ -312,6 +312,17 @@ def test_each_example_is_a_real_drawing_with_its_title_and_no_counts(page):
         assert not re.search(r"\d+ (people|person|containers?|relationships?)", card.words())
 
 
+def test_an_example_opens_in_the_playground_on_the_drawing_its_card_shows(page, client):
+    cards = page.find("section", id="examples").find_all(cls="example")
+
+    assert [card.attrs.get("data-view") for card in cards] == ["containers-mangahub", None, None]
+    source = client.get("/example?name=mangahub").json()["source"]
+    drawings = client.post("/compile", json={"source": source}).json()["drawings"]
+    [svg] = [d["svg"] for d in drawings if d["key"] == cards[0].attrs["data-view"]]
+    shown = {g.attrs["data-id"] for g in cards[0].find_all("g") if "data-id" in g.attrs}
+    assert shown == {g.attrs["data-id"] for g in parse(svg).find_all("g") if "data-id" in g.attrs}
+
+
 def test_the_comparison_table_is_the_design_table_verbatim(page):
     # The page turns the design table sideways, as the board does: the four
     # tools across, "Layout" and "What it draws" down.
