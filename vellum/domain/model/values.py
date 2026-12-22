@@ -3,6 +3,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
+from vellum.domain.model.invalid import EmptyText, LengthOutOfRange
+
+MAX_LENGTH = 10000.0
+
 
 @dataclass(frozen=True, order=True)
 class ElementId:
@@ -16,6 +20,10 @@ class ElementId:
 class Name:
     value: str
 
+    def __post_init__(self) -> None:
+        if not self.value:
+            raise EmptyText("name")
+
     def __str__(self) -> str:
         return self.value
 
@@ -23,6 +31,10 @@ class Name:
 @dataclass(frozen=True)
 class Description:
     value: str
+
+    def __post_init__(self) -> None:
+        if not self.value:
+            raise EmptyText("description")
 
     def __str__(self) -> str:
         return self.value
@@ -49,6 +61,10 @@ class Length:
     """In px."""
 
     value: float
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.value <= MAX_LENGTH:
+            raise LengthOutOfRange(MAX_LENGTH)
 
 
 class ElementKind(Enum):

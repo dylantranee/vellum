@@ -35,6 +35,8 @@ from vellum.domain.model.errors import (
     ConflictingSides,
     DuplicateElement,
     DuplicateGroup,
+    DuplicateRelationship,
+    DuplicateTheme,
     DuplicateView,
     InvalidColor,
     MissingSides,
@@ -46,6 +48,7 @@ from vellum.domain.model.errors import (
     UnknownViewKind,
     WrongScope,
 )
+from vellum.domain.model.invalid import LengthOutOfRange
 from vellum.domain.model.values import (
     Absolute,
     Aligned,
@@ -72,7 +75,6 @@ from vellum.domain.model.values import (
 _CHOICE_WORDS = {Side: "side"}
 
 DEFAULT_GAP = 100.0
-MAX_LENGTH = 10000.0
 
 _ESCAPE = re.compile(r"\\.")
 
@@ -105,12 +107,10 @@ def _opt(cls, value: str | None):
     return cls(value) if value is not None else None
 
 
-def _axis_placement(relation) -> AxisPlacement:
+def _axis_placement(relation, gap: Length) -> AxisPlacement:
     target = ElementId(relation.ID().getText())
     if relation.direction() is not None:
-        gap = relation.gap()
-        length = float(gap.NUMBER().getText()) if gap is not None else DEFAULT_GAP
-        return Directional(Direction(relation.direction().getText()), target, Length(length))
+        return Directional(Direction(relation.direction().getText()), target, gap)
     return Aligned(Alignment(relation.alignment().getText()), target)
 
 
@@ -132,6 +132,8 @@ def _arrow_span(decl) -> SourceSpan:
 
 
 def _end_of(decl, error: ModelError):
+    if isinstance(error, DuplicateRelationship):
+        return decl.source
     id = getattr(getattr(error, "element_id", None), "value", None)
     return {decl.source.text: decl.source, decl.target.text: decl.target}.get(id)
 
@@ -164,8 +166,8 @@ class _Translator:
         self.references: Counter[str] = Counter()
         self.failed: set[int] = set()
         self.failed_ids: set[str] = set()
-        self.themed: dict[str, int] = {}
-        self.drawn: dict[tuple[str, str, str], int] = {}
+        self.themed: dict[ElementKind, int] = {}
+        self.drawn: dict[tuple[ElementId, ElementId, Description], tuple[str, int]] = {}
         self.zero_gaps: dict[ViewId | None, tuple[ZeroGap, ...]] = {}
         self.reported: set[tuple[int, int, str]] = set()
 
@@ -196,6 +198,11 @@ class _Translator:
                 message = f"{message} on line {self.spans[error.element_id].line}"
             elif isinstance(error, DuplicateGroup):
                 message = f"{message} on line {self.group_spans[error.name].line}"
+            elif isinstance(error, DuplicateRelationship):
+                text, line = self.drawn[error.source, error.target, error.description]
+                message = f"{error.source} -> {error.target} {text} is already drawn on line {line}"
+            elif isinstance(error, DuplicateTheme):
+                message = f"{message} on line {self.themed[error.kind]}"
             elif isinstance(error, DuplicateView):
                 message = f"{message} on line {self.view_spans[error.view].scope.line}"
             if (token.line, token.column, message) in self.reported:
@@ -258,11 +265,8 @@ class _Translator:
         self.errors.append(replace(reported, hint=hint))
         return False
 
-    def valid_text(self, string, word: str) -> bool:
-        if string.text != '""':
-            return True
-        self.errors.append(self.error(f"the {word} is empty", string))
-        return False
+    def valid_text(self, string, kind: type[Name] | type[Description]) -> bool:
+        return self.run(lambda: kind(_unquote(string.text)), string)
 
     def escapes(self, stream) -> None:
         for token in stream.tokens:
@@ -335,9 +339,9 @@ class _Translator:
     def group(self, decl) -> Name | None:
         """None if it has an error, which is reported."""
         token = decl.STRING().getSymbol()
-        name = Name(_unquote(token.text))
-        if not self.valid_text(token, "name"):
+        if not self.valid_text(token, Name):
             return None
+        name = Name(_unquote(token.text))
         if not self.run(lambda: self.model.add_group(name), token):
             return None
         self.group_spans[name] = _span(token)
@@ -354,7 +358,7 @@ class _Translator:
             step = lambda: self._component(decl, parent)  # noqa: E731
         else:
             step = lambda: self._container(decl, parent)  # noqa: E731
-        text = self.valid_text(decl.STRING().getSymbol(), "name") & self.valid_descriptions(decl)
+        text = self.valid_text(decl.STRING().getSymbol(), Name) & self.valid_descriptions(decl)
         if not (text and self.valid_attributes(decl) and self.valid_choices(decl)):
             self._failed(decl)
             return
@@ -373,7 +377,7 @@ class _Translator:
         for attribute in _attribute_contexts(decl):
             string = attribute.value().STRING()
             if attribute.ID().getText() == "desc" and string is not None:
-                ok = self.valid_text(string.getSymbol(), "description") and ok
+                ok = self.valid_text(string.getSymbol(), Description) and ok
         return ok
 
     def _failed(self, decl) -> None:
@@ -404,6 +408,14 @@ class _Translator:
                 self.references[placement.relation().ID().getText()] += 1
             self._place(token, placement, None)
 
+    def _length(self, number, word: str) -> Length | None:
+        """None if it is out of range, which is reported. The grammar has no negative numbers."""
+        try:
+            return Length(float(number.text))
+        except LengthOutOfRange as error:
+            self.errors.append(self.error(f"{word} must be at most {error.limit:g}", number))
+            return None
+
     def _place(self, element, placement, view: ViewId | None) -> None:
         element_id = ElementId(element.text)
 
@@ -415,26 +427,19 @@ class _Translator:
         if placement.NUMBER() is not None:
             keyword = placement.AXIS().getSymbol()
             axis = Axis(placement.AXIS().getText()[0])
-            value = float(placement.NUMBER().getText())
-            if value > MAX_LENGTH:
-                self.errors.append(
-                    self.error(
-                        f"{axis.value} must be at most {MAX_LENGTH:g}", placement.NUMBER().getSymbol()
-                    )
-                )
+            length = self._length(placement.NUMBER().getSymbol(), axis.value)
+            if length is None:
                 return
-            absolute = Absolute(axis, Length(value))
+            absolute = Absolute(axis, length)
             self.run(lambda: self.model.place(element_id, absolute, view), keyword, locate)
             return
         relation = placement.relation()
         keyword = (relation.direction() or relation.alignment()).start
-        axis_placement = _axis_placement(relation)
-        gap = relation.gap()
-        if gap is not None and float(gap.NUMBER().getText()) > MAX_LENGTH:
-            self.errors.append(
-                self.error(f"gap must be at most {MAX_LENGTH:g}", gap.NUMBER().getSymbol())
-            )
+        written = relation.gap().NUMBER().getSymbol() if relation.gap() is not None else None
+        gap = self._length(written, "gap") if written is not None else Length(DEFAULT_GAP)
+        if gap is None:
             return
+        axis_placement = _axis_placement(relation, gap)
         prefix = placement.AXIS()
         if prefix is not None and prefix.getText()[0] != axis_placement.axis.value:
             self.errors.append(
@@ -450,8 +455,8 @@ class _Translator:
             relation.ID().getSymbol(),
             locate,
         )
-        if placed and gap is not None and float(gap.NUMBER().getText()) == 0:
-            zero = ZeroGap(element_id, axis_placement.target, _span(gap.NUMBER().getSymbol()))
+        if placed and written is not None and gap.value == 0:
+            zero = ZeroGap(element_id, axis_placement.target, _span(written))
             self.zero_gaps[view] = (*self.zero_gaps.get(view, ()), zero)
 
     def view(self, decl) -> None:
@@ -556,11 +561,6 @@ class _Translator:
             return
         if not self.valid_attributes(decl):
             return
-        if kind.text in self.themed:
-            self.errors.append(
-                self.error(f"{kind.text} is already themed on line {self.themed[kind.text]}", kind)
-            )
-            return
         color = _attributes(decl)["color"]
         themed = self.run(
             lambda: self.model.define_theme(kind.text, Color(color)),
@@ -568,7 +568,7 @@ class _Translator:
             lambda error: _value_tokens(decl)["color"] if isinstance(error, InvalidColor) else None,
         )
         if themed:
-            self.themed[kind.text] = kind.line
+            self.themed[ElementKind(kind.text)] = kind.line
 
     def relate(self, decl) -> None:
         source, target = decl.source, decl.target
@@ -581,28 +581,21 @@ class _Translator:
                 if a.ID().getText() in VIEW_SIDES
             )
         description = decl.STRING().getSymbol()
-        valid = self.valid_text(description, "description")
+        valid = self.valid_text(description, Description)
         valid = self.valid_attributes(decl) and self.valid_choices(decl) and valid
         if not (all(known) and valid):
             return
-        drawn = (source.text, target.text, _unquote(description.text))
-        if drawn in self.drawn:
-            self.errors.append(
-                self.error(
-                    f"{source.text} -> {target.text} {description.text}"
-                    f" is already drawn on line {self.drawn[drawn]}",
-                    source,
-                )
-            )
-            return
+        drawn = (
+            ElementId(source.text),
+            ElementId(target.text),
+            Description(_unquote(description.text)),
+        )
         attrs = _attributes(decl)
         if self.has_views:
             attrs = {name: value for name, value in attrs.items() if name not in VIEW_SIDES}
         related = self.run(
             lambda: self.model.relate(
-                ElementId(source.text),
-                ElementId(target.text),
-                Description(_unquote(decl.STRING().getText())),
+                *drawn,
                 technology=_opt(Technology, attrs.get("tech")),
                 from_side=_opt(Side, attrs.get("from")),
                 to_side=_opt(Side, attrs.get("to")),
@@ -612,7 +605,7 @@ class _Translator:
             lambda error: _end_of(decl, error),
         )
         if related:
-            self.drawn[drawn] = source.line
+            self.drawn[drawn] = (description.text, source.line)
             self.relationship_spans.append(_arrow_span(decl))
 
     def _named(self, decl) -> tuple[ElementId, Name, dict[str, str]]:

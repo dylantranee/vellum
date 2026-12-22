@@ -293,3 +293,10 @@ def test_a_model_that_uses_views_follows_their_rules_before_the_first_is_added(m
 def test_a_view_that_was_not_added_is_unknown(model):
     with pytest.raises(UnknownView):
         model.hide(eid("reader"), CONTEXT)
+
+
+def test_a_view_keeps_the_id_it_was_added_with(drawn):
+    with pytest.raises(AttributeError):
+        drawn.view(CONTAINERS).id = COMPONENTS
+
+    assert drawn.view(CONTAINERS).id == CONTAINERS

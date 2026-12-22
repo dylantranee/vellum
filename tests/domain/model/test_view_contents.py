@@ -146,7 +146,8 @@ def test_a_written_arrow_replaces_the_lifted_ones_of_its_pair_in_both_directions
 
 def test_lifted_arrows_that_say_the_same_are_drawn_once(model):
     relate(model, "web orders", "web stock", "web stock Checks")
-    model.relate(eid("web"), eid("orders"), Description("uses"), Technology("HTTP"))
+    model.add_component(eid("prices"), Name("Prices"), container=eid("api"))
+    model.relate(eid("web"), eid("prices"), Description("uses"), Technology("HTTP"))
     relate(model, "orders web")
 
     projection = show(model, CONTAINERS)

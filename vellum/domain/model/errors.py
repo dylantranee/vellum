@@ -4,22 +4,22 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from vellum.domain.model.values import Axis, Color, ElementId, ElementKind, Name, ViewId, ViewKind
+from vellum.domain.model.invalid import ModelError
+from vellum.domain.model.values import (
+    Axis,
+    Color,
+    Description,
+    ElementId,
+    ElementKind,
+    Name,
+    ViewId,
+    ViewKind,
+)
 
 
 def _either(words: Iterable[str]) -> str:
     *most, last = words
     return f"{', '.join(most)} or {last}" if most else last
-
-
-class ModelError(Exception):
-    """``view`` is the view being changed, None outside a written view."""
-
-    view: ViewId | None = None
-
-    def __init__(self, message: str, element_ids: tuple[ElementId, ...]) -> None:
-        super().__init__(message)
-        self.element_ids = element_ids
 
 
 class DuplicateElement(ModelError):
@@ -58,6 +58,16 @@ class SystemReference(ModelError):
         self.referenced_by = referenced_by
         self.use = use
         self.kind = kind
+
+
+class DuplicateRelationship(ModelError):
+    def __init__(self, source: ElementId, target: ElementId, description: Description) -> None:
+        super().__init__(
+            f'{source} -> {target} "{description}" is already drawn', (source, target)
+        )
+        self.source = source
+        self.target = target
+        self.description = description
 
 
 class SelfRelationship(ModelError):
@@ -104,6 +114,12 @@ class UnknownTheme(ModelError):
         super().__init__(
             f"unknown kind '{kind}'; expected {_either(k.value for k in ElementKind)}", ()
         )
+        self.kind = kind
+
+
+class DuplicateTheme(ModelError):
+    def __init__(self, kind: ElementKind) -> None:
+        super().__init__(f"{kind.value} is already themed", ())
         self.kind = kind
 
 
