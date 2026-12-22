@@ -140,9 +140,6 @@ def test_vd_check_prints_a_warning_at_its_relationship(tmp_path, capsys):
         f"{source}:4:1: warning: arrow a -> c crosses 'b'",
         'a -> c "x"',
         "^^^^^^",
-        f"{source}:4:1: warning: label of a -> c overlaps 'b'",
-        'a -> c "x"',
-        "^^^^^^",
         "",
     ]
 

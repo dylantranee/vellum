@@ -115,7 +115,8 @@ colors of the others.
 
 The label is the description followed by `[tech]`. It is wrapped to at most
 180 px, narrower on a short horizontal segment. It is placed on the longest
-segment, moved aside if it would cover a node, an earlier label or the arrowhead, and drawn on a white background. A label never sits across a
+segment, moved aside if it would cover a node, an earlier label or the arrowhead, and drawn on a white background. On an arrow that crosses up to eight
+boxes, it goes between two of them where there is room. A label never sits across a
 boundary line: when an arrow crosses the boundary, the label goes on the
 part of the segment on the source side. The label of an arrow from a person that
 crosses a boundary stays outside it, on the longest part of the arrow there. When

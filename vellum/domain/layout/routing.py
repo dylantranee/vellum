@@ -17,6 +17,7 @@ U_OFFSET = 20.0
 ARROWHEAD = 12.0
 ARROW_CLEARANCE = ARROWHEAD + 4.0  # a visible stub
 ROOM_STEP = 10.0  # by which a gap too small for a label is tried larger
+MAX_BETWEEN = 8  # with more boxes crossed, looking between them takes too long
 LINE_CLEARANCE = 6.0  # where a boundary line ends the part a label is on
 # Between two columns an arrow bends this far from the inner one, so that its long
 # part, which holds the label, is on the outer side. Arrows that would share the
@@ -340,11 +341,16 @@ class OrthogonalRouter:
                             warnings.append(RouteWarning(message, i))
                 clear = True
                 if label is None:
-                    label, clear = self._place_label(edge, points, taken, boundaries, part)
+                    between = [placed[id] for id in crossed] if len(crossed) <= MAX_BETWEEN else []
+                    label, clear = self._place_label(
+                        edge, points, taken, boundaries, part, between
+                    )
                     if {edge.source, edge.target} <= unplaced and len(points) == 2:
                         alone = _lone_lines(label.text) > self._fewest_lone_lines(edge)
                         fits = clear and not alone and _is_on(label.rect, *points)
-                        push = None if fits else self._push_apart(edge, i, a, b, boundaries, points)
+                        push = None if fits else self._push_apart(
+                            edge, i, a, b, boundaries, points, between
+                        )
                         if push is not None:
                             pushes.append(push)
                 taken.add(edge.label, label.rect)
@@ -404,9 +410,12 @@ class OrthogonalRouter:
         b: Rect,
         boundaries: Sequence[Rect],
         points: Sequence[Point],
+        between: Sequence[Rect],
     ) -> Push | None:
-        """The room the label lacks in the part outside every boundary the arrow crosses."""
+        """The room the label lacks in the longest part outside every boundary and box the
+        arrow crosses."""
         crossed = [area for area in boundaries if _inside(a, area) != _inside(b, area)]
+        crossed.extend(between)
         parts = [
             part
             for part in _pieces(points[0], points[1], crossed)
@@ -507,6 +516,7 @@ class OrthogonalRouter:
         taken: Grid,
         boundaries: Sequence[Rect],
         part: tuple[Point, Point] | None,
+        between: Sequence[Rect],
     ) -> tuple[PlacedLabel, bool]:
         """``taken`` holds the nodes and the labels placed before; False means no slot is clear."""
         p, q = part or max(
@@ -514,7 +524,15 @@ class OrthogonalRouter:
         )
         # Boundary lines cut the segment into pieces; try them from the source
         # side on, so an arrow from a person keeps its label outside the system.
+        # The boxes it crosses cut it too, but only when no whole piece is clear.
         pieces = _pieces(p, q, boundaries)
+        if between:
+            outside = [
+                piece
+                for piece in _pieces(p, q, [*boundaries, *between])
+                if not any(_holds(box, piece) for box in between)
+            ]
+            pieces += sorted(outside, key=lambda s: -_length(*s))[:3]
         for a, b in pieces:
             cut = b != q and (a != p or p == points[0])
             label = self._clear_slot(edge, a, b, cut, taken, boundaries)

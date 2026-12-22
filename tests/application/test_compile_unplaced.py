@@ -156,3 +156,29 @@ def test_a_label_that_would_hide_the_arrow_of_a_written_gap_stands_beside_it():
     [edge] = doc.edges()
     assert not y <= edge.points[0][1] <= y + h
     assert clear_of_boxes(doc, "a->b")
+
+
+def test_the_label_of_an_arrow_past_a_box_stands_clear_of_it():
+    source = (
+        'system shop "Shop"\nsystem mid "Mid"\nsystem pay "Payments"\n'
+        'shop -> pay "Charges cards through"\nview landscape\n'
+    )
+    result = CompileDiagram(AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()).execute(source)
+
+    doc = parse_svg(result.svg)
+    assert clear_of_boxes(doc, "shop->pay")
+    assert len(tspan_lines(doc.labels()["shop->pay"])) == 1
+    assert [w.message for w in result.warnings] == ["arrow shop -> pay crosses 'mid'"]
+
+
+def test_the_label_of_an_arrow_past_a_placed_box_goes_where_there_is_room():
+    source = (
+        'system shop "Shop"\nsystem mid "Mid"\nsystem pay "Payments"\n'
+        'shop -> pay "Charges cards through"\n'
+        "view landscape { mid right-of shop gap=200  pay right-of mid gap=60 }\n"
+    )
+    result = CompileDiagram(AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()).execute(source)
+
+    doc = parse_svg(result.svg)
+    x, _, w, _ = label_rect(doc.labels()["shop->pay"])
+    assert doc.node("shop").right < x and x + w < doc.node("mid").x
