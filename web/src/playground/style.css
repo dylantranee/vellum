@@ -334,7 +334,7 @@ button {
   color: var(--ink-secondary);
 }
 
-/* Indent guides at the left edge of every second column of the indentation. */
+/* Indent guides inside a block, at the left edge of every second column of the indentation. */
 .editor .cm-editor .cm-indent-guide {
   background-image: repeating-linear-gradient(to right, var(--divider) 0 1px, transparent 1px 2ch);
   background-repeat: no-repeat;

@@ -19,7 +19,7 @@ test("blank lines at the end get no guides", () => {
   assert.deepEqual(guideCounts(["  a", "", ""]), [1, 0, 0]);
 });
 
-test("only lines inside a block get guides", { todo: "red" }, () => {
+test("only lines inside a block get guides", () => {
   const lines = ["system s {", "  container a", "      desc", "", "}", "a -> b", "      tech"];
   const inside = [false, true, true, true, false, false, false];
   assert.deepEqual(guideCounts(lines, 4, inside), [0, 1, 3, 1, 0, 0, 0]);

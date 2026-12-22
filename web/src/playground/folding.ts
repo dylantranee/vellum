@@ -1,5 +1,5 @@
 // The playground editor's structure aids: folding of `{ ... }` blocks with a drawn
-// chevron in its own gutter, indent guides every two spaces, the active line
+// chevron in its own gutter, indent guides inside each block, the active line
 // tint and CodeMirror's fold keymap. Blocks come from the lexer (core/blocks.ts),
 // so braces in strings and comments never fold.
 import { RangeSetBuilder, StateField, type EditorState, type Extension } from "@codemirror/state";
@@ -44,11 +44,16 @@ function chevron(open: boolean): HTMLElement {
   return marker;
 }
 
-/** Lines get an indent guide every two spaces of their indentation. */
-function guides(state: EditorState): DecorationSet {
+/** Lines inside a block get an indent guide every two spaces of their indentation. */
+function guides(state: EditorState, found: readonly Block[]): DecorationSet {
   const lines: string[] = [];
   for (let n = 1; n <= state.doc.lines; n += 1) lines.push(state.doc.line(n).text);
-  const counts = guideCounts(lines, state.tabSize);
+  const inside = lines.map(() => false);
+  for (const { open, close } of found) {
+    const last = state.doc.lineAt(close).number;
+    for (let n = state.doc.lineAt(open).number + 1; n < last; n += 1) inside[n - 1] = true;
+  }
+  const counts = guideCounts(lines, state.tabSize, inside);
   const builder = new RangeSetBuilder<Decoration>();
   counts.forEach((count, i) => {
     if (count === 0) return;
@@ -73,10 +78,10 @@ export function structure(braces: Braces): Extension {
     class {
       decorations: DecorationSet;
       constructor(view: EditorView) {
-        this.decorations = guides(view.state);
+        this.decorations = guides(view.state, view.state.field(blockField));
       }
       update(update: ViewUpdate): void {
-        if (update.docChanged) this.decorations = guides(update.state);
+        if (update.docChanged) this.decorations = guides(update.state, update.state.field(blockField));
       }
     },
     { decorations: (plugin) => plugin.decorations },

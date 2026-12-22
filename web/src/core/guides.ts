@@ -10,22 +10,32 @@ function indentWidth(line: string, tabSize: number): number {
   return width;
 }
 
-/** How many indent guides each line gets: one every two columns before its text;
- *  a blank line gets the fewer of its nearest non-blank neighbours'. */
-export function guideCounts(lines: readonly string[], tabSize = 4): number[] {
-  const counts = lines.map((line) =>
+/** How many indent guides each line gets: lines inside a block get one every two
+ *  columns before their text; a blank one gets the fewer of its neighbours', where
+ *  the brace closing the block counts one level deeper than its own indentation. */
+export function guideCounts(
+  lines: readonly string[],
+  tabSize = 4,
+  inside: readonly boolean[] = lines.map(() => true),
+): number[] {
+  const levels = lines.map((line) =>
     line.trim() === "" ? null : Math.floor(indentWidth(line, tabSize) / UNIT),
   );
-  const below: number[] = new Array(counts.length);
+  const below: number[] = new Array(lines.length);
   let next = 0;
-  for (let i = counts.length - 1; i >= 0; i -= 1) {
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
     below[i] = next;
-    if (counts[i] !== null) next = counts[i]!;
+    const level = levels[i];
+    if (level !== null && level !== undefined) next = inside[i] ? level : level + 1;
   }
   let above = 0;
-  return counts.map((count, i) => {
-    if (count === null) return Math.min(above, below[i]!);
-    above = count;
-    return count;
+  return levels.map((level, i) => {
+    if (!inside[i]) {
+      if (level !== null) above = 0;
+      return 0;
+    }
+    if (level === null) return Math.min(above, below[i]!);
+    above = level;
+    return level;
   });
 }
