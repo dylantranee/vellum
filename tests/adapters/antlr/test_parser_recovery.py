@@ -156,13 +156,13 @@ def test_a_token_missing_at_the_end_of_a_line_is_reported_just_after_the_token_b
 )
 def test_a_theme_takes_its_kind_from_its_own_line_only(next_line):
     assert _errors(f"theme\n{next_line}\n") == [
-        (1, 6, "expected person, container or system after 'theme'")
+        (1, 6, "expected person, system, container or component after 'theme'")
     ]
 
 
 def test_a_misspelt_keyword_after_a_bare_theme_is_its_own_error():
     assert _errors('theme\npersn x "X"\n') == [
-        (1, 6, "expected person, container or system after 'theme'"),
+        (1, 6, "expected person, system, container or component after 'theme'"),
         (2, 1, "unknown keyword 'persn'"),
     ]
 

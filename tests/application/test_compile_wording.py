@@ -20,7 +20,7 @@ def _errors(result):
     [
         (
             'person a "A"\na -> zzz "x"\n',
-            (2, 6, 3, "unknown element 'zzz'", "declare it with person, container or system"),
+            (2, 6, 3, "unknown element 'zzz'", "declare it with person, system, container or component"),
         ),
         ('person a "A" desc="x" desc="y"\n', (1, 23, 4, "'desc' is already set", None)),
         ('person a "A" below a\n', (1, 20, 1, "'a' cannot be placed against itself", None)),

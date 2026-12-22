@@ -14,9 +14,9 @@ from antlr4.error.Errors import FailedPredicateException, NoViableAltException
 from vellum.adapters.antlr.diagnostics import either, snippet, suggest
 from vellum.application.snippets import source_lines
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
-from vellum.adapters.antlr.vocabulary import ATTRIBUTES, RELATIONSHIP
+from vellum.adapters.antlr.vocabulary import ATTRIBUTES, VIEW_SIDES
 from vellum.application.dto import DiagramError
-from vellum.domain.model.values import Alignment, Direction
+from vellum.domain.model.values import Alignment, Direction, ElementKind, ViewKind
 
 KEYWORDS = [
     name.strip("'")
@@ -30,13 +30,18 @@ _LITERAL = {name.strip("'"): i for i, name in enumerate(VellumParser.literalName
 
 _ATTRIBUTE_NAMES = {name for _, names in ATTRIBUTES.values() for name in names}
 _VALUE_TOKENS = {VellumParser.STRING, VellumParser.HEX, VellumParser.NUMBER, VellumParser.ID}
-_STATEMENT_STARTS = {
-    *(_LITERAL[kind] for kind, _ in ATTRIBUTES.values() if kind != RELATIONSHIP),
-    VellumParser.ID,
-    VellumParser.SOURCE,
+_KINDS = [kind.value for kind in ElementKind]
+_TOP_LEVEL_KINDS = [kind.value for kind in ElementKind if kind is not ElementKind.COMPONENT]
+_TOP_LEVEL_KEYWORDS = [*_TOP_LEVEL_KINDS, "theme", "view"]
+# Every keyword that starts a statement or a line of a block.
+_LINE_KEYWORDS = [*_TOP_LEVEL_KEYWORDS, "component", "hide"]
+_STATEMENT_STARTS = {*(_LITERAL[word] for word in _LINE_KEYWORDS), VellumParser.ID, VellumParser.SOURCE}
+# The contexts with a block, and what its lines are called.
+BLOCKS = {
+    VellumParser.SystemDeclContext: "containers can go inside a system",
+    VellumParser.ContainerDeclContext: "components can go inside a container",
+    VellumParser.ViewDeclContext: "placement, hide and arrows can go inside a view",
 }
-_STATEMENT_KEYWORDS = [kind for kind, _ in ATTRIBUTES.values() if kind != RELATIONSHIP]
-_KINDS = ["person", "container", "system"]
 _PLACEMENT_KEYWORDS = [d.value for d in Direction] + [a.value for a in Alignment]
 _HYPHENATED = [k for k in KEYWORDS if "-" in k]
 _TOKEN_WORDS = {
@@ -49,8 +54,10 @@ _TOKEN_WORDS = {
     VellumParser.AXIS: "x: or y:",
 }
 _KEYWORD_TYPES = {_LITERAL[k] for k in KEYWORDS}
+PLACEMENT_STARTS = {VellumParser.AXIS, *(_LITERAL[k] for k in _PLACEMENT_KEYWORDS)}
 _DIRECTIONS = [Direction.RIGHT_OF, Direction.LEFT_OF, Direction.ABOVE, Direction.BELOW]
 _IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_DECLARED_ID = re.compile(rf"\b({'|'.join(_KINDS)})\s+[A-Za-z_]\w*\s*$")
 _CURLY_QUOTES = "\u201c\u201d\u201e\u201f"
 
 
@@ -68,10 +75,16 @@ def previous_default(stream, token):
 
 def next_default(stream, token):
     """The nearest token after ``token`` on the default channel, or None."""
-    for following in stream.tokens[token.tokenIndex + 1 :]:
+    for index in range(token.tokenIndex + 1, len(stream.tokens)):
+        following = stream.tokens[index]
         if following.channel == Token.DEFAULT_CHANNEL:
             return None if following.type == Token.EOF else following
     return None
+
+
+def first_on_line(stream, token) -> bool:
+    previous = previous_default(stream, token)
+    return previous is None or previous.line != token.line
 
 
 def _expected(recognizer, e) -> set[int]:
@@ -83,7 +96,7 @@ def _keywords_starting(recognizer, token) -> list[str]:
     """The keywords that can stand where ``token`` starts a statement: a
     statement keyword, or a placement keyword continuing a person or container
     on the same line or an indented one."""
-    words = list(_STATEMENT_KEYWORDS)
+    words = list(_TOP_LEVEL_KEYWORDS)
     diagram = _enclosing(recognizer, VellumParser.DiagramContext)
     statements = diagram.statement() if diagram is not None else []
     if len(statements) >= 2 and token.column > 0:
@@ -101,11 +114,20 @@ def _misspelled_keyword(recognizer, offending, e):
     if isinstance(e, FailedPredicateException):
         return None
     expected = _expected(recognizer, e)
-    if offending.type == VellumParser.ID:
+    if offending.type == VellumParser.ID and not isinstance(recognizer._ctx, VellumParser.ViewLineContext):
         keyword = suggest(offending.text, [k for k in KEYWORDS if _LITERAL[k] in expected])
         if keyword is not None:
             return offending, keyword
     statement = recognizer._ctx
+    if isinstance(statement, VellumParser.ViewLineContext):
+        if offending.type == VellumParser.ID and offending.line == statement.start.line:
+            keyword = suggest(offending.text, _PLACEMENT_KEYWORDS)
+            if keyword is not None:
+                return offending, keyword
+        hide = suggest(statement.start.text, ["hide"])
+        if hide is not None and offending.type == VellumParser.ID:
+            return statement.start, hide
+        return None
     if isinstance(statement, VellumParser.RelationshipDeclContext) and expected == {_LITERAL["->"]}:
         source = statement.start
         keyword = suggest(source.text, _keywords_starting(recognizer, source))
@@ -154,14 +176,41 @@ def _after(stream, token) -> str:
     return previous.text
 
 
-def _closed_later(stream, token) -> bool:
-    """Whether a '}' follows ``token`` before the next '{' or the end of input."""
-    for following in stream.tokens[token.tokenIndex :]:
-        if following.type == _LITERAL["}"]:
-            return True
-        if following.type == _LITERAL["{"]:
-            return False
-    return False
+def _open_blocks(recognizer) -> list:
+    """The declarations whose block the parser is in, innermost first."""
+    blocks = []
+    ctx = recognizer._ctx
+    while ctx is not None:
+        if type(ctx) in BLOCKS and ctx.getToken(_LITERAL["{"], 0) is not None:
+            blocks.append(ctx)
+        ctx = ctx.parentCtx
+    return blocks
+
+
+def _block_name(block) -> str:
+    if isinstance(block, VellumParser.ViewDeclContext):
+        kind = block.viewKind().kind
+        words = ["view", kind.text if kind is not None else None, block.SCOPE()]
+        return f"'{' '.join(str(word) for word in words if word is not None)}'"
+    word = type(block).__name__.removesuffix("DeclContext").lower()
+    return f"{word} '{block.ID()}'" if block.ID() is not None else f"the {word}"
+
+
+def _closes_too_few(recognizer, token, blocks: list) -> bool:
+    """Whether fewer '}' follow ``token`` than there are open ``blocks``."""
+    return recognizer._errHandler.closing_braces_from(token) < len(blocks)
+
+
+def leaves_block_open(recognizer, token) -> bool:
+    """Whether ``token`` starts a statement after a block that lacks its '}'."""
+    blocks = _open_blocks(recognizer)
+    return (
+        bool(blocks)
+        and token.type in _STATEMENT_STARTS
+        and _closes_too_few(recognizer, token, blocks)
+        and _meant(recognizer, token, None) is None
+        and _misspelled_keyword(recognizer, token, None) is None
+    )
 
 
 def _token_word(token_type: int, relationship: bool) -> str:
@@ -191,16 +240,20 @@ def _plain(recognizer, offending, e) -> str:
     if isinstance(e, NoViableAltException):
         if isinstance(recognizer._ctx, VellumParser.PlacementContext):
             return f"expected a number or a placement after '{after}'"
+        if isinstance(recognizer._ctx, VellumParser.ViewLineContext):
+            start = recognizer._ctx.start
+            if start.text in _ATTRIBUTE_NAMES and not first_on_line(stream, start):
+                return f"missing '=' after '{start.text}'"
+            return f"expected a placement or '->' after '{after}'"
         return f"unexpected {_shown(offending)}"
     expected = _expected(recognizer, e) - {Token.EOF}
-    system = _enclosing(recognizer, VellumParser.SystemDeclContext)
-    if system is not None and _LITERAL['}'] in expected:
-        if at_end:
-            return f"missing '}}' to close system '{system.ID().getText()}'"
-        if offending.type in _STATEMENT_STARTS:
-            if not _closed_later(stream, offending):
-                return f"missing '}}' to close system '{system.ID().getText()}'"
-            return "only containers can go inside a system"
+    blocks = _open_blocks(recognizer)
+    if blocks and _LITERAL["}"] in expected:
+        starts = offending.type in _STATEMENT_STARTS
+        if at_end or (starts and _closes_too_few(recognizer, offending, blocks)):
+            return f"missing '}}' to close {_block_name(blocks[0])}"
+        if starts:
+            return f"only {BLOCKS[type(blocks[0])]}"
         return f"unexpected {_shown(offending)}"
     relationship = _enclosing(recognizer, VellumParser.RelationshipDeclContext) is not None
     if expected == {VellumParser.STRING}:
@@ -224,6 +277,8 @@ def _plain(recognizer, offending, e) -> str:
         return f"expected '->' after '{after}'"
     if isinstance(recognizer._ctx, VellumParser.ThemeKindContext):
         return f"expected {either(_KINDS)} after 'theme'"
+    if isinstance(recognizer._ctx, VellumParser.ViewKindContext):
+        return f"expected {either(kind.value for kind in ViewKind)} after 'view'"
     if isinstance(recognizer._ctx, VellumParser.DiagramContext) or not expected:
         return f"unexpected {_shown(offending)}"
     words = expected_words(expected, relationship)
@@ -240,24 +295,49 @@ def _meant(recognizer, offending, e):
     stream = recognizer.getTokenStream()
     expected = _expected(recognizer, e)
     previous = previous_default(stream, offending)
+    following = next_default(stream, offending)
     same_line = previous is not None and previous.line == offending.line
+    keyword = _keyword_as_id(recognizer, offending, previous, following)
+    if keyword is not None:
+        return f"'{keyword.text}' is a keyword", keyword, None
+    in_view = _in_view(recognizer, offending, previous, following)
+    if in_view is not None:
+        return in_view
+    if same_line:
+        header = _after_view_header(stream, offending, previous)
+        if header is not None:
+            return header
     if expected == {VellumParser.ID} and same_line:
-        following = next_default(stream, offending)
         named = following is not None and following.type == VellumParser.STRING
-        if offending.type in _KEYWORD_TYPES and (named or offending.text in _KINDS):
+        if offending.type in _KEYWORD_TYPES and (named or offending.text in _LINE_KEYWORDS):
             return f"'{offending.text}' is a keyword", offending, None
         if offending.type == VellumParser.STRING and _IDENTIFIER.fullmatch(offending.text[1:-1]):
             hint = f"write {offending.text[1:-1]} without quotes"
             return _plain(recognizer, offending, e), offending, hint
     statement = recognizer._ctx
+    if lacks_opening_brace(recognizer, offending):
+        first = statement.start if isinstance(statement, VellumParser.RelationshipDeclContext) else offending
+        return f"expected '{{' before '{first.text}'", first, None
     if isinstance(statement, VellumParser.RelationshipDeclContext) and expected == {_LITERAL["->"]}:
         source = statement.start
+        if first_on_line(stream, source) and offending.type in PLACEMENT_STARTS and same_line:
+            return "placement goes on a declaration or inside a view", offending, None
         attribute = source.text in _ATTRIBUTE_NAMES
         if offending.type == VellumParser.STRING and previous is source and not attribute:
-            return f"expected {either(_KINDS)} before '{source.text}'", source, None
-        system = _system_closed_before(recognizer, source)
-        if offending.type == _LITERAL["="] and system is not None:
-            return f"attributes of system '{system}' go before '{{'", source, None
+            return f"expected {either(_TOP_LEVEL_KINDS)} before '{source.text}'", source, None
+        closed = _closed_before(recognizer, source)
+        if offending.type == _LITERAL["="] and closed is not None:
+            return f"attributes of {closed} go before '{{'", source, None
+    closed = _closed_before(recognizer, offending)
+    if closed is not None and offending.type in PLACEMENT_STARTS:
+        return f"placement of {closed} goes before '{{'", offending, None
+    if closed is not None and following is not None and following.type == _LITERAL["="]:
+        return f"attributes of {closed} go before '{{'", offending, None
+    if isinstance(statement, VellumParser.DiagramContext):
+        if offending.type == _LITERAL["component"]:
+            return "a component goes inside a container", offending, None
+        if offending.type == _LITERAL["hide"]:
+            return "hide goes inside a view", offending, None
     if offending.type == _LITERAL["="] and _LITERAL["="] not in expected:
         return "expected an attribute name before '='", offending, None
     after_placement = previous is not None and previous.text in _PLACEMENT_KEYWORDS
@@ -267,17 +347,122 @@ def _meant(recognizer, offending, e):
     return None
 
 
-def _system_closed_before(recognizer, token) -> str | None:
-    """The id of the system whose '}' is the token just before ``token``."""
+def _follows_bare_view(recognizer, token) -> bool:
+    """Whether ``token`` comes just after a view statement without a block."""
+    diagram = _enclosing(recognizer, VellumParser.DiagramContext)
+    previous = previous_default(recognizer.getTokenStream(), token)
+    for statement in reversed(diagram.children or []):
+        if not isinstance(statement, VellumParser.StatementContext):
+            return False
+        if statement.start.tokenIndex >= token.tokenIndex:
+            continue
+        view = statement.viewDecl()
+        return (
+            view is not None
+            and view.getToken(_LITERAL["{"], 0) is None
+            and view.stop is not None
+            and view.stop.tokenIndex == previous.tokenIndex
+        )
+    return False
+
+
+def lacks_opening_brace(recognizer, token) -> bool:
+    """Whether ``token`` is on the first line of a view whose '{' is missing."""
+    ctx = recognizer._ctx
+    if isinstance(ctx, VellumParser.RelationshipDeclContext):
+        return token.type in PLACEMENT_STARTS and _follows_bare_view(recognizer, ctx.start)
+    return (
+        isinstance(ctx, VellumParser.DiagramContext)
+        and token.type == _LITERAL["hide"]
+        and _follows_bare_view(recognizer, token)
+    )
+
+
+def _keyword_as_id(recognizer, offending, previous, following):
+    """The keyword that stands where an element id starts a line, or None."""
+    stream = recognizer.getTokenStream()
+    lines_of_ids = {_LITERAL["->"], *PLACEMENT_STARTS}
+    blocks = _open_blocks(recognizer)
+    in_view = bool(blocks) and isinstance(blocks[0], VellumParser.ViewDeclContext)
+    if blocks and not in_view:
+        return None
+    continues = lines_of_ids if in_view else {_LITERAL["->"]}
+    for token, after in ((offending, following), (previous, offending)):
+        if (
+            token is not None
+            and after is not None
+            and token.type in _KEYWORD_TYPES
+            and after.type in continues
+            and token.line == after.line
+            and first_on_line(stream, token)
+            and (in_view or token.text in _LINE_KEYWORDS)
+            and token.type not in PLACEMENT_STARTS
+        ):
+            return token
+    return None
+
+
+def _in_view(recognizer, offending, previous, following):
+    """``_meant`` for a line of a view."""
+    stream = recognizer.getTokenStream()
+    blocks = _open_blocks(recognizer)
+    if not blocks or not isinstance(blocks[0], VellumParser.ViewDeclContext):
+        return None
+    statement = recognizer._ctx
+    if isinstance(statement, VellumParser.ViewDeclContext) and offending.type in PLACEMENT_STARTS:
+        return f"expected an element id before '{offending.text}'", offending, None
+    if not isinstance(statement, VellumParser.ViewLineContext):
+        return None
+    start = statement.start
+    before = previous_default(stream, start)
+    if offending.type == _LITERAL["="] and previous is start:
+        if start.text in VIEW_SIDES:
+            return f"'{start.text}' goes on an arrow, a -> b", start, None
+        if start.text in _ATTRIBUTE_NAMES:
+            return f"'{start.text}' goes on the declaration, not in a view", start, None
+    hide = previous_default(stream, before) if before is not None else None
+    if hide is not None and hide.type == _LITERAL["hide"] and hide.line == start.line:
+        return "hide takes one element id", start, f"write hide {start.text} on its own line"
+    return None
+
+
+def _after_view_header(stream, offending, previous):
+    """``_meant`` for what follows a view's kind or scope on its line."""
+    words = [offending, previous]
+    while len(words) < 5 and words[-1] is not None and words[-1].line == offending.line:
+        words.append(previous_default(stream, words[-1]))
+    line = [w for w in reversed(words) if w is not None and w.line == offending.line]
+    if line[0].type != _LITERAL["view"]:
+        return None
+    if len(line) == 3:
+        if offending.type in _KEYWORD_TYPES:
+            return f"'{offending.text}' is a keyword", offending, None
+        if offending.type == VellumParser.STRING and previous.text != ViewKind.LANDSCAPE.value:
+            name = offending.text[1:-1]
+            hint = f"write {name} without quotes" if _IDENTIFIER.fullmatch(name) else None
+            return f"expected an element id after '{previous.text}'", offending, hint
+    if len(line) >= 4 and line[2].type == VellumParser.SCOPE and line[3].type == VellumParser.ID:
+        return "a view takes one scope", line[3], None
+    return None
+
+
+def _closed_before(recognizer, token) -> str | None:
+    """The system or container whose '}' is the token just before ``token``."""
     previous = previous_default(recognizer.getTokenStream(), token)
     if previous is None or previous.type != _LITERAL["}"]:
         return None
-    diagram = _enclosing(recognizer, VellumParser.DiagramContext)
-    statements = diagram.statement() if diagram is not None else []
-    system = statements[-2].systemDecl() if len(statements) >= 2 else None
-    if system is None or system.stop is None or system.stop.tokenIndex != previous.tokenIndex:
-        return None
-    return system.ID().getText()
+    ctx = recognizer._ctx
+    while ctx is not None:
+        for child in reversed(ctx.children or []):
+            if isinstance(child, VellumParser.StatementContext):
+                child = child.systemDecl() or child.containerDecl()
+            if isinstance(child, (VellumParser.SystemDeclContext, VellumParser.ContainerDeclContext)):
+                if child.stop is not None and child.stop.tokenIndex == previous.tokenIndex:
+                    return _block_name(child)
+                if child.stop is not None and child.stop.tokenIndex < previous.tokenIndex:
+                    break
+        ctx = ctx.parentCtx
+    return None
 
 
 def _lexer_message(
@@ -306,7 +491,7 @@ def _lexer_message(
                 return f"unknown keyword '{word}'", keyword, left.start(), len(word)
         if following.isdigit():
             return "numbers can't be negative", None, column, 1
-    if char == "'" and re.search(r"\b(person|container|system)\s+[A-Za-z_]\w*\s*$", text[:column]):
+    if char == "'" and _DECLARED_ID.search(text[:column]):
         return "names use double quotes", None, column, 1
     if char == "\ufeff":
         return "unexpected byte-order mark", None, column, 1
