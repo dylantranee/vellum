@@ -17,7 +17,7 @@ origin top-left, written as plain numbers.
 </svg>
 ```
 
-## Nodes (persons and containers)
+## Nodes (persons, systems, containers and components)
 
 ```xml
 <g class="vellum-node" data-id="ID" data-kind="KIND" data-shape="SHAPE"
@@ -25,21 +25,25 @@ origin top-left, written as plain numbers.
   ...shape drawing...
   <text>
     <tspan class="vellum-name">Name</tspan>
-    <tspan class="vellum-meta">[Person]</tspan>          <!-- or [Container: tech] / [Container] -->
+    <tspan class="vellum-meta">[Person]</tspan>          <!-- or one of the type lines below -->
     <tspan class="vellum-desc">first description line</tspan>
     <tspan class="vellum-desc">next line</tspan>
   </text>
 </g>
 ```
 
-- `data-kind`: `person` | `container`.
-- `data-shape`: `person` | `box` | `terminal` | `browser` | `database`.
+- `data-kind`: `person` | `system` | `container` | `component`.
+- `data-shape`: `person` | `box` | `terminal` | `browser` | `database` | `component`.
+  A system is a `box`; a component is always shape `component`, a box with two
+  small bars across its left edge that `data-x` and `data-w` do not count.
+- The type line is `[Person]`, `[Software System]`, `[Software System, External]`,
+  `[Container]`, `[Container: tech]`, `[Component]` or `[Component: tech]`.
 - `data-x`, `data-y`, `data-w`, `data-h`: the node's bounding rect (for a
   person this includes the head).
 - Each wrapped line is one `<tspan>`; a role class is one of `vellum-name`,
   `vellum-meta`, `vellum-desc`.
 
-## Boundaries (software systems)
+## Boundaries (software systems, and the container of a components view)
 
 ```xml
 <g class="vellum-boundary" data-id="ID" data-kind="system"
@@ -51,6 +55,10 @@ origin top-left, written as plain numbers.
   </text>
 </g>
 ```
+
+- `data-kind`: `system` | `container`; a container's type line is `[Container: tech]`
+  or `[Container]`.
+- A nested boundary comes after the one around it.
 
 The label sits at the bottom-left inside the boundary.
 
