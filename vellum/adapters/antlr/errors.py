@@ -36,12 +36,13 @@ _STATEMENT_STARTS = {
     VellumParser.SOURCE,
 }
 _STATEMENT_KEYWORDS = [kind for kind, _ in ATTRIBUTES.values() if kind != RELATIONSHIP]
-_KINDS = [kind for kind in _STATEMENT_KEYWORDS if kind != "theme"]
+_KINDS = ["person", "container", "system"]
 _PLACEMENT_KEYWORDS = [d.value for d in Direction] + [a.value for a in Alignment]
 _HYPHENATED = [k for k in KEYWORDS if "-" in k]
 _TOKEN_WORDS = {
     VellumParser.STRING: "a name in quotes",
     VellumParser.ID: "an element id",
+    VellumParser.SCOPE: "an element id",
     VellumParser.NUMBER: "a number",
     VellumParser.HEX: "a color",
     VellumParser.AXIS: "x: or y:",

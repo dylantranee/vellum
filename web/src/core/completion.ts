@@ -11,6 +11,8 @@ export interface Vocabulary {
   relationship_arrow: string;
   theme_targets: string[];
   blocks: { open: string; close: string; holds: Record<string, string[]> };
+  /** The statements that only stand inside a block. */
+  nested: string[];
 }
 
 export interface Completion {
@@ -41,6 +43,8 @@ export function matching(words: readonly string[], prefix: string): string[] {
   const lower = prefix.toLowerCase();
   return [...new Set(words)].filter((w) => w.toLowerCase().startsWith(lower));
 }
+
+const topLevel = (v: Vocabulary): string[] => v.statements.filter((word) => !v.nested.includes(word));
 
 const isLiteral = (token: Token | undefined, words: readonly string[]): boolean =>
   token?.kind === "literal" && words.includes(token.text);
@@ -185,7 +189,7 @@ export function completeAt(
     statement.length > 0 && lineStart && indentOf(text, from) > indentOf(text, statement[0].from);
   if (statement.length === 0 || (lineStart && !continues)) {
     if (owner !== null) return offer(v.blocks.holds[owner] ?? []);
-    return offer([...v.statements, ...sortedIds(tokens, v)]);
+    return offer([...topLevel(v), ...sortedIds(tokens, v)]);
   }
 
   const kind = kindOf(statement, v);
@@ -222,7 +226,8 @@ export function declarationAt(text: string, tokens: readonly Token[], pos: numbe
 /**
  * The template for an element keyword just typed at the start of a line:
  * `container ${id} "${Name}" shape=${box}`, with the first enum attribute and its
- * first value, and an empty block for a statement that holds others.
+ * first value, and an empty block for a statement that holds others and is not
+ * usually held itself.
  */
 export function templateAt(text: string, tokens: readonly Token[], pos: number, v: Vocabulary): Template | null {
   const from = wordStart(text, tokens, pos);
@@ -230,11 +235,12 @@ export function templateAt(text: string, tokens: readonly Token[], pos: number, 
   const word = text.slice(from, pos);
   if (!v.statements.includes(word) || !v.theme_targets.includes(word)) return null;
   const { owner } = contextOf(tokens, from, v);
-  if (owner !== null && !(v.blocks.holds[owner] ?? []).includes(word)) return null;
+  if (!(owner !== null ? (v.blocks.holds[owner] ?? []) : topLevel(v)).includes(word)) return null;
 
   const parts = [word, "${id}", '"${Name}"'];
   const choice = (v.attributes[word] ?? []).find((a) => a.choices?.length);
   if (choice) parts.push(`${choice.name}=\${${choice.choices![0]}}`);
-  if (v.blocks.holds[word]?.length) parts.push(`${v.blocks.open}\n\t\${}\n${v.blocks.close}`);
+  const held = Object.values(v.blocks.holds).some((words) => words.includes(word));
+  if (v.blocks.holds[word]?.length && !held) parts.push(`${v.blocks.open}\n\t\${}\n${v.blocks.close}`);
   return { from, template: parts.join(" ") };
 }

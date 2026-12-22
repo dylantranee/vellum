@@ -28,16 +28,19 @@ the playground can highlight them.
 |---|---|
 | theme | `theme KIND attribute*` |
 | person | `person ID "Name" (attribute \| placement)*` |
-| container | `container ID "Name" (attribute \| placement)*` |
+| container | `container ID "Name" (attribute \| placement)* { component* }` (the block is optional) |
+| component | `component ID "Name" attribute*`, inside a container |
 | system | `system ID "Name" attribute* { container* }` (the block is optional) |
 | relationship | `SOURCE -> TARGET "Description" attribute*` |
+| view | `view KIND SCOPE { line* }` (the block is optional) |
 
 A name or description may not be empty (`""`).
 
-Ids are unique across persons, systems and containers, and every id a
+Ids are unique across persons, systems, containers and components, and every id a
 statement refers to must be declared somewhere in the file, before or after
 that statement. A container written inside a `system { ... }` block belongs to
-that system and is drawn inside its boundary.
+that system and is drawn inside its boundary. A component belongs to the
+container whose block it is written in.
 
 ## Attributes
 
@@ -48,25 +51,46 @@ a valid color. Anything else is an error with a suggestion.
 
 | Attribute | On | Value | Meaning |
 |---|---|---|---|
-| `desc` | person, container, system | text in quotes | Description, wrapped under the name |
+| `desc` | person, container, component, system | text in quotes | Description, wrapped under the name |
 | `tech` | container | text in quotes | Technology, shown as `[Container: tech]` |
+| `tech` | component | text in quotes | Technology, shown as `[Component: tech]` |
 | `tech` | relationship | text in quotes | Technology, shown as `[tech]` under the label |
 | `shape` | container | `box` (default), `terminal`, `browser`, `database` | Container shape |
-| `color` | person, container, system, theme | `#rgb` or `#rrggbb` | Stroke and text color |
+| `color` | person, container, component, system, theme | `#rgb` or `#rrggbb` | Stroke and text color |
 | `from` | relationship | `top`, `bottom`, `left`, `right` | Side of the source the arrow leaves |
 | `to` | relationship | `top`, `bottom`, `left`, `right` | Side of the target the arrow enters |
 
 ## Themes
 
 `theme person color=#3b7a1e` colors every element of that kind. The kinds are
-`person`, `container` and `system`. A theme sets at least one attribute, and
+`person`, `system`, `container` and `component`. A theme sets at least one attribute, and
 each kind is themed at most once. An inline `color=` on an element overrides
-its theme. Without either, persons are green (`#3b7a1e`) and containers and
-systems are blue (`#2f62b8`).
+its theme. Without either, persons are green (`#3b7a1e`) and containers,
+components and systems are blue (`#2f62b8`).
 
 Every element has a white fill, with its stroke and text in its color.
 Relationships are always dark grey (`#444444`) dashed lines with an open chevron, and labels are
 dark grey (`#444444`) text on a white background.
+
+## Views
+
+A view draws the model at one level. Its kind and its scope are on the same line
+as `view`, and `view`, `component` and `hide` are keywords, so none of them can be an id.
+
+| Kind | Scope | Shows |
+|---|---|---|
+| `landscape` | none | every person, system and container with no system |
+| `context` | a system | the system as one box, and what an arrow joins it to |
+| `containers` | a system | its containers, and what an arrow joins them to |
+| `components` | a container | its components, and what an arrow joins them to |
+
+The same kind and scope is written once, and a file has at most 50 views.
+
+| Line in a view | Meaning |
+|---|---|
+| `ID placement+` | Place the element in this view |
+| `hide ID` | Leave the element out of this view |
+| `A -> B from=SIDE to=SIDE` | Set the sides of the arrows from A to B in this view |
 
 ## Placement
 
@@ -221,7 +245,7 @@ Some examples:
 | `a -> s` for a system `s` | `relate to a container of 's', not the system` |
 | `person a "A" below s` for a system `s` with no containers | `'s' has no containers to place against` |
 | `person a "A" tech="x"` | `a person has no 'tech'; expected desc or color` |
-| `theme persn` | `unknown kind 'persn'; expected person, container or system` |
+| `theme persn` | `unknown kind 'persn'; expected person, system, container or component` |
 | `x: below a` | `'below' places on the y axis; use 'y:'` |
 | `theme person` | `expected an attribute after 'theme person'` |
 | `theme person color=#222` after `theme person color=#111` | `person is already themed on line 1` |

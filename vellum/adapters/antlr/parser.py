@@ -16,6 +16,7 @@ from vellum.adapters.antlr.recovery import (
     StatementRecovery,
     hide_foreign_comments,
     mark_relationship_sources,
+    mark_view_scopes,
     one_per_statement,
 )
 from vellum.adapters.antlr.misspelt import UnknownReference, blame_declarations
@@ -75,14 +76,7 @@ def _value(ctx) -> str:
 
 
 def _attributes(decl) -> dict[str, str]:
-    if isinstance(
-        decl,
-        (VellumParser.SystemDeclContext, VellumParser.RelationshipDeclContext, VellumParser.ThemeDeclContext),
-    ):
-        attributes = decl.attribute()
-    else:
-        attributes = [p.attribute() for p in decl.property_() if p.attribute() is not None]
-    return {a.ID().getText(): _value(a.value()) for a in attributes}
+    return {a.ID().getText(): _value(a.value()) for a in _attribute_contexts(decl)}
 
 
 def _attribute_contexts(decl) -> list:
@@ -276,16 +270,18 @@ class _Translator:
 
     def _declared_ids(self) -> list[str]:
         m = self.model
-        return [e.id.value for e in (*m.persons, *m.systems, *m.containers)]
+        return [e.id.value for e in (*m.persons, *m.systems, *m.containers, *m.components)]
 
-    def declare(self, decl, system: ElementId | None) -> None:
+    def declare(self, decl, parent: ElementId | None) -> None:
         token = decl.ID().getSymbol()
         if isinstance(decl, VellumParser.PersonDeclContext):
             step = lambda: self._person(decl)  # noqa: E731
         elif isinstance(decl, VellumParser.SystemDeclContext):
             step = lambda: self._system(decl)  # noqa: E731
+        elif isinstance(decl, VellumParser.ComponentDeclContext):
+            step = lambda: self._component(decl, parent)  # noqa: E731
         else:
-            step = lambda: self._container(decl, system)  # noqa: E731
+            step = lambda: self._container(decl, parent)  # noqa: E731
         text = self.valid_text(decl.STRING().getSymbol(), "name") & self.valid_descriptions(decl)
         if not (text and self.valid_attributes(decl) and self.valid_choices(decl)):
             self._failed(decl)
@@ -316,7 +312,12 @@ class _Translator:
             self.failed_ids.add(decl.ID().getText())
 
     def place(self, decl) -> None:
-        if isinstance(decl, VellumParser.SystemDeclContext) or id(decl) in self.failed:
+        if id(decl) in self.failed:
+            return
+        if isinstance(decl, (VellumParser.SystemDeclContext, VellumParser.ComponentDeclContext)):
+            for stray in decl.strayPlacement():
+                kind, _ = ATTRIBUTES[type(decl)]
+                self.errors.append(self.error(f"a {kind} is placed in a view", stray.start))
             return
         element_id = ElementId(decl.ID().getText())
         for prop in decl.property_():
@@ -500,18 +501,35 @@ class _Translator:
             color=_opt(Color, attrs.get("color")),
         )
 
+    def _component(self, decl, container: ElementId) -> None:
+        element_id, name, attrs = self._named(decl)
+        self.model.add_component(
+            element_id,
+            name,
+            container=container,
+            technology=_opt(Technology, attrs.get("tech")),
+            description=_opt(Description, attrs.get("desc")),
+            color=_opt(Color, attrs.get("color")),
+        )
+
 
 def _declarations(tree) -> list[tuple[object, ElementId | None]]:
-    """Every declaration in source order, with the system that encloses it."""
+    """Every declaration in source order, with the element whose block it is in."""
     out: list[tuple[object, ElementId | None]] = []
+
+    def add(decl, parent: ElementId | None) -> None:
+        out.append((decl, parent))
+        own = ElementId(decl.ID().getText())
+        if isinstance(decl, VellumParser.SystemDeclContext):
+            for container in decl.containerDecl():
+                add(container, own)
+        elif isinstance(decl, VellumParser.ContainerDeclContext):
+            out.extend((component, own) for component in decl.componentDecl())
+
     for statement in tree.statement():
         decl = statement.personDecl() or statement.containerDecl() or statement.systemDecl()
-        if decl is None:
-            continue
-        out.append((decl, None))
-        if isinstance(decl, VellumParser.SystemDeclContext):
-            system = ElementId(decl.ID().getText())
-            out.extend((member, system) for member in decl.containerDecl())
+        if decl is not None:
+            add(decl, None)
     return out
 
 
@@ -530,19 +548,22 @@ class AntlrModelSourceParser:
         parser.addErrorListener(listener)
         lexer_errors, comments = hide_foreign_comments(source, lexer_listener.errors, stream)
         mark_relationship_sources(stream)
+        mark_view_scopes(stream)
         parser._errHandler = StatementRecovery(lexer_errors)
         tree = parser.diagram()
         if lexer_errors or listener.errors:
             raise SourceError(tuple(one_per_statement(lexer_errors, listener.errors, stream, comments)))
 
+        if any(statement.viewDecl() is not None for statement in tree.statement()):
+            raise NotImplementedError("view statements are not translated yet")
         translator = _Translator(source)
         translator.escapes(stream)
         for statement in tree.statement():
             if statement.themeDecl() is not None:
                 translator.theme(statement.themeDecl())
         declarations = _declarations(tree)
-        for decl, system in declarations:
-            translator.declare(decl, system)
+        for decl, parent in declarations:
+            translator.declare(decl, parent)
         for decl, _ in declarations:
             translator.place(decl)
         for statement in tree.statement():

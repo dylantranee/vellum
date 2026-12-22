@@ -7,7 +7,7 @@ from vellum.adapters.antlr.parser import AntlrModelSourceParser
 from vellum.application.dto import SourceError
 
 SIDES = "expected top, bottom, left or right"
-KINDS = "expected person, container or system"
+KINDS = "expected person, system, container or component"
 
 
 def _errors(source: str):

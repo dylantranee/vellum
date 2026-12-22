@@ -19,7 +19,7 @@ from vellum.application.snippets import line_offsets, snippet
 _LITERAL = {name.strip("'"): i for i, name in enumerate(VellumParser.literalNames)}
 _KEYWORD_STARTS = {
     VellumParser.SOURCE,
-    *(_LITERAL[word] for word in ("theme", "person", "container", "system", "}")),
+    *(_LITERAL[word] for word in ("theme", "person", "container", "component", "system", "view", "hide", "}")),
 }
 _LOOPS = (ATNState.STAR_LOOP_BACK, ATNState.PLUS_LOOP_BACK, ATNState.STAR_LOOP_ENTRY)
 
@@ -51,6 +51,19 @@ def mark_relationship_sources(stream) -> None:
             and (previous is None or previous.line != token.line)
         ):
             token.type = VellumParser.SOURCE
+
+
+def mark_view_scopes(stream) -> None:
+    """Retype the id after ``view KIND``, all on one line, as a SCOPE.
+    ``stream`` must be filled."""
+    tokens = [t for t in stream.tokens if t.channel == Token.DEFAULT_CHANNEL]
+    for view, kind, scope in zip(tokens, tokens[1:], tokens[2:]):
+        if (
+            view.type == _LITERAL["view"]
+            and scope.type == VellumParser.ID
+            and view.line == kind.line == scope.line
+        ):
+            scope.type = VellumParser.SCOPE
 
 
 class StatementRecovery(DefaultErrorStrategy):

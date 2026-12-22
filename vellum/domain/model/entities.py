@@ -23,7 +23,7 @@ class Person:
 
 @dataclass(frozen=True)
 class SoftwareSystem:
-    """A software system; drawn as the boundary around its containers."""
+    """A software system; drawn as a box, or as the boundary around its containers."""
 
     id: ElementId
     name: Name
@@ -43,6 +43,16 @@ class Container:
 
 
 @dataclass(frozen=True)
+class Component:
+    id: ElementId
+    name: Name
+    container: ElementId
+    technology: Technology | None = None
+    description: Description | None = None
+    color: Color | None = None
+
+
+@dataclass(frozen=True)
 class Relationship:
     source: ElementId
     target: ElementId
@@ -52,4 +62,4 @@ class Relationship:
     to_side: Side | None = None
 
 
-Element = Person | SoftwareSystem | Container
+Element = Person | SoftwareSystem | Container | Component

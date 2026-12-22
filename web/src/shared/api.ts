@@ -35,6 +35,15 @@ export interface BlockReference {
   holds: Record<string, string[]>;
 }
 
+/** How a view is written: its kinds, each with the keyword of the scope it takes. */
+export interface ViewReference {
+  keyword: string;
+  kinds: Record<string, string | null>;
+  hide: string;
+  /** The attributes of an arrow line inside a view. */
+  sides: AttributeReference[];
+}
+
 /** GET /language: asdict(LanguageReference), built from the parser's own tables. */
 export interface LanguageReference {
   statements: string[];
@@ -44,6 +53,9 @@ export interface LanguageReference {
   relationship_arrow: string;
   theme_targets: string[];
   blocks: BlockReference;
+  /** The statements that only stand inside a block. */
+  nested: string[];
+  views: ViewReference;
 }
 
 /** One compile error; line and col are 1-based, and 0 when there is no position. */
@@ -79,8 +91,17 @@ export interface SourceWarning {
 /** Counts of the compiled model, keyed by what they count. */
 export type DiagramSummary = Record<string, number>;
 
-/** POST /compile, 200: the drawing. */
+/** One view's drawing. */
+export interface Drawing {
+  key: string;
+  label: string;
+  svg: string;
+  summary: DiagramSummary;
+}
+
+/** POST /compile, 200: the drawings. `svg` and `summary` are the only one's. */
 export interface CompileSuccess {
+  drawings: Drawing[];
   svg: string;
   warnings: SourceWarning[];
   summary: DiagramSummary;

@@ -3,7 +3,8 @@
 Invariants (enforced here, tested at this seam):
 - ids are unique
 - relationship and boundary references exist; no element relates to itself
-- each container belongs to at most one system
+- each container belongs to at most one system, each component to one container
+- no relationship joins an element and one that contains it
 - themes are valid
 - each element has at most one constraint per axis
 - placement has no cycles
@@ -14,6 +15,7 @@ from __future__ import annotations
 import re
 
 from vellum.domain.model.entities import (
+    Component,
     Container,
     Element,
     Person,
@@ -21,8 +23,10 @@ from vellum.domain.model.entities import (
     SoftwareSystem,
 )
 from vellum.domain.model.errors import (
+    ContainedRelationship,
     DuplicateElement,
     InvalidColor,
+    NotInView,
     SelfRelationship,
     SystemReference,
     UnknownElement,
@@ -54,6 +58,7 @@ class C4Model:
         self._persons: dict[ElementId, Person] = {}
         self._systems: dict[ElementId, SoftwareSystem] = {}
         self._containers: dict[ElementId, Container] = {}
+        self._components: dict[ElementId, Component] = {}
         self._relationships: list[Relationship] = []
         self._themes: dict[ElementKind, Theme] = {}
         self._implicit = View(None)
@@ -103,6 +108,24 @@ class C4Model:
         self._containers[id] = container
         return container
 
+    def add_component(
+        self,
+        id: ElementId,
+        name: Name,
+        *,
+        container: ElementId,
+        technology: Technology | None = None,
+        description: Description | None = None,
+        color: Color | None = None,
+    ) -> Component:
+        self._ensure_new(id)
+        if container not in self._containers:
+            raise UnknownElement(container, referenced_by=id)
+        _ensure_color(color)
+        component = Component(id, name, container, technology, description, color)
+        self._components[id] = component
+        return component
+
     def relate(
         self,
         source: ElementId,
@@ -116,6 +139,9 @@ class C4Model:
         self._ensure_node(target, referenced_by=source, use="relate to")
         if source == target:
             raise SelfRelationship(source)
+        for outer, inner in ((source, target), (target, source)):
+            if outer in self._ancestors(inner):
+                raise ContainedRelationship(source, target, outer)
         relationship = Relationship(source, target, description, technology, from_side, to_side)
         self._relationships.append(relationship)
         return relationship
@@ -136,10 +162,13 @@ class C4Model:
         target = target_of(placement)
         if target is not None:
             self._ensure_node(target, referenced_by=element, use="place against")
+        for id in (element, target):
+            if id in self._components:
+                raise NotInView(id, None)
         view._place(element, placement)
 
     def _ensure_new(self, id: ElementId) -> None:
-        if id in self._persons or id in self._systems or id in self._containers:
+        if self._is_declared(id):
             raise DuplicateElement(id)
 
     def _ensure_declared(self, id: ElementId, referenced_by: ElementId) -> None:
@@ -154,7 +183,20 @@ class C4Model:
             raise SystemReference(id, referenced_by, use, has_containers)
 
     def _is_declared(self, id: ElementId) -> bool:
-        return id in self._persons or id in self._systems or id in self._containers
+        return any(id in elements for elements in self._elements)
+
+    @property
+    def _elements(self) -> tuple[dict[ElementId, Element], ...]:
+        return self._persons, self._systems, self._containers, self._components
+
+    def _ancestors(self, id: ElementId) -> tuple[ElementId, ...]:
+        """The elements that contain ``id``, innermost first."""
+        element = self.element(id)
+        if isinstance(element, Component):
+            return (element.container, *self._ancestors(element.container))
+        if isinstance(element, Container) and element.system is not None:
+            return (element.system,)
+        return ()
 
     @property
     def persons(self) -> tuple[Person, ...]:
@@ -169,6 +211,10 @@ class C4Model:
         return tuple(self._containers.values())
 
     @property
+    def components(self) -> tuple[Component, ...]:
+        return tuple(self._components.values())
+
+    @property
     def relationships(self) -> tuple[Relationship, ...]:
         return tuple(self._relationships)
 
@@ -178,7 +224,7 @@ class C4Model:
 
     def element(self, id: ElementId) -> Element:
         """Raises ``UnknownElement`` if ``id`` is not declared."""
-        for elements in (self._persons, self._systems, self._containers):
+        for elements in self._elements:
             if id in elements:
                 return elements[id]
         raise UnknownElement(id)
@@ -195,6 +241,8 @@ class C4Model:
         """What ``view`` shows; None is the implicit view."""
         if view is not None:
             raise NotImplementedError(f"view {view} is not projected yet")
+        if self._components:
+            raise NotImplementedError("components are not projected yet")
         members: dict[ElementId, list[ElementId]] = {id: [] for id in self._systems}
         for container in self._containers.values():
             if container.system is not None:
@@ -236,5 +284,7 @@ def _kind_of(element: Element) -> ElementKind:
         return ElementKind.PERSON
     if isinstance(element, SoftwareSystem):
         return ElementKind.SYSTEM
-    return ElementKind.CONTAINER
+    if isinstance(element, Container):
+        return ElementKind.CONTAINER
+    return ElementKind.COMPONENT
 

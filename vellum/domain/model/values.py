@@ -57,6 +57,7 @@ class ElementKind(Enum):
     PERSON = "person"
     SYSTEM = "system"
     CONTAINER = "container"
+    COMPONENT = "component"
 
 
 class ViewKind(Enum):

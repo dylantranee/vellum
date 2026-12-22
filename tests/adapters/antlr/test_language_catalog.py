@@ -37,6 +37,8 @@ def _source(kind: str, attribute: str) -> str:
         return f'{PRELUDE}a -> b "uses" {attribute}\n'
     if kind == "theme":
         return f"theme person {attribute}\n"
+    if kind in REFERENCE.nested:
+        return f'container outer "Outer" {{ {kind} c "C" {attribute} }}\n'
     return f'{PRELUDE}{kind} c "C" {attribute}\n'
 
 
@@ -47,7 +49,7 @@ def test_container_attributes_include_shape_with_its_choices():
 
 
 def test_statements_are_the_declaration_keywords():
-    assert set(REFERENCE.statements) == {"person", "container", "system", "theme"}
+    assert set(REFERENCE.statements) == {"person", "container", "component", "system", "theme"}
 
 
 def test_placement_words_match_the_grammar():
@@ -59,7 +61,7 @@ def test_placement_words_match_the_grammar():
 
 def test_relationship_arrow_and_theme_targets():
     assert REFERENCE.relationship_arrow == "->"
-    assert REFERENCE.theme_targets == ("person", "system", "container")
+    assert REFERENCE.theme_targets == ("person", "system", "container", "component")
 
 
 @pytest.mark.parametrize(
@@ -90,6 +92,9 @@ def test_the_language_doc_mentions_every_word_in_the_reference():
         REFERENCE.placement.gap,
         *REFERENCE.placement.axes,
         REFERENCE.relationship_arrow,
+        REFERENCE.views.keyword,
+        REFERENCE.views.hide,
+        *REFERENCE.views.kinds,
     }
 
     def mentioned(word: str) -> bool:
@@ -102,8 +107,25 @@ def test_the_language_doc_mentions_every_word_in_the_reference():
 # The playground's templates and completions need to know which statements hold
 # a block of others and which take placement; both come from the grammar.
 def test_blocks_say_which_statements_hold_others_and_in_which_braces():
-    assert REFERENCE.blocks.holds == {"system": ("container",)}
+    assert REFERENCE.blocks.holds == {"system": ("container",), "container": ("component",)}
     assert (REFERENCE.blocks.open, REFERENCE.blocks.close) == ("{", "}")
+
+
+def test_a_component_only_stands_inside_a_block():
+    assert REFERENCE.nested == ("component",)
+
+
+def test_each_view_kind_says_which_scope_it_takes():
+    assert REFERENCE.views.keyword == "view"
+    assert REFERENCE.views.hide == "hide"
+    assert REFERENCE.views.kinds == {
+        "landscape": None,
+        "context": "system",
+        "containers": "system",
+        "components": "container",
+    }
+    sides = ("top", "bottom", "left", "right")
+    assert [(a.name, a.choices) for a in REFERENCE.views.sides] == [("from", sides), ("to", sides)]
 
 
 def test_placement_lists_the_statements_that_take_it():

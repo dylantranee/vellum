@@ -2,6 +2,7 @@
   "statements": [
     "person",
     "container",
+    "component",
     "system",
     "theme"
   ],
@@ -38,6 +39,23 @@
           "database"
         ],
         "example": null
+      },
+      {
+        "name": "color",
+        "choices": null,
+        "example": "#2f62b8"
+      }
+    ],
+    "component": [
+      {
+        "name": "desc",
+        "choices": null,
+        "example": "\"Records reading progress.\""
+      },
+      {
+        "name": "tech",
+        "choices": null,
+        "example": "\"Gin, SQLite\""
       },
       {
         "name": "color",
@@ -126,15 +144,54 @@
   "theme_targets": [
     "person",
     "system",
-    "container"
+    "container",
+    "component"
   ],
   "blocks": {
     "open": "{",
     "close": "}",
     "holds": {
+      "container": [
+        "component"
+      ],
       "system": [
         "container"
       ]
     }
+  },
+  "nested": [
+    "component"
+  ],
+  "views": {
+    "keyword": "view",
+    "kinds": {
+      "landscape": null,
+      "context": "system",
+      "containers": "system",
+      "components": "container"
+    },
+    "hide": "hide",
+    "sides": [
+      {
+        "name": "from",
+        "choices": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "example": null
+      },
+      {
+        "name": "to",
+        "choices": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "example": null
+      }
+    ]
   }
 }

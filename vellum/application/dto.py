@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from vellum.domain.model.c4model import C4Model
-from vellum.domain.model.entities import Container, Person, SoftwareSystem
+from vellum.domain.model.entities import Component, Container, Person, SoftwareSystem
 from vellum.domain.model.projection import Projection
 from vellum.domain.model.values import ElementId
 
@@ -84,6 +84,7 @@ class DiagramSummary:
             systems=count(SoftwareSystem),
             containers=count(Container),
             relationships=len(projection.arrows),
+            components=count(Component),
         )
 
 
@@ -185,6 +186,18 @@ class BlockReference:
 
 
 @dataclass(frozen=True)
+class ViewReference:
+    """How a view is written. ``kinds`` maps each view kind to the statement
+    keyword of the scope it takes, None when it takes none; ``sides`` are the
+    attributes of an arrow line inside a view."""
+
+    keyword: str
+    kinds: dict[str, str | None]
+    hide: str
+    sides: tuple[AttributeReference, ...]
+
+
+@dataclass(frozen=True)
 class LanguageReference:
     """The vocabulary of the language, for the playground's cheat sheet.
 
@@ -198,3 +211,6 @@ class LanguageReference:
     relationship_arrow: str
     theme_targets: tuple[str, ...]
     blocks: BlockReference | None = None
+    nested: tuple[str, ...] = ()
+    """The statements that only stand inside a block."""
+    views: ViewReference | None = None

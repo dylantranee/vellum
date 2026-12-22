@@ -2,10 +2,21 @@
 
 from __future__ import annotations
 
-from vellum.domain.model.values import Axis, Color, ElementId
+from collections.abc import Iterable
+
+from vellum.domain.model.values import Axis, Color, ElementId, ElementKind, ViewId
+
+
+def _either(words: Iterable[str]) -> str:
+    *most, last = words
+    return f"{', '.join(most)} or {last}" if most else last
 
 
 class ModelError(Exception):
+    """``view`` is the view being changed, None outside a written view."""
+
+    view: ViewId | None = None
+
     def __init__(self, message: str, element_ids: tuple[ElementId, ...]) -> None:
         super().__init__(message)
         self.element_ids = element_ids
@@ -50,6 +61,18 @@ class SelfRelationship(ModelError):
         self.element_id = element_id
 
 
+class ContainedRelationship(ModelError):
+    """An arrow would join ``inner`` and ``outer``, an element that contains it."""
+
+    def __init__(self, source: ElementId, target: ElementId, outer: ElementId) -> None:
+        inner = target if outer == source else source
+        super().__init__(f"'{outer}' contains '{inner}'; no arrow can join them", (source, target))
+        self.source = source
+        self.target = target
+        self.outer = outer
+        self.inner = inner
+
+
 class PlacementCycle(ModelError):
     def __init__(self, path: tuple[ElementId, ...]) -> None:
         joined = ", ".join(str(p) for p in path)
@@ -77,7 +100,9 @@ class UnknownTheme(ModelError):
     """A theme names an element kind that does not exist."""
 
     def __init__(self, kind: str) -> None:
-        super().__init__(f"unknown kind '{kind}'; expected person, container or system", ())
+        super().__init__(
+            f"unknown kind '{kind}'; expected {_either(k.value for k in ElementKind)}", ()
+        )
         self.kind = kind
 
 
@@ -87,3 +112,18 @@ class InvalidColor(ModelError):
     def __init__(self, color: Color) -> None:
         super().__init__(f"invalid color '{color}'; expected #rgb or #rrggbb", ())
         self.color = color
+
+
+class NotInView(ModelError):
+    """A line names ``element_id``, which its view does not show. ``view`` is None
+    for a component placed, or placed against, outside a view."""
+
+    def __init__(self, element_id: ElementId, view: ViewId | None) -> None:
+        super().__init__(
+            f"'{element_id}' is a component; it is only drawn in a view"
+            if view is None
+            else f"'{element_id}' is not in this view",
+            (element_id,),
+        )
+        self.element_id = element_id
+        self.view = view

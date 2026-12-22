@@ -44,8 +44,18 @@ function group(heading: (Node | string)[], rows: HTMLElement[]): HTMLElement {
 
 export function renderReference(reference: LanguageReference): HTMLElement[] {
   // theme_targets is left out of the panel: the element kinds already head their own groups.
-  // blocks is for the editor's templates and completion.
-  const { statements, attributes, placement, relationship_arrow, theme_targets: _, blocks: __, ...rest } = reference;
+  // blocks, nested and views are for the editor's templates and completion.
+  const {
+    statements,
+    attributes,
+    placement,
+    relationship_arrow,
+    theme_targets: _,
+    blocks: __,
+    nested: ___,
+    views: ____,
+    ...rest
+  } = reference;
   const parts: HTMLElement[] = [];
   for (const kind of statements) parts.push(group([kind], (attributes[kind] ?? []).map(attributeRow)));
   for (const [kind, list] of Object.entries(attributes)) {

@@ -10,10 +10,14 @@ from vellum.domain.model.values import ContainerShape, Side
 ATTRIBUTES = {
     VellumParser.PersonDeclContext: ("person", ("desc", "color")),
     VellumParser.ContainerDeclContext: ("container", ("desc", "tech", "shape", "color")),
+    VellumParser.ComponentDeclContext: ("component", ("desc", "tech", "color")),
     VellumParser.SystemDeclContext: ("system", ("desc", "color")),
     VellumParser.ThemeDeclContext: ("theme", ("color",)),
     VellumParser.RelationshipDeclContext: ("relationship", ("tech", "from", "to")),
 }
+
+# Attributes a side line in a view accepts.
+VIEW_SIDES = ("from", "to")
 
 # Attributes whose value is text in quotes; every other value is written bare.
 TEXT_ATTRIBUTES = ("desc", "tech")
@@ -22,6 +26,7 @@ TEXT_ATTRIBUTES = ("desc", "tech")
 CHOICES = {
     VellumParser.ContainerDeclContext: {"shape": ContainerShape},
     VellumParser.RelationshipDeclContext: {"from": Side, "to": Side},
+    VellumParser.ViewSidesContext: {name: Side for name in VIEW_SIDES},
 }
 
 # An example value for each free-form attribute, as written in source (from
@@ -31,6 +36,11 @@ EXAMPLES = {
     VellumParser.ContainerDeclContext: {
         "desc": '"Serves the REST API."',
         "tech": '"Go, Gin"',
+        "color": "#2f62b8",
+    },
+    VellumParser.ComponentDeclContext: {
+        "desc": '"Records reading progress."',
+        "tech": '"Gin, SQLite"',
         "color": "#2f62b8",
     },
     VellumParser.SystemDeclContext: {"desc": '"Stores the manga catalog."', "color": "#2f62b8"},
