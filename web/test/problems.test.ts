@@ -36,10 +36,10 @@ test("a collapse lasts while errors remain and ends when they are gone", () => {
 
 // A problem with no place in the source (a bad request, a source over the size
 // limit) has line 0 and shows no position.
-test("a problem row shows its line and column", { todo: "red" }, () => {
+test("a problem row shows its line and column", () => {
   assert.equal(problemPosition(12, 18), "12:18");
 });
 
-test("a problem without a place in the source shows no position", { todo: "red" }, () => {
+test("a problem without a place in the source shows no position", () => {
   assert.equal(problemPosition(0, 0), "");
 });
