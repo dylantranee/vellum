@@ -17,7 +17,7 @@ import "./code.css";
 
 // Every colour is a custom property from tokens.css, so a page restyles the editor
 // by its own CSS, never by editing this file. Errors get a wavy underline in --danger,
-// notes a dotted one in --accent.
+// notes a dotted one in the same colour.
 const DOTTED_WAVE =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='4'%3E" +
   "%3Cpath d='M0 3 L1.5 1 L3 3 L4.5 1 L6 3' fill='none' stroke='%23000' stroke-width='1.1' stroke-dasharray='1.4 1.4'/%3E%3C/svg%3E\")";
@@ -48,7 +48,7 @@ const look = EditorView.theme({
     right: "0",
     bottom: "-3px",
     height: "4px",
-    backgroundColor: "var(--accent)",
+    backgroundColor: "var(--danger)",
     mask: `${DOTTED_WAVE} repeat-x`,
     WebkitMask: `${DOTTED_WAVE} repeat-x`,
     pointerEvents: "none",

@@ -198,7 +198,7 @@ States:
   list shows the line, column and a suggestion; hovering the underline shows
   the row's own lines, the message and then the suggestion. A note (the
   references to a misspelt declaration, or the declaration a misspelt
-  reference is close to) gets a dotted wavy underline in the accent colour
+  reference is close to) gets a dotted wavy underline in the error red (option N2)
   and a tooltip on hover, and nothing else: no row, no count, no
   announcement, no red line number (option D2). A warning row
   moves the cursor to its relationship. The last good drawing stays,
