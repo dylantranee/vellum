@@ -1,6 +1,7 @@
 // The source editor, shared by the playground and the landing hero: CodeMirror 6 with line numbers, bracket and quote pairing,
-// two-space indentation on Tab and grammar-driven highlighting.
-import { EditorState, type Extension } from "@codemirror/state";
+// two-space indentation on Tab and grammar-driven highlighting, then folding, guides
+// and completion once the language reference arrives.
+import { EditorState, StateEffect, type Extension } from "@codemirror/state";
 import {
   EditorView,
   drawSelection,
@@ -10,10 +11,14 @@ import {
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { bracketMatching, indentUnit } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
-import { lintGutter } from "@codemirror/lint";
 import { utf16Offset } from "../core/columns.ts";
 import { grammarHighlighting } from "./highlight.ts";
+import { errorLineNumbers } from "./errorlines.ts";
+import { structure } from "./structure.ts";
+import { assist } from "./assist.ts";
+import { fetchLanguage } from "./api.ts";
 import "./code.css";
+import "./editor.css";
 
 // Every colour is a custom property from tokens.css, so a page restyles the editor
 // by its own CSS, never by editing this file.
@@ -36,9 +41,6 @@ const look = EditorView.theme({
     textDecoration: "underline wavy var(--danger)",
     textUnderlineOffset: "3px",
   },
-  ".cm-lint-marker": { width: "8px", height: "8px" },
-  ".cm-lint-marker-error": { content: "normal", borderRadius: "50%", backgroundColor: "var(--danger)" },
-  ".cm-gutter-lint": { width: "14px" },
   ".cm-tooltip": {
     border: "none",
     borderRadius: "12px",
@@ -65,21 +67,21 @@ export interface EditorOptions {
   lineWrapping?: boolean;
   /** The editor's accessible name. */
   label?: string;
-  /** Show a gutter of lint dots beside the line numbers. */
-  lintGutter?: boolean;
+  /** "line" in the declaration tooltip's "line 15". */
+  lineWord?: string;
 }
 
 export function createEditor(
   parent: HTMLElement,
-  { doc = "", onChange = () => {}, extensions = [], lineWrapping = false, label = "Diagram source", lintGutter: withLintGutter = true }: EditorOptions = {},
+  { doc = "", onChange = () => {}, extensions = [], lineWrapping = false, label = "Diagram source", lineWord = "" }: EditorOptions = {},
 ): EditorView {
-  return new EditorView({
+  const view = new EditorView({
     parent,
     state: EditorState.create({
       doc,
       extensions: [
         lineNumbers(),
-        ...(withLintGutter ? [lintGutter({ markerFilter: (ds) => ds.filter((d) => d.severity !== "info") })] : []),
+        errorLineNumbers,
         history(),
         drawSelection(),
         bracketMatching(),
@@ -91,6 +93,7 @@ export function createEditor(
         look,
         ...(lineWrapping ? [EditorView.lineWrapping] : []),
         EditorView.contentAttributes.of({ "aria-label": label }),
+        EditorView.editorAttributes.of({ class: "vellum-editor" }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) onChange(update.state.doc.toString());
         }),
@@ -98,6 +101,16 @@ export function createEditor(
       ],
     }),
   });
+  // Folding, completion and templates take their words from GET /language, so they
+  // join the editor once the reference arrives.
+  void fetchLanguage()
+    .then((reference) =>
+      view.dispatch({
+        effects: StateEffect.appendConfig.of([structure(reference.blocks), assist(reference, { lineWord })]),
+      }),
+    )
+    .catch(() => undefined);
+  return view;
 }
 
 /** Offset of a 1-based line and 1-based code-point column, clamped to the document. */

@@ -1,6 +1,6 @@
 import "../shared/base.css";
 import "./style.css";
-import { Compartment, StateEffect } from "@codemirror/state";
+import { Compartment } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { createEditor } from "../shared/editor.ts";
 import { createCompileLoop, type CompileLoop } from "../shared/compile.ts";
@@ -15,7 +15,6 @@ import { byId, required } from "../shared/dom.ts";
 import { playgroundTitle } from "../core/title.ts";
 import { percent, type Insets } from "../core/zoom.ts";
 import { INITIAL_VIEW, isDrawn, nextView, type Outcome, type ViewState } from "../core/viewstate.ts";
-import { errorLineNumbers } from "./errorlines.ts";
 import { shareHash, sourceFromHash } from "../core/share.ts";
 import { platformOf, shortcutFor, type Shortcut } from "../core/shortcuts.ts";
 import { keepsMenuOpen } from "../core/menuitems.ts";
@@ -23,9 +22,6 @@ import { problemsLabel } from "../core/problems.ts";
 import { createProblemsHeader } from "./problems.ts";
 import { createFileTab } from "./filetab.ts";
 import { cursorLabel } from "../core/cursor.ts";
-import { fetchLanguage } from "../shared/api.ts";
-import { structure } from "./folding.ts";
-import { assist } from "./assist.ts";
 
 // /example sends only the source; this is the name of the file it comes from.
 const EXAMPLE_NAME = "mangahub.c4";
@@ -145,26 +141,13 @@ const showCursor = EditorView.updateListener.of((update) => {
   cursorPosition.textContent = cursorLabel(line.number, line.text, head - line.from);
 });
 const editor = createEditor(byId("editor"), {
-  extensions: [wrap(), errorLineNumbers, showCursor],
-  lintGutter: false,
+  extensions: [wrap(), showCursor],
+  lineWord: byId("editor").dataset.lineWord ?? "",
   onChange: (text) => {
     files?.autosave(text);
     loop?.schedule();
   },
 });
-// Folding, completion and templates take their words from GET /language, so they
-// join the editor once the reference arrives.
-const editorHost = byId("editor");
-void fetchLanguage()
-  .then((reference) =>
-    editor.dispatch({
-      effects: StateEffect.appendConfig.of([
-        structure(reference.blocks),
-        assist(reference, { lineWord: editorHost.dataset.lineWord ?? "" }),
-      ]),
-    }),
-  )
-  .catch(() => undefined);
 // CodeMirror draws no focus ring; the editor card shows one when the keyboard
 // brought focus there (a click shows the caret instead).
 let keyboard = false;
