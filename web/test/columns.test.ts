@@ -33,3 +33,9 @@ test("without a length the span runs to the next space", () => {
 test("a span just past the end of the line marks the character before it", () => {
   assert.deepEqual(errorSpan("person a", 9, 1), { start: 7, end: 8 });
 });
+
+test("a note spans the reference it is on", () => {
+  // Line 27 of mangahub.c4 with 'catalo' declared: the note on 'catalog' is at 27:46, 7 long.
+  const line = '      desc="Stores the manga catalog." below catalog gap=80';
+  assert.deepEqual(errorSpan(line, 46, 7), { start: 45, end: 52 });
+});

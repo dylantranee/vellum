@@ -25,3 +25,11 @@ test("a problem without a suggestion is its message alone", () => {
     "expected a description in quotes",
   ]);
 });
+
+// A declaration blamed for its references says how to fix it instead.
+test("a hint replaces the did-you-mean line", { todo: "red" }, () => {
+  assert.deepEqual(
+    problemLines("3 references use 'catalog', not 'catalo'", "catalog", null, "rename it 'catalog'"),
+    ["3 references use 'catalog', not 'catalo'", "rename it 'catalog'"],
+  );
+});

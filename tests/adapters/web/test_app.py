@@ -56,6 +56,26 @@ def test_unknown_element_is_a_422_with_its_position(client):
     assert error["message"] == "unknown element 'b'"
 
 
+@pytest.mark.xfail(strict=True, reason="red")
+def test_a_misspelt_declaration_is_one_error_with_its_references_as_notes(client):
+    source = SOURCE.replace('container catalog "', 'container catalo "')
+
+    response = client.post("/compile", json={"source": source})
+
+    assert response.status_code == 422
+    body = response.json()
+    [error] = body["errors"]
+    assert (error["line"], error["col"], error["length"]) == (21, 13, 6)
+    assert error["message"] == "3 references use 'catalog', not 'catalo'"
+    assert (error["suggestion"], error["hint"]) == ("catalog", "rename it 'catalog'")
+    note = "uses 'catalog'; declared as 'catalo' on line 21"
+    assert body["notes"] == [
+        {"message": note, "line": 27, "col": 46, "length": 7},
+        {"message": note, "line": 37, "col": 12, "length": 7},
+        {"message": note, "line": 39, "col": 1, "length": 7},
+    ]
+
+
 @pytest.mark.parametrize("body", [b"not json", b'{"src": "x"}', b"[]"])
 def test_a_bad_body_is_a_400(client, body):
     response = client.post("/compile", content=body, headers={"content-type": "application/json"})

@@ -51,6 +51,30 @@ def test_vd_check_names_the_line_of_a_suggested_element(tmp_path, capsys):
     ]
 
 
+@pytest.mark.xfail(strict=True, reason="red")
+def test_vd_check_blames_a_misspelt_declaration_and_notes_its_references(tmp_path, capsys):
+    source = tmp_path / "catalo.c4"
+    source.write_text(
+        EXAMPLE.read_text(encoding="utf-8").replace('container catalog "', 'container catalo "'),
+        encoding="utf-8",
+    )
+
+    status = main(["check", str(source)])
+
+    assert status == 1
+    note = "note: uses 'catalog'; declared as 'catalo' on line 21"
+    assert capsys.readouterr().err.split("\n") == [
+        f"{source}:21:13: error: 3 references use 'catalog', not 'catalo'",
+        '  container catalo "Catalog service" tech="Go, gRPC" shape=terminal',
+        " " * 12 + "^^^^^^",
+        "  rename it 'catalog'",
+        f"{source}:27:46: {note}",
+        f"{source}:37:12: {note}",
+        f"{source}:39:1: {note}",
+        "",
+    ]
+
+
 def test_vd_check_exits_0_for_the_example_and_1_with_an_error(tmp_path, capsys):
     bad = tmp_path / "bad.c4"
     bad.write_text('person a "A"\na -> b "uses"\n', encoding="utf-8")

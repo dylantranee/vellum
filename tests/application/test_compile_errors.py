@@ -107,19 +107,16 @@ MANGAHUB = Path(__file__).parents[2] / "examples" / "mangahub.c4"
 
 def test_a_suggested_element_names_the_line_it_is_declared_on(compile_diagram):
     source = MANGAHUB.read_text(encoding="utf-8").replace(
-        'container catalog "', 'container catalo "'
+        "backend -> catalog ", "backend -> catalg "
     )
 
     result = compile_diagram.execute(source)
 
-    # 'catalo' is declared on line 21. Line 27 is '      desc="Stores the manga
-    # catalog." below ' (45 characters) then the reference; 'backend -> ' is 11.
+    # 'catalog' is declared on line 21; 'backend -> ' is 11 characters.
     assert [
         (e.line, e.col, e.message, e.suggestion, e.suggestion_line) for e in result.errors
     ] == [
-        (27, 46, "unknown element 'catalog'", "catalo", 21),
-        (37, 12, "unknown element 'catalog'", "catalo", 21),
-        (39, 1, "unknown element 'catalog'", "catalo", 21),
+        (37, 12, "unknown element 'catalg'", "catalog", 21),
     ]
 
 
