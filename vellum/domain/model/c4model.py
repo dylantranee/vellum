@@ -15,7 +15,7 @@ Invariants (enforced here, tested at this seam):
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import contextmanager
 
 from vellum.domain.model.entities import (
@@ -46,7 +46,8 @@ from vellum.domain.model.errors import (
     UnknownViewKind,
     WrongScope,
 )
-from vellum.domain.model.projection import Projection, ShownArrow, ShownBoundary, ShownBox
+from vellum.domain.model.projection import Projection
+from vellum.domain.model.projector import Projector
 from vellum.domain.model.values import (
     ArrowSides,
     AxisPlacement,
@@ -81,6 +82,7 @@ class C4Model:
         self._themes: dict[ElementKind, Theme] = {}
         self._implicit: View | None = View(None)
         self._views: dict[ViewId, View] = {}
+        self._turns: dict[ElementId, int] | None = None
 
     def add_person(
         self,
@@ -159,6 +161,7 @@ class C4Model:
             raise OutsideView("sides", (source, target))
         relationship = Relationship(source, target, description, technology, from_side, to_side)
         self._relationships.append(relationship)
+        self._turns = None
         return relationship
 
     def define_theme(self, kind: str, color: Color) -> Theme:
@@ -197,6 +200,7 @@ class C4Model:
             raise TooManyViews(view, MAX_VIEWS)
         self.use_views()
         self._views[view] = View(view)
+        self._turns = None
         return self._views[view]
 
     def place(
@@ -225,6 +229,7 @@ class C4Model:
                 raise HiddenScope(element)
             self._ensure_box(element, element, "hide", view)
             changed._hide(element)
+            self._turns = None
 
     def route_sides(
         self, source: ElementId, target: ElementId, sides: ArrowSides, view: ViewId
@@ -259,22 +264,13 @@ class C4Model:
     ) -> None:
         """``id`` is declared and is not a boundary in ``view``."""
         self._ensure_declared(id, referenced_by)
-        if not self._is_boundary(id, view):
+        if id not in self.boundaries(view):
             return
         if id in self._systems:
             has_members = any(c.system == id for c in self._containers.values())
             raise SystemReference(id, referenced_by, use, has_members)
         has_members = any(c.container == id for c in self._components.values())
         raise SystemReference(id, referenced_by, use, has_members, ElementKind.CONTAINER)
-
-    def _is_boundary(self, id: ElementId, view: ViewId | None) -> bool:
-        if view is None:
-            return id in self._systems
-        if view.kind is ViewKind.CONTAINERS:
-            return id == view.scope
-        if view.kind is ViewKind.COMPONENTS:
-            return id == view.scope or id in self._ancestors(view.scope)
-        return False
 
     def _ensure_arrow(self, source: ElementId, target: ElementId, view: ViewId | None) -> None:
         """An arrow can join ``source`` and ``target``, in ``view`` or, when it
@@ -288,7 +284,7 @@ class C4Model:
         if source == target:
             raise SelfRelationship(source)
         for outer, inner in ((source, target), (target, source)):
-            if outer in self._ancestors(inner):
+            if outer in self.ancestors(inner):
                 raise ContainedRelationship(source, target, outer)
 
     def _is_declared(self, id: ElementId) -> bool:
@@ -298,14 +294,10 @@ class C4Model:
     def _elements(self) -> tuple[dict[ElementId, Element], ...]:
         return self._persons, self._systems, self._containers, self._components
 
-    def _ancestors(self, id: ElementId) -> tuple[ElementId, ...]:
-        """The elements that contain ``id``, innermost first."""
-        element = self.element(id)
-        if isinstance(element, Component):
-            return (element.container, *self._ancestors(element.container))
-        if isinstance(element, Container) and element.system is not None:
-            return (element.system,)
-        return ()
+    @property
+    def elements(self) -> tuple[Element, ...]:
+        """People, systems, containers, then components, each in declaration order."""
+        return tuple(e for elements in self._elements for e in elements.values())
 
     @property
     def persons(self) -> tuple[Person, ...]:
@@ -331,6 +323,15 @@ class C4Model:
     def themes(self) -> dict[ElementKind, Theme]:
         return dict(self._themes)
 
+    def ancestors(self, id: ElementId) -> tuple[ElementId, ...]:
+        """The elements that contain ``id``, innermost first."""
+        element = self.element(id)
+        if isinstance(element, Component):
+            return (element.container, *self.ancestors(element.container))
+        if isinstance(element, Container) and element.system is not None:
+            return (element.system,)
+        return ()
+
     def element(self, id: ElementId) -> Element:
         """Raises ``UnknownElement`` if ``id`` is not declared."""
         for elements in self._elements:
@@ -353,6 +354,14 @@ class C4Model:
             raise UnknownView(id)
         return view
 
+    def boundaries(self, view: ViewId | None = None) -> Collection[ElementId]:
+        """The elements that ``view`` draws as boundaries, outer ones first."""
+        if view is None:
+            return self._systems.keys()
+        if view.kind.draws_boundary:
+            return (*reversed(self.ancestors(view.scope)), view.scope)
+        return ()
+
     def check_view(self, view: ViewId) -> tuple[NotInView | NoSuchArrow, ...]:
         """What the lines of ``view`` name that it does not draw: each element
         it does not show, once, then each side line that matches no arrow."""
@@ -360,32 +369,22 @@ class C4Model:
 
     def project(self, view: ViewId | None = None) -> Projection:
         """What ``view`` shows; None is the implicit view."""
-        if view is not None:
-            raise NotImplementedError(f"view {view} is not projected yet")
-        if self._components:
-            raise NotImplementedError("components are not projected yet")
-        implicit = self.view(None)
-        members: dict[ElementId, list[ElementId]] = {id: [] for id in self._systems}
-        for container in self._containers.values():
-            if container.system is not None:
-                members[container.system].append(container.id)
-        return Projection(
-            view=None,
-            boxes=tuple(
-                ShownBox(element, implicit.placement_of(element.id), self.color_of(element.id))
-                for element in (*self._persons.values(), *self._containers.values())
-            ),
-            boundaries=tuple(
-                ShownBoundary(system, tuple(members[system.id]), color=self.color_of(system.id))
-                for system in self._systems.values()
-            ),
-            arrows=tuple(
-                ShownArrow(
-                    index, r.source, r.target, r.description, r.technology, r.from_side, r.to_side
+        return Projector(self, self.view(view)).project(lambda id: self._external_turns[id])
+
+    @property
+    def _external_turns(self) -> dict[ElementId, int]:
+        """The systems that are external in at least one view, numbered in
+        declaration order."""
+        if self._turns is None:
+            external: set[ElementId] = set()
+            for view in self._views.values():
+                projector = Projector(self, view)
+                external.update(
+                    id for id in projector.shown if projector.is_external(self.element(id))
                 )
-                for index, r in enumerate(self._relationships)
-            ),
-        )
+            ordered = [id for id in self._systems if id in external]
+            self._turns = {id: turn for turn, id in enumerate(ordered)}
+        return self._turns
 
     def color_of(self, id: ElementId) -> Color | None:
         """Inline color, else the theme color for the element's kind, else None."""

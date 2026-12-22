@@ -76,6 +76,11 @@ class ViewKind(Enum):
             ViewKind.COMPONENTS: ElementKind.CONTAINER,
         }[self]
 
+    @property
+    def draws_boundary(self) -> bool:
+        """Whether the scope is drawn as a boundary, not as a box."""
+        return self in (ViewKind.CONTAINERS, ViewKind.COMPONENTS)
+
 
 @dataclass(frozen=True)
 class ViewId:
