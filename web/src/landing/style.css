@@ -655,8 +655,6 @@ pre, code { font-variant-ligatures: none; }
 .dim { animation-name: dim; }
 .problem-in { animation-name: problem-in; }
 .zoom { transform-origin: 72% 40%; animation-name: zoom; }
-.zoom-a { animation-name: gap-a-zoom; }
-.zoom-b { opacity: 0; animation-name: gap-b-zoom; }
 .press { animation-name: press; }
 .menu-in { animation-name: menu-in; }
 .pick { animation-name: pick; }
@@ -672,8 +670,6 @@ pre, code { font-variant-ligatures: none; }
 @keyframes dim { 0%, 18% { opacity: 1; } 24%, 70% { opacity: .4; } 76%, 100% { opacity: 1; } }
 @keyframes problem-in { 0%, 20% { transform: translateY(calc(100% + 1px)); } 26%, 70% { transform: none; } 76%, 100% { transform: translateY(calc(100% + 1px)); } }
 @keyframes zoom { 0%, 15% { transform: none; } 35%, 60% { transform: scale(1.9); } 80%, 100% { transform: none; } }
-@keyframes gap-a-zoom { 0%, 20% { opacity: 1; } 25%, 75% { opacity: 0; } 80%, 100% { opacity: 1; } }
-@keyframes gap-b-zoom { 0%, 20% { opacity: 0; } 25%, 75% { opacity: 1; } 80%, 100% { opacity: 0; } }
 @keyframes press { 0%, 18% { transform: none; } 22% { transform: scale(.92); } 26%, 100% { transform: none; } }
 @keyframes tool-open { 0%, 22% { background: transparent; } 26%, 62% { background: var(--hover); } 66%, 100% { background: transparent; } }
 @keyframes menu-in { 0%, 22% { opacity: 0; transform: scale(.9); } 28%, 60% { opacity: 1; transform: none; } 66%, 100% { opacity: 0; transform: scale(.9); } }

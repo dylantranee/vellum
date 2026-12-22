@@ -23,8 +23,6 @@ export interface Preview {
   fit(): void;
   /** Move the drawing by (dx, dy) screen pixels. */
   panBy(dx: number, dy: number): void;
-  /** Call `fn(scale)` whenever the zoom or pan changes. */
-  onView(fn: (scale: number) => void): void;
   /** The SVG markup of the last good drawing, or null before the first one. */
   readonly svg: string | null;
 }
@@ -32,7 +30,6 @@ export interface Preview {
 export function createPreview(sheet: HTMLElement, { insets }: PreviewOptions): Preview {
   const viewport = required(sheet, ".sheet-viewport");
   const canvas = required(sheet, ".sheet-canvas");
-  const listeners: ((scale: number) => void)[] = [];
   let svg: string | null = null;
   let view: View = { scale: 1, x: 0, y: 0 };
   let placed = false;
@@ -42,7 +39,6 @@ export function createPreview(sheet: HTMLElement, { insets }: PreviewOptions): P
   function apply(next: View): void {
     view = next;
     canvas.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
-    for (const fn of listeners) fn(view.scale);
   }
 
   function drawingSize(): Size | null {
@@ -145,10 +141,6 @@ export function createPreview(sheet: HTMLElement, { insets }: PreviewOptions): P
     panBy(dx, dy) {
       fitted = false;
       apply({ ...view, x: view.x + dx, y: view.y + dy });
-    },
-    onView(fn) {
-      listeners.push(fn);
-      fn(view.scale);
     },
     get svg() {
       return svg;

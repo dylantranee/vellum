@@ -96,7 +96,7 @@ def _button_named(root: Element, name: str) -> Element:
 
 KEPT_IDS = [
     "editor", "problems", "status", "sheet", "open", "save", "syntax",
-    "zoom-out", "zoom-in", "zoom-actual", "zoom-fit",
+    "zoom-out", "zoom-in", "zoom-fit",
 ]
 NEW_IDS = [
     "download", "download-menu", "examples", "examples-menu", "share", "copy-png", "copy-svg", "more", "view-toggle",
@@ -142,11 +142,12 @@ def test_the_drawing_viewport_takes_focus(page):
     assert viewport.attrs["aria-label"] == "Drawing"
 
 
-def test_zoom_has_out_level_in_and_fit(page):
-    assert page.by_id("zoom-out").attrs["aria-label"] == "Zoom out"
-    assert page.by_id("zoom-actual").attrs["aria-label"] == "Zoom to 100%"
-    assert page.by_id("zoom-in").attrs["aria-label"] == "Zoom in"
-    assert page.by_id("zoom-fit").attrs["aria-label"] == "Fit to screen"
+def test_zoom_has_out_fit_and_in_and_no_level(page):
+    [pill] = page.find_all(lambda e: e.has_class("zoom-pill"))
+
+    buttons = [e for e in pill.iter() if e.tag == "button"]
+    assert [b.attrs["aria-label"] for b in buttons] == ["Zoom out", "Fit to screen", "Zoom in"]
+    assert "%" not in pill.text
 
 
 def test_the_view_tabs_wait_hidden_before_the_drawing_for_a_file_with_several(page):

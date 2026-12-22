@@ -15,7 +15,7 @@ import { createMenu } from "./menu.ts";
 import { createLayout } from "./layout.ts";
 import { byId, required } from "../shared/dom.ts";
 import { playgroundTitle } from "../core/title.ts";
-import { percent, type Insets } from "../core/zoom.ts";
+import type { Insets } from "../core/zoom.ts";
 import { INITIAL_VIEW, isDrawn, nextView, type Outcome, type ViewState } from "../core/viewstate.ts";
 import { shareHash, sourceFromHash, viewFromHash } from "../core/share.ts";
 import { platformOf, shortcutFor, type Shortcut } from "../core/shortcuts.ts";
@@ -74,13 +74,8 @@ function fitInsets(): Insets {
 }
 
 const preview = createPreview(sheet, { insets: fitInsets });
-const zoomLevel = byId("zoom-actual");
-preview.onView((scale) => {
-  zoomLevel.textContent = percent(scale);
-});
 onClick(byId("zoom-out"), preview.zoomOut);
 onClick(byId("zoom-in"), preview.zoomIn);
-onClick(zoomLevel, preview.actualSize);
 onClick(byId("zoom-fit"), preview.fit);
 
 const keepOpen = (item: HTMLElement): boolean => keepsMenuOpen(item.id || item.dataset.action || "");

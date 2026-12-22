@@ -71,8 +71,3 @@ export function pinchView(start: View, from: readonly [Point, Point], to: readon
   const k = scale / start.scale;
   return { scale, x: b.x - (a.x - start.x) * k, y: b.y - (a.y - start.y) * k };
 }
-
-/** 0.2928 reads "29%". */
-export function percent(scale: number): string {
-  return `${Math.round(scale * 100)}%`;
-}

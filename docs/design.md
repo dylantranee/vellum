@@ -228,7 +228,7 @@ and one button.
 
 Desktop: a top-left pill with the wordmark, Open, "Download ▾", "Examples ▾"
 and "?"; the editor in a card on the left; the drawing on the ground to the
-right; the zoom pill (−, %, +, Fit) at the bottom right. Docs and GitHub
+right; the zoom pill (−, the Fit icon, +; no percentage, option Z8) at the bottom right. Docs and GitHub
 are not on the desktop playground: the wordmark leads home and the Syntax
 panel's "Read the full docs" leads to Docs (option N0; mocked and not chosen:
 both in the top-left pill, a separate pill at the top right, a More menu).
@@ -256,9 +256,8 @@ Code / Drawing toggle on the left and, in the Drawing view, Fit on the right. Co
 fitted to the screen, upright or sideways; pinch zooms. (MangaHub's containers view fits at
 about 22 % upright and 29 % sideways, too small to read descriptions, so
 reading detail means pinching in.) With several drawings the tabs are a
-full-width row under the top pill, in the Drawing view only, and the zoom level
-sits beside Fit instead of at the top centre (WP1). With one drawing nothing
-changes.
+full-width row under the top pill, in the Drawing view only (WP1). No zoom
+level is shown, with one drawing or several.
 
 States:
 
