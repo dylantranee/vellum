@@ -28,6 +28,11 @@
 .vellum-editor.cm-editor .cm-foldGutter .cm-activeLineGutter { background-color: var(--subtle); }
 /* Translucent, matching --subtle on white, so the selection drawn behind the text shows through. */
 .vellum-editor.cm-editor .cm-activeLine { background-color: color-mix(in srgb, var(--accent) 7%, transparent); }
+/* A folded line stands out from the active line's tint, also when it is the active line. */
+.vellum-editor.cm-editor .cm-line:has(.cm-foldPlaceholder),
+.vellum-editor.cm-editor .cm-foldGutter .cm-gutterElement:has(.cm-fold-closed) {
+  background-color: color-mix(in srgb, var(--accent) 13%, transparent);
+}
 
 /* With a pointer that hovers, open-block chevrons show while it is over the
    gutters (F3); on touch they always show (F1). A folded block always shows. */
@@ -43,7 +48,7 @@
   padding: 0 4px;
   border: 0;
   border-radius: 4px;
-  background: var(--hover);
+  background: var(--white);
   color: var(--ink-secondary);
 }
 
