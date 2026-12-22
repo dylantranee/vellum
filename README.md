@@ -111,7 +111,8 @@ The pages talk to these endpoints, which you can also call directly:
 
 ```
 GET  /example  200 {"source": "..."}
-GET  /language 200 {"statements", "attributes", "placement", "relationship_arrow", "theme_targets"}
+GET  /language 200 {"statements", "attributes", "placement", "relationship_arrow", "theme_targets",
+                   "blocks", "nested", "views"}
 POST /compile  {"source": "..."}
 200 {"drawings": [{"key": "context-mangahub", "label": "Context", "svg": "<svg ...>",
                    "summary": {"people", "systems", "containers", "relationships", "components"}}],
