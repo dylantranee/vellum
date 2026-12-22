@@ -202,7 +202,6 @@ def test_a_node_placed_onto_a_system_with_no_members_is_a_boundary_overlap():
     assert (caught.value.node, caught.value.boundary, caught.value.at) == ("p", "s", "p")
 
 
-@pytest.mark.xfail(strict=True, reason="the solver recurses once per link")
 def test_a_long_chain_declared_back_to_front_is_solved():
     n = 5000
     chain = [

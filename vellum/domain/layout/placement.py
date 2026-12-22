@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import math
+from collections.abc import Collection, Iterable
+
 from vellum.domain.layout.errors import BoundaryOverlap, NodeOverlap, SystemOverlap
 from vellum.domain.layout.geometry import Rect
 from vellum.domain.layout.metrics import BOUNDARY_LABEL_INSET
@@ -57,10 +60,28 @@ class _Solver:
         return Rect(self.coord(id, Axis.X), self.coord(id, Axis.Y), node.size.w, node.size.h)
 
     def coord(self, id: str, axis: Axis) -> float:
-        key = (id, axis)
-        if key not in self._resolved:
-            self._resolved[key] = self._solve(self._nodes[id], axis)
-        return self._resolved[key]
+        """Resolves the targets first, without recursion, so long chains fit."""
+        pending = [(id, axis)]
+        expanded: set[tuple[str, Axis]] = set()
+        while pending:
+            key = pending[-1]
+            if key in self._resolved:
+                pending.pop()
+                continue
+            constraint = _effective(self._nodes[key[0]], key[1])
+            target = getattr(constraint, "target", None)
+            missing = [
+                k for k in ((target, Axis.X), (target, Axis.Y)) if target and k not in self._resolved
+            ]
+            if missing:
+                if key in expanded:
+                    raise ValueError(f"placement cycle through '{key[0]}'")
+                expanded.add(key)
+                pending.extend(missing)
+                continue
+            self._resolved[key] = self._solve(self._nodes[key[0]], key[1])
+            pending.pop()
+        return self._resolved[(id, axis)]
 
     def _solve(self, node: LayoutNode, axis: Axis) -> float:
         constraint = _effective(node, axis)
@@ -98,13 +119,14 @@ class PlacementSolver:
         solver = _Solver(problem)
         placed = {n.id: n for n in problem.nodes}
         nodes = {n.id: solver.rect(n.id) for n in problem.nodes}
-        ids = list(nodes)
-        for j, later in enumerate(ids):
-            for earlier in ids[:j]:
-                if _overlaps(nodes[later], nodes[earlier]):
-                    n, e = placed[later], placed[earlier]
-                    at = earlier if not (n.x or n.y) and (e.x or e.y) else later
-                    raise NodeOverlap(later, earlier, at)
+        grid = _Grid()
+        for later, rect in nodes.items():
+            earlier = grid.first_overlap(rect)
+            if earlier is not None:
+                n, e = placed[later], placed[earlier]
+                at = earlier if not (n.x or n.y) and (e.x or e.y) else later
+                raise NodeOverlap(later, earlier, at)
+            grid.add(later, rect)
         boundaries = {
             b.id: _enclose([nodes[m] for m in b.members]) if b.members else solver.empty[b.id]
             for b in problem.boundaries
@@ -118,20 +140,68 @@ class PlacementSolver:
                     return m
             return None
 
-        laid = problem.boundaries
-        for j, boundary in enumerate(laid):
+        systems = _Grid()
+        for boundary in problem.boundaries:
             area = boundaries[boundary.id]
-            for id, rect in nodes.items():
-                if id not in boundary.members and _overlaps(rect, area):
-                    n = placed[id]
-                    at = id if n.x or n.y else moved(boundary.members, rect)
-                    raise BoundaryOverlap(id, boundary.id, at)
-            for earlier in laid[:j]:
-                other = boundaries[earlier.id]
-                if _overlaps(area, other):
-                    at = moved(boundary.members, other) or moved(earlier.members, area)
-                    raise SystemOverlap(boundary.id, earlier.id, at)
+            id = grid.first_overlap(area, skip=set(boundary.members))
+            if id is not None:
+                n = placed[id]
+                at = id if n.x or n.y else moved(boundary.members, nodes[id])
+                raise BoundaryOverlap(id, boundary.id, at)
+            earlier = systems.first_overlap(area)
+            if earlier is not None:
+                other = boundaries[earlier]
+                members = next(b.members for b in problem.boundaries if b.id == earlier)
+                at = moved(boundary.members, other) or moved(members, area)
+                raise SystemOverlap(boundary.id, earlier, at)
+            systems.add(boundary.id, area)
         return Placements(nodes=nodes, boundaries=boundaries)
+
+
+class _Grid:
+    """Rects bucketed into square cells, so an overlap query looks only at the
+    rects near it. A rect spanning more than ``MAX_CELLS`` cells is checked by
+    every query instead, and such a query checks every rect."""
+
+    CELL = 256.0
+    MAX_CELLS = 64
+
+    def __init__(self) -> None:
+        self._cells: dict[tuple[int, int], list[int]] = {}
+        self._items: list[tuple[str, Rect]] = []
+        self._big: list[int] = []
+
+    def _cells_of(self, rect: Rect) -> list[tuple[int, int]] | None:
+        x0, x1 = math.floor(rect.left / self.CELL), math.floor(rect.right / self.CELL)
+        y0, y1 = math.floor(rect.top / self.CELL), math.floor(rect.bottom / self.CELL)
+        if (x1 - x0 + 1) * (y1 - y0 + 1) > self.MAX_CELLS:
+            return None
+        return [(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]
+
+    def add(self, id: str, rect: Rect) -> None:
+        index = len(self._items)
+        self._items.append((id, rect))
+        cells = self._cells_of(rect)
+        if cells is None:
+            self._big.append(index)
+            return
+        for cell in cells:
+            self._cells.setdefault(cell, []).append(index)
+
+    def first_overlap(self, rect: Rect, skip: Collection[str] = ()) -> str | None:
+        """The earliest added rect that overlaps ``rect``, ids in ``skip`` aside."""
+        cells = self._cells_of(rect)
+        candidates: Iterable[int]
+        if cells is None:
+            candidates = range(len(self._items))
+        else:
+            near = {i for c in cells for i in self._cells.get(c, ())}
+            candidates = sorted(near.union(self._big))
+        for i in candidates:
+            id, other = self._items[i]
+            if id not in skip and _overlaps(rect, other):
+                return id
+        return None
 
 
 def _overlaps(r: Rect, s: Rect) -> bool:
