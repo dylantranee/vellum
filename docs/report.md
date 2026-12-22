@@ -243,13 +243,15 @@ freely.
 
 | Seam | Catches | Misses | Tests |
 |---|---|---|---|
-| `CompileDiagram.execute` / `CheckDiagram.execute` | behavior end to end, asserted on the frozen SVG contract | exact geometry | 54 |
-| `C4Model` API | invariants | syntax, geometry | 40 |
-| `PlacementSolver.solve` / `OrthogonalRouter.route` | coordinates, route shapes, ports, labels | parsing, rendering | 40 |
-| `ModelSourceParser.parse` | grammar acceptance and rejection, line/col, suggestions | layout, rendering | 14 |
+| `CompileDiagram.execute` / `CheckDiagram.execute` | behavior end to end, asserted on the frozen SVG contract | exact geometry | 208 |
+| `C4Model` API | invariants, what each view shows | syntax, geometry | 105 |
+| `PlacementSolver.solve` / `OrthogonalRouter.route` | coordinates, route shapes, ports, labels | parsing, rendering | 222 |
+| `ModelSourceParser.parse` | grammar acceptance and rejection, line/col, suggestions | layout, rendering | 347 |
 
-Three more smoke tests run `vellum build` and `vellum check` through the composition
-root (`tests/test_bootstrap.py`), with the real adapters.
+Another 34 tests run the command line through the composition root
+(`tests/test_bootstrap.py`, `tests/adapters/cli/`), with the real adapters. The web
+redesign added 159 tests of the web adapter and 156 of the TypeScript modules
+(section 6.5). The counts are from the end of the views run.
 
 Rules that kept the tests honest:
 
@@ -287,7 +289,8 @@ step. From phase 5 onward, every cycle is two commits:
    `strict`, the test suite would fail if the test had started passing before
    the code went in.
 
-Phase 5 has 19 such red commits. The earlier history cannot be fixed without
+Phase 5 has 19 such red commits. The views run (section 6.6) went back to one
+commit per green cycle, so its history does not show the red step either. The earlier history cannot be fixed without
 rewriting it, so this section records the deviation instead.
 
 ### 5.3 MangaHub acceptance
@@ -436,6 +439,36 @@ that compared screenshots with the boards. Its findings (button heights,
 `gap` highlighted as a keyword, an active-line tint the mockups do not have,
 an 8 px divider target) were fixed; the rest are recorded as deviations.
 
+### 6.6 Views
+
+A third run added the context, landscape and component diagrams. The plan was
+again written and approved first; the tabs, the landing section and the wording
+were picked from mockups while the agents built the rest.
+
+There were nine agents. One refactored to a single implicit view and froze the
+new interfaces. Two worked in parallel worktrees, on layout and on the parser.
+One merged them and built the views slice by slice, the command line and the
+MangaHub example. Then came one for the web pages and one for the documents, two
+read-only reviewers, and one that fixed what they found. The layout agent
+stopped at a contradiction in the plan (where an unplaced box goes once another
+is placed) and the student decided it.
+
+The reviewers returned 16 findings, one of them twice. None was a wrong drawing
+of the reference. The ones that led to a fix in the code:
+
+- one drawing written to a directory or a missing folder ended in a traceback
+- dense views were slow, because each label was compared with every other one;
+  the router now looks only at what is near (44 to 13 seconds for the worst case
+  measured, with identical drawings)
+- two tabs could have the same label
+- the model projected a view whose lines name something it does not draw
+- a keyword used as an id got a misleading message when the view was written on
+  one line
+- MangaHub's card on the landing page opened the playground on another drawing
+
+Rules without a test got one. The findings left open are listed as limitations
+or were decisions for the student.
+
 ## 7. Limitations
 
 - **Text width is estimated**, not measured from a font. Long labels can come out
@@ -454,15 +487,16 @@ an 8 px divider target) were fixed; the rest are recorded as deviations.
   reports overlaps but doesn't resolve them. Only a context view has a layout of
   its own. In every other drawing unconstrained elements are laid out left to
   right, so a containers, components or landscape view needs placement to read
-  well: without it, arrows cross boxes and labels, with warnings.
+  well: without it, arrows cross boxes and labels, with warnings. In a context
+  view, a line that sets only the y axis takes its box out of its column.
 - **Four kinds of view.** Context, landscape, container and component diagrams
   exist. There are no deployment, dynamic or code diagrams, no nested systems,
   and no titles, notes or legends in a drawing.
 - **Views are all or nothing.** Once a file has a view, placement and sides go
   inside views only. A file with no view keeps the rules of a single container
   diagram, where a system is only a boundary and cannot be an arrow's end.
-- **Large views are slow to route.** A file has at most 50 views, but nothing
-  limits the arrows in one, and routing time grows fast with them.
+- **Many dense views are slow.** A file has at most 50 views, but nothing limits
+  the arrows in them. Fifty views that each draw 1,770 arrows took 13 seconds.
 - **One syntax error per statement.** The parser reports only the first error
   of each broken statement. Model errors are collected across the whole file,
   but only after the syntax is valid.
