@@ -36,3 +36,19 @@ def test_two_systems_whose_boundaries_overlap_are_reported_at_the_member_placed_
     assert error.message == "system 's2' overlaps system 's1'"
     # "  container " is 12 characters, so b's id starts at column 13.
     assert (error.line, error.col) == (5, 13)
+
+
+@pytest.mark.xfail(strict=True, reason="blamed on the node the boundary grew onto")
+def test_a_boundary_overlap_caused_by_a_member_placement_is_reported_at_that_member(
+    compile_diagram,
+):
+    result = compile_diagram.execute(
+        'person p "P"\n'
+        'system s "S" {\n'
+        '  container a "A" below p gap=10\n'
+        '}\n'
+    )
+
+    [error] = result.errors
+    assert error.message == "'p' overlaps system 's'"
+    assert (error.line, error.col) == (3, 13)

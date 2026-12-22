@@ -127,3 +127,41 @@ def test_two_overlapping_systems_are_a_system_overlap_at_the_member_that_moved()
 
     assert (caught.value.system, caught.value.other) == ("s2", "s1")
     assert caught.value.at == "b"
+
+
+def test_a_non_member_placed_into_a_boundary_is_blamed_on_itself():
+    from vellum.domain.layout.errors import BoundaryOverlap
+    from vellum.domain.layout.problem import LayoutBoundary
+
+    problem = LayoutProblem(
+        nodes=(
+            node("a", 100, 50),
+            node("p", 60, 40, x=DirectionalConstraint(Direction.RIGHT_OF, "a", 10)),
+        ),
+        boundaries=(LayoutBoundary("s", members=("a",)),),
+    )
+
+    with pytest.raises(BoundaryOverlap) as caught:
+        PlacementSolver().solve(problem)
+
+    assert caught.value.at == "p"
+
+
+@pytest.mark.xfail(strict=True, reason="blamed on the node the boundary grew onto")
+def test_a_boundary_that_grows_onto_an_unplaced_node_is_blamed_on_the_member_placed_there():
+    from vellum.domain.layout.errors import BoundaryOverlap
+    from vellum.domain.layout.problem import LayoutBoundary
+
+    problem = LayoutProblem(
+        nodes=(
+            node("p", 60, 40),
+            node("a", 100, 50, y=DirectionalConstraint(Direction.BELOW, "p", 10)),
+        ),
+        boundaries=(LayoutBoundary("s", members=("a",)),),
+    )
+
+    with pytest.raises(BoundaryOverlap) as caught:
+        PlacementSolver().solve(problem)
+
+    assert (caught.value.node, caught.value.boundary) == ("p", "s")
+    assert caught.value.at == "a"
