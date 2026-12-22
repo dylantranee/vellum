@@ -24,6 +24,18 @@ class DiagramError:
     suggestion: str | None = None
     length: int | None = None
     suggestion_line: int | None = None
+    hint: str | None = None
+    """Shown instead of "did you mean", when the fix is not a near miss."""
+
+
+@dataclass(frozen=True)
+class DiagramNote:
+    """Context for an error, at a token it concerns: not a problem of its own."""
+
+    message: str
+    line: int
+    col: int
+    length: int | None = None
 
 
 @dataclass(frozen=True)
@@ -72,6 +84,7 @@ class CompileResult:
     warnings: tuple[DiagramWarning, ...] = ()
     errors: tuple[DiagramError, ...] = ()
     summary: DiagramSummary | None = None
+    notes: tuple[DiagramNote, ...] = ()
 
     @property
     def ok(self) -> bool:
@@ -82,15 +95,19 @@ class SourceError(Exception):
     """Raised by ``ModelSourceParser.parse`` for syntax or model errors, already
     mapped to source positions."""
 
-    def __init__(self, errors: tuple[DiagramError, ...]) -> None:
+    def __init__(
+        self, errors: tuple[DiagramError, ...], notes: tuple[DiagramNote, ...] = ()
+    ) -> None:
         super().__init__("; ".join(f"{e.line}:{e.col} {e.message}" for e in errors))
         self.errors = errors
+        self.notes = notes
 
 
 @dataclass(frozen=True)
 class CheckResult:
     warnings: tuple[DiagramWarning, ...] = ()
     errors: tuple[DiagramError, ...] = ()
+    notes: tuple[DiagramNote, ...] = ()
 
     @property
     def ok(self) -> bool:

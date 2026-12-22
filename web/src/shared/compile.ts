@@ -1,7 +1,8 @@
 // The compile loop: 300 ms after the last edit the source goes to POST /compile.
 // A sequence number drops answers that a newer request has overtaken. Errors become
-// lint diagnostics in the editor and entries in the problem list; the last good
-// drawing stays on the sheet, dimmed, until the source compiles again.
+// lint diagnostics in the editor and entries in the problem list; their notes are
+// diagnostics only. The last good drawing stays on the sheet, dimmed, until the
+// source compiles again.
 import type { EditorState } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
@@ -10,6 +11,7 @@ import {
   type CompileResponse,
   type DiagramSummary,
   type SourceError,
+  type SourceNote,
   type SourceWarning,
 } from "./api.ts";
 import { errorSpan } from "../core/columns.ts";
@@ -18,7 +20,7 @@ import { moveCursor } from "./editor.ts";
 
 const DELAY_MS = 300;
 
-function diagnosticRange(state: EditorState, e: SourceError): { from: number; to: number } {
+function diagnosticRange(state: EditorState, e: SourceError | SourceNote): { from: number; to: number } {
   const l = state.doc.line(Math.min(Math.max(e.line, 1), state.doc.lines));
   const { start, end } = errorSpan(l.text, e.col, e.length);
   return { from: l.from + start, to: Math.min(l.from + end, state.doc.length) };
@@ -67,7 +69,7 @@ export function createCompileLoop({
         const pos = document.createElement("span");
         pos.className = "problem-pos";
         pos.textContent = `${e.line}:${e.col}`;
-        const [message, hint] = problemLines(e.message, e.suggestion, e.suggestion_line);
+        const [message, hint] = problemLines(e.message, e.suggestion, e.suggestion_line, e.hint);
         button.append(pos, " ", message);
         if (hint) {
           const span = document.createElement("span");
@@ -100,12 +102,12 @@ export function createCompileLoop({
     );
   }
 
-  function showErrors(errors: SourceError[]): void {
+  function showErrors(errors: SourceError[], notes: SourceNote[]): void {
     const state = view.state;
     const diagnostics = errors
       .filter((e) => e.line > 0)
       .map((e): Diagnostic => {
-        const lines = problemLines(e.message, e.suggestion, e.suggestion_line);
+        const lines = problemLines(e.message, e.suggestion, e.suggestion_line, e.hint);
         return {
           ...diagnosticRange(state, e),
           severity: "error",
@@ -123,6 +125,10 @@ export function createCompileLoop({
           },
         };
       });
+    // Notes get an underline and a tooltip, but no row, count or announcement.
+    for (const n of notes) {
+      if (n.line > 0) diagnostics.push({ ...diagnosticRange(state, n), severity: "info", message: n.message });
+    }
     view.dispatch(setDiagnostics(state, diagnostics));
     listErrors(errors);
     sheet.classList.add("is-stale");
@@ -146,7 +152,7 @@ export function createCompileLoop({
     }
     if (mine !== seq) return;
     if ("errors" in data) {
-      showErrors(data.errors);
+      showErrors(data.errors, data.notes ?? []);
       onOutcome({ kind: "error", errors: data.errors });
       return;
     }

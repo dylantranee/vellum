@@ -55,6 +55,16 @@ export interface SourceError {
   snippet: string;
   suggestion: string | null;
   suggestion_line?: number | null;
+  /** Shown instead of "did you mean", when the fix is not a near miss. */
+  hint?: string | null;
+}
+
+/** Context for an error, at a token it concerns: an underline and a tooltip, never a problem row. */
+export interface SourceNote {
+  message: string;
+  line: number;
+  col: number;
+  length?: number | null;
 }
 
 /** One warning, at the relationship it concerns; line and col are 0 when there is none. */
@@ -79,6 +89,7 @@ export interface CompileSuccess {
 /** POST /compile, 422 (the source does not compile) or 400 (the request is malformed). */
 export interface CompileFailure {
   errors: SourceError[];
+  notes?: SourceNote[];
 }
 
 export type CompileResponse = CompileSuccess | CompileFailure;

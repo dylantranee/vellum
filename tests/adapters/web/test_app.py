@@ -50,13 +50,12 @@ def test_unknown_element_is_a_422_with_its_position(client):
     assert response.status_code == 422
     [error] = response.json()["errors"]
     assert set(error) == {
-        "message", "line", "col", "length", "snippet", "suggestion", "suggestion_line"
+        "message", "line", "col", "length", "snippet", "suggestion", "suggestion_line", "hint"
     }
     assert (error["line"], error["col"], error["length"]) == (2, 6, 1)
     assert error["message"] == "unknown element 'b'"
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_misspelt_declaration_is_one_error_with_its_references_as_notes(client):
     source = SOURCE.replace('container catalog "', 'container catalo "')
 

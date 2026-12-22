@@ -16,7 +16,8 @@ JSON:
 - ``POST /compile`` takes ``{"source": "..."}`` and answers 200
   ``{"svg", "warnings": [{"message", "line", "col", "length", "snippet"}],
   "summary": {"people", "systems", "containers", "relationships"}}``, 422 ``{"errors": [{"message", "line", "col", "length",
-  "snippet", "suggestion", "suggestion_line"}]}``, or 400 with one such error for a bad body.
+  "snippet", "suggestion", "suggestion_line", "hint"}], "notes": [{"message", "line", "col", "length"}]}``,
+  or 400 with one such error for a bad body.
 
 Slow inputs (the landing examples' drawings, the rendered docs) are computed
 once here, in ``create_app``. The use case, sources and settings are injected;
@@ -57,6 +58,7 @@ _BAD_BODY = {
     "snippet": "",
     "suggestion": None,
     "suggestion_line": None,
+    "hint": None,
 }
 
 
@@ -181,7 +183,11 @@ def create_app(
         result = await run_in_threadpool(compile_diagram.execute, body["source"])
         if result.errors:
             return JSONResponse(
-                {"errors": [asdict(e) for e in result.errors]}, status_code=422
+                {
+                    "errors": [asdict(e) for e in result.errors],
+                    "notes": [asdict(n) for n in result.notes],
+                },
+                status_code=422,
             )
         return JSONResponse(
             {

@@ -61,14 +61,18 @@ def _read(source: Path, err: TextIO) -> str | None:
         return None
 
 
-def _report(source: Path, errors, warnings, err: TextIO) -> None:
+def _report(source: Path, errors, warnings, err: TextIO, notes=()) -> None:
     for e in errors:
         print(f"{source}:{e.line}:{e.col}: error: {e.message}", file=err)
         if e.snippet:
             print(e.snippet, file=err)
-        if e.suggestion:
+        if e.hint:
+            print(f"  {e.hint}", file=err)
+        elif e.suggestion:
             where = f" (line {e.suggestion_line})" if e.suggestion_line else ""
             print(f"  did you mean '{e.suggestion}'{where}?", file=err)
+    for n in notes:
+        print(f"{source}:{n.line}:{n.col}: note: {n.message}", file=err)
     for w in warnings:
         where = f":{w.line}:{w.col}" if w.line else ""
         print(f"{source}{where}: warning: {w.message}", file=err)
@@ -81,7 +85,7 @@ def _check(source: Path, check_diagram: CheckDiagram, err: TextIO) -> int:
     if text is None:
         return 2
     result = check_diagram.execute(text)
-    _report(source, result.errors, result.warnings, err)
+    _report(source, result.errors, result.warnings, err, result.notes)
     return 1 if result.errors else 0
 
 
@@ -96,7 +100,7 @@ def _build(
     if text is None:
         return 2
     result = compile_diagram.execute(text)
-    _report(source, result.errors, result.warnings, err)
+    _report(source, result.errors, result.warnings, err, result.notes)
     if result.errors:
         return 1
     assert result.svg is not None

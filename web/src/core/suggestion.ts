@@ -7,6 +7,8 @@ export function problemLines(
   message: string,
   suggestion: string | null | undefined,
   line?: number | null,
+  hint?: string | null,
 ): string[] {
+  if (hint) return [message, hint];
   return suggestion ? [message, didYouMean(suggestion, line)] : [message];
 }

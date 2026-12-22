@@ -16,7 +16,6 @@ def _catalo() -> str:
     )
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_three_references_to_a_misspelt_declaration_blame_the_declaration(compile_diagram):
     result = compile_diagram.execute(_catalo())
 
@@ -29,7 +28,6 @@ def test_three_references_to_a_misspelt_declaration_blame_the_declaration(compil
     assert error.snippet.endswith("\n" + " " * 12 + "^^^^^^")
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_the_references_to_a_misspelt_declaration_become_notes(compile_diagram):
     result = compile_diagram.execute(_catalo())
 
@@ -41,7 +39,6 @@ def test_the_references_to_a_misspelt_declaration_become_notes(compile_diagram):
     ]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_check_reports_the_same_error_and_notes(compile_diagram):
     from vellum.adapters.antlr.parser import AntlrModelSourceParser
     from vellum.application.check_diagram import CheckDiagram
@@ -53,7 +50,6 @@ def test_check_reports_the_same_error_and_notes(compile_diagram):
     assert [(n.line, n.col) for n in result.notes] == [(27, 46), (37, 12), (39, 1)]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_single_reference_keeps_its_error_and_notes_the_declaration(compile_diagram):
     result = compile_diagram.execute('person reader "R"\nperson admin "A" below redaer\n')
 
@@ -67,7 +63,6 @@ def test_a_single_reference_keeps_its_error_and_notes_the_declaration(compile_di
     ]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_an_ambiguous_near_miss_keeps_the_errors_at_the_references(compile_diagram):
     # 'api' is as close to 'api1' as to 'api2'.
     result = compile_diagram.execute(
@@ -86,7 +81,6 @@ def test_an_ambiguous_near_miss_keeps_the_errors_at_the_references(compile_diagr
     assert result.notes == ()
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_well_used_declaration_is_not_blamed(compile_diagram):
     # 'reader' has three references, the misspelling 'redaer' two.
     result = compile_diagram.execute(

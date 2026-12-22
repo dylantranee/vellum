@@ -47,11 +47,11 @@ def test_vd_check_names_the_line_of_a_suggested_element(tmp_path, capsys):
         'person admin "A" below redaer',
         " " * 23 + "^^^^^^",
         "  did you mean 'reader' (line 1)?",
+        f"{source}:1:8: note: 1 reference uses 'redaer'",
         "",
     ]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_vd_check_blames_a_misspelt_declaration_and_notes_its_references(tmp_path, capsys):
     source = tmp_path / "catalo.c4"
     source.write_text(

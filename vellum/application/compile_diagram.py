@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
 from vellum.application.dto import (
     CompileResult,
     DiagramError,
+    DiagramNote,
     DiagramSummary,
     DiagramWarning,
     ParsedDiagram,
@@ -47,7 +48,7 @@ class CompileDiagram:
     def execute(self, source: str) -> CompileResult:
         outcome = lay_out(self._parser, self._text, source)
         if outcome.scene is None:
-            return CompileResult(svg=None, errors=outcome.errors)
+            return CompileResult(svg=None, errors=outcome.errors, notes=outcome.notes)
         return CompileResult(
             svg=self._renderer.render(outcome.scene),
             warnings=outcome.warnings,
@@ -58,12 +59,13 @@ class CompileDiagram:
 @dataclass(frozen=True)
 class LayoutOutcome:
     """A laid-out scene, its warnings and the model's summary, or the errors
-    that stopped layout."""
+    that stopped layout and their notes."""
 
     scene: Scene | None
     warnings: tuple[DiagramWarning, ...] = ()
     errors: tuple[DiagramError, ...] = ()
     summary: DiagramSummary | None = None
+    notes: tuple[DiagramNote, ...] = ()
 
 
 def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutOutcome:
@@ -72,7 +74,9 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
         parsed = parser.parse(source)
     except SourceError as error:
         return LayoutOutcome(
-            None, errors=tuple(sorted(error.errors, key=lambda e: (e.line, e.col)))
+            None,
+            errors=tuple(sorted(error.errors, key=lambda e: (e.line, e.col))),
+            notes=tuple(sorted(error.notes, key=lambda n: (n.line, n.col))),
         )
     problem = to_layout_problem(parsed.model, text)
     try:

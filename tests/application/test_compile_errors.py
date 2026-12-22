@@ -94,7 +94,7 @@ def test_errors_are_listed_in_source_order(compile_diagram):
         'person a "A"\n'
         'person bb "B" right-of a\n'
         'c -> b "x"\n'
-        'person c "C" below b\n'
+        'person c "C" below d\n'
     )
 
     # Placements are checked before relationships, yet line 3 comes first:

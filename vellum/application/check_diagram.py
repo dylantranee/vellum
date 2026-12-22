@@ -14,4 +14,4 @@ class CheckDiagram:
 
     def execute(self, source: str) -> CheckResult:
         outcome = lay_out(self._parser, self._text, source)
-        return CheckResult(warnings=outcome.warnings, errors=outcome.errors)
+        return CheckResult(warnings=outcome.warnings, errors=outcome.errors, notes=outcome.notes)

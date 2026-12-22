@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 from antlr4 import CommonTokenStream, InputStream
 
 from vellum.adapters.antlr.diagnostics import either, snippet, suggest
 from vellum.adapters.antlr.errors import CollectingErrorListener
 from vellum.adapters.antlr.generated.VellumLexer import VellumLexer
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
+from vellum.adapters.antlr.misspelt import UnknownReference, blame_declarations
 from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES
 from vellum.application.dto import ParsedDiagram, SourceError, SourceSpan, DiagramError
 from vellum.domain.model.c4model import C4Model
@@ -98,6 +101,8 @@ class _Translator:
         self.spans: dict[ElementId, SourceSpan] = {}
         self.relationship_spans: list[SourceSpan] = []
         self.errors: list[DiagramError] = []
+        self.unknown: list[UnknownReference] = []
+        self.references: Counter[str] = Counter()
         self.failed: set[int] = set()
         self.failed_ids: set[str] = set()
 
@@ -121,7 +126,10 @@ class _Translator:
             message = str(error)
             if isinstance(error, DuplicateElement):
                 message = f"{message} on line {self.spans[error.element_id].line}"
-            self.errors.append(self.error(message, token, suggestion, suggestion_line))
+            reported = self.error(message, token, suggestion, suggestion_line)
+            self.errors.append(reported)
+            if isinstance(error, UnknownElement):
+                self.unknown.append(UnknownReference(error.element_id.value, reported))
             return False
         return True
 
@@ -235,6 +243,7 @@ class _Translator:
                 )
                 continue
             relation = placement.relation()
+            self.references[relation.ID().getText()] += 1
             axis_placement = _axis_placement(relation)
             gap = relation.gap()
             if gap is not None and float(gap.NUMBER().getText()) > MAX_GAP:
@@ -274,6 +283,7 @@ class _Translator:
             return
         attrs = _attributes(decl)
         source, target = decl.source, decl.target
+        self.references.update((source.text, target.text))
         if source.text in self.failed_ids:
             self.run(lambda: self.model.element(ElementId(target.text)), target)
             return
@@ -375,7 +385,14 @@ class AntlrModelSourceParser:
             if statement.relationshipDecl() is not None:
                 translator.relate(statement.relationshipDecl())
         if translator.errors:
-            raise SourceError(tuple(translator.errors))
+            errors, notes = blame_declarations(
+                translator.errors,
+                translator.unknown,
+                {id.value: span for id, span in translator.spans.items()},
+                translator.references,
+                source,
+            )
+            raise SourceError(tuple(errors), tuple(notes))
         return ParsedDiagram(
             translator.model, translator.spans, source, tuple(translator.relationship_spans)
         )
