@@ -110,6 +110,7 @@ behaves, including the keyboard shortcuts, is in
 The pages talk to these endpoints, which you can also call directly:
 
 ```
+GET  /healthz  200 {"status": "ok"}
 GET  /example  200 {"source": "..."}
 GET  /language 200 {"statements", "attributes", "placement", "relationship_arrow", "theme_targets",
                    "blocks", "nested", "views"}
@@ -119,7 +120,7 @@ POST /compile  {"source": "..."}
      "warnings": [...]}
 422 {"errors": [{"message", "line", "col", "snippet", "suggestion"}]}
 400 for a body without a "source" string
-413 for a source over 200 KB
+413 for a source over 50 KB
 ```
 
 ## Web development

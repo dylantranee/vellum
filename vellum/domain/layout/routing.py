@@ -280,7 +280,7 @@ class OrthogonalRouter:
             body_a, body_b = bodies[edge.source], bodies[edge.target]
             step = steps.get(i)
             part = None
-            if step is not None and not obstacles.crossed(step.points):
+            if step is not None and not obstacles.is_crossed(step.points):
                 points = step.points
             elif straight:
                 if source_side in (Side.TOP, Side.BOTTOM):
@@ -587,7 +587,7 @@ class OrthogonalRouter:
 
         def clear(source_side: Side, target_side: Side) -> bool:
             ends = _midpoint_coord(body_a, source_side), _midpoint_coord(body_b, target_side)
-            return not obstacles.crossed(_path(a, b, source_side, target_side, *ends))
+            return not obstacles.is_crossed(_path(a, b, source_side, target_side, *ends))
 
         if edge.from_side or edge.to_side:
             from_side = edge.from_side or _facing(a, b, _perpendicular(edge.to_side))
