@@ -324,24 +324,13 @@ def test_a_view_that_draws_all_it_names_has_no_mistakes(model):
     assert model.check_view(CONTAINERS) == ()
 
 
-def test_a_system_in_the_group_of_the_one_in_view_is_not_external():
+def test_a_system_in_the_group_of_the_one_in_view_is_external_too():
     model = C4Model()
     model.use_views()
     model.add_group(Name("Company"))
     model.add_system(eid("shop"), Name("Shop"), group=Name("Company"))
     model.add_system(eid("stock"), Name("Stock"), group=Name("Company"))
-    model.add_system(eid("bank"), Name("Bank"))
-    model.add_container(eid("api"), Name("API"), system=eid("shop"))
-    model.add_component(eid("orders"), Name("Orders"), container=eid("api"))
-    relate(model, "orders stock", "orders bank")
-
-    for view in (CONTEXT, CONTAINERS, COMPONENTS):
-        shown = {b.element.id.value: b.external for b in show(model, view).boxes}
-        assert (shown["stock"], shown["bank"]) == (None, 0)
-
-
-def test_two_systems_without_a_group_are_external_to_each_other(model):
-    relate(model, "shop bank")
+    relate(model, "shop stock")
 
     shown = {b.element.id.value: b.external for b in show(model, CONTEXT).boxes}
-    assert shown == {"shop": None, "bank": 0}
+    assert shown == {"shop": None, "stock": 0}
