@@ -453,6 +453,8 @@ pre, code { font-variant-ligatures: none; }
   overflow: hidden;
   border-radius: 20px;
   background: var(--ground);
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .clip-editor {

@@ -123,6 +123,7 @@ Sections, in order:
    dims; zoom and fit; the toolbar's Download opens its menu of Source (.c4),
    SVG, PNG, Copy as PNG and Copy as SVG). The clips mirror the playground:
    no Export pill, and only the zoom clip shows the zoom pill.
+   Their text cannot be selected.
 4. One model, every level (LP2): "Declare each element once. Each view
    statement draws it at one level: context, containers or components.", then
    the code beside one large drawing, under the playground's tabs: Context,
