@@ -34,7 +34,6 @@ def test_placing_against_a_system_is_reported_at_the_system_reference(compile_di
     assert (error.line, error.col) == (2, 23)
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "source, position, message",
     [

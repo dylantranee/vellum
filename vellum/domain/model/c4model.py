@@ -162,7 +162,8 @@ class C4Model:
         """``id`` is a declared person or container (a system is a boundary)."""
         self._ensure_declared(id, referenced_by)
         if id in self._systems:
-            raise SystemReference(id, referenced_by, use)
+            has_containers = any(c.system == id for c in self._containers.values())
+            raise SystemReference(id, referenced_by, use, has_containers)
 
     def _is_declared(self, id: ElementId) -> bool:
         return id in self._persons or id in self._systems or id in self._containers

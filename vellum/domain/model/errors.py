@@ -31,9 +31,13 @@ class SystemReference(ModelError):
     """A system is a boundary, not a node: it cannot be related or placed against.
     ``use`` says how it was referenced: "relate to", "relate from" or "place against"."""
 
-    def __init__(self, system_id: ElementId, referenced_by: ElementId, use: str) -> None:
+    def __init__(
+        self, system_id: ElementId, referenced_by: ElementId, use: str, has_containers: bool
+    ) -> None:
         super().__init__(
-            f"{use} a container of '{system_id}', not the system",
+            f"{use} a container of '{system_id}', not the system"
+            if has_containers
+            else f"'{system_id}' has no containers to {use}",
             (referenced_by, system_id),
         )
         self.element_id = system_id
