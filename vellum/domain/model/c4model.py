@@ -82,6 +82,7 @@ class C4Model:
         self._themes: dict[ElementKind, Theme] = {}
         self._implicit: View | None = View(None)
         self._views: dict[ViewId, View] = {}
+        self._projectors: dict[ViewId | None, Projector] = {}
         self._turns: dict[ElementId, int] | None = None
 
     def add_person(
@@ -161,7 +162,7 @@ class C4Model:
             raise OutsideView("sides", (source, target))
         relationship = Relationship(source, target, description, technology, from_side, to_side)
         self._relationships.append(relationship)
-        self._turns = None
+        self._forget_projections()
         return relationship
 
     def define_theme(self, kind: str, color: Color) -> Theme:
@@ -200,7 +201,7 @@ class C4Model:
             raise TooManyViews(view, MAX_VIEWS)
         self.use_views()
         self._views[view] = View(view)
-        self._turns = None
+        self._forget_projections()
         return self._views[view]
 
     def place(
@@ -229,7 +230,7 @@ class C4Model:
                 raise HiddenScope(element)
             self._ensure_box(element, element, "hide", view)
             changed._hide(element)
-            self._turns = None
+            self._forget_projections()
 
     def route_sides(
         self, source: ElementId, target: ElementId, sides: ArrowSides, view: ViewId
@@ -254,6 +255,7 @@ class C4Model:
     def _ensure_new(self, id: ElementId) -> None:
         if self._is_declared(id):
             raise DuplicateElement(id)
+        self._forget_projections()
 
     def _ensure_declared(self, id: ElementId, referenced_by: ElementId) -> None:
         if not self._is_declared(id):
@@ -365,11 +367,20 @@ class C4Model:
     def check_view(self, view: ViewId) -> tuple[NotInView | NoSuchArrow, ...]:
         """What the lines of ``view`` name that it does not draw: each element
         it does not show, once, then each side line that matches no arrow."""
-        return Projector(self, self.view(view)).mistakes()
+        return self._projector(view).mistakes()
 
     def project(self, view: ViewId | None = None) -> Projection:
         """What ``view`` shows; None is the implicit view."""
-        return Projector(self, self.view(view)).project(lambda id: self._external_turns[id])
+        return self._projector(view).project(lambda id: self._external_turns[id])
+
+    def _projector(self, view: ViewId | None) -> Projector:
+        if view not in self._projectors:
+            self._projectors[view] = Projector(self, self.view(view))
+        return self._projectors[view]
+
+    def _forget_projections(self) -> None:
+        self._projectors.clear()
+        self._turns = None
 
     @property
     def _external_turns(self) -> dict[ElementId, int]:
@@ -377,8 +388,8 @@ class C4Model:
         declaration order."""
         if self._turns is None:
             external: set[ElementId] = set()
-            for view in self._views.values():
-                projector = Projector(self, view)
+            for view in self._views:
+                projector = self._projector(view)
                 external.update(
                     id for id in projector.shown if projector.is_external(self.element(id))
                 )

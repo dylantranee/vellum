@@ -1,5 +1,7 @@
 """Written views through the compile use case: what a reader sees in each drawing."""
 
+import time
+
 import pytest
 
 from tests.svgquery import parse_svg
@@ -168,3 +170,29 @@ def test_two_containers_of_the_same_name_are_told_apart_by_their_system(compile_
     )
 
     assert [d.label for d in result.drawings] == ["API - A", "API - B", "API"]
+
+
+def test_a_large_model_with_as_many_views_as_a_file_can_have_compiles_quickly(compile_diagram):
+    systems = range(25)
+    containers = [(s, c) for s in systems for c in range(10)]
+    source = 'person p "P"\n'
+    for s in systems:
+        inside = "".join(
+            f'container c{s}_{c} "C" {{ component a{s}_{c} "A" component b{s}_{c} "B" }}\n'
+            for c in range(10)
+        )
+        source += f'system s{s} "S{s}" {{\n{inside}}}\n'
+    for s, c in containers:
+        source += f'a{s}_{c} -> b{s}_{(c + 1) % 10} "calls"\n'
+        source += f'b{s}_{c} -> a{(s + 1) % 25}_{c} "asks"\n'
+        source += f'p -> c{s}_{c} "uses"\n'
+    views = [f"view containers s{s}\n" for s in systems]
+    views += [f"view components c{s}_{c}\n" for s, c in containers[:24]]
+    source += "view landscape\n" + "".join(views)
+
+    start = time.perf_counter()
+    result = compile_diagram.execute(source)
+
+    assert result.errors == ()
+    assert len(result.drawings) == 50
+    assert time.perf_counter() - start < 5
