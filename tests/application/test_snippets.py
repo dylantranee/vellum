@@ -1,5 +1,3 @@
-"""Snippets count lines as the parser does: only a newline ends one."""
-
 from vellum.application.snippets import snippet
 
 

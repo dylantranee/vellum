@@ -1,6 +1,3 @@
-"""Written views: the invariants that need only the declarations. What a view
-shows is ``project``'s business."""
-
 import pytest
 
 from vellum.domain.model.c4model import MAX_VIEWS, C4Model

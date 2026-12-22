@@ -1,6 +1,4 @@
-"""The ``C4Model`` aggregate root.
-
-Invariants (enforced here, tested at this seam):
+"""Invariants (enforced here, tested at this seam):
 - ids are unique
 - relationship and boundary references exist; no element relates to itself
 - each container belongs to at most one system, each component to one container
@@ -180,7 +178,6 @@ class C4Model:
         return relationship
 
     def define_theme(self, kind: str, color: Color) -> Theme:
-        """Raises ``UnknownTheme`` if ``kind`` is not an element kind."""
         if kind not in {k.value for k in ElementKind}:
             raise UnknownTheme(kind)
         _ensure_color(color)
@@ -189,9 +186,8 @@ class C4Model:
         return theme
 
     def use_views(self) -> None:
-        """Follow the rules of a file with written views: placement and sides go
-        inside them, and an arrow may start or end at a system. ``add_view``
-        does this too. Raises ``OutsideView`` if the model breaks those rules."""
+        """From now on placement and sides go inside views, and an arrow may start or end at a
+        system. Raises ``OutsideView`` if the model already breaks that."""
         if self._implicit is None:
             return
         if self._implicit.placements:
@@ -202,7 +198,6 @@ class C4Model:
         self._implicit = None
 
     def add_view(self, kind: str, scope: ElementId | None = None) -> View:
-        """The scope must be declared already."""
         if kind not in {k.value for k in ViewKind}:
             raise UnknownViewKind(kind)
         view = ViewId(ViewKind(kind), scope)
@@ -221,7 +216,6 @@ class C4Model:
     def place(
         self, element: ElementId, placement: AxisPlacement, view: ViewId | None = None
     ) -> None:
-        """The axis is implied by ``placement``."""
         with self._changing(view) as changed:
             if changed is None:
                 raise OutsideView("placements", (element,))
@@ -249,7 +243,6 @@ class C4Model:
     def route_sides(
         self, source: ElementId, target: ElementId, sides: ArrowSides, view: ViewId
     ) -> None:
-        """Set the sides of every arrow ``view`` draws from ``source`` to ``target``."""
         with self._changing(view) as changed:
             self._ensure_arrow(source, target, view)
             if sides == ArrowSides():
@@ -258,8 +251,7 @@ class C4Model:
 
     @contextmanager
     def _changing(self, view: ViewId | None) -> Iterator[View | None]:
-        """The view to change, None for the implicit one of a model with views.
-        A model error raised meanwhile gets the view's identity."""
+        """None for the implicit view of a model with written ones."""
         try:
             yield self._implicit if view is None else self.view(view)
         except ModelError as error:
@@ -282,7 +274,6 @@ class C4Model:
     def _ensure_box(
         self, id: ElementId, referenced_by: ElementId, use: str, view: ViewId | None
     ) -> None:
-        """``id`` is declared and is not a boundary in ``view``."""
         self._ensure_declared(id, referenced_by)
         if id not in self.boundaries(view):
             return
@@ -293,8 +284,6 @@ class C4Model:
         raise SystemReference(id, referenced_by, use, has_members, ElementKind.CONTAINER)
 
     def _ensure_arrow(self, source: ElementId, target: ElementId, view: ViewId | None) -> None:
-        """An arrow can join ``source`` and ``target``, in ``view`` or, when it
-        is None, outside any."""
         if view is None and self._implicit is None:
             self._ensure_declared(source, referenced_by=target)
             self._ensure_declared(target, referenced_by=source)
@@ -316,7 +305,7 @@ class C4Model:
 
     @property
     def elements(self) -> tuple[Element, ...]:
-        """People, systems, containers, then components, each in declaration order."""
+        """People, systems, containers, then components."""
         return tuple(e for elements in self._elements for e in elements.values())
 
     @property
@@ -348,7 +337,7 @@ class C4Model:
         return tuple(self._groups)
 
     def ancestors(self, id: ElementId) -> tuple[ElementId, ...]:
-        """The elements that contain ``id``, innermost first."""
+        """Innermost first."""
         element = self.element(id)
         if isinstance(element, Component):
             return (element.container, *self.ancestors(element.container))
@@ -357,7 +346,6 @@ class C4Model:
         return ()
 
     def element(self, id: ElementId) -> Element:
-        """Raises ``UnknownElement`` if ``id`` is not declared."""
         for elements in self._elements:
             if id in elements:
                 return elements[id]
@@ -368,18 +356,17 @@ class C4Model:
 
     @property
     def views(self) -> tuple[View, ...]:
-        """The written views in order, or the one implicit view, whose id is None."""
+        """Without written views, the one implicit view, whose id is None."""
         return tuple(self._views.values()) if self._implicit is None else (self._implicit,)
 
     def view(self, id: ViewId | None) -> View:
-        """Raises ``UnknownView`` if ``id`` was not added."""
         view = self._implicit if id is None else self._views.get(id)
         if view is None:
             raise UnknownView(id)
         return view
 
     def boundaries(self, view: ViewId | None = None) -> Collection[ElementId]:
-        """The elements that ``view`` draws as boundaries, outer ones first."""
+        """Outer ones first."""
         if view is None:
             return self._systems.keys()
         if view.kind.draws_boundary:
@@ -387,13 +374,11 @@ class C4Model:
         return ()
 
     def check_view(self, view: ViewId) -> tuple[NotInView | NoSuchArrow, ...]:
-        """What the lines of ``view`` name that it does not draw: each element
-        it does not show, once, then each side line that matches no arrow."""
+        """Each element it does not show, once, then each side line that matches no arrow."""
         return self._projector(view).mistakes()
 
     def project(self, view: ViewId | None = None) -> Projection:
-        """What ``view`` shows; None is the implicit view. Raises the first of
-        ``check_view``'s mistakes, if any."""
+        """Raises the first of ``check_view``'s mistakes, if any."""
         for mistake in self.check_view(view) if view is not None else ():
             raise mistake
         return self._projector(view).project(lambda id: self._external_turns[id])
@@ -409,8 +394,6 @@ class C4Model:
 
     @property
     def _external_turns(self) -> dict[ElementId, int]:
-        """The systems that are external in at least one view, numbered in
-        declaration order."""
         if self._turns is None:
             external: set[ElementId] = set()
             for view in self._views:

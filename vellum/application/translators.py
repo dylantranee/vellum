@@ -1,4 +1,4 @@
-"""Model -> Layout translator. Owns sizing: wraps and measures text via ``TextLayout``."""
+"""Owns sizing: wraps and measures text via ``TextLayout``."""
 
 from __future__ import annotations
 
@@ -59,7 +59,7 @@ def _text_block(
     description: str | None,
     wrap: float = DESC_WRAP,
 ) -> tuple[TextBlock, float]:
-    """Return the block and its widest line."""
+    """The float is the widest line."""
     rows: list[tuple[str, str, float, bool]] = [
         (name, "name", NAME_SIZE, True),
     ]
@@ -80,8 +80,7 @@ def _text_block(
 
 
 def _person_floor(text: TextLayout, projection: Projection) -> float:
-    """The width that people share: the smallest at which none of their
-    descriptions leaves a word alone, as far as MAX_GROWN_PERSON allows."""
+    """Shared by all people: the smallest that leaves no word of a description alone."""
     floor = PERSON_MIN_WIDTH
     for box in projection.boxes:
         if isinstance(box.element, Person) and box.element.description:
@@ -97,8 +96,7 @@ def _person_floor(text: TextLayout, projection: Projection) -> float:
 
 
 def _desc_width(text: TextLayout, description: str, width: float, limit: float) -> float:
-    """``width``, or the first wider one, in 10px steps up to ``limit``, at which
-    no word of ``description`` stands alone."""
+    """``width`` when no width up to ``limit`` keeps every word in company."""
     wider = width
     while wider <= limit:
         if not has_lone_word(wrap_in_company(text, description, wider, DESC_SIZE)):
@@ -110,7 +108,6 @@ def _desc_width(text: TextLayout, description: str, width: float, limit: float) 
 def _person_size(
     text: TextLayout, name: str, description: str | None, floor: float
 ) -> tuple[float, TextBlock]:
-    """Smallest width (from ``floor``, in 10px steps) whose text fits the body."""
     width = floor
     while True:
         inner = width - 2 * NODE_PADDING
@@ -206,7 +203,6 @@ def _column(box: ShownBox, view: values.ViewId | None) -> int | None:
 
 
 def _beside(projection: Projection) -> tuple[str, ...] | None:
-    """The people, in a file with no view and in a view of what is inside something."""
     if projection.view is not None and not projection.view.kind.draws_boundary:
         return None
     return tuple(b.element.id.value for b in projection.boxes if isinstance(b.element, Person))

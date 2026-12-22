@@ -1,4 +1,4 @@
-"""What one view shows: the output of ``C4Model.project``, with no sizes or positions."""
+"""What one view shows, with no sizes or positions."""
 
 from __future__ import annotations
 
@@ -19,9 +19,8 @@ from vellum.domain.model.values import (
 
 @dataclass(frozen=True)
 class ShownBox:
-    """``external`` is the turn, from 0, of a system that is external in this
-    view, counted over the systems external in any view; None otherwise.
-    ``color`` is the inline color, else the theme's, which externals ignore."""
+    """``external`` numbers, from 0, the systems external in any view; None when this one is
+    not external here. Externals ignore ``color``."""
 
     element: Element
     placement: Placement = Placement()
@@ -31,8 +30,7 @@ class ShownBox:
 
 @dataclass(frozen=True)
 class ShownBoundary:
-    """``members`` are the boxes directly inside; those of a boundary nested in
-    this one are listed there only, and that one names this as its ``parent``."""
+    """The boxes of a nested boundary are listed only there; its ``parent`` is this one."""
 
     element: SoftwareSystem | Container
     members: tuple[ElementId, ...] = ()
@@ -42,7 +40,7 @@ class ShownBoundary:
 
 @dataclass(frozen=True)
 class ShownGroup:
-    """``members`` are the boxes in it, never none."""
+    """``members`` is never empty."""
 
     name: Name
     members: tuple[ElementId, ...]
@@ -50,8 +48,7 @@ class ShownGroup:
 
 @dataclass(frozen=True)
 class ShownArrow:
-    """An arrow between two shown boxes, drawn from the relationship at index
-    ``relationship`` of ``C4Model.relationships``."""
+    """``relationship`` is an index in ``C4Model.relationships``."""
 
     relationship: int
     source: ElementId
@@ -64,8 +61,8 @@ class ShownArrow:
 
 @dataclass(frozen=True)
 class Projection:
-    """``view`` is None for the implicit view. An outer boundary comes before
-    the ones nested in it. Only a landscape has ``groups``, and it has no boundaries."""
+    """``view`` is None for the implicit view. Outer boundaries come before the nested ones.
+    Only a landscape has ``groups``, and it has no boundaries."""
 
     view: ViewId | None
     boxes: tuple[ShownBox, ...]

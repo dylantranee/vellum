@@ -1,6 +1,3 @@
-"""One syntax error per broken statement: the parser recovers at the next
-statement, so each broken line is reported once and valid ones not at all."""
-
 from pathlib import Path
 
 import pytest

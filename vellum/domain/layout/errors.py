@@ -4,7 +4,7 @@ from __future__ import annotations
 
 
 def _named(id: str) -> str:
-    """``id`` in quotes; a group's is its name in quotes already."""
+    """A group's id is its name in quotes already."""
     return id if id.startswith('"') else f"'{id}'"
 
 
@@ -18,8 +18,7 @@ class LayoutError(Exception):
 
 
 class BoundaryOverlap(LayoutError):
-    """``kind`` is the boundary's own word, "system", "container" or "group".
-    ``grown_by`` is an unplaced member without which the boundary would not reach the node."""
+    """``grown_by`` is an unplaced member without which the boundary would not reach the node."""
 
     def __init__(
         self,
@@ -39,8 +38,6 @@ class BoundaryOverlap(LayoutError):
 
 
 class BoundariesOverlap(LayoutError):
-    """``boundary`` is the later one."""
-
     def __init__(
         self, boundary: str, kind: str, other: str, other_kind: str, at: str | None = None
     ) -> None:
@@ -54,8 +51,6 @@ class BoundariesOverlap(LayoutError):
 
 
 class NodeOverlap(LayoutError):
-    """``node`` is the later one."""
-
     def __init__(self, node: str, other: str, at: str | None = None) -> None:
         super().__init__(f"'{node}' overlaps '{other}'", (node, other), at or node)
         self.node = node

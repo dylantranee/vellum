@@ -1,5 +1,3 @@
-"""A misspelt keyword is suggested only where that keyword can appear."""
-
 import pytest
 
 from vellum.adapters.antlr.parser import AntlrModelSourceParser

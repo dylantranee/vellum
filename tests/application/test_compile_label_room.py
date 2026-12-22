@@ -1,5 +1,4 @@
-"""A gap too small for the label of an arrow from a person grows just enough
-for the label to stay outside the boundary. The real text widths are used."""
+"""The real text widths are used."""
 
 import re
 

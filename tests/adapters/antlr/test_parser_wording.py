@@ -1,6 +1,3 @@
-"""Syntax errors say what the writer most likely meant, in the language's own
-words, with a hint where the fix is known."""
-
 import pytest
 
 from vellum.adapters.antlr.generated.VellumParser import VellumParser

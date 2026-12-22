@@ -48,7 +48,7 @@ def _errors(source: str):
 
 
 def _view_errors(views: str):
-    """The errors of ``views`` after MODEL, with lines counted from its first."""
+    """Lines are counted from the first of ``views``."""
     return [(line - AT, *rest) for line, *rest in _errors(MODEL + views)]
 
 

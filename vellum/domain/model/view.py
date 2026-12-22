@@ -1,4 +1,4 @@
-"""``View``: an entity inside the ``C4Model`` aggregate. Only the root changes it."""
+"""Only the aggregate root, ``C4Model``, changes a view."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from vellum.domain.model.values import (
 
 
 class View:
-    """``id`` is None for the implicit view of a file that writes none."""
+    """``id`` is None for the implicit view."""
 
     def __init__(self, id: ViewId | None) -> None:
         self.id = id
@@ -45,7 +45,7 @@ class View:
 
     @property
     def sides(self) -> Mapping[tuple[ElementId, ElementId], ArrowSides]:
-        """The sides of the arrows from one element to another, by (source, target)."""
+        """By (source, target)."""
         return MappingProxyType(self._sides)
 
     def placement_of(self, id: ElementId) -> Placement:
@@ -79,11 +79,8 @@ class View:
     def _placement_path(
         self, start: ElementId, goal: ElementId
     ) -> tuple[ElementId, ...] | None:
-        """A path from ``start`` to ``goal`` following placement targets, if any.
-
-        Searches forwards from ``start`` and backwards from ``goal`` in turn and
-        stops when either side runs out, so a long chain costs only as much as
-        its shorter side."""
+        """Searches from both ends in turn, so a long chain costs only as much as its
+        shorter side."""
         if start == goal:
             return (start,)
         forward: dict[ElementId, ElementId | None] = {start: None}
@@ -114,7 +111,7 @@ class View:
         other: dict[ElementId, ElementId | None],
         step: Callable[[ElementId], Iterable[ElementId]],
     ) -> ElementId | None:
-        """Visit the next element of ``queue``; returns where it meets ``other``."""
+        """Returns where the search meets ``other``."""
         current = queue.popleft()
         for nxt in step(current):
             if nxt in seen:

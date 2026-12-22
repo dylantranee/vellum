@@ -1,9 +1,3 @@
-"""GET /docs: the language reference page.
-
-The page renders docs/language.md itself, so it cannot drift from the language
-(tests/adapters/antlr/test_language_catalog.py keeps that file complete).
-"""
-
 import re
 from pathlib import Path
 

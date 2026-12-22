@@ -1,6 +1,3 @@
-"""Mistakes in and around nested blocks: each is one error that names the
-innermost block, and what follows the block is still checked."""
-
 import time
 
 import pytest

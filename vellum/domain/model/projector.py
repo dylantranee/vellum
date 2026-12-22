@@ -14,8 +14,7 @@ if TYPE_CHECKING:
 
 
 class Projector:
-    """``shown`` are the ids of the boxes; ``hidden`` those it would also show
-    without the view's ``hide`` lines."""
+    """``hidden`` are the boxes that would show without the view's ``hide`` lines."""
 
     def __init__(self, model: C4Model, view: View) -> None:
         self._model = model
@@ -34,8 +33,7 @@ class Projector:
         self.shown = found - view.hidden
 
     def _stand_in(self, id: ElementId) -> ElementId | None:
-        """The box that represents an element: the outermost of it and what
-        contains it that is not a boundary here. None for a boundary."""
+        """The outermost of ``id`` and what contains it that is not a boundary here."""
         if id not in self._stand_ins:
             path = (id, *self._model.ancestors(id))
             self._stand_ins[id] = next(
@@ -44,8 +42,6 @@ class Projector:
         return self._stand_ins[id]
 
     def _found(self) -> set[ElementId]:
-        """The scope's own boxes and those joined to one of them by an arrow;
-        every box when the view has no scope."""
         id = self._view.id
         if id is None or id.scope is None:
             boxes = {self._stand_in(e.id) for e in self._model.elements}
@@ -72,7 +68,6 @@ class Projector:
         )
 
     def project(self, turn: Callable[[ElementId], int]) -> Projection:
-        """``turn`` is the turn of an external system."""
         elements = [e for e in self._model.elements if e.id in self.shown]
         if self._view.id is not None:
             elements.sort(key=self._rank)
@@ -94,7 +89,6 @@ class Projector:
         return tuple(group for group in groups if group.members)
 
     def _rank(self, element: Element) -> int:
-        """People first, then the scope and what shares a boundary with it."""
         if isinstance(element, Person):
             return 0
         scope = self._view.id.scope if self._view.id else None
@@ -151,7 +145,6 @@ class Projector:
         return tuple(arrows)
 
     def mistakes(self) -> tuple[NotInView | NoSuchArrow, ...]:
-        """See ``C4Model.check_view``."""
         view = self._view
         assert view.id is not None
         named = [

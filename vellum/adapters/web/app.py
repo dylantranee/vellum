@@ -1,32 +1,12 @@
-"""FastAPI adapter: the Vellum site and its JSON API.
+"""An unknown path, including a missing ``/static/*`` file, gets the HTML 404 page; an
+unhandled exception gets ``static/500.html``, read once at start-up.
 
-Pages, rendered per request from ``templates/`` with Jinja2:
+``POST /compile`` answers 200 with drawings and warnings, 422 with errors and notes,
+400 with one error for a bad body, or 413 with one for a source over ``MAX_SOURCE_KB``.
 
-- ``GET /`` the landing page, ``GET /playground`` the playground, ``GET /docs``
-  the language reference.
-- Any unknown path (including a missing ``/static/*`` file) gets the HTML 404
-  page; an unhandled exception gets ``static/500.html``, a fully static file read
-  once at start-up.
-- Pages link the built frontend through the ``asset("landing/main.js")`` template
-  helper, by the hashed names in ``static/dist/manifest.json``, re-read when a
-  rebuild changes it (see ``assets``). Pages and un-hashed files are sent ``no-cache``.
-
-JSON:
-
-- ``GET /example`` answers ``{"source": "..."}``; ``?name=shop`` picks one of the
-  landing examples (the playground's Examples menu), 404 for any other name.
-- ``GET /language`` answers the ``LanguageReference`` as JSON.
-- ``POST /compile`` takes ``{"source": "..."}`` and answers 200
-  ``{"drawings": [{"key", "label", "svg", "summary": {"people", "systems", "containers",
-  "relationships", "components"}}], "warnings": [{"message", "line", "col", "length", "snippet"}]}``,
-  422 ``{"errors": [{"message", "line", "col", "length", "snippet", "suggestion", "suggestion_line",
-  "hint"}], "notes": [{"message", "line", "col", "length"}]}``,
-  400 with one such error for a bad body, or 413 with one for a source over
-  ``MAX_SOURCE_KB``. A lone surrogate in the source is read as U+FFFD.
-
-Slow inputs (the landing examples' drawings, the rendered docs) are computed
-once here, in ``create_app``. The use case, sources and settings are injected;
-this module never imports ``vellum.bootstrap`` or another adapter.
+Slow inputs (the landing examples' drawings, the rendered docs) are computed once, in
+``create_app``. The use case, sources and settings are injected; this module never
+imports ``vellum.bootstrap`` or another adapter.
 """
 
 from __future__ import annotations
@@ -88,8 +68,7 @@ _TOO_LARGE = _unplaced_error(f"the source is over {MAX_SOURCE_KB} KB")
 
 
 def _well_formed(source: str) -> str:
-    """``source`` with each lone surrogate, which JSON can carry but UTF-8
-    cannot, replaced by U+FFFD."""
+    """JSON can carry a lone surrogate, UTF-8 cannot."""
     return source.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
 
 
@@ -108,8 +87,7 @@ def _first_error(compile_diagram: CompileDiagram, source: str) -> DiagramError:
 
 
 def _corrected(source: str, error: DiagramError) -> str:
-    """``source`` with the error's token replaced by its suggestion: the source
-    before the typo, which the mistake clip draws dimmed."""
+    """The source before the typo, which the mistake clip draws dimmed."""
     if not error.suggestion or not error.length:
         raise ValueError("the landing mistake example's error must carry a suggestion")
     lines = source.split("\n")

@@ -5,13 +5,12 @@ from functools import lru_cache
 
 @lru_cache(maxsize=1)
 def source_lines(source: str) -> tuple[str, ...]:
-    """The lines of ``source``, split once for all the errors in it."""
+    """Split once for all the errors in ``source``."""
     return tuple(text.removesuffix("\r") for text in source.split("\n"))
 
 
 def snippet(source: str, line: int, col: int, length: int) -> str:
-    """The 1-based ``line`` of ``source`` with carets under ``length`` chars
-    starting at the 1-based ``col``."""
+    """``line`` and ``col`` are 1-based."""
     lines = source_lines(source)
     if not 1 <= line <= len(lines):
         return ""

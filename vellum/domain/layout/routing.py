@@ -46,12 +46,11 @@ def _opposite(side: Side) -> Side:
 
 
 def _perpendicular(side: Side) -> str:
-    """The axis of travel across ``side``'s perpendicular: "x" or "y"."""
     return "x" if side in (Side.TOP, Side.BOTTOM) else "y"
 
 
 def _facing(rect: Rect, other: Rect, axis: str) -> Side:
-    """The side of ``rect`` on ``axis`` ("x": left/right) that faces ``other``."""
+    """``axis`` "x" is the left or right side, "y" the top or bottom."""
     if axis == "x":
         return Side.RIGHT if other.center.x > rect.center.x else Side.LEFT
     return Side.BOTTOM if other.center.y > rect.center.y else Side.TOP
@@ -69,9 +68,7 @@ def _path(
     exit_coord: float | None = None,
     entry_coord: float | None = None,
 ) -> tuple[Point, ...]:
-    """An orthogonal path from ``source_side`` of ``a`` to ``target_side`` of
-    ``b``: an L for perpendicular sides, a Z through the midline for opposite
-    sides, and a U offset outwards for the same side."""
+    """An L for perpendicular sides, a Z for opposite ones and a U for the same side."""
     if exit_coord is None:
         exit_coord = _midpoint_coord(a, source_side)
     if entry_coord is None:
@@ -116,7 +113,6 @@ def _step(point: Point, side: Side, distance: float) -> Point:
 
 
 def _simplify(points: Sequence[Point]) -> tuple[Point, ...]:
-    """Drop repeated points and points in the middle of a straight run."""
     out: list[Point] = []
     for point in points:
         if out and out[-1] == point:
@@ -143,10 +139,8 @@ def _detour(
     entry_coord: float | None,
     obstacles: Sequence[Rect],
 ) -> tuple[Point, ...]:
-    """A path that leaves ``source_side`` of ``a``, goes around both boxes
-    ``U_OFFSET`` clear of them and enters ``target_side`` of ``b`` from outside:
-    the fewest crossings of the two boxes, then of ``obstacles``, then bends,
-    then length."""
+    """Goes around both boxes: the fewest crossings of them, then of ``obstacles``, then
+    bends, then length."""
     if exit_coord is None:
         exit_coord = _midpoint_coord(a, source_side)
     if entry_coord is None:
@@ -183,7 +177,6 @@ def _detour(
 
 
 def _quoted(ids: Sequence[str]) -> str:
-    """``ids`` as "'a'", "'a' and 'b'" or "'a', 'b' and 'c'"."""
     words = [f"'{id}'" for id in ids]
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
 
@@ -206,7 +199,6 @@ def _lone_lines(block: TextBlock) -> int:
 
 
 def _straddles(rect: Rect, area: Rect) -> bool:
-    """Whether ``rect`` lies across ``area``'s outline: overlapping it, not inside it."""
     return overlaps(rect, area) and not _inside(rect, area)
 
 
@@ -215,14 +207,14 @@ def _length(p: Point, q: Point) -> float:
 
 
 def _holds(area: Rect, piece: tuple[Point, Point]) -> bool:
-    """Whether the middle of ``piece``, which crosses no boundary line, is in ``area``."""
+    """``piece`` crosses no boundary line, so its middle decides."""
     (p, q) = piece
     x, y = (p.x + q.x) / 2, (p.y + q.y) / 2
     return area.left < x < area.right and area.top < y < area.bottom
 
 
 def _pieces(p: Point, q: Point, boundaries: Sequence[Rect]) -> list[tuple[Point, Point]]:
-    """Segment ``p``-``q`` cut where it crosses a boundary line, in order from ``p``."""
+    """Cut at the boundary lines, in order from ``p``."""
     horizontal = p.y == q.y
     lo, hi = sorted((p.x, q.x) if horizontal else (p.y, q.y))
     fixed = p.y if horizontal else p.x
@@ -257,9 +249,8 @@ class OrthogonalRouter:
         boundaries: Sequence[Rect] = (),
         nodes: Sequence[LayoutNode] = (),
     ) -> Routes:
-        """The ``placed`` node rects are also the obstacles. Labels never straddle a
-        ``boundaries`` outline. ``nodes`` tell the shape and the column of the
-        placed ones; one that is missing is a box without a column."""
+        """The ``placed`` rects are also the obstacles. An id missing from ``nodes`` is a box
+        without a column."""
         shapes = {n.id: n.shape for n in nodes}
         columns = {n.id: n.column for n in nodes if n.column is not None}
         by_hand = {n.id for n in nodes if n.x or n.y}
@@ -375,8 +366,7 @@ class OrthogonalRouter:
         area: Rect,
         points: Sequence[Point],
     ) -> Push | None:
-        """The room that the label lacks between ``area`` and the end outside it,
-        on the axis along which the arrow meets that end; None if it lacks none."""
+        """The room the label lacks between ``area`` and the end outside it."""
         source_outside = not _inside(a, area)
         box = a if source_outside else b
         near, far = points[:2] if source_outside else points[:-3:-1]
@@ -409,8 +399,7 @@ class OrthogonalRouter:
         boundaries: Sequence[Rect],
         points: Sequence[Point],
     ) -> Push | None:
-        """The room that the label lacks on a straight arrow between two boxes, in
-        the part outside every boundary that it crosses."""
+        """The room the label lacks in the part outside every boundary the arrow crosses."""
         crossed = [area for area in boundaries if _inside(a, area) != _inside(b, area)]
         parts = [
             part
@@ -435,8 +424,7 @@ class OrthogonalRouter:
         points: Sequence[Point],
         crossed: Sequence[Rect],
     ) -> bool:
-        """Whether the label leaves a word alone that need not be, or hides the
-        whole part of the arrow that it is on."""
+        """It leaves a word alone that need not be, or hides the whole part it is on."""
         if _lone_lines(label.text) > self._fewest_lone_lines(edge):
             return True
         r = label.rect
@@ -452,8 +440,7 @@ class OrthogonalRouter:
         return _lone_lines(self._wrap_label(edge.label, MAX_LABEL_WIDTH))
 
     def _room_along(self, edge: LayoutEdge, ends: float, space: float) -> float:
-        """The shortest horizontal part, ``space`` or longer, that holds the label
-        with no more words alone on a line than at its full width."""
+        """The shortest that leaves no more words alone on a line than the full width does."""
         most = self._fewest_lone_lines(edge)
         shortest = MIN_LABEL_WIDTH + 2 * (LABEL_PADDING + ARROW_CLEARANCE)
         room = max(space, shortest)
@@ -475,8 +462,7 @@ class OrthogonalRouter:
         boundaries: Sequence[Rect],
         crossed: Sequence[Rect],
     ) -> PlacedLabel | None:
-        """The label on the longest part of the path that is outside every
-        boundary in ``crossed`` and has a clear slot, if any."""
+        """On the longest part outside every boundary in ``crossed`` that has a clear slot."""
         parts = [
             piece
             for p, q in zip(points, points[1:])
@@ -516,8 +502,7 @@ class OrthogonalRouter:
         boundaries: Sequence[Rect],
         part: tuple[Point, Point] | None,
     ) -> tuple[PlacedLabel, bool]:
-        """The label, on ``part`` or else on the longest segment, and whether it found a slot clear of what is ``taken``
-        (nodes and labels placed before it) that straddles no boundary line."""
+        """``taken`` holds the nodes and the labels placed before; False means no slot is clear."""
         p, q = part or max(
             zip(points, points[1:]), key=lambda s: _length(*s)
         )
@@ -535,8 +520,8 @@ class OrthogonalRouter:
     def _label_slots(
         self, edge: LayoutEdge, p: Point, q: Point, cut: bool = False
     ) -> tuple[TextBlock, tuple[Rect, ...]]:
-        """The wrapped label for segment ``p``-``q`` and its slots, best first.
-        A ``cut`` segment ends at a boundary line and holds no arrowhead or bend."""
+        """Slots come best first. A ``cut`` segment ends at a boundary line and holds no
+        arrowhead or bend."""
         length = _length(p, q)
         # A label lies across a vertical segment, so only a horizontal one
         # bounds its width. Round away float noise (358.9 - 158.9 != 200).
@@ -605,13 +590,12 @@ class OrthogonalRouter:
 
 
 def _body(rect: Rect, shape: str) -> Rect:
-    """The part of ``rect`` whose left and right sides an arrow can meet."""
+    """The part whose left and right sides an arrow can meet."""
     head = head_height(shape, rect.w)
     return Rect(rect.x, rect.y + head, rect.w, rect.h - head)
 
 
 def _drawn_end(rect: Rect, shape: str, side: Side, point: Point) -> Point:
-    """``point`` on ``side`` of ``rect`` moved in to the outline of ``shape``."""
     coord = point.x if side in (Side.TOP, Side.BOTTOM) else point.y
     inset = outline_inset(shape, rect, side, coord)
     return _step(point, side, -inset) if inset else point
@@ -623,16 +607,13 @@ _Plan = tuple[bool, Side, Side]
 
 @dataclass(frozen=True)
 class _Step:
-    """A path between two columns and the part of it that is free for the label."""
-
     points: tuple[Point, ...]
     label_part: tuple[Point, Point]
 
 
 @dataclass(frozen=True)
 class _Member:
-    """An arrow at a side of the inner box, by its edge: whether it runs inward, its
-    ends, and the body of the outer box when no other arrow uses that side of it."""
+    """``free`` is the outer box's body when no other arrow uses that side of it."""
 
     edge: int
     inward: bool
@@ -648,9 +629,8 @@ def _column_steps(
     plans: Sequence[_Plan],
     ports: Mapping[tuple[int, str], float],
 ) -> dict[int, _Step]:
-    """The paths, by edge, of those that run sideways between neighbouring columns:
-    from the middle of the outer box to a bend near the inner one, the one in
-    column 1, or straight across when the two are about level."""
+    """By edge, the paths between neighbouring columns: from the middle of the outer box to
+    a bend near the inner one, or straight across when the two are about level."""
     sides: dict[tuple[str, Side], list[_Member]] = {}
     for i, (edge, (straight, source_side, target_side)) in enumerate(zip(edges, plans)):
         column, other = columns.get(edge.source), columns.get(edge.target)
@@ -713,8 +693,8 @@ def _side_steps(inner_body: Rect, side: Side, members: Sequence[_Member]) -> dic
 def _spread_ports(
     placed: Mapping[str, Rect], edges: Sequence[LayoutEdge], plans: Sequence[_Plan]
 ) -> dict[tuple[int, str], float]:
-    """Spread the route ends that share a node side evenly over its middle two
-    thirds (1/6 to 5/6), ordered by the position of the other end. Returns coords by (edge, end)."""
+    """By (edge, end), over the middle two thirds of each shared side, ordered by the
+    position of the other end."""
     groups: dict[tuple[str, Side], list[tuple[float, int, str]]] = {}
     for i, (edge, (_, source_side, target_side)) in enumerate(zip(edges, plans)):
         ends = (

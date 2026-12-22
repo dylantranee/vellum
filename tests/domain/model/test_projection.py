@@ -1,6 +1,3 @@
-"""``C4Model.project``: what a view shows. Every fact is stated here as ids, so
-the tests say nothing about sizes or positions."""
-
 import pytest
 
 from vellum.domain.model.c4model import C4Model

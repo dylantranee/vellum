@@ -9,7 +9,6 @@ __all__ = ["either", "only_suggestion", "snippet", "suggest"]
 
 
 def either(words: Iterable[str]) -> str:
-    """``words`` as "a", "a or b" or "a, b or c"."""
     words = list(words)
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} or {words[-1]}"
 
@@ -20,7 +19,7 @@ def suggest(word: str, candidates: Iterable[str]) -> str | None:
 
 
 def only_suggestion(word: str, candidates: Iterable[str]) -> str | None:
-    """``suggest``'s match, or None when another candidate is just as close."""
+    """None when another candidate is just as close."""
     candidates = list(candidates)
     matches = difflib.get_close_matches(word, candidates, n=2, cutoff=0.6)
     if len(matches) == 2 and _closeness(word, matches[0]) == _closeness(word, matches[1]):

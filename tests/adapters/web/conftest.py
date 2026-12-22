@@ -1,9 +1,5 @@
-"""Fixtures for the web adapter: the app as ``vellum.bootstrap.build_app`` wires it,
-with the real use case, the shipped examples and ``docs/language.md``.
-
-``make_app(**overrides)`` builds another app with some ``create_app`` arguments
-replaced, for tests that need their own markdown or examples.
-"""
+"""The app is wired as ``vellum.bootstrap.build_app`` does it, with the real use case, the
+shipped examples and ``docs/language.md``."""
 
 from __future__ import annotations
 

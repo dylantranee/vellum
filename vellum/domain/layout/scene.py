@@ -22,8 +22,7 @@ class PlacedLabel:
 
 @dataclass(frozen=True)
 class Route:
-    """An orthogonal polyline from ``source`` to ``target`` (first/last point on
-    the node borders)."""
+    """The first and last point are on the node borders."""
 
     source: str
     target: str
@@ -37,8 +36,7 @@ class Route:
 
 @dataclass(frozen=True)
 class RouteWarning:
-    """A drawing problem with the route of the edge at index ``edge``, or with the
-    placement of ``node`` that it follows from."""
+    """``edge`` is an index; ``node`` is the one whose placement causes the problem."""
 
     message: str
     edge: int
@@ -47,8 +45,8 @@ class RouteWarning:
 
 @dataclass(frozen=True)
 class Push:
-    """Room that the label of the edge at index ``edge`` lacks: everything that
-    starts at or after ``at`` on ``axis`` has to move ``by`` further along it."""
+    """Everything that starts at or after ``at`` on ``axis`` has to move ``by`` to make room
+    for the label of the edge at index ``edge``."""
 
     axis: Axis
     at: float

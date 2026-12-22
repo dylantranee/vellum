@@ -1,5 +1,4 @@
-"""``LanguageCatalog`` adapter: the language's vocabulary, read from the
-generated parser, the parser's attribute tables and the domain's enums, so no
+"""Read from the generated parser, its attribute tables and the domain's enums, so no
 word is written out twice."""
 
 from __future__ import annotations
@@ -27,7 +26,6 @@ _LITERALS = {name.strip("'") for name in VellumParser.literalNames}
 
 
 def _literal(text: str) -> str:
-    """``text`` as the grammar spells it; fails loudly if the grammar dropped it."""
     if text not in _LITERALS:
         raise LookupError(f"the grammar has no literal '{text}'")
     return text
@@ -47,8 +45,7 @@ def _attributes(context, names: tuple[str, ...]) -> tuple[AttributeReference, ..
 
 
 def _has_rule(context, rule: str) -> bool:
-    """Whether the generated ``context`` has a child accessor for ``rule``
-    (ANTLR appends ``_`` to names that clash with Python builtins)."""
+    """ANTLR appends ``_`` to names that clash with Python builtins."""
     return hasattr(context, rule) or hasattr(context, f"{rule}_")
 
 

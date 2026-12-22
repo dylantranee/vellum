@@ -28,7 +28,7 @@ class Node:
         return set((self.attrs.get("class") or "").split())
 
     def text(self, *, spoken: bool = False) -> str:
-        """All text inside; ``spoken`` skips aria-hidden subtrees, as a screen reader does."""
+        """``spoken`` skips aria-hidden subtrees, as a screen reader does."""
         parts = []
         for child in self.children:
             if isinstance(child, str):
@@ -357,8 +357,7 @@ def test_the_comparison_table_is_the_design_table_verbatim(page):
 
 
 def _frame(node: Node, hide: str) -> str:
-    """The text of a looping clip in one frame: the swapped-out spans (class ``hide``)
-    and the line numbers left out."""
+    """``hide`` is the class of the spans swapped out in the frame."""
     parts = []
     for child in node.children:
         if isinstance(child, str):

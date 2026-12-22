@@ -1,6 +1,3 @@
-"""A source with thousands of errors is reported in seconds: the work per error
-does not grow with the size of the source."""
-
 import time
 
 import pytest

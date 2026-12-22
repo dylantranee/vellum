@@ -38,8 +38,6 @@ class Technology:
 
 @dataclass(frozen=True)
 class Color:
-    """A hex color such as ``#2f62b8``."""
-
     value: str
 
     def __str__(self) -> str:
@@ -48,7 +46,7 @@ class Color:
 
 @dataclass(frozen=True)
 class Length:
-    """In diagram units (px)."""
+    """In px."""
 
     value: float
 
@@ -77,7 +75,6 @@ class ViewKind(Enum):
 
     @property
     def draws_boundary(self) -> bool:
-        """Whether the scope is drawn as a boundary, not as a box."""
         return self in (ViewKind.CONTAINERS, ViewKind.COMPONENTS)
 
 

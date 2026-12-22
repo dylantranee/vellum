@@ -1,5 +1,3 @@
-"""OrthogonalRouter: forced sides that face away go around the boxes, 20 px clear."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence

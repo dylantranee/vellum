@@ -75,8 +75,7 @@ class LaidOutView:
 
 @dataclass(frozen=True)
 class LayoutOutcome:
-    """The laid-out views and their warnings, or the errors that stopped
-    layout, in any view, and their notes."""
+    """An error in any view leaves ``views`` empty."""
 
     views: tuple[LaidOutView, ...] = ()
     warnings: tuple[DiagramWarning, ...] = ()
@@ -133,16 +132,13 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
 
 
 def drawing_key(view: ViewId | None) -> str:
-    """"context-mangahub", "landscape", or "diagram" for the implicit view."""
     if view is None:
         return "diagram"
     return view.kind.value if view.scope is None else f"{view.kind.value}-{view.scope}"
 
 
 def _labels(model: C4Model) -> dict[ViewId | None, str]:
-    """Each view's tab: its kind, or the container's name for its components.
-    Those that would be equal add the name of the system they are about, and
-    those that still are add the id of their scope instead."""
+    """Equal ones add the name of their system; those still equal, the id of their scope."""
     kinds = {view.id: _label(view.id, model) for view in model.views}
     labels = dict(kinds)
     for id in _shared(kinds):
@@ -155,7 +151,6 @@ def _labels(model: C4Model) -> dict[ViewId | None, str]:
 
 
 def _shared(labels: dict[ViewId | None, str]) -> list[ViewId]:
-    """The views with a scope whose label another view also has."""
     uses = Counter(labels.values())
     return [id for id, label in labels.items() if id and id.scope and uses[label] > 1]
 
@@ -201,7 +196,7 @@ def _placements(scene: Scene) -> Placements:
 
 
 def _largest(pushes: Sequence[Push]) -> list[Push]:
-    """One push for each line, since the arrows across it share the room."""
+    """The arrows across a line share its room, so one push for each is enough."""
     largest: dict[tuple[Axis, float], Push] = {}
     for push in pushes:
         key = (push.axis, push.at)
@@ -211,7 +206,6 @@ def _largest(pushes: Sequence[Push]) -> list[Push]:
 
 
 def _grown_warnings(problem: LayoutProblem, grown: dict[int, float]) -> Iterator[RouteWarning]:
-    """What grew for the label of an arrow between boxes that the author placed."""
     nodes = {n.id: n for n in problem.nodes}
     for index, by in grown.items():
         edge = problem.edges[index]

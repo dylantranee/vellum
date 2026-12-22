@@ -125,7 +125,6 @@ def _span(token) -> SourceSpan:
 
 
 def _arrow_span(decl) -> SourceSpan:
-    """``a -> b``, or just ``a`` when they are on different lines."""
     source, target = decl.source, decl.target
     if target.line != source.line:
         return _span(source)
@@ -133,7 +132,6 @@ def _arrow_span(decl) -> SourceSpan:
 
 
 def _end_of(decl, error: ModelError):
-    """The end of an arrow that a model error is about, if it is about one."""
     id = getattr(getattr(error, "element_id", None), "value", None)
     return {decl.source.text: decl.source, decl.target.text: decl.target}.get(id)
 
@@ -172,8 +170,7 @@ class _Translator:
         self.reported: set[tuple[int, int, str]] = set()
 
     def run(self, step, token, locate=None) -> bool:
-        """Apply one translation step. A model error is reported at the token
-        ``locate(error)`` returns, else at ``token``."""
+        """A model error is reported at the token ``locate(error)`` returns, else at ``token``."""
         try:
             step()
         except ModelError as error:
@@ -218,8 +215,6 @@ class _Translator:
         return True
 
     def valid_attributes(self, decl) -> bool:
-        """Report every attribute name the declaration kind does not accept,
-        and every repeated one."""
         if isinstance(decl, VellumParser.ViewSidesContext):
             owner, allowed = "an arrow in a view", VIEW_SIDES
         else:
@@ -249,8 +244,6 @@ class _Translator:
         return ok
 
     def valid_quoting(self, name: str, value) -> bool:
-        """Report a text attribute whose value is not in quotes, or another
-        attribute's value that is."""
         quoted = value.STRING() is not None
         if (name in TEXT_ATTRIBUTES) == quoted:
             return True
@@ -269,7 +262,6 @@ class _Translator:
         return False
 
     def escapes(self, stream) -> None:
-        """Report every escape in a quoted text other than \\" and \\\\."""
         for token in stream.tokens:
             if token.type != VellumParser.STRING or token.channel != Token.DEFAULT_CHANNEL:
                 continue
@@ -286,7 +278,6 @@ class _Translator:
                 )
 
     def valid_choices(self, decl) -> bool:
-        """Report every enum-valued attribute whose value is not allowed."""
         choices = CHOICES.get(type(decl), {})
         ok = True
         for attribute in _attribute_contexts(decl):
@@ -322,7 +313,7 @@ class _Translator:
         suggestion: str | None = None,
         suggestion_line: int | None = None,
     ) -> DiagramError:
-        """An error at 0-based ``column`` of ``line``."""
+        """``column`` is 0-based."""
         col = column + 1
         return DiagramError(
             message,
@@ -339,7 +330,7 @@ class _Translator:
         return [e.id.value for e in (*m.persons, *m.systems, *m.containers, *m.components)]
 
     def group(self, decl) -> Name | None:
-        """The group's name, or None if it has an error, which is reported."""
+        """None if it has an error, which is reported."""
         token = decl.STRING().getSymbol()
         name = Name(_unquote(token.text))
         if not self.valid_text(token, "name"):
@@ -350,7 +341,7 @@ class _Translator:
         return name
 
     def declare(self, decl, parent: ElementId | Name | None) -> None:
-        """``parent`` is the element, or the group, whose block ``decl`` is in."""
+        """``parent`` is the element or group whose block ``decl`` is in."""
         token = decl.ID().getSymbol()
         if isinstance(decl, VellumParser.PersonDeclContext):
             step = lambda: self._person(decl, parent)  # noqa: E731
@@ -501,7 +492,7 @@ class _Translator:
             self.view_spans[view] = replace(self.view_spans[view], references=tuple(references))
 
     def _add_view(self, kind, scope) -> ViewId | None:
-        """The view's identity, or None if it has an error, which is reported."""
+        """None if it has an error, which is reported."""
         id = ElementId(scope.text) if scope is not None else None
         if scope is not None and kind.text == ViewKind.LANDSCAPE.value:
             self.errors.append(self.error(str(WrongScope(ViewKind.LANDSCAPE, id, None)), scope))
@@ -514,12 +505,12 @@ class _Translator:
         return ViewId(ViewKind(kind.text), id)
 
     def _known(self, token) -> bool:
-        """Count a reference to an element, and report it if it is not declared."""
+        """Also counts the reference."""
         self.references[token.text] += 1
         return self.run(lambda: self.model.element(ElementId(token.text)), token)
 
     def _route_sides(self, decl, view: ViewId | None) -> None:
-        """Report what is wrong with a side line, and apply it to ``view``, if any."""
+        """The line is checked even when ``view`` is None."""
         description = decl.STRING()
         if description is not None:
             reported = self.error("an arrow in a view takes no description", description.getSymbol())
@@ -539,7 +530,7 @@ class _Translator:
         )
 
     def outside_views(self) -> list[DiagramNote]:
-        """Report the first placement or side outside a view; the others are notes."""
+        """The first is reported as an error; the others are notes."""
         if not self.outside:
             return []
         first, *others = sorted(self.outside, key=lambda o: (o[2].line, o[2].column))
@@ -673,8 +664,7 @@ class _Translator:
 
 
 def _declarations(tree, group_of) -> list[tuple[object, ElementId | Name | None]]:
-    """Every declaration in source order, with the element whose block it is in,
-    or what ``group_of`` returns for the group it is in."""
+    """In source order, each with the element whose block it is in, or ``group_of`` its group."""
     out: list[tuple[object, ElementId | Name | None]] = []
 
     def add(decl, parent: ElementId | Name | None) -> None:

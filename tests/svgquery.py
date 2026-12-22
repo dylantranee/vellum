@@ -59,7 +59,6 @@ class Box:
         return self.y + self.h
 
     def lines(self, role: str | None = None) -> list[str]:
-        """Text of every tspan line, optionally only those with class vellum-<role>."""
         return tspan_lines(self.el, role)
 
 
@@ -85,7 +84,7 @@ class Edge:
 
     @property
     def points(self) -> list[tuple[float, float]]:
-        """The ends of the path and, between them, the corner of each rounded bend."""
+        """Between the two ends, the corner of each rounded bend."""
         commands = re.findall(r"([MLQ])([-\d. ]+)", self.d)
         assert "".join(c for c, _ in commands) == "M" + "LQ" * self.bends + "L"
         numbers = [tuple(map(float, n.split())) for _, n in commands]
@@ -136,7 +135,6 @@ class SvgDoc:
 
 
 def label_rect(label: ET.Element) -> tuple[float, float, float, float]:
-    """(x, y, w, h) of a vellum-label group's white background rect."""
     [rect] = [el for el in label if el.tag == f"{{{SVG_NS}}}rect"]
     return tuple(float(rect.get(k)) for k in ("x", "y", "width", "height"))
 

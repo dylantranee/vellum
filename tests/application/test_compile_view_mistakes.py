@@ -18,7 +18,7 @@ AT = MODEL.count("\n")
 
 
 def _rows(items, first=AT):
-    """(line, col, length, message) of each, with lines counted from the views'."""
+    """Lines are counted from the first of the views."""
     return [(i.line - first, i.col, i.length, i.message) for i in items]
 
 

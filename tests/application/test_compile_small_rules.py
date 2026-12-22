@@ -1,5 +1,3 @@
-"""Rules the grammar accepts but the language does not."""
-
 import pytest
 
 PAIR = 'person a "A"\nperson b "B" right-of a\n'

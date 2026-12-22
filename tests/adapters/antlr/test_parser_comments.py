@@ -1,5 +1,4 @@
-"""Comments stay on the lexer's hidden channel, so a highlighter can see them,
-without moving where syntax errors are reported."""
+"""Comments stay on the lexer's hidden channel, so a highlighter can see them."""
 
 import pytest
 from antlr4 import InputStream, Token

@@ -1,5 +1,4 @@
-"""Every bad token of a statement is reported, one error each, in source order
-(docs/language.md, "When errors are reported")."""
+"""docs/language.md, "When errors are reported"."""
 
 import pytest
 

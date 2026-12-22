@@ -1,5 +1,3 @@
-"""Shape metrics shared by sizing (application) and drawing (svg adapter)."""
-
 from __future__ import annotations
 
 from math import sqrt
@@ -27,18 +25,16 @@ def person_height(w: float) -> float:
 
 
 def person_text_area(w: float) -> tuple[float, float]:
-    """(top, bottom) offsets from the node's top between which a person's text fits."""
+    """(top, bottom), from the node's top."""
     return 2 * PERSON_HEAD_RADIUS * w + PERSON_TEXT_GAP, person_height(w) - PERSON_TEXT_GAP - 4
 
 
 def head_height(shape: str, w: float) -> float:
-    """How far a shape's body starts below its top. Arrows meet the body, and the
-    middle of the body is the shape's middle."""
+    """Arrows meet the body, and the middle of the body is the shape's middle."""
     return person_body_top(w) if shape == "person" else 0.0
 
 
 def outline_inset(shape: str, rect: Rect, side: Side, coord: float) -> float:
-    """How far inside ``side`` of ``rect`` the shape's outline runs at ``coord``."""
     if shape != "person":
         return 0.0
     w = rect.w
@@ -55,7 +51,6 @@ def outline_inset(shape: str, rect: Rect, side: Side, coord: float) -> float:
 
 
 def _corner(along: float, length: float, w: float) -> float:
-    """The inset of a body's rounded corner ``along`` a side of ``length``."""
     radius = PERSON_CORNER_RADIUS * w
     reach = min(max(radius - min(along, length - along), 0.0), radius)
     return radius - sqrt(radius**2 - reach**2)
@@ -76,7 +71,7 @@ COMPONENT_BAR_STEP = 14.0
 
 
 def body_top(shape: str) -> float:
-    """Offset from the node's top to the top of the shape's text area."""
+    """From the node's top to the shape's text area."""
     if shape == "database":
         return 2 * DATABASE_CAP_RY
     if shape == "browser":

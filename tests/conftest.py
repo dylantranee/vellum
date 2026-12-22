@@ -1,6 +1,3 @@
-"""Shared fixtures. ``compile_diagram`` wires the real adapters around the
-``CompileDiagram`` seam, with ``FixedWidthTextLayout`` for predictable sizing."""
-
 from __future__ import annotations
 
 import pytest

@@ -1,6 +1,3 @@
-"""OrthogonalRouter: edges sharing a side spread their ports evenly along it,
-ordered by the position of the other end."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence

@@ -1,6 +1,3 @@
-"""With nothing placed, people stand in a column on the left and everything
-else in a row, by its middle, level with the first of them."""
-
 import pytest
 
 from tests.svgquery import label_rect, parse_svg, tspan_lines

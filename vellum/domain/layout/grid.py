@@ -12,7 +12,7 @@ def overlaps(r: Rect, s: Rect) -> bool:
 
 
 def crosses(p: Point, q: Point, rect: Rect) -> bool:
-    """Whether the axis-aligned segment ``p``-``q`` enters ``rect``'s interior."""
+    """Assumes that ``p``-``q`` is axis-aligned."""
     return (
         min(p.x, q.x) < rect.x + rect.w
         and max(p.x, q.x) > rect.x
@@ -22,9 +22,7 @@ def crosses(p: Point, q: Point, rect: Rect) -> bool:
 
 
 class Grid:
-    """Rects bucketed into square cells, so an overlap query looks only at the
-    rects near it. A rect spanning more than ``MAX_CELLS`` cells is checked by
-    every query instead, and such a query checks every rect."""
+    """Rects bucketed into square cells, so an overlap query looks only at those near it."""
 
     CELL = 256.0
     MAX_CELLS = 64
@@ -57,7 +55,7 @@ class Grid:
             self._cells.setdefault(cell, []).append(index)
 
     def first_overlap(self, rect: Rect, skip: Collection[str] = ()) -> str | None:
-        """The earliest added rect that overlaps ``rect``, ids in ``skip`` aside."""
+        """The earliest added one."""
         for i in self._near(self._cells_of(rect)):
             id, other = self._items[i]
             if id not in skip and overlaps(rect, other):
@@ -72,7 +70,6 @@ class Grid:
         return any(overlaps(rect, self._items[i][1]) for i in near)
 
     def crossed(self, points: Sequence[Point]) -> list[str]:
-        """The added rects that the path through ``points`` enters, in the order added."""
         found = set()
         for p, q in zip(points, points[1:]):
             cells = self._cells_between(min(p.x, q.x), min(p.y, q.y), max(p.x, q.x), max(p.y, q.y))
@@ -80,7 +77,7 @@ class Grid:
         return [self._items[i][0] for i in sorted(found)]
 
     def _near(self, cells: list[tuple[int, int]] | None) -> Iterable[int]:
-        """The rects that may reach into ``cells``, in the order added."""
+        """In the order added."""
         if cells is None:
             return range(len(self._items))
         return sorted({i for c in cells for i in self._cells.get(c, ())}.union(self._big))

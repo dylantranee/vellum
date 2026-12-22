@@ -1,6 +1,3 @@
-"""Syntax errors are worded in the language's own terms, never in the parser's
-token names."""
-
 import re
 
 import pytest

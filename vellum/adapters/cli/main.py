@@ -131,7 +131,7 @@ def _build(
 
 
 def _is_directory(output: Path) -> bool:
-    """An existing directory, or a new path that is not named like an SVG file."""
+    """A new path counts unless it is named like an SVG file."""
     return output.is_dir() or (not output.exists() and output.suffix.lower() != ".svg")
 
 
@@ -142,7 +142,6 @@ def _list_views(problem: str, drawings: tuple[Drawing, ...], err: TextIO) -> Non
 
 
 def _write_all(drawings: tuple[Drawing, ...], directory: Path, stem: str, err: TextIO) -> int:
-    """One ``STEM-KEY.svg`` per drawing in ``directory``."""
     seen: dict[str, str] = {}
     for drawing in drawings:
         other = seen.setdefault(drawing.key.lower(), drawing.key)

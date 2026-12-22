@@ -26,8 +26,7 @@ COLUMN_GAP = 230.0
 
 
 def _effective(node: LayoutNode, axis: Axis) -> AxisConstraint | None:
-    """The node's constraint on ``axis``; a lone directional constraint on the
-    other axis centers this one on the same target."""
+    """A lone directional constraint on the other axis centers this one on the same target."""
     own, other = (node.x, node.y) if axis is Axis.X else (node.y, node.x)
     if own is not None:
         return own
@@ -38,13 +37,12 @@ def _effective(node: LayoutNode, axis: Axis) -> AxisConstraint | None:
 
 
 def _middle(node: LayoutNode) -> float:
-    """The offset from the node's top to the middle of its body."""
+    """From the node's top to the middle of its body."""
     return (head_height(node.shape, node.size.w) + node.size.h) / 2
 
 
 def _row_middles(stacks: list[list[LayoutNode]]) -> list[float]:
-    """The middles, around 0, of rows that hold the n-th box of every stack
-    ROOT_GAP or more apart."""
+    """The middles, around 0, of rows that hold the n-th box of every stack."""
     middles: list[float] = []
     below = 0.0
     for row in zip(*stacks):
@@ -79,18 +77,18 @@ class _Nesting:
         )
 
     def around(self, id: str) -> tuple[str, ...]:
-        """The boundaries that contain ``id``, outermost first."""
+        """Outermost first."""
         return self._around.get(id, ())
 
     def members(self, boundary: str) -> list[str]:
-        """The nodes inside ``boundary``, at any depth."""
+        """At any depth."""
         return self._members[boundary]
 
     def lines_between(self, one: str, other: str) -> int:
         return len(set(self.around(one)).symmetric_difference(self.around(other)))
 
     def grouped(self, ids: list[str]) -> list[str]:
-        """``ids`` with the contents of each boundary together, where its first one is."""
+        """The contents of each boundary go together, where its first one is."""
         first: dict[str, int] = {}
         for index, id in enumerate(ids):
             for around in (*self.around(id), id):
@@ -98,8 +96,7 @@ class _Nesting:
         return sorted(ids, key=lambda id: [first[a] for a in (*self.around(id), id)])
 
     def enclose(self, rects: dict[str, Rect]) -> dict[str, Rect]:
-        """Every boundary with something in ``rects``, which holds nodes and
-        empty boundaries."""
+        """``rects`` holds nodes and empty boundaries."""
         areas: dict[str, Rect] = {}
         for id in self._innermost_first:
             contents = [
@@ -162,8 +159,7 @@ class _Solver:
         return next((id for id in self._new if boundary in self._nesting.around(id)), None)
 
     def _lay_below(self, rects: dict[str, Rect]) -> None:
-        """Rows of the new boxes below everything placed, ``rects``: one for each
-        boundary that already has contents, inside it, from the innermost out."""
+        """One row inside each boundary that already has contents, from the innermost out."""
         areas = self._settled
         rows: dict[tuple[str, ...], list[str]] = {}
         for id in self._new:
@@ -184,8 +180,7 @@ class _Solver:
             areas = self._nesting.enclose(rects)
 
     def _lay_beside(self, stack: tuple[str, ...], row: list[str]) -> None:
-        """``stack`` in a column and ``row`` to its right, by the middle, level with
-        the first of the column."""
+        """The middle of ``row`` is level with the first of ``stack``."""
         row = self._nesting.grouped(row)
         width = max((self._nodes[id].size.w for id in stack), default=0.0)
         y = 0.0
@@ -206,9 +201,8 @@ class _Solver:
                 self.empty[id] = Rect(rect.x, -rect.h / 2, rect.w, rect.h)
 
     def _lay_columns(self) -> None:
-        """Each column's unplaced boxes stacked around the line y = 0, level with
-        those of the columns that hold as many when none is placed. One whose spot is taken moves down, and so does what is placed against it. A box
-        placed only by its height keeps its column."""
+        """Unplaced boxes are stacked around y = 0. One whose spot is taken moves down, and so
+        does what is placed against it."""
         columns: dict[int, list[LayoutNode]] = {}
         for n in self._nodes.values():
             if n.column is not None:
@@ -249,9 +243,8 @@ class _Solver:
     def _free_levels(
         self, column: int, columns: dict[int, list[LayoutNode]], laid: set[str]
     ) -> list[float] | None:
-        """The middles, from the top, of the boxes across the scope from ``column``
-        that have none beside them yet, when all of those are laid and exactly
-        as many as the unplaced boxes of ``column``."""
+        """The middles of the boxes across the scope from ``column`` that have none beside them
+        yet, if there are exactly as many as the unplaced boxes of ``column``."""
         if column == 1 or 1 not in columns:
             return None
         across = columns.get(2 - column, [])
@@ -278,8 +271,7 @@ class _Solver:
         return levels if len(levels) == len(unplaced) else None
 
     def _riders(self, columns: dict[int, list[LayoutNode]]) -> dict[str | None, list[str]]:
-        """The placed boxes by the unplaced box their height comes from, None for
-        a fixed one."""
+        """By the unplaced box their height comes from, None for a fixed one."""
         roots: dict[str, str | None] = {}
         riders: dict[str | None, list[str]] = {}
         for node in (n for nodes in columns.values() for n in nodes if n.x or n.y):
@@ -299,8 +291,7 @@ class _Solver:
         return riders
 
     def _way_down(self, group: list[str], taken: Grid) -> float:
-        """How far ``group`` has to move down to pass what it hits, 0 when it is
-        clear. Its first box, the unplaced one, also keeps the gap of a column."""
+        """0 when clear. The first box, the unplaced one, also keeps the gap of a column."""
         down = 0.0
         for id in group:
             rect = self.rect(id)
@@ -313,8 +304,7 @@ class _Solver:
     def _lay_row(
         self, ids: list[str], x: float = 0.0, y: float = 0.0, line_gap: float = 0.0
     ) -> None:
-        """Nodes and empty boundaries from (x, y) to the right, with ``line_gap``
-        more between two for each boundary line that separates them."""
+        """``line_gap`` is added for each boundary line that separates two."""
         previous: str | None = None
         for id in ids:
             if previous is not None:
@@ -334,7 +324,7 @@ class _Solver:
         return Rect(self.coord(id, Axis.X), self.coord(id, Axis.Y), node.size.w, node.size.h)
 
     def coord(self, id: str, axis: Axis) -> float:
-        """Resolves the targets first, without recursion, so long chains fit."""
+        """Without recursion, so long chains fit."""
         pending = [(id, axis)]
         expanded: set[tuple[str, Axis]] = set()
         while pending:
@@ -386,9 +376,7 @@ class _Solver:
 
 class PlacementSolver:
     def solve(self, problem: LayoutProblem) -> Placements:
-        """Raises ``NodeOverlap`` when two nodes intersect, ``BoundaryOverlap``
-        when a node intersects a boundary it is not inside, and ``BoundariesOverlap``
-        when two boundaries intersect, neither inside the other."""
+        """Raises ``NodeOverlap``, ``BoundaryOverlap`` or ``BoundariesOverlap``."""
         nesting = _Nesting(problem.boundaries)
         solver = _Solver(problem, nesting)
         placed = {n.id: n for n in problem.nodes}
@@ -404,8 +392,7 @@ class PlacementSolver:
         boundaries = nesting.enclose({**nodes, **solver.empty})
 
         def moved(boundary: str, area: Rect) -> str | None:
-            """The first placed member that, padded once for each boundary up to
-            ``boundary``, reaches into ``area``."""
+            """The first placed member that reaches into ``area`` with the padding around it."""
             outside = len(nesting.around(boundary))
             for m in nesting.members(boundary):
                 n = placed[m]
@@ -442,8 +429,7 @@ class PlacementSolver:
     def spread(
         self, problem: LayoutProblem, placements: Placements, pushes: Sequence[Push]
     ) -> Placements:
-        """``placements`` with the ``pushes`` applied. What a push moves stays in
-        place relative to each other, so no two boxes come closer."""
+        """What a push moves stays in place relative to each other, so no two boxes come closer."""
 
         def moved(rect: Rect) -> Rect:
             dx = sum(p.by for p in pushes if p.axis is Axis.X and rect.left >= p.at)
@@ -457,7 +443,6 @@ class PlacementSolver:
 
 
 def _enclose(rects: list[Rect], levels: int = 1) -> Rect:
-    """The bounding box grown on every side by the padding of ``levels`` boundaries."""
     padding = levels * BOUNDARY_PADDING
     left = min(r.left for r in rects) - padding
     top = min(r.top for r in rects) - padding

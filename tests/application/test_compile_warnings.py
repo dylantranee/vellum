@@ -1,6 +1,3 @@
-"""A warning names the arrow it concerns and carries that relationship's
-position, so its row in the playground moves the cursor there."""
-
 import pytest
 
 from tests.fakes import FixedWidthTextLayout

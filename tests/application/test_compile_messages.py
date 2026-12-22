@@ -1,6 +1,3 @@
-"""Model and layout errors use one pattern, "<what's wrong>; expected a, b or c",
-in the language's own words (kind, side, element, arrow)."""
-
 import pytest
 
 PRELUDE = 'person a "A"\nperson b "B"\n'

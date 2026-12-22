@@ -1,6 +1,3 @@
-"""OrthogonalRouter: edge labels are wrapped to min(180, longest segment - 40)
-and anchored at the midpoint of the longest segment, clear of nodes."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -13,10 +10,8 @@ from vellum.domain.layout.routing import OrthogonalRouter
 
 
 class FixedLabelWrapper:
-    """A ``LabelWrapper`` like the real one, with every character 10 px wide
-    and every line 20 px tall: each paragraph is wrapped greedily by words to
-    ``max_width`` and the block is as wide as its widest line. It records the
-    widths it was asked to wrap to."""
+    """Like the real one, with every character 10 px wide and every line 20 px tall. Records
+    the widths it was asked to wrap to."""
 
     CHAR = 10
     LINE = 20

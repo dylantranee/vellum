@@ -1,5 +1,4 @@
-"""Maps what the model and layout report, which carries ids only, to its place in
-the source."""
+"""The model and layout report ids only; this finds their place in the source."""
 
 from __future__ import annotations
 
@@ -16,8 +15,6 @@ from vellum.domain.model.values import ElementId, ViewId, ViewKind
 
 
 def layout_error(error: LayoutError, view: ViewId | None, parsed: ParsedDiagram) -> DiagramError:
-    """At the first line that places the element in ``view``, else at the view's
-    scope. With no view, at the element's declaration."""
     if view is not None:
         spans = parsed.view_spans[view]
         return _error(str(error), spans.placed.get(ElementId(error.at), spans.scope), parsed)
@@ -31,7 +28,6 @@ def layout_error(error: LayoutError, view: ViewId | None, parsed: ParsedDiagram)
 def too_many_arrows(
     projections: Sequence[Projection], limit: int, parsed: ParsedDiagram
 ) -> DiagramError:
-    """At the scope of the view that passes ``limit``. With no view, at the arrow that does."""
     left = limit
     for projection in projections:
         if len(projection.arrows) > left:
@@ -61,8 +57,6 @@ def view_mistake(mistake: NotInView | NoSuchArrow, parsed: ParsedDiagram) -> Dia
 def route_warning(
     warning: RouteWarning, projection: Projection, parsed: ParsedDiagram
 ) -> DiagramWarning:
-    """At the line that places the warning's node, else at the view's side line for
-    the arrow, else at the relationship it was made from."""
     arrow = projection.arrows[warning.edge]
     message = warning.message
     if len(parsed.model.views) > 1:
@@ -82,7 +76,6 @@ def route_warning(
 
 
 def gap_warnings(projection: Projection, parsed: ParsedDiagram) -> Iterator[DiagramWarning]:
-    """One at each zero gap between two boxes that an arrow of the view joins."""
     drawn = {frozenset((a.source, a.target)): a for a in reversed(projection.arrows)}
     for gap in parsed.zero_gaps.get(projection.view, ()):
         arrow = drawn.get(frozenset((gap.element, gap.target)))
@@ -101,7 +94,6 @@ def empty_view_warnings(projection: Projection, parsed: ParsedDiagram) -> Iterat
 
 
 def undrawn_component_warnings(parsed: ParsedDiagram) -> Iterator[DiagramWarning]:
-    """One at each container whose components have no view."""
     model = parsed.model
     drawn = {view.id.scope for view in model.views if view.id and view.id.kind is ViewKind.COMPONENTS}
     for container in dict.fromkeys(component.container for component in model.components):
@@ -114,7 +106,6 @@ def undrawn_component_warnings(parsed: ParsedDiagram) -> Iterator[DiagramWarning
 
 
 def group_warnings(parsed: ParsedDiagram) -> Iterator[DiagramWarning]:
-    """One at each group that is empty or that no view draws."""
     model = parsed.model
     drawn = any(view.id and view.id.kind is ViewKind.LANDSCAPE for view in model.views)
     used = {element.group for element in (*model.persons, *model.systems)}

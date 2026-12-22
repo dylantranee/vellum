@@ -1,6 +1,3 @@
-"""References to a declaration that failed add no errors, but the other end of
-the same relationship or placement is still checked in the same pass."""
-
 import pytest
 
 from vellum.adapters.antlr.parser import AntlrModelSourceParser

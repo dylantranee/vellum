@@ -1,7 +1,3 @@
-"""Collects ANTLR syntax errors as ``DiagramError``s with 1-based line and column,
-a source snippet, a message in the language's own words and, for a misspelled
-keyword, a suggestion."""
-
 from __future__ import annotations
 
 import re
@@ -63,8 +59,6 @@ _CURLY_QUOTES = "\u201c\u201d\u201e\u201f"
 
 
 def previous_default(stream, token):
-    """The nearest token before ``token`` on the default channel, skipping
-    hidden ones such as comments, or None at the start of input."""
     index = token.tokenIndex - 1
     while index >= 0:
         previous = stream.get(index)
@@ -93,9 +87,8 @@ def _expected(recognizer, e) -> set[int]:
 
 
 def _keywords_starting(recognizer, token) -> list[str]:
-    """The keywords that can stand where ``token`` starts a statement: a
-    statement keyword, or a placement keyword continuing a person or container
-    on the same line or an indented one."""
+    """A placement keyword fits where a person or container goes on, on its line or an
+    indented one."""
     words = list(_TOP_LEVEL_KEYWORDS)
     diagram = _enclosing(recognizer, VellumParser.DiagramContext)
     statements = diagram.statement() if diagram is not None else []
@@ -107,8 +100,7 @@ def _keywords_starting(recognizer, token) -> list[str]:
 
 
 def _misspelled_keyword(recognizer, offending, e):
-    """An ID token that is close to a keyword that fits where it stands, with
-    that keyword: ``offending`` itself, or the id a statement started with."""
+    """The token, ``offending`` or the id the statement started with, and its keyword."""
     if offending is None or not hasattr(recognizer, "getTokenStream"):
         return None
     if isinstance(e, FailedPredicateException):
@@ -137,7 +129,6 @@ def _misspelled_keyword(recognizer, offending, e):
 
 
 def _before_eof(recognizer, offending):
-    """The last real token when ``offending`` is end of input, else None."""
     if offending is None or offending.type != Token.EOF or offending.tokenIndex == 0:
         return None
     if not hasattr(recognizer, "getTokenStream"):
@@ -146,8 +137,6 @@ def _before_eof(recognizer, offending):
 
 
 def _missing_before(recognizer, offending, message: str):
-    """For a message about a missing token, the last real token when
-    ``offending`` starts a later line, else None."""
     missing = message.startswith(("expected ", "missing "))
     if offending is None or not missing or not hasattr(recognizer, "getTokenStream"):
         return None
@@ -165,8 +154,7 @@ def _enclosing(recognizer, context_type):
 
 
 def _after(stream, token) -> str:
-    """How the token before ``token`` reads in "after '...'": an attribute's
-    '=' takes its name with it."""
+    """An attribute's '=' takes its name with it."""
     previous = previous_default(stream, token)
     if previous is None:
         return ""
@@ -177,7 +165,7 @@ def _after(stream, token) -> str:
 
 
 def _open_blocks(recognizer) -> list:
-    """The declarations whose block the parser is in, innermost first."""
+    """Innermost first."""
     blocks = []
     ctx = recognizer._ctx
     while ctx is not None:
@@ -203,7 +191,6 @@ def _closes_too_few(recognizer, token, blocks: list) -> bool:
 
 
 def leaves_block_open(recognizer, token) -> bool:
-    """Whether ``token`` starts a statement after a block that lacks its '}'."""
     blocks = _open_blocks(recognizer)
     return (
         bool(blocks)
@@ -232,8 +219,6 @@ def _shown(token) -> str:
 
 
 def _plain(recognizer, offending, e) -> str:
-    """A syntax error in the language's own words, chosen by what the parser
-    expected and the rule it was in."""
     stream = recognizer.getTokenStream()
     at_end = offending.type == Token.EOF
     after = _after(stream, offending)
@@ -295,8 +280,7 @@ def _plain(recognizer, offending, e) -> str:
 
 
 def _meant(recognizer, offending, e):
-    """For a syntax error whose likely cause is known, the message, the token
-    to report it at and a hint; else None."""
+    """When the likely cause is known: the message, the token to report it at and a hint."""
     scope = _view_as_scope(recognizer, offending)
     if scope is not None:
         return "'view' is a keyword", scope, None
@@ -376,7 +360,7 @@ def _follows_bare_view(recognizer, token) -> bool:
 
 
 def lacks_opening_brace(recognizer, token) -> bool:
-    """Whether ``token`` is on the first line of a view whose '{' is missing."""
+    """``token`` is on the first line of a view whose '{' is missing."""
     ctx = recognizer._ctx
     if isinstance(ctx, VellumParser.RelationshipDeclContext):
         return token.type in PLACEMENT_STARTS and _follows_bare_view(recognizer, ctx.start)
@@ -388,8 +372,6 @@ def lacks_opening_brace(recognizer, token) -> bool:
 
 
 def _keyword_as_id(recognizer, offending, previous, following):
-    """The keyword that stands where an element id starts a line, or a line of a
-    block written on one line, or None."""
     stream = recognizer.getTokenStream()
     lines_of_ids = {_LITERAL["->"], *PLACEMENT_STARTS}
     blocks = _open_blocks(recognizer)
@@ -413,8 +395,7 @@ def _keyword_as_id(recognizer, offending, previous, following):
 
 
 def _view_as_scope(recognizer, offending):
-    """The second 'view' of ``view KIND view``, which reads as a statement without
-    a kind, or None."""
+    """``view KIND view`` reads as a statement without a kind."""
     if offending is None or not isinstance(getattr(recognizer, "_ctx", None), VellumParser.ViewKindContext):
         return None
     stream = recognizer.getTokenStream()
@@ -427,7 +408,7 @@ def _view_as_scope(recognizer, offending):
 
 
 def _in_view(recognizer, offending, previous):
-    """``_meant`` for a line of a view."""
+    """Returns what ``_meant`` does."""
     stream = recognizer.getTokenStream()
     blocks = _open_blocks(recognizer)
     if not blocks or not isinstance(blocks[0], VellumParser.ViewDeclContext):
@@ -451,7 +432,7 @@ def _in_view(recognizer, offending, previous):
 
 
 def _after_view_header(stream, offending, previous):
-    """``_meant`` for what follows a view's kind or scope on its line."""
+    """Returns what ``_meant`` does."""
     words = [offending, previous]
     while len(words) < 5 and words[-1] is not None and words[-1].line == offending.line:
         words.append(previous_default(stream, words[-1]))
@@ -471,7 +452,6 @@ def _after_view_header(stream, offending, previous):
 
 
 def _closed_before(recognizer, token) -> str | None:
-    """The system or container whose '}' is the token just before ``token``."""
     previous = previous_default(recognizer.getTokenStream(), token)
     if previous is None or previous.type != _LITERAL["}"]:
         return None
@@ -492,8 +472,7 @@ def _closed_before(recognizer, token) -> str | None:
 def _lexer_message(
     source: str, line: int, column: int, msg: str
 ) -> tuple[str, str | None, int, int]:
-    """The message, suggestion, column and length for a character the lexer
-    cannot start a token with."""
+    """Returns the message, suggestion, column and length."""
     lines = source_lines(source)
     text = lines[line - 1] if line <= len(lines) else ""
     char = text[column] if column < len(text) else msg[len(_LEXER_ERROR) + 1 : -1][:1]

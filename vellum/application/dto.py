@@ -10,7 +10,7 @@ from vellum.domain.model.values import ElementId, Name, ViewId
 
 @dataclass(frozen=True)
 class SourceSpan:
-    """1-based line, 0-based column (ANTLR convention), of a declaration."""
+    """1-based ``line``, 0-based ``col`` (ANTLR convention)."""
 
     line: int
     col: int
@@ -32,7 +32,7 @@ class DiagramError:
 
 @dataclass(frozen=True)
 class DiagramNote:
-    """Context for an error, at a token it concerns: not a problem of its own."""
+    """Context for an error, not a problem of its own."""
 
     message: str
     line: int
@@ -42,7 +42,7 @@ class DiagramNote:
 
 @dataclass(frozen=True)
 class DiagramWarning:
-    """A problem that does not stop the drawing, at the relationship it concerns."""
+    """Does not stop the drawing."""
 
     message: str
     line: int
@@ -53,11 +53,8 @@ class DiagramWarning:
 
 @dataclass(frozen=True)
 class ViewSpans:
-    """``scope`` is the scope's id after ``view KIND``, or the kind when there is
-    none. ``placed`` maps each placed element to its id on its first placement
-    line. ``sides`` maps the (source, target) of each side line to its
-    ``a -> b``, and ``hidden`` each hidden element to its id. ``references`` is every id the view's lines name (placed
-    elements, their targets, hidden elements, arrow ends), in source order."""
+    """``scope`` is at the view's kind when it has no scope. ``placed`` is at each element's
+    first placement line. ``references`` is every id the view's lines name, in source order."""
 
     scope: SourceSpan
     placed: dict[ElementId, SourceSpan] = field(default_factory=dict)
@@ -68,8 +65,6 @@ class ViewSpans:
 
 @dataclass(frozen=True)
 class ZeroGap:
-    """``element`` is placed against ``target`` with ``gap=0``, at ``span``."""
-
     element: ElementId
     target: ElementId
     span: SourceSpan
@@ -77,8 +72,8 @@ class ZeroGap:
 
 @dataclass(frozen=True)
 class ParsedDiagram:
-    """``relationship_spans`` follows ``model.relationships``; ``view_spans`` has
-    every written view. ``zero_gaps`` are by view, None for the implicit one."""
+    """``relationship_spans`` follows ``model.relationships``. ``zero_gaps`` has None for the
+    implicit view."""
 
     model: C4Model
     spans: dict[ElementId, SourceSpan] = field(default_factory=dict)
@@ -92,7 +87,7 @@ class ParsedDiagram:
 
 @dataclass(frozen=True)
 class DiagramSummary:
-    """Counts of what one drawing shows, its boundaries included."""
+    """Boundaries are counted too."""
 
     people: int
     systems: int
@@ -118,8 +113,7 @@ class DiagramSummary:
 
 @dataclass(frozen=True)
 class Drawing:
-    """One view's drawing. ``key`` names it in files and links ("context-mangahub",
-    or "diagram" for the implicit view); ``label`` is its tab, empty for that one."""
+    """For the implicit view ``key`` is "diagram" and ``label`` is empty."""
 
     key: str
     label: str
@@ -156,9 +150,6 @@ class CompileResult:
 
 
 class SourceError(Exception):
-    """Raised by ``ModelSourceParser.parse`` for syntax or model errors, already
-    mapped to source positions."""
-
     def __init__(
         self, errors: tuple[DiagramError, ...], notes: tuple[DiagramNote, ...] = ()
     ) -> None:
@@ -180,8 +171,8 @@ class CheckResult:
 
 @dataclass(frozen=True)
 class AttributeReference:
-    """An attribute name and, for an enum-valued one, its allowed values; for a
-    free-form one, an example value as it is written in source."""
+    """``choices`` is for an enum-valued attribute, ``example``, as written in source, for
+    any other."""
 
     name: str
     choices: tuple[str, ...] | None = None
@@ -202,8 +193,7 @@ class PlacementReference:
 
 @dataclass(frozen=True)
 class BlockReference:
-    """The statements that hold others between ``open`` and ``close``, mapped
-    to the statement keywords allowed inside."""
+    """``holds`` maps a statement to the statement keywords allowed inside."""
 
     open: str
     close: str
@@ -212,9 +202,7 @@ class BlockReference:
 
 @dataclass(frozen=True)
 class ViewReference:
-    """How a view is written. ``kinds`` maps each view kind to the statement
-    keyword of the scope it takes, None when it takes none; ``sides`` are the
-    attributes of an arrow line inside a view."""
+    """``kinds`` maps each view kind to the keyword of the scope it takes, None for no scope."""
 
     keyword: str
     kinds: dict[str, str | None]
@@ -224,8 +212,7 @@ class ViewReference:
 
 @dataclass(frozen=True)
 class LanguageReference:
-    """``attributes`` maps each declaration kind (the statements plus
-    ``relationship``) to the attributes it accepts."""
+    """The keys of ``attributes`` are the statements plus ``relationship``."""
 
     statements: tuple[str, ...]
     attributes: dict[str, tuple[AttributeReference, ...]]

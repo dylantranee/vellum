@@ -1,6 +1,3 @@
-"""Model errors, notes and warnings name what they concern in quotes and say
-where to look, without repeating the underlined text."""
-
 import pytest
 
 THROUGH_B = (

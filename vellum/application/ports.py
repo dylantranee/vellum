@@ -19,7 +19,7 @@ class LanguageCatalog(Protocol):
 
 class SceneRenderer(Protocol):
     def render(self, scene: Scene) -> str:
-        """Return a complete SVG document that honours docs/svg-contract.md."""
+        """The SVG must honour docs/svg-contract.md."""
         ...
 
 
@@ -30,7 +30,6 @@ class TextLayout(Protocol):
     def wrap(
         self, text: str, max_width: float, font_size: float, bold: bool = False
     ) -> list[str]:
-        """Greedy word wrap so each line measures <= ``max_width``. A word
-        wider than ``max_width`` either stays on its own line or is broken
-        between characters (the estimated adapter breaks it)."""
+        """Greedy. A word wider than ``max_width`` stays whole on its own line or is broken
+        between characters, as the adapter chooses."""
         ...

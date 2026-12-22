@@ -1,4 +1,4 @@
-"""Plane geometry for layout. Origin top-left, x grows right, y grows down."""
+"""Origin top-left, x grows right, y grows down."""
 
 from __future__ import annotations
 
@@ -20,8 +20,6 @@ class Size:
 
 @dataclass(frozen=True)
 class Rect:
-    """(x, y) is the top-left corner."""
-
     x: float
     y: float
     w: float

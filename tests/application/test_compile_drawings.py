@@ -1,5 +1,3 @@
-"""A compile result holds one drawing per view; a file with no view has one."""
-
 import pytest
 
 from vellum.application.dto import CompileResult, DiagramSummary, Drawing

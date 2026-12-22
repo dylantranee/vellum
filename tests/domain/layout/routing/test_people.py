@@ -1,6 +1,3 @@
-"""OrthogonalRouter: arrows meet what is drawn of a person, and in the columns
-of a context view they leave each outer box at its middle."""
-
 from __future__ import annotations
 
 import math

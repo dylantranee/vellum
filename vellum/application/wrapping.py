@@ -8,9 +8,8 @@ def has_lone_word(lines: list[str]) -> bool:
 
 
 def wrap_in_company(text: TextLayout, paragraph: str, max_width: float, size: float) -> list[str]:
-    """``paragraph`` wrapped as ``text`` does it, unless that leaves a word alone on
-    a line: then broken elsewhere, in as many lines, so that the fewest words are
-    alone and the lines are as even as they can be."""
+    """As ``text`` wraps it, unless that leaves a word alone: then in as many lines, with the
+    fewest words alone."""
     lines = text.wrap(paragraph, max_width, size)
     words = paragraph.split()
     if not has_lone_word(lines) or any(text.measure(w, size) > max_width for w in words):

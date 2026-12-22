@@ -13,10 +13,8 @@ from vellum.domain.layout.geometry import Side, Size
 
 @dataclass(frozen=True)
 class TextLine:
-    """One rendered line. ``baseline`` is measured from the top of its block.
-
-    ``role`` is one of: "name", "meta", "desc", "label".
-    """
+    """``baseline`` is measured from the top of the block; ``role`` is "name", "meta",
+    "desc" or "label"."""
 
     text: str
     role: str
@@ -103,17 +101,12 @@ AxisConstraint = DirectionalConstraint | AlignedConstraint | AbsoluteConstraint
 
 @dataclass(frozen=True)
 class LayoutNode:
-    """A sized node. ``kind`` is "person" | "system" | "container" | "component";
-    ``shape`` is "person" | "box" | "terminal" | "browser" | "database" | "component".
+    """``kind`` is "person" | "system" | "container" | "component"; ``shape`` is
+    "person" | "box" | "terminal" | "browser" | "database" | "component".
 
-    ``column`` is where the node goes when it has no constraint: a stack at that
-    position, left to right from 0, centred on the stack of column 1 and level with
-    the other columns that hold as many. It moves
-    down there when a placed node has its spot. A node placed only by its height
-    stays there too. With None it goes in the row.
-    Either every node of a problem has a column or none has.
-
-    ``color`` and ``text`` pass through layout untouched into the ``Scene``.
+    ``column``, left to right from 0, is where the node goes when it has no constraint
+    or only one on its height; without a column it goes in the row. Either every node
+    of a problem has a column or none has.
     """
 
     id: str
@@ -129,11 +122,10 @@ class LayoutNode:
 
 @dataclass(frozen=True)
 class LayoutBoundary:
-    """A boundary around ``members`` (node ids) and around every boundary whose
-    ``parent`` is this one's id; a nested boundary's members are listed only on it.
+    """A nested boundary's members are listed only on it, not on its ``parent``.
 
-    ``kind`` is the word for it in errors, "system", "container" or "group". The
-    id of a group is its name in quotes, which no other id can be.
+    ``kind`` is "system", "container" or "group". The id of a group is its name in
+    quotes, which no other id can be.
     """
 
     id: str
@@ -157,14 +149,12 @@ class LayoutEdge:
 
 @dataclass(frozen=True)
 class LayoutProblem:
-    """``grouped`` governs the row of nodes with neither a constraint nor a
-    column. With it the row keeps each boundary's members together and leaves
-    80 px per boundary line crossed, and once some nodes are placed, those that
-    nothing is placed against go below all the placed ones. Without it the row
-    is every such node in order, from the origin.
+    """``grouped`` keeps each boundary's members together in the row of nodes with neither
+    a constraint nor a column, with 80 px more per boundary line crossed, and puts those
+    that nothing is placed against below the placed ones.
 
-    ``beside`` are the nodes that stand in a column left of the row when no node is
-    placed, with the row level with the first of them; None keeps them in the row.
+    ``beside`` stand in a column left of the row when no node is placed; None keeps
+    them in the row.
     """
 
     nodes: tuple[LayoutNode, ...]

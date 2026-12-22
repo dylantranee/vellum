@@ -1,6 +1,3 @@
-"""The attribute tables the parser validates with and the language catalog
-describes, keyed by the generated parser's declaration contexts."""
-
 from __future__ import annotations
 
 from vellum.adapters.antlr.generated.VellumParser import VellumParser

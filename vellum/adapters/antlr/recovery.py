@@ -1,6 +1,5 @@
-"""Statement-level error recovery: after a syntax error the parser skips to the
-next line that starts a statement, and only the first error of each statement
-is kept, so every broken statement is reported once and nothing cascades."""
+"""After a syntax error the parser skips to the next line that starts a statement, and
+only the first error of each statement is kept, so nothing cascades."""
 
 from __future__ import annotations
 
@@ -37,10 +36,7 @@ _LOOPS = (ATNState.STAR_LOOP_BACK, ATNState.PLUS_LOOP_BACK, ATNState.STAR_LOOP_E
 
 
 def _starts_statement(stream, token) -> bool:
-    """Whether ``token`` opens a statement: it is the first token on its line
-    and is a statement keyword, '}', or an id not followed by '=' (a
-    relationship, or a misspelt keyword; a property line starts ``name=``).
-    ``stream`` must be filled."""
+    """An id before '=' starts a property line instead. ``stream`` must be filled."""
     if not first_on_line(stream, token):
         return False
     if token.type in _KEYWORD_STARTS:
@@ -52,8 +48,7 @@ def _starts_statement(stream, token) -> bool:
 
 
 def mark_relationship_sources(stream) -> None:
-    """Retype each id that starts a line and is followed by '->' as a SOURCE,
-    which only a relationship accepts. ``stream`` must be filled."""
+    """Only a relationship accepts a SOURCE. ``stream`` must be filled."""
     tokens = [t for t in stream.tokens if t.channel == Token.DEFAULT_CHANNEL]
     arrow = _LITERAL["->"]
     for previous, token, following in zip([None, *tokens], tokens, tokens[1:]):
@@ -66,8 +61,7 @@ def mark_relationship_sources(stream) -> None:
 
 
 def mark_view_scopes(stream) -> None:
-    """Retype the id after ``view KIND``, all on one line, as a SCOPE.
-    ``stream`` must be filled."""
+    """``stream`` must be filled."""
     tokens = [t for t in stream.tokens if t.channel == Token.DEFAULT_CHANNEL]
     for view, kind, scope in zip(tokens, tokens[1:], tokens[2:]):
         if (
@@ -79,9 +73,8 @@ def mark_view_scopes(stream) -> None:
 
 
 def mark_view_lines(stream) -> None:
-    """Retype the id of a view's ``ID placement`` line as a SOURCE when the line
-    before lacks its last id, which would otherwise take it. The recovery gives
-    its type back. ``stream`` must be filled."""
+    """A line that lacks its last id would otherwise take the next line's. The recovery gives
+    the type back. ``stream`` must be filled."""
     tokens = [t for t in stream.tokens if t.channel == Token.DEFAULT_CHANNEL]
     lacks_id = {_LITERAL["->"], _LITERAL["hide"], *(PLACEMENT_STARTS - {VellumParser.AXIS})}
     in_view = view_ahead = False
@@ -117,7 +110,7 @@ class StatementRecovery(DefaultErrorStrategy):
         self._unclosed_before: int | None = None
 
     def closing_braces_from(self, token) -> int:
-        """How many '}' from ``token`` on close a '{' before it."""
+        """Only those that close a '{' before ``token``."""
         if self._closing_braces is None:
             counts = [0]
             for other in reversed(self._stream.tokens):
@@ -196,8 +189,7 @@ class StatementRecovery(DefaultErrorStrategy):
                 return
 
     def _unmatched_brace_after_an_error(self, recognizer) -> bool:
-        """A '}' outside any block after an earlier error most likely closes a
-        block whose opening line is the broken one."""
+        """It most likely closes a block whose opening line is the broken one."""
         token = recognizer.getCurrentToken()
         if token.type != _LITERAL["}"] or not isinstance(recognizer._ctx, VellumParser.DiagramContext):
             return False
@@ -207,7 +199,6 @@ class StatementRecovery(DefaultErrorStrategy):
         )
 
     def _skip(self, recognizer, to_block: bool = False) -> None:
-        """Skip to the next statement or, with ``to_block``, to a '{' before it."""
         stream = recognizer.getTokenStream()
         while stream.LA(1) != Token.EOF and not _starts_statement(stream, stream.LT(1)):
             if to_block and stream.LA(1) == _LITERAL["{"]:
@@ -215,8 +206,8 @@ class StatementRecovery(DefaultErrorStrategy):
             self._drop(recognizer)
 
     def _drop(self, recognizer) -> None:
-        """Skip one token, or a whole block if its lines would be errors outside
-        it. Those of a system or a group are not, so a broken one's are still checked."""
+        """A whole block goes if its lines would be errors outside it; those of a system or a
+        group would not, so they are still checked."""
         stream = recognizer.getTokenStream()
         whole = stream.LA(1) == _LITERAL["{"] and stream.LA(2) not in _HELD
         recognizer.consume()
@@ -224,8 +215,7 @@ class StatementRecovery(DefaultErrorStrategy):
             self._drop_block(recognizer)
 
     def _drop_block(self, recognizer) -> None:
-        """Skip the rest of an open block and its '}', or to a statement that
-        shows it has none."""
+        """Stops at a statement that shows the block has no '}'."""
         stream = recognizer.getTokenStream()
         depth = 1
         while depth and stream.LA(1) != Token.EOF:
@@ -237,8 +227,7 @@ class StatementRecovery(DefaultErrorStrategy):
 
 
 def _after_broken_view(stream) -> bool:
-    """Whether the next token starts a line of a view whose statement, on the
-    line before, was broken where its '{' belongs."""
+    """The line before is a view statement that broke where its '{' belongs."""
     token = stream.LT(1)
     if token.type != _LITERAL["hide"] and not (
         token.type == VellumParser.ID and stream.LA(2) in PLACEMENT_STARTS
@@ -253,7 +242,6 @@ def _after_broken_view(stream) -> bool:
 
 
 def _in_block_header(ctx) -> bool:
-    """Whether ``ctx`` is a part of a system, container or view before its '{'."""
     holder = ctx.parentCtx
     while holder is not None and type(holder) not in BLOCKS:
         holder = holder.parentCtx
@@ -261,8 +249,7 @@ def _in_block_header(ctx) -> bool:
 
 
 def _foreign_comment_end(source: str, at: int) -> int | None:
-    """Where a comment in another language's syntax that starts at ``at`` ends:
-    a '/* */' block, or a '#' line. None if no such comment starts there."""
+    """None if no '/* */' or '#' comment starts at ``at``."""
     line_end = source.find("\n", at)
     line_end = len(source) if line_end < 0 else line_end
     if source.startswith("/*", at):
@@ -275,8 +262,7 @@ def _foreign_comment_end(source: str, at: int) -> int | None:
 
 
 def _hash_words(source: str, stream) -> list[DiagramError]:
-    """A '#' comment whose first word lexes as a color, '#todo', at the start
-    of a line that does not continue an attribute's '='."""
+    """'#' comments whose first word lexes as a color, such as '#todo'."""
     return [
         DiagramError(
             "unexpected character '#'",
@@ -301,10 +287,8 @@ def _after_equals(stream, token) -> bool:
 def hide_foreign_comments(
     source: str, lexer_errors: list[DiagramError], stream
 ) -> tuple[list[DiagramError], list[tuple[int, int]]]:
-    """Move a '#' or '/* */' comment's tokens off the default channel, so the
-    parser reads past it, and keep only the comment's first lexer error.
-    Returns the errors kept and the position of each comment. ``stream`` must
-    be filled."""
+    """Takes the comments off the default channel, so the parser reads past them, and keeps
+    one lexer error for each. Also returns their positions. ``stream`` must be filled."""
     offsets = line_offsets(source)
     spans: list[tuple[int, int]] = []
     kept: list[DiagramError] = []
@@ -339,9 +323,7 @@ def one_per_statement(
     stream,
     comments: list[tuple[int, int]] = (),
 ) -> list[DiagramError]:
-    """One error per statement or foreign comment, in source order: its first
-    lexer error, since the parser trips over what the lexer dropped, else its
-    first parser error."""
+    """A lexer error wins, since the parser trips over what the lexer dropped."""
     starts = [
         (token.line, token.column + 1)
         for token in stream.tokens

@@ -1,10 +1,4 @@
-"""Blames a misspelt declaration instead of its references (docs/language.md,
-"When errors are reported").
-
-When two or more references use one undeclared name and a single declared id
-is its near miss, with fewer references of its own, the error goes on that
-declaration and each reference gets a note. Otherwise the errors stay at the
-references and the near miss's declaration gets a note."""
+"""The rule is in docs/language.md, "When errors are reported"."""
 
 from __future__ import annotations
 
@@ -39,8 +33,7 @@ def blame_declarations(
     references: Counter[str],
     source: str,
 ) -> tuple[list[DiagramError], list[DiagramNote]]:
-    """``errors`` with misspelt declarations blamed, and the notes that go with
-    them. ``spans`` and ``references`` are keyed by declared id."""
+    """``spans`` and ``references`` are keyed by declared id."""
     by_name: dict[str, list[DiagramError]] = {}
     for reference in unknown:
         by_name.setdefault(reference.name, []).append(reference.error)

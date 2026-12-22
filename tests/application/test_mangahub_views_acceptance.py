@@ -1,7 +1,6 @@
-"""MangaHub acceptance: the context and components views of examples/mangahub.c4
-against docs/reference/mangahub-context.png and mangahub-backend-components.png,
-and the TUI client's components against the diagram of them in MangaHub's own
-architecture page. Every expected fact is read off those, not off Vellum."""
+"""Every expected fact is read off docs/reference/mangahub-context.png,
+mangahub-backend-components.png and the diagram of the TUI client's components in
+MangaHub's own architecture page, not off Vellum."""
 
 from pathlib import Path
 
@@ -212,7 +211,7 @@ def test_the_tui_client_has_twelve_arrows_with_their_labels(tui_client):
 
 
 def _crosses(points, x, y, right, bottom) -> bool:
-    """Whether the path enters the box by more than the SVG's rounding."""
+    """By more than the SVG's rounding."""
     return any(
         min(p[0], q[0]) < right - 0.1
         and max(p[0], q[0]) > x + 0.1

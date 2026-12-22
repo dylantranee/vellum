@@ -37,9 +37,7 @@ class UnknownElement(ModelError):
 
 
 class SystemReference(ModelError):
-    """``element_id``, a system or a container, is a boundary where it is used,
-    not a box. ``use`` says how it was referenced: "relate to", "relate from",
-    "place against", "place" or "hide"."""
+    """``use`` is "relate to", "relate from", "place against", "place" or "hide"."""
 
     def __init__(
         self,
@@ -116,8 +114,7 @@ class InvalidColor(ModelError):
 
 
 class NotInView(ModelError):
-    """A line names ``element_id``, which its view does not show. ``view`` is None
-    for a component placed, or placed against, outside a view."""
+    """``view`` is None for a component placed, or placed against, outside a view."""
 
     def __init__(self, element_id: ElementId, view: ViewId | None) -> None:
         super().__init__(
@@ -152,8 +149,6 @@ class UnknownViewKind(ModelError):
 
 
 class WrongScope(ModelError):
-    """``actual`` is the kind of ``scope``; both are None when it is missing."""
-
     def __init__(
         self, kind: ViewKind, scope: ElementId | None, actual: ElementKind | None
     ) -> None:
@@ -196,7 +191,7 @@ class TooManyViews(ModelError):
 
 
 class UnknownView(ModelError):
-    """The caller used a view it never added: a bug, not a mistake in the source."""
+    """A bug in the caller, not a mistake in the source."""
 
     def __init__(self, view: ViewId | None) -> None:
         super().__init__(f"unknown view {view}", ())

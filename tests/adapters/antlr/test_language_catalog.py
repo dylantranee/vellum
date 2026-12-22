@@ -1,7 +1,3 @@
-"""The language catalog describes the vocabulary the parser accepts, for the
-playground's cheat sheet. It is built from the generated parser and the
-parser's own attribute tables, so it cannot drift from what parses."""
-
 import re
 from pathlib import Path
 

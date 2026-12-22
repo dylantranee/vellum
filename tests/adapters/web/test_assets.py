@@ -1,6 +1,3 @@
-"""Built frontend files: pages link the content-hashed names from the build's
-manifest, hashed files are cached for good, everything else revalidates."""
-
 import json
 import re
 

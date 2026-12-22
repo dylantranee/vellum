@@ -1,5 +1,4 @@
-"""What each kind of written view shows. The model below is small enough to read
-every expected fact off it by hand."""
+"""The model below is small enough to read every expected fact off it by hand."""
 
 import pytest
 
@@ -35,7 +34,6 @@ COMPONENTS = ViewId(ViewKind.COMPONENTS, eid("api"))
 
 @pytest.fixture
 def model() -> C4Model:
-    """bank and post are systems beside shop; proxy is a container in no system."""
     model = C4Model()
     model.use_views()
     model.add_system(eid("bank"), Name("Bank"))

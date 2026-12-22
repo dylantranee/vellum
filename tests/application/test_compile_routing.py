@@ -1,6 +1,4 @@
-"""Routing through the full pipeline, asserted as relations between the
-rendered nodes and paths. Exact coordinates are the router's tests' job
-(tests/domain/layout/routing)."""
+"""Exact coordinates are the router's tests' job (tests/domain/layout/routing)."""
 
 import re
 

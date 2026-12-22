@@ -1,6 +1,3 @@
-"""The compile result summarises the parsed model: the counts the playground's
-title block shows come from the application layer, not the browser."""
-
 from pathlib import Path
 
 from vellum.application.dto import DiagramSummary

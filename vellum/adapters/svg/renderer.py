@@ -1,4 +1,4 @@
-"""``SceneRenderer`` adapter: hand-written SVG honouring docs/svg-contract.md."""
+"""The output honours docs/svg-contract.md."""
 
 from __future__ import annotations
 
@@ -131,8 +131,7 @@ def _database(node: SceneNode) -> str:
 
 
 def _bar_tops(rect: Rect, left_ends: Sequence[float]) -> tuple[float, float]:
-    """The heights of the component icon's two bars: near the top, or below the
-    arrowheads on the left edge, at ``left_ends``, that they would cover."""
+    """Below the arrowheads on the left edge, at ``left_ends``, that the bars would cover."""
     first = rect.y + 8
     room = _ARROWHEAD / 2 + 2
     y, tops = first, []
@@ -179,7 +178,6 @@ def _node(node: SceneNode, left_ends: Sequence[float]) -> str:
 
 
 def _left_ends(scene: Scene) -> dict[str, list[float]]:
-    """The heights at which arrows end on each node's left edge."""
     left = {n.id: n.rect.left for n in scene.nodes}
     ends: dict[str, list[float]] = {id: [] for id in left}
     for route in scene.edges:
@@ -267,7 +265,6 @@ def _label(key: str, route: Route) -> str:
 
 
 def _label_keys(routes: tuple[Route, ...]) -> list[str]:
-    """``SRC->DST``, with ``#n`` appended from the second repeat of a pair on."""
     seen: dict[str, int] = {}
     keys = []
     for route in routes:

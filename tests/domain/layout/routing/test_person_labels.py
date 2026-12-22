@@ -1,6 +1,3 @@
-"""OrthogonalRouter: the label of an arrow from a person that crosses a boundary
-stays outside it."""
-
 from __future__ import annotations
 
 import pytest

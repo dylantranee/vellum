@@ -1,7 +1,5 @@
-"""The markup the page's scripts and the browser checks rely on, against
-docs/design.md ("Playground"). Layout, colour and behaviour are checked in the
-browser, not here.
-"""
+"""Expected markup comes from docs/design.md ("Playground"). Layout, colour and
+behaviour are checked in the browser, not here."""
 
 from __future__ import annotations
 
@@ -83,7 +81,6 @@ def body(page) -> Element:
 
 
 def _button_named(root: Element, name: str) -> Element:
-    """The one button or link whose accessible name is `name` (aria-label, else text)."""
     found = root.find_all(
         lambda e: e.tag in {"button", "a"} and (e.attrs.get("aria-label") or e.text) == name
     )
@@ -300,7 +297,7 @@ def test_share_sits_at_the_right_end_of_the_file_tab_strip(page):
 
 
 def _label(item):
-    """A menu item's name; the copies also hold their "Copied" label, hidden until a copy."""
+    """The copies also hold their "Copied" label, hidden until a copy."""
     idle = item.find_all(lambda e: e.has_class("copy-idle"))
     return idle[0].text if idle else item.text
 

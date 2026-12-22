@@ -1,7 +1,3 @@
-"""The Syntax panel shows an example value after each free-form attribute. The
-examples come from the catalog, so each one must still compile: a source that
-uses it goes through the real use case with no errors."""
-
 import pytest
 
 from vellum.adapters.antlr.catalog import AntlrLanguageCatalog

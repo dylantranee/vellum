@@ -49,7 +49,6 @@ def test_a_component_is_a_box_with_its_type_line(doc):
 
 
 def _bars(box) -> list:
-    """The two small bars of the UML component icon."""
     return [r for r in box.el if r.tag.endswith("rect")][1:]
 
 

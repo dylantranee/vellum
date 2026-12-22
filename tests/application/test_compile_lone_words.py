@@ -1,5 +1,4 @@
-"""A wrapped description or label never leaves a word alone on a line when it
-can be avoided. In the fake text layout every character is 10px wide."""
+"""In the fake text layout every character is 10px wide."""
 
 import pytest
 

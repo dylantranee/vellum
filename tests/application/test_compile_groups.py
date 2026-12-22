@@ -1,6 +1,3 @@
-"""``group "Name" { ... }``: a dotted box in a landscape around the people and
-systems of one organisation."""
-
 import pytest
 
 from tests.svgquery import label_rect, parse_svg
