@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
@@ -86,9 +87,11 @@ class Edge:
 
     @property
     def points(self) -> list[tuple[float, float]]:
-        """The vertices of the ``M x y L x y ...`` path."""
-        tokens = self.d.split()
-        return [(float(tokens[i + 1]), float(tokens[i + 2])) for i in range(0, len(tokens), 3)]
+        """The ends of the path and, between them, the corner of each rounded bend."""
+        commands = re.findall(r"([MLQ])([-\d. ]+)", self.d)
+        assert "".join(c for c, _ in commands) == "M" + "LQ" * self.bends + "L"
+        numbers = [tuple(map(float, n.split())) for _, n in commands]
+        return [numbers[0], *(n[:2] for n in numbers[2:-1:2]), numbers[-1]]
 
 
 def tspan_lines(el: ET.Element, role: str | None = None) -> list[str]:

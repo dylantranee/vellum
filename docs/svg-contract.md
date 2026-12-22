@@ -66,12 +66,14 @@ The label sits at the bottom-left inside the boundary.
 
 ```xml
 <path class="vellum-edge" data-from="SRC" data-to="DST" data-bends="N"
-      d="M x0 y0 L x1 y1 ..." stroke-dasharray="..." marker-end="url(#vellum-arrow)"/>
+      d="M x0 y0 L x1 y1 Q cx cy x2 y2 L x3 y3 ..." stroke-dasharray="..." marker-end="url(#vellum-arrow)"/>
 ```
 
-- `d` uses only absolute `M` and `L` commands; the first point is on the
-  source border and the last on the target border.
-- `data-bends` = number of points in `d` minus 2.
+- `d` uses only absolute `M`, `L` and `Q` commands; the first point is on the
+  outline drawn for the source and the last on that of the target.
+- Each bend is a `Q` curve whose control point is the corner it rounds, 10 px
+  from it on both sides, or half of the shorter part when that is under 20 px.
+- `data-bends` = number of `Q` commands in `d`.
 - Every edge is dashed and has `marker-end="url(#vellum-arrow)"`.
 
 ## Edge labels

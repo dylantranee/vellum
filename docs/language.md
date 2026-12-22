@@ -188,7 +188,8 @@ Elements with no constraint at all go here:
 - In a file with no view, left to right in one row.
 - In a `context` view, in three columns 230 px apart: people on the left, the
   scope in the middle, everything else on the right. Each column is stacked 80 px
-  apart and centred on the same line. An unplaced box keeps its column when others
+  apart and centred on the same line. When the left and the right hold as many
+  boxes and none is placed, the boxes stand level in pairs. An unplaced box keeps its column when others
   are placed. If its spot is taken, it moves down in that column until it is clear,
   with the unplaced boxes after it below it. A box placed only by its height
   (`y: 400`, `align-top`, `align-middle` or `align-bottom`) also keeps its column.
@@ -208,6 +209,13 @@ placed onto a boundary, or the member whose placement grew its boundary onto a
 node or another boundary. In a view, that is the first line that places the
 element, or the view's scope when no line does.
 
+The middle of a person, for `align-middle`, `right-of` and `left-of`, is the
+middle of the body, without the head.
+
+A description wraps at 200 px. No word of it, or of an arrow's label, stands alone
+on a line when another line break, or a box up to 40 px wider, prevents it. People in one drawing
+grow for this together.
+
 ## Relationships
 
 `source -> target "Description" tech="..." from=SIDE to=SIDE`
@@ -226,6 +234,11 @@ arrows between the same elements need different descriptions. Routing is automat
 - **Z-shape** (two bends) through the midline between the two boxes, when both
   L-shapes would cross a node. If every option crosses a node, Vellum keeps the
   first L and prints a warning.
+- In a `context` view, an arrow between neighbouring columns leaves the outer
+  box at the middle of its side and bends 32 px from the scope. Where several
+  would share that bend, the next ones bend 14 px further out.
+- Bends are rounded. An arrow meets a person at the body, the head or the
+  shoulder, never in the empty space beside the head.
 - `from=` and `to=` force the sides. Perpendicular sides give an L, opposite
   sides a Z, and the same side a U that runs 20 px outside it. When that shape
   would run through either box, the arrow leaves its side, goes around the

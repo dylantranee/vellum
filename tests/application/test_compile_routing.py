@@ -2,6 +2,8 @@
 rendered nodes and paths. Exact coordinates are the router's tests' job
 (tests/domain/layout/routing)."""
 
+import re
+
 import pytest
 
 from tests.svgquery import label_rect, parse_svg
@@ -133,3 +135,34 @@ def test_forced_sides_facing_away_route_around_both_boxes(compile_diagram):
     assert _on_right(edge.points[-1], b)
     assert not _runs_through(edge.points, a)
     assert not _runs_through(edge.points, b)
+
+
+def _numbers(d):
+    return [tuple(map(float, part.split())) for part in re.findall(r"[-\d. ]+", d)]
+
+
+def test_a_bend_is_a_curve_of_10px(compile_diagram):
+    result = compile_diagram.execute(DIAGONAL + 'a -> b "Uses"\n')
+
+    [edge] = parse_svg(result.svg).edges()
+    (x, y) = edge.points[1]
+    _, before, curve, _ = _numbers(edge.d)
+    assert before == pytest.approx((x - 10, y))
+    assert curve == pytest.approx((x, y, x, y + 10))
+
+
+def test_a_bend_takes_at_most_half_of_a_short_part(compile_diagram):
+    # The arrow steps down 16px, so each of its two curves gets 8px of that.
+    result = compile_diagram.execute(
+        'container a "A"\ncontainer b "B" x: right-of a gap=200 y: 16\n'
+        'a -> b "Uses" from=right to=left\n'
+    )
+
+    [edge] = parse_svg(result.svg).edges()
+    _, before, first, between, second, _ = _numbers(edge.d)
+    (x, y0), (_, y1) = edge.points[1:3]
+    assert y1 - y0 == pytest.approx(16)
+    assert first == pytest.approx((x, y0, x, y0 + 8))
+    assert before == pytest.approx((x - 8, y0))
+    assert between == pytest.approx((x, y1 - 8))
+    assert second == pytest.approx((x, y1, x + 8, y1))

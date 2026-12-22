@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from xml.sax.saxutils import escape, quoteattr
 
-from vellum.domain.layout.geometry import Rect
+from vellum.domain.layout.geometry import Point, Rect
 from vellum.domain.layout.metrics import (
     BOUNDARY_LABEL_INSET,
     BROWSER_TITLE_BAR,
@@ -28,6 +28,7 @@ FONT_STACK = "Inter, Helvetica, Arial, sans-serif"
 EDGE_COLOR = "#444444"
 LABEL_COLOR = "#444444"
 _ARROWHEAD = 12
+_BEND_RADIUS = 10
 
 # An open chevron: two strokes meeting at the tip, nothing filled.
 _DEFS = (
@@ -210,10 +211,30 @@ def _boundary(boundary: SceneBoundary) -> str:
     )
 
 
-def _edge(route: Route) -> str:
-    d = " ".join(
-        f"{'M' if i == 0 else 'L'} {_n(p.x)} {_n(p.y)}" for i, p in enumerate(route.points)
+def _length(p: Point, q: Point) -> float:
+    return abs(q.x - p.x) + abs(q.y - p.y)
+
+
+def _towards(corner: Point, other: Point, distance: float) -> Point:
+    length = _length(corner, other)
+    part = distance / length if length else 0.0
+    return Point(
+        corner.x + (other.x - corner.x) * part, corner.y + (other.y - corner.y) * part
     )
+
+
+def _path_data(points: Sequence[Point]) -> str:
+    d = f"M {_n(points[0].x)} {_n(points[0].y)}"
+    for before, corner, after in zip(points, points[1:], points[2:]):
+        radius = min(_BEND_RADIUS, _length(before, corner) / 2, _length(corner, after) / 2)
+        start, end = _towards(corner, before, radius), _towards(corner, after, radius)
+        d += f" L {_n(start.x)} {_n(start.y)}"
+        d += f" Q {_n(corner.x)} {_n(corner.y)} {_n(end.x)} {_n(end.y)}"
+    return f"{d} L {_n(points[-1].x)} {_n(points[-1].y)}"
+
+
+def _edge(route: Route) -> str:
+    d = _path_data(route.points)
     return (
         f'<path class="vellum-edge" data-from={quoteattr(route.source)}'
         f' data-to={quoteattr(route.target)} data-bends="{route.bends}" d="{d}"'
