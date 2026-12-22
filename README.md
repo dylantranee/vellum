@@ -1,5 +1,7 @@
 # Vellum
 
+Try it at https://vellum-production-7e546254.up.railway.app
+
 Vellum is a small declarative language for C4 context, container and component
 diagrams, compiled to SVG.
 You say what each element is and where it sits relative to the others
@@ -200,6 +202,20 @@ docker run --rm -p 5050:5050 vellum
 
 Then open http://localhost:5050. CI builds the same image on every push and
 pull request, and publishes it to `ghcr.io/<owner>/vellum` on pushes to `main`.
+
+## Deployment
+
+The site runs on Railway as one instance built from the `Dockerfile`. Each push to
+`main` is deployed once CI passes, and goes live when `GET /healthz` answers.
+
+The service needs two variables:
+
+- `PORT=5050`, the port the image serves on, which Railway checks.
+- `FORWARDED_ALLOW_IPS=*`, so that link previews use the `https` address Railway
+  forwards. Set it only behind a proxy.
+
+To roll back, open the three-dot menu of an earlier deployment in the Railway
+dashboard, or revert the merge on `main`.
 
 ## Project layout
 
