@@ -134,8 +134,8 @@ def test_the_subhead_is_the_design_copy(page):
     hero = page.find("section", id="hero")
 
     assert hero.find("p", cls="subhead").words() == (
-        "Say what each element is and where it sits. Vellum sizes the boxes, draws the system "
-        "boundary and routes the arrows into a C4 container diagram."
+        "Say what each element is and where it sits. Vellum sizes the boxes and routes the arrows "
+        "into C4 context, container and component diagrams."
     )
 
 
@@ -196,6 +196,7 @@ def test_the_sections_come_in_the_design_order(page):
     assert headings == [
         "How it works",
         "What the playground does for you",
+        "One model, every level",
         "Examples",
         "How Vellum differs",
         "Mistakes in plain words",
@@ -245,6 +246,59 @@ def test_the_download_clip_opens_the_playgrounds_download_menu(page, client):
     ]
     assert _menu_labels(clip.find(cls="clip-menu").find_all(cls="clip-item")) == _menu_labels(
         playground.find(id="download-menu").find_all(role="menuitem")
+    )
+
+
+def test_every_level_says_what_a_view_statement_does(page):
+    section = page.find("section", id="levels")
+
+    assert section.find("p", cls="lead").words() == (
+        "Declare each element once. Each view statement draws it at one level: "
+        "context, containers or components."
+    )
+
+
+def test_every_level_draws_the_views_of_the_code_beside_it(page, client):
+    section = page.find("section", id="levels")
+    source = section.find("pre").text()
+    compiled = client.post("/compile", json={"source": source}).json()
+
+    assert compiled["warnings"] == []
+    assert [(d["key"], d["label"]) for d in compiled["drawings"]] == [
+        ("context-mangahub", "Context"), ("containers-mangahub", "Containers"), ("components-backend", "Backend"),
+    ]
+    panels = section.find_all(role="tabpanel")
+    assert len(panels) == len(compiled["drawings"])
+    for panel, drawing in zip(panels, compiled["drawings"], strict=True):
+        shown = {g.attrs["data-id"] for g in panel.find_all("g") if "data-id" in g.attrs}
+        assert shown == {g.attrs["data-id"] for g in parse(drawing["svg"]).find_all("g") if "data-id" in g.attrs}
+
+
+def test_every_level_has_a_tab_per_drawing_and_starts_on_the_containers(page):
+    section = page.find("section", id="levels")
+    tabs = section.find(role="tablist").find_all(role="tab")
+    panels = section.find_all(role="tabpanel")
+
+    assert [tab.words() for tab in tabs] == ["Context", "Containers", "Components"]
+    assert [tab.attrs["aria-selected"] for tab in tabs] == ["false", "true", "false"]
+    assert [tab.attrs["aria-controls"] for tab in tabs] == [panel.attrs["id"] for panel in panels]
+    assert [panel.attrs["aria-labelledby"] for panel in panels] == [tab.attrs["id"] for tab in tabs]
+    assert ["hidden" in panel.attrs for panel in panels] == [True, False, True]
+
+
+def test_every_level_shows_no_tabs_until_the_script_can_switch_them(page):
+    assert "hidden" in page.find("section", id="levels").find(role="tablist").attrs
+
+
+def test_the_page_uses_no_id_twice(page):
+    ids = [n.attrs["id"] for n in page.iter() if "id" in n.attrs]
+
+    assert len(ids) == len(set(ids))
+
+
+def test_the_comparison_lead_says_what_sets_vellum_apart(page):
+    assert page.find("section", id="differs").find("p", cls="lead").words() == (
+        "Other diagram-as-code tools draw C4 too. Vellum places each element where you say."
     )
 
 

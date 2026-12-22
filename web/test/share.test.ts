@@ -3,7 +3,7 @@
 // by hand, never by a fixture the code produced.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { shareHash, sourceFromHash } from "../src/core/share.ts";
+import { shareHash, sourceFromHash, viewFromHash } from "../src/core/share.ts";
 
 const MANGAHUB = `person reader "Reader" desc="Tracks manga and chats."
 
@@ -61,4 +61,16 @@ test("a malformed fragment is null, not an error", async () => {
   for (const hash of malformed) {
     assert.equal(await sourceFromHash(hash), null, hash);
   }
+});
+
+test("the open drawing travels as &v= after the source", async () => {
+  const hash = await shareHash(MANGAHUB, "context-mangahub");
+  assert.match(hash, /^#s=[A-Za-z0-9_-]+&v=context-mangahub$/);
+  assert.equal(await sourceFromHash(hash), MANGAHUB);
+  assert.equal(viewFromHash(hash), "context-mangahub");
+});
+
+test("an old link names no drawing", () => {
+  assert.equal(viewFromHash("#s=AQIA_f9oaQ"), null);
+  assert.equal(viewFromHash("#s=AQIA_f9oaQ&v="), null);
 });

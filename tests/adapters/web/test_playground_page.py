@@ -149,6 +149,23 @@ def test_zoom_has_out_level_in_and_fit(page):
     assert page.by_id("zoom-fit").attrs["aria-label"] == "Fit to screen"
 
 
+def test_the_view_tabs_wait_hidden_before_the_drawing_for_a_file_with_several(page):
+    views = page.by_id("views")
+    assert "hidden" in views.attrs
+    assert views.attrs["data-components"] == "Components"
+    [tablist] = views.find_all(lambda e: e.attrs.get("role") == "tablist")
+    assert tablist.attrs["aria-label"] == "Views"
+    [shared] = tablist.find_all(lambda e: e.attrs.get("role") == "tab")
+    assert (shared.attrs["aria-haspopup"], shared.attrs["aria-expanded"]) == ("menu", "false")
+    assert page.by_id(shared.attrs["aria-controls"]).has_class("sheet-viewport")
+    [menu] = views.find_all(lambda e: e.attrs.get("role") == "menu")
+    assert menu.attrs["aria-labelledby"] == shared.attrs["id"]
+    assert menu not in list(tablist.iter())
+
+    ids = [e.attrs.get("id") for e in page.by_id("workspace").iter()]
+    assert ids.index("views") < ids.index("sheet")
+
+
 def test_download_opens_a_menu_of_the_source_the_drawing_and_the_copies(page):
     download = page.by_id("download")
     assert download.text == "Download"

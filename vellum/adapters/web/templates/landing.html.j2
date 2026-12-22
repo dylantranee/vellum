@@ -1,5 +1,5 @@
 {#- Context: hero {source, svg}, examples [{stem, title, source, svg}] for
-    mangahub, shop and blog, mistake {name, source, error: DiagramError, line: (before, span, after)},
+    mangahub, shop and blog, levels {source, drawings: [{label, svg}]}, mistake {name, source, error: DiagramError, line: (before, span, after)},
     blocks: the language's block braces {open, close}.
 
     Every drawing is the compiler's own SVG. Each inline copy gets its own arrow
@@ -62,7 +62,7 @@
     <div class="hero-text">
       <h1>Describe your <span class="nowrap"><span class="word-pill"><span class="word">architecture</span><span class="word" aria-hidden="true">containers</span><span class="word" aria-hidden="true">systems</span></span>.</span><br>
         Vellum draws the diagram.</h1>
-      <p class="subhead">Say what each element is and where it sits. Vellum sizes the boxes, draws the system boundary and routes the arrows into a C4 container diagram.</p>
+      <p class="subhead">Say what each element is and where it sits. Vellum sizes the boxes and routes the arrows into C4 context, container and component diagrams.</p>
       {{ buttons() }}
     </div>
     <div class="hero-panel" id="hero-panel">
@@ -171,6 +171,25 @@
   </div>
 </section>
 
+{#- Without JS the tabs stay hidden and the containers drawing shows. #}
+<section id="levels" class="section">
+  <h2>One model, every level</h2>
+  <p class="lead">Declare each element once. Each view statement draws it at one level: context, containers or components.</p>
+  <div class="levels">
+    <pre class="code" id="levels-source">{{ levels.source.rstrip("\n") }}</pre>
+    <div class="levels-stage">
+      <div class="view-tabs" role="tablist" aria-label="Views" hidden>
+        {%- for drawing in levels.drawings %}
+        <button id="level-tab-{{ loop.index }}" type="button" role="tab" aria-controls="level-{{ loop.index }}" aria-selected="{{ 'true' if drawing.label == 'Containers' else 'false' }}">{{ drawing.label }}</button>
+        {%- endfor %}
+      </div>
+      {%- for level in levels.drawings %}
+      <div id="level-{{ loop.index }}" class="level" role="tabpanel" aria-labelledby="level-tab-{{ loop.index }}"{% if level.label != 'Containers' %} hidden{% endif %}><div class="level-drawing">{{ drawing(level.svg, "level-" ~ loop.index) }}</div></div>
+      {%- endfor %}
+    </div>
+  </div>
+</section>
+
 <section id="examples" class="section">
   <h2>Examples</h2>
   <div class="examples">
@@ -186,13 +205,13 @@
 
 <section id="differs" class="section">
   <h2>How Vellum differs</h2>
-  <p class="lead">Other diagram-as-code tools draw C4 too. Vellum does one diagram type and places each element where you say.</p>
+  <p class="lead">Other diagram-as-code tools draw C4 too. Vellum places each element where you say.</p>
   <div class="comparison">
     <table>
       <thead><tr><th></th><th class="ours">Vellum</th><th>Structurizr DSL</th><th>C4-PlantUML</th><th>Mermaid C4</th></tr></thead>
       <tbody>
         <tr><td>Layout</td><td>You place each element relative to another: right-of, below, gap</td><td>Automatic, or arranged by hand in its diagram editor</td><td>Graphviz decides; layout macros nudge it</td><td>Statement order, wrapped into a set number per row</td></tr>
-        <tr><td>What it draws</td><td>C4 container diagrams</td><td>Context, container, component and deployment views from one model</td><td>C4 macros for PlantUML, which also draws UML</td><td>C4 among many diagram types</td></tr>
+        <tr><td>What it draws</td><td>Landscape, context, container and component views from one model</td><td>Context, container, component and deployment views from one model</td><td>C4 macros for PlantUML, which also draws UML</td><td>C4 among many diagram types</td></tr>
       </tbody>
     </table>
   </div>

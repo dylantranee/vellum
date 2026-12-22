@@ -76,11 +76,29 @@ test("only a change in the error count is announced", () => {
   assert.equal(run(errors(1), OFFLINE, errors(1)).announce, null);
 });
 
-test("a drawing is empty when it has no people, systems or containers", () => {
+test("a drawing is empty when it has no people, systems, containers or components", () => {
   assert.equal(isDrawn({ people: 0, systems: 0, containers: 0, relationships: 0 }), false);
   assert.equal(isDrawn({ people: 1, systems: 0, containers: 0, relationships: 0 }), true);
   assert.equal(isDrawn({ people: 0, systems: 0, containers: 7, relationships: 0 }), true);
   assert.equal(isDrawn({ people: 0, systems: 1, containers: 0, relationships: 0 }), true);
-  // An older server sends no summary: whatever it drew counts as a drawing.
-  assert.equal(isDrawn(null), true);
+  assert.equal(isDrawn({ people: 0, systems: 0, containers: 0, components: 1, relationships: 0 }), true);
+});
+
+test("opening another drawing changes only what depends on it", () => {
+  const switched = (drawn: boolean): Outcome => ({ kind: "switched", drawn });
+
+  assert.deepEqual(run(DRAWING, switched(true)), run(DRAWING, DRAWING));
+  assert.equal(run(DRAWING, switched(false)).view, "empty");
+  assert.equal(run(DRAWING, switched(false)).exportEnabled, false);
+  assert.equal(run(EMPTY, switched(true)).view, "drawing");
+});
+
+test("opening another drawing during an error keeps the error, and the drawing dimmed", () => {
+  const state = run(DRAWING, errors(2), { kind: "switched", drawn: true });
+  assert.equal(state.view, "error");
+  assert.equal(state.drawingDimmed, true);
+  assert.equal(state.exportEnabled, true);
+  assert.equal(state.codeDot, "error");
+  assert.equal(state.errorCount, 2);
+  assert.equal(state.announce, null);
 });

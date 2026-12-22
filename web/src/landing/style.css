@@ -680,6 +680,53 @@ pre, code { font-variant-ligatures: none; }
 @keyframes pick { 0%, 40% { background: transparent; } 44%, 60% { background: var(--ground); } }
 @keyframes download { 0%, 58% { opacity: 0; transform: translate(-50%, -8px); } 64%, 88% { opacity: 1; transform: translate(-50%, 0); } 94%, 100% { opacity: 0; } }
 
+/* One model, every level: the code beside one drawing with a tab per view */
+.levels {
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  gap: 20px;
+  margin-top: 36px;
+}
+
+.levels .edge-fade { display: grid; }
+
+.levels .code {
+  box-sizing: border-box;
+  padding: 22px 26px;
+  border-radius: 24px;
+  background: var(--subtle);
+  color: var(--code-ink);
+}
+
+.levels-stage {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  height: 460px;
+  padding: 64px 20px 20px;
+  border-radius: 24px;
+  background: var(--ground);
+}
+
+.levels-stage .view-tabs {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Too narrow for the code and the tabs side by side. */
+@media (max-width: 900px) {
+  .levels { grid-template-columns: minmax(0, 1fr); }
+  .levels-stage { height: 400px; }
+}
+
+.level { min-width: 0; min-height: 0; border-radius: 8px; }
+.level:focus-visible { outline-offset: 3px; }
+.level[hidden] { display: none; }
+.level-drawing { display: flex; align-items: center; justify-content: center; height: 100%; }
+.level-drawing svg { display: block; width: auto; max-width: 100%; height: auto; max-height: 100%; border-radius: 8px; }
+
 .examples {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -896,6 +943,9 @@ pre, code { font-variant-ligatures: none; }
   .split-code { order: 2; }
   #mistakes .split-code { order: 0; }
   .split-code .code { padding: 16px; font-size: 12px; }
+
+  .levels .code { padding: 22px 20px; font-size: 12px; }
+  .levels-stage { height: 320px; }
 
   .timeline { margin-top: 28px; padding-left: 30px; gap: 44px; }
   .timeline::before { left: 5px; }

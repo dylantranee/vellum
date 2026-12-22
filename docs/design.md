@@ -136,7 +136,7 @@ Sections, in order:
 
    | | Layout | What it draws |
    |---|---|---|
-   | Vellum | You place each element relative to another: right-of, below, gap | C4 container diagrams |
+   | Vellum | You place each element relative to another: right-of, below, gap | Landscape, context, container and component views from one model |
    | Structurizr DSL | Automatic, or arranged by hand in its diagram editor | Context, container, component and deployment views from one model |
    | C4-PlantUML | Graphviz decides; layout macros nudge it | C4 macros for PlantUML, which also draws UML |
    | Mermaid C4 | Statement order, wrapped into a set number per row | C4 among many diagram types |

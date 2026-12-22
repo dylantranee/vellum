@@ -1,7 +1,7 @@
 // The "Syntax" panel, rendered entirely from GET /language. The server builds that
 // reference from the parser's own tables, so this module holds no language words:
 // it lays out whatever statements, attributes and placement words it gets, one
-// group per element kind, then relationships and placement.
+// group per element kind, then relationships, placement and views.
 // "?" opens it beside the editor (a sheet from the bottom on phones); Esc or Close
 // shuts it and returns focus to "?".
 import { fetchLanguage, type AttributeReference, type LanguageReference } from "../shared/api.ts";
@@ -44,7 +44,7 @@ function group(heading: (Node | string)[], rows: HTMLElement[]): HTMLElement {
 
 export function renderReference(reference: LanguageReference): HTMLElement[] {
   // theme_targets is left out of the panel: the element kinds already head their own groups.
-  // blocks, nested and views are for the editor's templates and completion.
+  // blocks and nested are for the editor's templates and completion.
   const {
     statements,
     attributes,
@@ -53,7 +53,7 @@ export function renderReference(reference: LanguageReference): HTMLElement[] {
     theme_targets: _,
     blocks: __,
     nested: ___,
-    views: ____,
+    views,
     ...rest
   } = reference;
   const parts: HTMLElement[] = [];
@@ -76,6 +76,10 @@ export function renderReference(reference: LanguageReference): HTMLElement[] {
         ],
       ),
     );
+  }
+  if (views) {
+    const kinds = Object.entries(views.kinds).map(([kind, scope]) => row(kind, scope ?? ""));
+    parts.push(group([views.keyword], [...kinds, row(views.hide), ...views.sides.map(attributeRow)]));
   }
   // Anything newer in the reference shows up as labelled lines, without an edit here.
   for (const [key, value] of Object.entries(rest) as [string, Value | Record<string, Value> | null][]) {

@@ -99,12 +99,10 @@ export interface Drawing {
   summary: DiagramSummary;
 }
 
-/** POST /compile, 200: the drawings. `svg` and `summary` are the only one's. */
+/** POST /compile, 200: a drawing per view, or the only one, in the order of the source. */
 export interface CompileSuccess {
   drawings: Drawing[];
-  svg: string;
   warnings: SourceWarning[];
-  summary: DiagramSummary;
 }
 
 /** POST /compile, 422 (the source does not compile) or 400 (the request is malformed). */
