@@ -93,6 +93,11 @@ def _axis_placement(relation) -> AxisPlacement:
     return Aligned(Alignment(relation.alignment().getText()), target)
 
 
+def _ensure_kind(kind: str) -> None:
+    if kind not in {k.value for k in ElementKind}:
+        raise UnknownTheme(kind)
+
+
 class _Translator:
     """Language -> Model: walks the parse tree and builds the aggregate."""
 
@@ -271,23 +276,28 @@ class _Translator:
     def theme(self, decl) -> None:
         if not self.valid_attributes(decl):
             return
+        kind = decl.kind.text
         color = _attributes(decl).get("color")
         if color is not None:
             self.run(
-                lambda: self.model.define_theme(decl.kind.text, Color(color)),
+                lambda: self.model.define_theme(kind, Color(color)),
                 decl.kind,
                 lambda error: _value_tokens(decl)["color"] if isinstance(error, InvalidColor) else None,
             )
+        else:
+            self.run(lambda: _ensure_kind(kind), decl.kind)
 
     def relate(self, decl) -> None:
-        if not (self.valid_attributes(decl) and self.valid_choices(decl)):
-            return
-        attrs = _attributes(decl)
         source, target = decl.source, decl.target
         self.references.update((source.text, target.text))
-        if source.text in self.failed_ids:
-            self.run(lambda: self.model.element(ElementId(target.text)), target)
+        known = [
+            self.run(lambda end=end: self.model.element(ElementId(end.text)), end)
+            for end in (source, target)
+        ]
+        valid = self.valid_attributes(decl) and self.valid_choices(decl)
+        if not (all(known) and valid):
             return
+        attrs = _attributes(decl)
         related = self.run(
             lambda: self.model.relate(
                 ElementId(source.text),
