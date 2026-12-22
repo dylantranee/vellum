@@ -117,28 +117,26 @@ lands where the visitor clicked.
 Sections, in order:
 
 1. Hero.
-2. How it works: write a `.c4` file, see the drawing, export it.
-3. What the playground does: a vertical timeline of four looping clips
-   (changing a gap moves a box; a misspelt name is underlined and the drawing
-   dims; zoom and fit; the toolbar's Download opens its menu of Source (.c4),
-   SVG, PNG, Copy as PNG and Copy as SVG). The clips mirror the playground:
-   no Export pill, and only the zoom clip shows the zoom pill.
-   Their text cannot be selected.
-4. One model, every level (LP2): "Declare each element once. Each view
+2. One model, every level (LP2): "Declare each element once. Each view
    statement draws it at one level: context, containers or components.", then
    the code beside one large drawing, under the playground's tabs: Context,
    Containers and Components. The code is the whole of examples/mangahub.c4,
    the real example, in a panel that scrolls, and it draws exactly the three
    drawings (this replaced LP2c's smaller file). On a phone the code stacks
    above the drawing.
-5. A diagram for each scope (FK2): a row for each kind, titled System
+3. A diagram for each scope (FK2): a row for each kind, titled System
    Landscape Diagram, System Context Diagram, Container Diagram and Component Diagram,
    with a line on what each shows. The tabs keep the short names. The drawings are
    all Online shop, so each row zooms further into one example, and each is real compiler output. The words and the drawing
    trade sides from row to row, and stack on a phone. A row opens the playground
    on the drawing it shows. Not chosen: the same four as a list beside one drawing
    (SP2, FK1), four cards (EX2), close-ups (FK3) and cards of different sizes (FK4).
-6. How Vellum differs: "Other diagram-as-code tools draw C4 too. Vellum
+4. What the playground does: a vertical timeline of three looping clips
+   (changing a gap moves a box; a misspelt name is underlined and the drawing
+   dims; the toolbar's Download opens its menu of Source (.c4), SVG, PNG, Copy
+   as PNG and Copy as SVG). The clips mirror the playground, without an Export
+   pill. Their text cannot be selected.
+5. How Vellum differs: "Other diagram-as-code tools draw C4 too. Vellum
    places each element where you say." (LC2), then a two-row
    table, checked against each tool's documentation on 21 December 2026:
 
@@ -148,10 +146,13 @@ Sections, in order:
    | Structurizr DSL | Automatic, or arranged by hand in its diagram editor | Context, container, component and deployment views from one model |
    | C4-PlantUML | Graphviz decides; layout macros nudge it | C4 macros for PlantUML, which also draws UML |
    | Mermaid C4 | Statement order, wrapped into a set number per row | C4 among many diagram types |
-7. Mistakes in plain words: the compiler's error for examples/bad.c4, with the misspelt name underlined in its source line and "did you mean".
-8. Run it on your machine: the venv and Docker commands.
-9. Closing call to action on a soft glow panel, with Vel.
-10. Footer: version and licence, Docs, source link.
+6. Closing call to action on a soft glow panel, with Vel.
+7. Footer: version and licence, Docs, source link.
+
+Order LO1: the diagrams come before the playground. Removed as repeats: How it
+works (the hero shows it), Mistakes in plain words (the clip shows it), the zoom
+clip, and Run it on your machine (the commands are in the README). Not chosen:
+the same order with How it works kept (LO2).
 
 Motion, CSS with a little JS (landing/motion.ts) for what enters the screen:
 
@@ -178,8 +179,8 @@ Motion below the hero, between pages and while loading (picked and built
   under reduced motion, since it is a cue, not movement.
 - E1: sections fade and rise 20 px once as they enter (560 ms), instead of
   following the scroll.
-- E3: items that enter together (the How it works heading and steps, the
-  Examples heading and cards) appear 70 ms apart.
+- E3: items that enter together (the Examples heading and cards) appear 70 ms
+  apart.
 - E4: the example drawings scale from 92 % to full size as they enter; text
   does not.
 - Pages load plainly, with no fade between them (T2 was tried in a demo and

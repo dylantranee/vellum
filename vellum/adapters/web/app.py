@@ -31,7 +31,6 @@ this module never imports ``vellum.bootstrap`` or another adapter.
 
 from __future__ import annotations
 
-import re
 from dataclasses import asdict
 from pathlib import Path
 
@@ -73,7 +72,7 @@ LANDING_LEVEL_TABS = (
     ("Containers", "containers-mangahub"),
     ("Components", "components-backend"),
 )
-# The example whose compile error the landing page shows, by stem.
+# The example whose drawing the mistake clip dims, by stem.
 LANDING_MISTAKE = "bad"
 
 # Far above any real diagram: examples/mangahub.c4 is about 5 KB.
@@ -119,18 +118,6 @@ def _corrected(source: str, error: DiagramError) -> str:
     return "\n".join(lines)
 
 
-def _underlined(error: DiagramError) -> tuple[str, str, str]:
-    """The error's source line split around the span it covers: (before, span,
-    after). The span is the snippet's caret run (the compiler's own token span),
-    or the identifier at the error's column when the snippet has no carets."""
-    line, _, carets = error.snippet.partition("\n")
-    start, length = carets.find("^"), carets.count("^")
-    if start < 0:
-        start = error.col - 1
-        length = len(re.match(r"\w*", line[start:]).group())
-    return line[:start], line[start : start + length], line[start + length :]
-
-
 def create_app(
     compile_diagram: CompileDiagram,
     example_source: str,
@@ -172,10 +159,6 @@ def create_app(
             ],
         },
         "mistake": {
-            "name": f"{LANDING_MISTAKE}.c4",
-            "source": examples[LANDING_MISTAKE],
-            "error": mistake,
-            "line": _underlined(mistake),
             "drawing": _drawing(
                 compile_diagram, _corrected(examples[LANDING_MISTAKE], mistake)
             ),

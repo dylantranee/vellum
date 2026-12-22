@@ -15,7 +15,6 @@ import pytest
 
 ROOT = Path(__file__).parents[3]
 DESIGN = (ROOT / "docs" / "design.md").read_text(encoding="utf-8")
-README = (ROOT / "README.md").read_text(encoding="utf-8")
 HERO = (ROOT / "examples" / "hero.c4").read_text(encoding="utf-8")
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
@@ -194,30 +193,20 @@ def test_the_sections_come_in_the_design_order(page):
     headings = [h.words() for h in page.find("main").find_all("h2")]
 
     assert headings == [
-        "How it works",
-        "What the playground does for you",
         "One model, every level",
         "A diagram for each scope",
+        "What the playground does for you",
         "How Vellum differs",
-        "Mistakes in plain words",
-        "Run it on your machine",
         "Your next diagram is a few lines away.",
     ]
 
 
-def test_how_it_works_has_three_steps(page):
-    steps = page.find("section", id="how").find_all("h3")
-
-    assert [h.words() for h in steps] == ["Write a .c4 file", "See the drawing", "Export it"]
-
-
-def test_the_timeline_shows_four_playground_features(page):
+def test_the_timeline_shows_three_playground_features(page):
     steps = page.find("section", id="features").find_all("h3")
 
     assert [h.words() for h in steps] == [
         "Redraws as you type",
         "Mistakes answer back",
-        "Zoom, pan and fit",
         "Download SVG or PNG",
     ]
 
@@ -435,33 +424,6 @@ def test_the_mistake_clips_problem_is_the_compilers_own(client):
 
     assert (error["line"], error["col"], error["message"]) == (3, 9, "unknown element 'redaer'")
     assert (error["suggestion"], error["suggestion_line"]) == ("reader", 1)
-
-
-# The file is bad.c4, as on the boards and in the README; a longer name made the first
-# line scroll sideways at 390 px. As on the board, the misspelt name is
-# underlined in the source line instead of a caret line under it.
-def test_the_mistake_is_the_compilers_own_message_with_the_name_underlined(page):
-    example = ROOT / "examples" / "bad.c4"
-    source_line = example.read_text(encoding="utf-8").splitlines()[1]
-    error = page.find("section", id="mistakes").find("pre")
-
-    assert error.text().split("\n") == [
-        f"{example.name}:2:28: error: unknown element 'redaer'",
-        source_line,
-        "  did you mean 'reader' (line 1)?",
-    ]
-    assert [span.text() for span in error.find_all("span", cls="squiggle")] == ["redaer"]
-    assert "^" not in error.text()
-
-
-def test_the_run_commands_appear_verbatim_in_the_readme(page):
-    blocks = [pre.text().strip("\n").split("\n") for pre in page.find("section", id="run").find_all("pre")]
-    readme_lines = {line.strip() for line in README.splitlines()}
-
-    assert [block[0] for block in blocks] == ["python -m venv .venv", "docker build -t vellum ."]
-    for block in blocks:
-        for command in block:
-            assert command in readme_lines
 
 
 def test_the_closing_panel_offers_the_playground_and_the_docs(page):

@@ -66,11 +66,11 @@ export function startMotion(reducedMotion: boolean): void {
   if (reducedMotion) return;
   document.documentElement.classList.add("js-motion");
 
-  // E3 for the How it works and Examples headings, steps and cards; E1 for every other section.
+  // E3 for the Examples heading and cards; E1 for every other section.
   const items: HTMLElement[] = [];
   for (const section of document.querySelectorAll<HTMLElement>("main > .section")) {
-    if (section.id === "how" || section.id === "examples") {
-      items.push(...section.querySelectorAll<HTMLElement>(":scope > h2, .step, .example"));
+    if (section.id === "examples") {
+      items.push(...section.querySelectorAll<HTMLElement>(":scope > h2, .example"));
     } else {
       items.push(section);
     }
