@@ -65,7 +65,15 @@ class Projector:
             and id is not None
             and id.kind is not ViewKind.LANDSCAPE
             and element.id != id.scope
+            and not self._in_the_scopes_group(element)
         )
+
+    def _in_the_scopes_group(self, system: SoftwareSystem) -> bool:
+        scope = self._view.id.scope if self._view.id else None
+        if system.group is None or scope is None:
+            return False
+        outermost = (scope, *self._model.ancestors(scope))[-1]
+        return _group(self._model.element(outermost)) == system.group
 
     def project(self, turn: Callable[[ElementId], int]) -> Projection:
         elements = [e for e in self._model.elements if e.id in self.shown]
