@@ -314,8 +314,9 @@ button {
 .editor .cm-editor .cm-fold-marker { display: flex; }
 .editor .cm-editor .cm-fold-closed svg { transform: rotate(-90deg); }
 .editor .cm-editor .cm-activeLineGutter { background: none; }
-.editor .cm-editor .cm-foldGutter .cm-activeLineGutter,
-.editor .cm-editor .cm-activeLine { background-color: var(--subtle); }
+.editor .cm-editor .cm-foldGutter .cm-activeLineGutter { background-color: var(--subtle); }
+/* Translucent, matching --subtle on white, so the selection drawn behind the text shows through. */
+.editor .cm-editor .cm-activeLine { background-color: color-mix(in srgb, var(--accent) 7%, transparent); }
 
 /* With a pointer that hovers, open-block chevrons show while it is over the
    gutters (F3); on touch they always show (F1). A folded block always shows. */
