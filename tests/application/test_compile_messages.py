@@ -10,9 +10,9 @@ PRELUDE = 'person a "A"\nperson b "B"\n'
     "source, message",
     [
         ('person a "A"\nperson a "B"\n', "'a' is already declared on line 1"),
-        ('person a "A"\nsystem s "S"\na -> s "uses"\n', "relate to a container of 's', not the system"),
-        ('person a "A"\nsystem s "S"\ns -> a "uses"\n', "relate from a container of 's', not the system"),
-        ('system s "S"\nperson a "A" below s\n', "place against a container of 's', not the system"),
+        ('person a "A"\nsystem s "S" { container c "C" }\na -> s "uses"\n', "relate to a container of 's', not the system"),
+        ('person a "A"\nsystem s "S" { container c "C" }\ns -> a "uses"\n', "relate from a container of 's', not the system"),
+        ('system s "S" { container c "C" }\nperson a "A" below s\n', "place against a container of 's', not the system"),
         ('person a "A"\na -> a "x"\n', "'a' cannot relate to itself"),
         ('person a "A" below b\nperson b "B" below a\n', "placement cycle: b, a, b"),
         ('person a "A"\nperson b "B" below a above a\n', "'b' is already placed on the y axis"),
