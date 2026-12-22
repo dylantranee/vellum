@@ -1,0 +1,101 @@
+"""One syntax error per broken statement: the parser recovers at the next
+statement, so each broken line is reported once and valid ones not at all."""
+
+from pathlib import Path
+
+import pytest
+
+from vellum.adapters.antlr.parser import AntlrModelSourceParser
+from vellum.application.dto import SourceError
+
+MANGAHUB = (Path(__file__).parents[3] / "examples" / "mangahub.c4").read_text(encoding="utf-8")
+
+
+def _errors(source: str) -> list[tuple[int, int, str]]:
+    with pytest.raises(SourceError) as caught:
+        AntlrModelSourceParser().parse(source)
+    return [(e.line, e.col, e.message) for e in caught.value.errors]
+
+
+def _edit(line: int, old: str, new: str) -> str:
+    lines = MANGAHUB.splitlines(keepends=True)
+    assert old in lines[line - 1]
+    lines[line - 1] = lines[line - 1].replace(old, new, 1)
+    return "".join(lines)
+
+
+def test_a_misspelt_container_keyword_inside_a_system_is_one_error():
+    source = _edit(21, "container catalog", "contaner catalog")
+
+    assert _errors(source) == [(21, 3, "unknown keyword 'contaner'")]
+
+
+@pytest.mark.xfail(strict=True)
+def test_two_broken_statements_are_two_errors_in_order():
+    source = _edit(21, "container catalog", "contaner catalog")
+    source = source.replace("admin   -> release", "admin   - release")
+
+    assert _errors(source) == [
+        (21, 3, "unknown keyword 'contaner'"),
+        (31, 9, "unexpected character '-'"),
+    ]
+
+
+def test_an_unclosed_quote_is_one_error_for_its_statement():
+    source = _edit(30, '"Uses the terminal UI"', '"Uses the terminal UI')
+
+    assert _errors(source) == [(30, 23, "missing closing '\"'")]
+
+
+def test_a_placement_without_its_target_is_one_error():
+    source = _edit(12, "right-of reader", "right-of")
+
+    assert _errors(source) == [(12, 16, "expected an element id after 'right-of'")]
+
+
+@pytest.mark.xfail(strict=True)
+def test_two_broken_relationships_on_consecutive_lines_are_two_errors():
+    source = (
+        'person a "A"\n'
+        'person b "B"\n'
+        "a -> b\n"
+        "b -> \"x\"\n"
+        'a -> b "ok"\n'
+    )
+
+    assert _errors(source) == [
+        (3, 7, "expected a description in quotes"),
+        (4, 6, "expected an element id after '->'"),
+    ]
+
+
+@pytest.mark.xfail(strict=True)
+def test_a_broken_last_line_is_reported_with_the_ones_before_it():
+    source = (
+        'person a "A" right-of\n'
+        'person b "B"\n'
+        "a -> b"
+    )
+
+    assert _errors(source) == [
+        (2, 1, "expected an element id after 'right-of'"),
+        (3, 7, "expected a description in quotes"),
+    ]
+
+
+@pytest.mark.xfail(strict=True)
+def test_a_broken_container_does_not_lose_the_rest_of_its_system():
+    source = (
+        'system s "S" {\n'
+        '  container a "A" gap\n'
+        '  container b "B"\n'
+        "  contaner c \"C\"\n"
+        "}\n"
+        'person p "P" bogus\n'
+    )
+
+    assert _errors(source) == [
+        (2, 19, "unexpected 'gap'"),
+        (4, 3, "unknown keyword 'contaner'"),
+        (6, 19, "expected '->' after 'bogus'"),
+    ]
