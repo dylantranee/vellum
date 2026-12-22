@@ -201,12 +201,15 @@ class _Solver:
 
         taken = Grid()
         riders = self._riders(columns)
-        for id in riders.pop(None, ()):
+        laid = set(riders.pop(None, ()))
+        for id in laid:
             taken.add(id, self.rect(id))
         for column in sorted(stacks, key=lambda c: (c != 1, c)):
             stack = stacks[column]
             level = [s for c, s in stacks.items() if s == columns[c] and len(s) == len(stack)]
-            middles = _row_middles(level if stack == columns[column] else [stack])
+            middles = self._free_levels(column, columns, laid) or _row_middles(
+                level if stack == columns[column] else [stack]
+            )
             y = float("-inf")
             for n, middle in zip(stack, middles):
                 self._resolved[(n.id, Axis.Y)] = max(y, middle - _middle(n))
@@ -216,7 +219,39 @@ class _Solver:
                         self._resolved[(id, Axis.Y)] += down
                 for id in group:
                     taken.add(id, self.rect(id))
+                laid.update(group)
                 y = self.rect(n.id).bottom + ROOT_GAP
+
+    def _free_levels(
+        self, column: int, columns: dict[int, list[LayoutNode]], laid: set[str]
+    ) -> list[float] | None:
+        """The middles, from the top, of the boxes across the scope from ``column``
+        that have none beside them yet, when all of those are laid and exactly
+        as many as the unplaced boxes of ``column``."""
+        if column == 1 or 1 not in columns:
+            return None
+        across = columns.get(2 - column, [])
+        if any(n.id not in laid for n in (*columns[1], *across)):
+            return None
+        scope = self.rect(columns[1][0].id)
+
+        def on_side(node: LayoutNode, side: int) -> bool:
+            rect = self.rect(node.id)
+            return rect.right <= scope.left if side == 0 else rect.left >= scope.right
+
+        def spans(node: LayoutNode) -> tuple[float, float]:
+            return self.rect(node.id).top, self.rect(node.id).bottom
+
+        beside = [n for n in columns[column] if n.id in laid and on_side(n, column)]
+        levels = sorted(
+            middle
+            for n in across
+            if on_side(n, 2 - column)
+            for middle in [self.rect(n.id).top + _middle(n)]
+            if not any(top <= middle <= bottom for top, bottom in map(spans, beside))
+        )
+        unplaced = [n for n in columns[column] if n.x is None and n.y is None]
+        return levels if len(levels) == len(unplaced) else None
 
     def _riders(self, columns: dict[int, list[LayoutNode]]) -> dict[str | None, list[str]]:
         """The placed boxes by the unplaced box their height comes from, None for

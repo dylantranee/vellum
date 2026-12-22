@@ -189,7 +189,9 @@ Elements with no constraint at all go here:
 - In a `context` view, in three columns 230 px apart: people on the left, the
   scope in the middle, everything else on the right. Each column is stacked 80 px
   apart and centred on the same line. When the left and the right hold as many
-  boxes and none is placed, the boxes stand level in pairs. An unplaced box keeps its column when others
+  boxes and none is placed, the boxes stand level in pairs. Once some are placed,
+  the unplaced ones on one side go level with the boxes across that have none
+  beside them, when there are as many. An unplaced box keeps its column when others
   are placed. If its spot is taken, it moves down in that column until it is clear,
   with the unplaced boxes after it below it. A box placed only by its height
   (`y: 400`, `align-top`, `align-middle` or `align-bottom`) also keeps its column.

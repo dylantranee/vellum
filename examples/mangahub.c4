@@ -68,11 +68,7 @@ release      -> catalog_api  "Publishes a chapter release via" tech="HTTP, admin
 catalog_api  -> notification "Announces releases via" tech="ChapterNotifier port"
 catalog_api  -> catalog      "Queries and updates manga using" tech="gRPC :9092"
 
-view context mangahub {
-  admin below reader gap=120
-  mangahub right-of reader gap=230
-  anilist right-of mangahub gap=230
-}
+view context mangahub
 
 view containers mangahub {
   admin below reader gap=280

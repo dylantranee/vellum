@@ -204,3 +204,41 @@ def test_the_middle_of_a_person_is_the_middle_of_the_body():
     assert placed["shop"].center.y == pytest.approx(middle)
     assert placed["mail"].center.y == pytest.approx(middle)
     assert body_middle(placed["admin"]) == pytest.approx(middle)
+
+
+def test_an_unplaced_external_is_level_with_the_person_who_has_none_beside_them():
+    placed = solve(
+        person("reader", 0),
+        person("admin", 0, y=below("reader", 120)),
+        node("shop", 1, x=right_of("reader")),
+        node("anilist", 2, x=right_of("shop")),
+        node("stripe", 2),
+    )
+
+    assert placed["anilist"].center.y == pytest.approx(body_middle(placed["reader"]))
+    assert placed["stripe"].center.y == pytest.approx(body_middle(placed["admin"]))
+    assert placed["stripe"].left == placed["anilist"].left
+
+
+def test_unplaced_people_are_level_with_placed_externals():
+    placed = solve(
+        person("reader", 0),
+        person("admin", 0),
+        node("shop", 1),
+        node("anilist", 2, x=right_of("shop"), y=AbsoluteConstraint(Axis.Y, -200)),
+        node("stripe", 2, y=below("anilist", 250)),
+    )
+
+    assert body_middle(placed["reader"]) == pytest.approx(placed["anilist"].center.y)
+    assert body_middle(placed["admin"]) == pytest.approx(placed["stripe"].center.y)
+
+
+def test_an_external_without_a_counterpart_keeps_to_the_scope():
+    placed = solve(
+        person("reader", 0),
+        person("admin", 0),
+        node("shop", 1, x=right_of("reader")),
+        node("stripe", 2),
+    )
+
+    assert placed["stripe"].center.y == pytest.approx(0)
