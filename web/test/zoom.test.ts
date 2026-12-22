@@ -3,7 +3,7 @@
 // worked by hand; MangaHub's drawing is 1620.3 x 881.04.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clampScale, fitView, percent, pinchView, zoomAt, MAX_SCALE, MIN_SCALE } from "../src/core/zoom.ts";
+import { clampScale, fitView, pinchView, zoomAt, MAX_SCALE, MIN_SCALE } from "../src/core/zoom.ts";
 
 const close = (actual: number, expected: number, digits = 2): void =>
   assert.ok(Math.abs(actual - expected) < 10 ** -digits, `${actual} is not about ${expected}`);
@@ -31,7 +31,6 @@ test("MangaHub fits a phone held upright at about 22 %", () => {
   // 350 x 686 is left, and 350 / 1620.3 = 0.2160 is the tighter ratio.
   const view = fitView({ width: 390, height: 844 }, MANGAHUB, { top: 74, right: 20, bottom: 84, left: 20 });
   close(view.scale, 0.216);
-  assert.equal(percent(view.scale), "22%");
   // Centred in what is left: x = 20 + (350 - 350) / 2, y = 74 + (686 - 190.31) / 2.
   close(view.x, 20);
   close(view.y, 321.84, 1);
@@ -41,7 +40,6 @@ test("MangaHub fits a phone held sideways at about 29 %", () => {
   // 844 x 390 screen, 64 above and 68 below: 804 x 258 left, 258 / 881.04 = 0.2928.
   const view = fitView({ width: 844, height: 390 }, MANGAHUB, { top: 64, right: 20, bottom: 68, left: 20 });
   close(view.scale, 0.2928);
-  assert.equal(percent(view.scale), "29%");
   close(view.y, 64);
 });
 
@@ -68,10 +66,4 @@ test("moving two fingers together pans without zooming", () => {
     [{ x: 130, y: 110 }, { x: 230, y: 110 }],
   );
   assert.deepEqual(view, { scale: 0.5, x: 40, y: 20 });
-});
-
-test("the zoom reads as a whole percentage", () => {
-  assert.equal(percent(1), "100%");
-  assert.equal(percent(0.5), "50%");
-  assert.equal(percent(0.2928), "29%");
 });

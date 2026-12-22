@@ -125,9 +125,12 @@ Sections, in order:
    no Export pill, and only the zoom clip shows the zoom pill.
 4. One model, every level (LP2): "Declare each element once. Each view
    statement draws it at one level: context, containers or components.", then
-   the code beside one large drawing of MangaHub, under the playground's tabs:
-   Context, Containers and Components. On a phone the code stacks above the
-   drawing.
+   the code beside one large drawing, under the playground's tabs: Context,
+   Containers and Components. The code is the whole of examples/levels.c4, a
+   small MangaHub with an external system, a database and two components, and
+   it draws exactly the three drawings (LP2c, chosen over a smaller example and
+   over an excerpt beside the full MangaHub drawings). On a phone the code
+   stacks above the drawing.
 5. Examples: MangaHub (its containers view), Shop and Blog, each real compiler
    output. A card opens the playground on the drawing it shows.
 6. How Vellum differs: "Other diagram-as-code tools draw C4 too. Vellum
@@ -228,7 +231,8 @@ and one button.
 
 Desktop: a top-left pill with the wordmark, Open, "Download ▾", "Examples ▾"
 and "?"; the editor in a card on the left; the drawing on the ground to the
-right; the zoom pill (−, %, +, Fit) at the bottom right. Docs and GitHub
+right; the zoom pill (−, the Fit icon, +, then Present; no percentage, option Z8)
+at the bottom right. Docs and GitHub
 are not on the desktop playground: the wordmark leads home and the Syntax
 panel's "Read the full docs" leads to Docs (option N0; mocked and not chosen:
 both in the top-left pill, a separate pill at the top right, a More menu).
@@ -250,6 +254,12 @@ are no tabs.
 - The tabs are a real tablist with arrow keys. The chosen tab stays open across
   edits; when its view is deleted, the first opens. Switching fits the drawing.
 
+Presenting (FV5, picked 22 December 2026): the Present button leaves only the
+drawing, fitted to the whole window, its tabs, and an "Exit" pill at the top
+right; Esc exits too. The wheel, pinch and the drawing's keys still zoom and
+pan. Without a drawing the button is disabled. Phones don't have it. Mocked and
+not chosen: ways to hide only the editor (FV1-FV4, FV6-FV8).
+
 Phone: a top pill with the wordmark, "?" and a More menu (Open; Source (.c4),
 SVG, PNG, Copy as PNG, Copy as SVG; MangaHub, Shop, Blog; Docs, Vellum on
 GitHub; separators between the groups, no headings, no icons). At the bottom, a
@@ -257,9 +267,8 @@ Code / Drawing toggle on the left and, in the Drawing view, Fit on the right. Co
 fitted to the screen, upright or sideways; pinch zooms. (MangaHub's containers view fits at
 about 22 % upright and 29 % sideways, too small to read descriptions, so
 reading detail means pinching in.) With several drawings the tabs are a
-full-width row under the top pill, in the Drawing view only, and the zoom level
-sits beside Fit instead of at the top centre (WP1). With one drawing nothing
-changes.
+full-width row under the top pill, in the Drawing view only (WP1). No zoom
+level is shown, with one drawing or several.
 
 States:
 
@@ -390,6 +399,7 @@ Keyboard shortcuts (Mac uses Cmd where this says Ctrl):
 | Pan | arrow keys (Shift for bigger steps) | drawing focused |
 | Syntax panel | `?` with the drawing focused; Ctrl+Shift+/ anywhere | |
 | Close a panel | Esc | panel focused |
+| Stop presenting | Esc | while presenting |
 | Fold, unfold a block | Ctrl+Shift+[ and ] (Mac: Cmd+Alt+[ and ]) | editor focused |
 | Fold all, unfold all | Ctrl+Alt+[ and ] | editor focused |
 | Declaration of the id at the cursor | Ctrl+K Ctrl+I | editor focused |

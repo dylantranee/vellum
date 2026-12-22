@@ -274,6 +274,15 @@ def test_every_level_draws_the_views_of_the_code_beside_it(page, client):
         assert shown == {g.attrs["data-id"] for g in parse(drawing["svg"]).find_all("g") if "data-id" in g.attrs}
 
 
+def test_every_level_shows_an_external_system_a_database_and_two_components(page):
+    context, containers, components = page.find("section", id="levels").find_all(role="tabpanel")
+
+    assert "[Software System, External]" in context.text()
+    assert "backend.db" in containers.text()
+    shapes = [g.attrs["data-shape"] for g in components.find_all("g") if "data-shape" in g.attrs]
+    assert shapes.count("component") == 2
+
+
 def test_every_level_has_a_tab_per_drawing_and_starts_on_the_containers(page):
     section = page.find("section", id="levels")
     tabs = section.find(role="tablist").find_all(role="tab")

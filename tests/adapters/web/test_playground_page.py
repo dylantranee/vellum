@@ -96,7 +96,7 @@ def _button_named(root: Element, name: str) -> Element:
 
 KEPT_IDS = [
     "editor", "problems", "status", "sheet", "open", "save", "syntax",
-    "zoom-out", "zoom-in", "zoom-actual", "zoom-fit",
+    "zoom-out", "zoom-in", "zoom-fit",
 ]
 NEW_IDS = [
     "download", "download-menu", "examples", "examples-menu", "share", "copy-png", "copy-svg", "more", "view-toggle",
@@ -142,11 +142,12 @@ def test_the_drawing_viewport_takes_focus(page):
     assert viewport.attrs["aria-label"] == "Drawing"
 
 
-def test_zoom_has_out_level_in_and_fit(page):
-    assert page.by_id("zoom-out").attrs["aria-label"] == "Zoom out"
-    assert page.by_id("zoom-actual").attrs["aria-label"] == "Zoom to 100%"
-    assert page.by_id("zoom-in").attrs["aria-label"] == "Zoom in"
-    assert page.by_id("zoom-fit").attrs["aria-label"] == "Fit to screen"
+def test_zoom_has_out_fit_and_in_and_no_level(page):
+    [pill] = page.find_all(lambda e: e.has_class("zoom-pill"))
+
+    buttons = [e for e in pill.iter() if e.tag == "button"]
+    assert [b.attrs["aria-label"] for b in buttons] == ["Zoom out", "Fit to screen", "Zoom in", "Present"]
+    assert "%" not in pill.text
 
 
 def test_the_view_tabs_wait_hidden_before_the_drawing_for_a_file_with_several(page):
@@ -369,3 +370,10 @@ def test_a_status_bar_at_the_foot_of_the_editor_shows_the_cursor_position(page):
     # It changes with every keystroke, so it is not announced.
     assert "role" not in position.attrs
     assert "aria-live" not in position.attrs
+
+
+def test_presenting_ends_with_one_exit_button_which_starts_hidden(page):
+    exit_pill = page.by_id("present-exit")
+
+    assert "hidden" in exit_pill.attrs
+    assert [e.text for e in exit_pill.iter() if e.tag == "button"] == ["Exit"]
