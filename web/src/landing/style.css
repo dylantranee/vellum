@@ -698,7 +698,7 @@ pre, code { font-variant-ligatures: none; }
   position: relative;
   display: grid;
   box-sizing: border-box;
-  height: 460px;
+  min-height: 460px;
   padding: 64px 20px 20px;
   border-radius: 24px;
   background: var(--ground);
@@ -714,7 +714,7 @@ pre, code { font-variant-ligatures: none; }
 /* Too narrow for the code and the tabs side by side. */
 @media (max-width: 900px) {
   .levels { grid-template-columns: minmax(0, 1fr); }
-  .levels-stage { height: 400px; }
+  .levels-stage { height: 400px; min-height: 0; }
 }
 
 .level { min-width: 0; min-height: 0; border-radius: 8px; }
