@@ -37,3 +37,37 @@ def test_misspelled_keyword_followed_by_a_comment_keeps_its_suggestion():
 
     assert (error.line, error.col) == (2, 1)
     assert error.suggestion == "person"
+
+
+def _errors(source: str):
+    with pytest.raises(SourceError) as caught:
+        AntlrModelSourceParser().parse(source)
+    return [(e.line, e.col, e.message, e.suggestion, e.length) for e in caught.value.errors]
+
+
+HASH = "unexpected character '#'"
+BLOCK = "unexpected '/*'; comments start with '//'"
+
+
+@pytest.mark.xfail(strict=True, reason="red")
+@pytest.mark.parametrize(
+    "source, errors",
+    [
+        ('# note\nperson a "A"\n', [(1, 1, HASH, "//", 1)]),
+        ('person a "A"\n# a note\nperson b "B"\n', [(2, 1, HASH, "//", 1)]),
+        ('/* c */\nperson a "A"\n', [(1, 1, BLOCK, None, 2)]),
+        ('/* a\n   b */\nperson a "A"\n', [(1, 1, BLOCK, None, 2)]),
+        ('person a "A" /* the reader */\nperson b "B"\n', [(1, 14, BLOCK, None, 2)]),
+        ('/* c\nperson a "A"\n', [(1, 1, BLOCK, None, 2)]),
+    ],
+)
+def test_a_comment_in_another_language_is_one_error(source, errors):
+    assert _errors(source) == errors
+
+
+@pytest.mark.xfail(strict=True, reason="red")
+def test_a_comment_after_a_broken_statement_is_its_own_error():
+    assert _errors("person a\n# note\n") == [
+        (1, 9, 'expected a name in quotes, e.g. "Reader"', None, 1),
+        (2, 1, HASH, "//", 1),
+    ]
