@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 
 from vellum.application.ports import TextLayout
 from vellum.domain.layout.geometry import Side, Size
@@ -30,7 +31,7 @@ from vellum.domain.layout.problem import (
     TextLine,
 )
 from vellum.domain.model import values
-from vellum.domain.model.entities import Container, Person, SoftwareSystem
+from vellum.domain.model.entities import Component, Container, Person
 from vellum.domain.model.projection import Projection, ShownArrow, ShownBoundary, ShownBox
 
 NAME_SIZE = 20.0
@@ -43,6 +44,8 @@ MIN_NODE_WIDTH = 160.0
 PERSON_COLOR = "#3b7a1e"
 CONTAINER_COLOR = "#2f62b8"
 SYSTEM_COLOR = "#2f62b8"
+COMPONENT_COLOR = "#2f62b8"
+EXTERNAL_COLORS = ("#b35900", "#b8152f", "#7a3e9d", "#0b7285", "#b0247a", "#7a5230")
 
 
 def _text_block(
@@ -119,41 +122,69 @@ def _person_node(box: ShownBox, person: Person, text: TextLayout) -> LayoutNode:
     )
 
 
-def _container_node(box: ShownBox, container: Container, text: TextLayout) -> LayoutNode:
-    description = container.description.value if container.description else None
-    meta = f"[Container: {container.technology.value}]" if container.technology else "[Container]"
-    shape = container.shape.value
-    block, widest = _text_block(text, container.name.value, meta, description)
+def _type_line(kind: str, technology: values.Technology | None) -> str:
+    return f"[{kind}: {technology.value}]" if technology else f"[{kind}]"
+
+
+def _box_node(
+    box: ShownBox, text: TextLayout, kind: str, shape: str, meta: str, color: str
+) -> LayoutNode:
+    element = box.element
+    description = element.description.value if element.description else None
+    block, widest = _text_block(text, element.name.value, meta, description)
     width = max(MIN_NODE_WIDTH, widest + 2 * NODE_PADDING)
     height = body_top(shape) + block.size.h + 2 * NODE_PADDING
     return LayoutNode(
-        id=container.id.value,
-        kind="container",
+        id=element.id.value,
+        kind=kind,
         size=Size(width, height),
         shape=shape,
-        color=_color(box.color, CONTAINER_COLOR),
+        color=_color(box.color, color),
         text=block,
         **_constraints(box.placement),
     )
 
 
 def _node(box: ShownBox, text: TextLayout) -> LayoutNode:
+    element = box.element
+    if isinstance(element, Person):
+        return _person_node(box, element, text)
+    if isinstance(element, Container):
+        meta = _type_line("Container", element.technology)
+        return _box_node(box, text, "container", element.shape.value, meta, CONTAINER_COLOR)
+    if isinstance(element, Component):
+        meta = _type_line("Component", element.technology)
+        return _box_node(box, text, "component", "component", meta, COMPONENT_COLOR)
+    if box.external is None:
+        return _box_node(box, text, "system", "box", "[Software System]", SYSTEM_COLOR)
+    color = EXTERNAL_COLORS[box.external % len(EXTERNAL_COLORS)]
+    return _box_node(box, text, "system", "box", "[Software System, External]", color)
+
+
+def _column(box: ShownBox, view: values.ViewId | None) -> int | None:
+    """In a context view: people, then the scope, then everything else."""
+    if view is None or view.kind is not values.ViewKind.CONTEXT:
+        return None
     if isinstance(box.element, Person):
-        return _person_node(box, box.element, text)
-    if isinstance(box.element, Container):
-        return _container_node(box, box.element, text)
-    raise NotImplementedError(f"no box is drawn yet for '{box.element.id}'")
+        return 0
+    return 1 if box.element.id == view.scope else 2
 
 
 def _boundary(boundary: ShownBoundary, text: TextLayout) -> LayoutBoundary:
-    if not isinstance(boundary.element, SoftwareSystem):
-        raise NotImplementedError(f"no boundary is drawn yet for '{boundary.element.id}'")
-    block, _ = _text_block(text, boundary.element.name.value, "[Software System]", None)
+    element = boundary.element
+    if isinstance(element, Container):
+        kind, color = "container", CONTAINER_COLOR
+        meta = _type_line("Container", element.technology)
+    else:
+        kind, color, meta = "system", SYSTEM_COLOR, "[Software System]"
+    block, _ = _text_block(text, element.name.value, meta, None)
     return LayoutBoundary(
-        id=boundary.element.id.value,
+        id=element.id.value,
         members=tuple(m.value for m in boundary.members),
-        color=_color(boundary.color, SYSTEM_COLOR),
+        color=_color(boundary.color, color),
         text=block,
+        parent=boundary.parent.value if boundary.parent else None,
+        kind=kind,
     )
 
 
@@ -170,7 +201,10 @@ def _edge(arrow: ShownArrow) -> LayoutEdge:
 
 def to_layout_problem(projection: Projection, text: TextLayout) -> LayoutProblem:
     return LayoutProblem(
-        nodes=tuple(_node(box, text) for box in projection.boxes),
+        nodes=tuple(
+            replace(_node(box, text), column=_column(box, projection.view))
+            for box in projection.boxes
+        ),
         boundaries=tuple(_boundary(b, text) for b in projection.boundaries),
         edges=tuple(_edge(arrow) for arrow in projection.arrows),
         grouped=projection.view is not None,

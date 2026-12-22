@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, replace
 
 from vellum.application.dto import (
@@ -30,8 +31,9 @@ from vellum.domain.layout.scene import (
     SceneBoundary,
     SceneNode,
 )
+from vellum.domain.model.c4model import C4Model
 from vellum.domain.model.projection import Projection
-from vellum.domain.model.values import ElementId, ViewId
+from vellum.domain.model.values import ElementId, ViewId, ViewKind
 
 MARGIN = 40.0
 
@@ -93,6 +95,7 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
     views: list[LaidOutView] = []
     warnings = list(parsed.warnings)
     errors: list[DiagramError] = []
+    labels = _labels(parsed.model)
     for view in parsed.model.views:
         projection = parsed.model.project(view.id)
         try:
@@ -101,7 +104,9 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
             errors.append(_locate(error, parsed))
             continue
         warnings.extend(_place_warning(w, projection, parsed) for w in route_warnings)
-        views.append(LaidOutView(drawing_key(view.id), _label(view.id), scene, DiagramSummary.of(projection)))
+        views.append(
+            LaidOutView(drawing_key(view.id), labels[view.id], scene, DiagramSummary.of(projection))
+        )
     if errors:
         return LayoutOutcome(errors=tuple(sorted(errors, key=lambda e: (e.line, e.col))))
     return LayoutOutcome(tuple(views), tuple(sorted(warnings, key=lambda w: (w.line, w.col))))
@@ -114,10 +119,26 @@ def drawing_key(view: ViewId | None) -> str:
     return view.kind.value if view.scope is None else f"{view.kind.value}-{view.scope}"
 
 
-def _label(view: ViewId | None) -> str:
-    if view is not None:
-        raise NotImplementedError(f"view {view} has no label yet")
-    return ""
+def _labels(model: C4Model) -> dict[ViewId | None, str]:
+    """Each view's tab: its kind, or the container's name for its components.
+    Two that would be equal add the name of the system they are about."""
+    labels = {view.id: _label(view.id, model) for view in model.views}
+    shared = Counter(labels.values())
+    for id, label in labels.items():
+        if id is None or id.scope is None or shared[label] == 1:
+            continue
+        system = model.ancestors(id.scope) if id.kind is ViewKind.COMPONENTS else (id.scope,)
+        if system:
+            labels[id] = f"{label} - {model.element(system[0]).name}"
+    return labels
+
+
+def _label(view: ViewId | None, model: C4Model) -> str:
+    if view is None:
+        return ""
+    if view.kind is ViewKind.COMPONENTS:
+        return model.element(view.scope).name.value
+    return view.kind.value.capitalize()
 
 
 def _lay_out_view(
