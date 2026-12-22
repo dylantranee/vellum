@@ -758,6 +758,26 @@ body[data-code-dot] .code-dot { display: inline-block; }
   .sheet-canvas { transition: none; }
 }
 
+/* Presenting: the drawing, its tabs and Exit. !important beats the width split.ts sets inline. */
+.present-exit {
+  position: fixed;
+  z-index: 4;
+  right: var(--edge);
+  top: var(--edge);
+}
+
+.present-exit[hidden] { display: none; }
+
+body[data-presenting] {
+  --editor-width: calc(-2 * var(--edge)) !important;
+}
+
+body[data-presenting] :is(.top-pill, .source, .divider, .tools, .cheatsheet) { display: none; }
+
+/* No top pill to keep clear of, but Exit on the right; the same on both sides keeps the tabs centred. */
+body[data-presenting] .views { grid-template-columns: minmax(112px, 1fr) minmax(0, auto) minmax(112px, 1fr); }
+body[data-presenting] .sheet .render-mark { top: calc(var(--edge) + 50px); }
+
 /* Phones: narrow, or short when held sideways (layout.ts PHONE_QUERY). */
 @media (max-width: 599px), (max-height: 499px) {
   body { --edge: 12px; }
@@ -852,7 +872,8 @@ body[data-code-dot] .code-dot { display: inline-block; }
   .zoom-pill { display: contents; }
 
   #zoom-out,
-  #zoom-in { display: none; }
+  #zoom-in,
+  #present { display: none; }
 
   .pill .primary { padding: 9px 14px; }
 

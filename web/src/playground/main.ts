@@ -9,6 +9,7 @@ import { createRenderMark } from "../shared/rendermark.ts";
 import { createPreview } from "./preview.ts";
 import { canCopyImage, canCopyText, copyPng, copySvg, copyText, downloadPng, downloadSvg } from "./export.ts";
 import { createSplit } from "./split.ts";
+import { createPresent } from "./present.ts";
 import { createFiles, type Files } from "./files.ts";
 import { createCheatSheet } from "./cheatsheet.ts";
 import { createMenu } from "./menu.ts";
@@ -97,6 +98,7 @@ const drawingItems = [
 const status = byId("status");
 const canvas = required(sheet, ".sheet-canvas");
 const codeDotLabel = byId("code-dot-label");
+const presentButton = byId("present");
 const problemCount = byId("problem-count");
 const problemsHeader = createProblemsHeader(byId("problems-panel"));
 let state: ViewState = INITIAL_VIEW;
@@ -109,6 +111,7 @@ function show(outcome: Outcome): void {
   }
   sheet.classList.toggle("is-stale", state.drawingDimmed);
   canvas.hidden = !state.hasDrawing;
+  presentButton.setAttribute("aria-disabled", String(!state.hasDrawing));
   body.toggleAttribute("data-code-dot", state.codeDot !== null);
   codeDotLabel.textContent =
     state.codeDot === "offline" ? ` ${codeDotLabel.dataset.offline ?? ""}` : state.codeDot ? ` ${problemsLabel(state.errorCount)}` : "";
@@ -116,7 +119,7 @@ function show(outcome: Outcome): void {
   if (state.announce !== null) problemCount.textContent = state.announce ? problemsLabel(state.announce) : "";
   problemsHeader.update(state.errorCount);
 }
-for (const item of drawingItems) item.setAttribute("aria-disabled", "true");
+for (const item of [...drawingItems, presentButton]) item.setAttribute("aria-disabled", "true");
 
 // The drawings of the last good compile, and the open one (core/views.ts).
 let drawings: Drawing[] = [];
@@ -157,6 +160,13 @@ function showDrawings(next: Drawing[]): void {
 const baseName = (): string => exportName(files?.name ?? "", open?.key ?? "", drawings.length);
 
 createSplit(body, byId("divider"));
+const present = createPresent(body, presentButton, byId("present-exit"), viewport, {
+  ready: () => state.hasDrawing,
+  onChange: () => {
+    cheatSheet.setOpen(false);
+    requestAnimationFrame(() => preview.fit());
+  },
+});
 
 // The bars a phone's syntax sheet covers leave the tab order while it is open; it
 // reaches up to the tabs only when the phone is held sideways.
@@ -197,6 +207,7 @@ const sourceCard = required(document, ".source");
 editor.contentDOM.addEventListener("focus", () => sourceCard.classList.toggle("keyboard-focus", keyboard));
 editor.contentDOM.addEventListener("blur", () => sourceCard.classList.remove("keyboard-focus"));
 layout.phone.addEventListener("change", () => {
+  present.exit();
   editor.dispatch({ effects: wrapping.reconfigure(layout.phone.matches ? EditorView.lineWrapping : []) });
 });
 
@@ -353,7 +364,7 @@ function run(shortcut: Shortcut): void {
     case "save":
       return sourceFiles.save();
     case "download":
-      if (!downloadMenu.isOpen) downloadMenu.open();
+      if (!present.on && !downloadMenu.isOpen) downloadMenu.open();
       return;
     case "copy-png":
       return copy("copy-png");
@@ -366,7 +377,7 @@ function run(shortcut: Shortcut): void {
     case "fit":
       return preview.fit();
     case "syntax":
-      return toggleSyntax();
+      return present.on ? undefined : toggleSyntax();
     case "pan": {
       const step = shortcut.far ? PAN_FAR : PAN_STEP;
       return preview.panBy(-shortcut.x * step, -shortcut.y * step);
