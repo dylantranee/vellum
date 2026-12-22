@@ -48,7 +48,7 @@ class Color:
 
 @dataclass(frozen=True)
 class Length:
-    """A distance in diagram units (px)."""
+    """In diagram units (px)."""
 
     value: float
 
@@ -68,7 +68,6 @@ class ViewKind(Enum):
 
     @property
     def scope_kind(self) -> ElementKind | None:
-        """The kind of element the view is about; None when it takes no scope."""
         return {
             ViewKind.LANDSCAPE: None,
             ViewKind.CONTEXT: ElementKind.SYSTEM,
@@ -84,8 +83,6 @@ class ViewKind(Enum):
 
 @dataclass(frozen=True)
 class ViewId:
-    """A view's identity: its kind and the element it is about."""
-
     kind: ViewKind
     scope: ElementId | None = None
 
@@ -109,15 +106,13 @@ class Side(Enum):
 
 @dataclass(frozen=True)
 class ArrowSides:
-    """The sides a view sets for the arrows from one element to another."""
-
     from_side: Side | None = None
     to_side: Side | None = None
 
 
 @dataclass(frozen=True)
 class Theme:
-    """Styling applied to every element of one kind (inline color= overrides)."""
+    """An inline ``color=`` overrides it."""
 
     kind: ElementKind
     color: Color
@@ -156,8 +151,6 @@ class Alignment(Enum):
 
 @dataclass(frozen=True)
 class Directional:
-    """Place an element on one side of ``target`` with ``gap`` between them."""
-
     direction: Direction
     target: ElementId
     gap: Length
@@ -169,8 +162,6 @@ class Directional:
 
 @dataclass(frozen=True)
 class Aligned:
-    """Align one edge (or the center) of an element with ``target``."""
-
     alignment: Alignment
     target: ElementId
 
@@ -181,8 +172,6 @@ class Aligned:
 
 @dataclass(frozen=True)
 class Absolute:
-    """Pin an element's coordinate on ``axis`` to ``value``."""
-
     axis: Axis
     value: Length
 
@@ -192,12 +181,9 @@ AxisPlacement = Directional | Aligned | Absolute
 
 @dataclass(frozen=True)
 class Placement:
-    """At most one constraint per axis."""
-
     x: AxisPlacement | None = None
     y: AxisPlacement | None = None
 
     @property
     def targets(self) -> tuple[ElementId, ...]:
-        """What the element is placed against."""
         return tuple(p.target for p in (self.x, self.y) if isinstance(p, Directional | Aligned))

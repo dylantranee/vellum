@@ -91,7 +91,6 @@ class C4Model:
         self._turns: dict[ElementId, int] | None = None
 
     def add_group(self, name: Name) -> None:
-        """Declare a group that people and systems can be added to."""
         if name in self._groups:
             raise DuplicateGroup(name)
         self._groups[name] = None
@@ -203,7 +202,7 @@ class C4Model:
         self._implicit = None
 
     def add_view(self, kind: str, scope: ElementId | None = None) -> View:
-        """Add an empty view. Its scope must be declared already."""
+        """The scope must be declared already."""
         if kind not in {k.value for k in ViewKind}:
             raise UnknownViewKind(kind)
         view = ViewId(ViewKind(kind), scope)
@@ -222,7 +221,7 @@ class C4Model:
     def place(
         self, element: ElementId, placement: AxisPlacement, view: ViewId | None = None
     ) -> None:
-        """Add one axis constraint (the axis is implied by ``placement``)."""
+        """The axis is implied by ``placement``."""
         with self._changing(view) as changed:
             if changed is None:
                 raise OutsideView("placements", (element,))
@@ -424,7 +423,6 @@ class C4Model:
         return self._turns
 
     def color_of(self, id: ElementId) -> Color | None:
-        """Inline color, else the theme color for the element's kind, else None."""
         element = self.element(id)
         if element.color is not None:
             return element.color

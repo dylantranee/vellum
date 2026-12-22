@@ -1,6 +1,3 @@
-"""Smoke test of the FastAPI JSON API with the real use case wired in
-(``client`` comes from conftest.py)."""
-
 import json
 from pathlib import Path
 

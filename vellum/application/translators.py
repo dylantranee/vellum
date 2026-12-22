@@ -198,7 +198,6 @@ def _node(box: ShownBox, text: TextLayout, person_floor: float) -> LayoutNode:
 
 
 def _column(box: ShownBox, view: values.ViewId | None) -> int | None:
-    """In a context view: people, then the scope, then everything else."""
     if view is None or view.kind is not values.ViewKind.CONTEXT:
         return None
     if isinstance(box.element, Person):
@@ -271,8 +270,6 @@ def to_layout_problem(projection: Projection, text: TextLayout) -> LayoutProblem
 
 
 def label_wrapper(text: TextLayout) -> LabelWrapper:
-    """Wrap each label paragraph to ``max_width`` into one block of label lines."""
-
     def wrap(paragraphs: Sequence[str], max_width: float) -> TextBlock:
         lines: list[TextLine] = []
         y = 0.0

@@ -1,6 +1,3 @@
-"""Components: how they are drawn in a components view, and what they do to the
-other drawings."""
-
 import pytest
 
 from tests.svgquery import parse_svg

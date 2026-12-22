@@ -1,5 +1,5 @@
-"""MangaHub acceptance: the containers view of examples/mangahub.c4 against the facts read off
-docs/reference/mangahub.png (the plan's "MangaHub acceptance assertions")."""
+"""The containers view of examples/mangahub.c4 against the facts read off
+docs/reference/mangahub.png."""
 
 from pathlib import Path
 
@@ -140,7 +140,7 @@ def test_backend_to_backend_db_points_straight_at_the_db_centre(doc):
 
 def test_arrows_on_backend_bottom_sit_symmetric_about_its_centre():
     # release -> Backend comes in and Backend -> backend.db goes out on Backend's
-    # bottom, the same distance either side of its centre (user request). The
+    # bottom, the same distance either side of its centre. The
     # example's backend.db gap is tuned to real text widths, so this runs with
     # the real EstimatedTextLayout only, not the fixed-width fake.
     result = CompileDiagram(

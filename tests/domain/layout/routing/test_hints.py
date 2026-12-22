@@ -1,5 +1,3 @@
-"""OrthogonalRouter: from/to side hints force the attachment sides."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -14,7 +12,6 @@ def no_wrap(paragraphs: Sequence[str], max_width: float) -> TextBlock:
 
 
 def test_from_top_to_left_hints_route_up_then_right():
-    # Like Backend -> Redis: the source sits below-left of the target.
     # a centre (50, 230), b centre (350, 25).
     placed = {"a": Rect(0, 200, 100, 60), "b": Rect(300, 0, 100, 50)}
     edge = LayoutEdge("a", "b", from_side=Side.TOP, to_side=Side.LEFT)

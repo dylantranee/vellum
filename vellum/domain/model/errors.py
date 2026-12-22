@@ -29,8 +29,6 @@ class DuplicateElement(ModelError):
 
 
 class UnknownElement(ModelError):
-    """``element_id`` is referenced (by ``referenced_by``, if any) but not declared."""
-
     def __init__(self, element_id: ElementId, referenced_by: ElementId | None = None) -> None:
         ids = (element_id,) if referenced_by is None else (referenced_by, element_id)
         super().__init__(f"unknown element '{element_id}'", ids)
@@ -71,8 +69,6 @@ class SelfRelationship(ModelError):
 
 
 class ContainedRelationship(ModelError):
-    """An arrow would join ``inner`` and ``outer``, an element that contains it."""
-
     def __init__(self, source: ElementId, target: ElementId, outer: ElementId) -> None:
         inner = target if outer == source else source
         super().__init__(f"'{outer}' contains '{inner}'; no arrow can join them", (source, target))
@@ -106,8 +102,6 @@ class ConflictingPlacement(ModelError):
 
 
 class UnknownTheme(ModelError):
-    """A theme names an element kind that does not exist."""
-
     def __init__(self, kind: str) -> None:
         super().__init__(
             f"unknown kind '{kind}'; expected {_either(k.value for k in ElementKind)}", ()
@@ -116,8 +110,6 @@ class UnknownTheme(ModelError):
 
 
 class InvalidColor(ModelError):
-    """A color is not a ``#rgb`` or ``#rrggbb`` hex value."""
-
     def __init__(self, color: Color) -> None:
         super().__init__(f"invalid color '{color}'; expected #rgb or #rrggbb", ())
         self.color = color
@@ -139,8 +131,6 @@ class NotInView(ModelError):
 
 
 class NoSuchArrow(ModelError):
-    """A side line of ``view`` matches no arrow drawn there."""
-
     def __init__(self, source: ElementId, target: ElementId, view: ViewId) -> None:
         super().__init__(f"no arrow {source} -> {target} in this view", (source, target))
         self.source = source
@@ -149,15 +139,11 @@ class NoSuchArrow(ModelError):
 
 
 class OutsideView(ModelError):
-    """Placement or sides given outside a view in a model that has views."""
-
     def __init__(self, what: str, element_ids: tuple[ElementId, ...]) -> None:
         super().__init__(f"{what} go inside a view", element_ids)
 
 
 class UnknownViewKind(ModelError):
-    """A view is of a kind that does not exist."""
-
     def __init__(self, kind: str) -> None:
         super().__init__(
             f"unknown view '{kind}'; expected {_either(k.value for k in ViewKind)}", ()
@@ -166,8 +152,7 @@ class UnknownViewKind(ModelError):
 
 
 class WrongScope(ModelError):
-    """A view has no scope, one it does not take, or one of the wrong kind.
-    ``actual`` is the kind of ``scope``; both are None when it is missing."""
+    """``actual`` is the kind of ``scope``; both are None when it is missing."""
 
     def __init__(
         self, kind: ViewKind, scope: ElementId | None, actual: ElementKind | None
@@ -231,8 +216,6 @@ class AlreadyHidden(ModelError):
 
 
 class MissingSides(ModelError):
-    """A side line sets neither side."""
-
     def __init__(self, source: ElementId, target: ElementId) -> None:
         super().__init__(f"expected from= or to= for {source} -> {target}", (source, target))
         self.source = source
@@ -240,8 +223,6 @@ class MissingSides(ModelError):
 
 
 class ConflictingSides(ModelError):
-    """Two side lines of one view are for the same arrows."""
-
     def __init__(self, source: ElementId, target: ElementId) -> None:
         super().__init__(f"the sides of {source} -> {target} are already set", (source, target))
         self.source = source

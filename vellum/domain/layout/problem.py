@@ -1,6 +1,4 @@
-"""Input to layout: sized nodes, their relative constraints, boundaries and edges.
-
-The layout context is independent of the C4 model: ids are plain strings and
+"""The layout context is independent of the C4 model: ids are plain strings and
 text arrives already wrapped and measured (the layout never measures text).
 """
 

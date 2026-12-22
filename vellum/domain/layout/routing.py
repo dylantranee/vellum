@@ -1,5 +1,3 @@
-"""Orthogonal edge router with label placement."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
@@ -29,7 +27,6 @@ PORT_GAP = 12.0  # between a level arrow and the others, or a corner, on the inn
 
 
 def _on_side(rect: Rect, side: Side, coord: float) -> Point:
-    """The point on ``side`` of ``rect`` at ``coord`` along that side."""
     if side is Side.TOP:
         return Point(coord, rect.top)
     if side is Side.BOTTOM:
@@ -109,7 +106,6 @@ def _path(
 
 
 def _step(point: Point, side: Side, distance: float) -> Point:
-    """``point`` moved ``distance`` outwards across ``side``."""
     if side is Side.TOP:
         return Point(point.x, point.y - distance)
     if side is Side.BOTTOM:
@@ -261,9 +257,9 @@ class OrthogonalRouter:
         boundaries: Sequence[Rect] = (),
         nodes: Sequence[LayoutNode] = (),
     ) -> Routes:
-        """Route ``edges`` between the ``placed`` node rects (also the obstacles).
-        Labels never straddle a ``boundaries`` outline. ``nodes`` tell the shape and
-        the column of the placed ones; one that is missing is a box without a column."""
+        """The ``placed`` node rects are also the obstacles. Labels never straddle a
+        ``boundaries`` outline. ``nodes`` tell the shape and the column of the
+        placed ones; one that is missing is a box without a column."""
         shapes = {n.id: n.shape for n in nodes}
         columns = {n.id: n.column for n in nodes if n.column is not None}
         by_hand = {n.id for n in nodes if n.x or n.y}
@@ -533,7 +529,6 @@ class OrthogonalRouter:
             label = self._clear_slot(edge, a, b, cut, taken, boundaries)
             if label is not None:
                 return label, True
-        # No piece has a clear slot: centre on the whole segment.
         block, candidates = self._label_slots(edge, p, q)
         return PlacedLabel(candidates[0], block), False
 
@@ -572,7 +567,6 @@ class OrthogonalRouter:
         edge: LayoutEdge,
         obstacles: Grid,
     ) -> _Plan:
-        """Decide whether ``edge`` is straight, and the sides it attaches to."""
         a, b = placed[edge.source], placed[edge.target]
         body_a, body_b = bodies[edge.source], bodies[edge.target]
 
@@ -681,7 +675,6 @@ def _column_steps(
 
 
 def _side_steps(inner_body: Rect, side: Side, members: Sequence[_Member]) -> dict[int, _Step]:
-    """The steps that share ``side`` of the inner box."""
     outer_ys = {m.edge: m.outer.y for m in members}
     inner_ys = {m.edge: m.inner.y for m in members}
     for m in members:
@@ -739,7 +732,6 @@ def _spread_ports(
         start, length = (
             (rect.left, rect.w) if side in (Side.TOP, Side.BOTTOM) else (rect.top, rect.h)
         )
-        # Evenly over the side's middle two thirds: 1/6 .. 5/6, symmetric about its centre.
         gaps = len(members) - 1
         for n, (_, i, end) in enumerate(sorted(members, key=lambda m: (m[0], m[1]))):
             # 1/6 + n * (2/3) / gaps, kept as one division to avoid float noise

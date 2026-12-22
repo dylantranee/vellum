@@ -20,7 +20,7 @@ class Size:
 
 @dataclass(frozen=True)
 class Rect:
-    """Axis-aligned rectangle; (x, y) is the top-left corner."""
+    """(x, y) is the top-left corner."""
 
     x: float
     y: float

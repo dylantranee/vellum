@@ -1,8 +1,6 @@
-"""GET /: the landing page.
-
-Expected copy comes from docs/design.md ("Landing page") and the LandingPage
-board; expected drawings and errors are the compiler's own output for the
-example files, checked through the ``vellum-*`` classes of docs/svg-contract.md.
+"""Expected copy comes from docs/design.md ("Landing page"); expected drawings
+and errors are the compiler's own output for the example files, checked through
+the ``vellum-*`` classes of docs/svg-contract.md.
 """
 
 from __future__ import annotations
@@ -102,7 +100,6 @@ def page(client) -> Node:
 
 
 def _design_table() -> list[list[str]]:
-    """The comparison table under "How Vellum differs" in docs/design.md."""
     section = DESIGN.split("How Vellum differs", 1)[1]
     rows = [line.strip() for line in section.splitlines() if line.strip().startswith("|")]
     table = []
@@ -344,8 +341,8 @@ def test_an_example_opens_in_the_playground_on_the_drawing_its_card_shows(page, 
 
 
 def test_the_comparison_table_is_the_design_table_verbatim(page):
-    # The page turns the design table sideways, as the board does: the four
-    # tools across, "Layout" and "What it draws" down.
+    # The page turns the design table sideways: the four tools across, "Layout"
+    # and "What it draws" down.
     table = page.find("section", id="differs").find("table")
     header = [th.words() for th in table.find("thead").find_all("th")]
     body = [[td.words() for td in tr.find_all("td")] for tr in table.find("tbody").find_all("tr")]

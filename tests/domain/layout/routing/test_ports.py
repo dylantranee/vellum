@@ -21,7 +21,6 @@ BACKEND = Rect(300, 200, 120, 60)
 
 
 def test_two_edges_on_a_top_side_sit_at_one_and_five_sixths_ordered_by_the_other_end():
-    # Like TUI -> Backend and Backend -> Redis, both on Backend's top.
     # 1/6 and 5/6 of 300..420 are x 320 (for tui, cx 50) and 400 (for redis, cx 650).
     placed = {
         "backend": BACKEND,
@@ -40,8 +39,8 @@ def test_two_edges_on_a_top_side_sit_at_one_and_five_sixths_ordered_by_the_other
 
 
 def test_a_straight_edge_sharing_only_its_source_side_points_at_the_target_centre():
-    # Like Release CLI -> Backend (to=bottom) and Backend -> backend.db, both on
-    # Backend's bottom (x 300..420, y 260). release cx 50 -> spread port x 320 (1/6).
+    # release -> backend (to=bottom) and backend -> db share backend's bottom
+    # (x 300..420, y 260). release cx 50 -> spread port x 320 (1/6).
     # db's top is not shared and its centre, x 360, lies in the overlap, so the
     # straight edge runs at x 360 rather than at its spread port, x 400 (5/6).
     placed = {

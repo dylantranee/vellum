@@ -1,6 +1,4 @@
-"""Command-line adapter: ``vellum build``, ``vellum check`` and ``vellum serve``.
-
-The use cases and the server launcher are injected by the composition root,
+"""The use cases and the server launcher are injected by the composition root,
 so this module never imports ``vellum.bootstrap`` or another adapter.
 """
 

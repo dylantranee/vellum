@@ -30,7 +30,6 @@ LABEL_COLOR = "#444444"
 _ARROWHEAD = 12
 _BEND_RADIUS = 10
 
-# An open chevron: two strokes meeting at the tip, nothing filled.
 _DEFS = (
     "<defs>"
     '<marker id="vellum-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12"'

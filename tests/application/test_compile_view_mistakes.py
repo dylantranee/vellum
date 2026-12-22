@@ -1,5 +1,3 @@
-"""Mistakes and warnings of written views: where they point and what they say."""
-
 import pytest
 
 MODEL = (

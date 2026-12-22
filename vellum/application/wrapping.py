@@ -1,5 +1,3 @@
-"""Line breaks for descriptions and labels."""
-
 from __future__ import annotations
 
 from vellum.application.ports import TextLayout

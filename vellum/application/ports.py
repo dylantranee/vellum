@@ -1,5 +1,3 @@
-"""Driven ports. ``TextLayout`` is defined here and nowhere else."""
-
 from __future__ import annotations
 
 from typing import Protocol
@@ -16,7 +14,6 @@ class ModelSourceParser(Protocol):
 
 class LanguageCatalog(Protocol):
     def describe(self) -> LanguageReference:
-        """The statements, attributes and placement words the parser accepts."""
         ...
 
 
@@ -28,7 +25,6 @@ class SceneRenderer(Protocol):
 
 class TextLayout(Protocol):
     def measure(self, text: str, font_size: float, bold: bool = False) -> float:
-        """Width of ``text`` on one line."""
         ...
 
     def wrap(

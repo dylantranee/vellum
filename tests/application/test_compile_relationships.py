@@ -19,7 +19,7 @@ def test_straight_relationship_renders_dashed_edge_with_arrowhead_and_label(
     assert (edge.source, edge.target, edge.bends) == ("a", "b", 0)
     a, b = doc.node("a"), doc.node("b")
     (x0, y0), (x1, y1) = edge.points
-    assert (x0, x1) == (a.right, b.x)  # from a's right side to b's left side
+    assert (x0, x1) == (a.right, b.x)
     assert y0 == y1 and max(a.y, b.y) < y0 < min(a.bottom, b.bottom)
     assert edge.el.get("stroke-dasharray")
     assert edge.el.get("marker-end") == "url(#vellum-arrow)"
@@ -27,7 +27,7 @@ def test_straight_relationship_renders_dashed_edge_with_arrowhead_and_label(
     markers = [m for m in doc.root.iter(f"{{{SVG_NS}}}marker") if m.get("id") == "vellum-arrow"]
     assert len(markers) == 1
     [chevron] = list(markers[0])
-    assert chevron.get("fill") == "none"  # open chevron, not a filled triangle
+    assert chevron.get("fill") == "none"
 
     label = doc.labels()["a->b"]
     assert " ".join(tspan_lines(label, "label")) == "Uses [HTTP]"

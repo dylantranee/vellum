@@ -1,8 +1,4 @@
-"""The 404 and 500 pages and brand assets.
-
-Copy and sizes come from docs/design.md ("404 and 500", "Favicon", "Link
-preview") and the Align404Lost, Align500Torn and BrandFavicon boards.
-"""
+"""Copy and sizes come from docs/design.md ("404 and 500", "Favicon", "Link preview")."""
 
 import re
 import struct

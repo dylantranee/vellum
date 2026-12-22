@@ -1,5 +1,3 @@
-"""Written views through the compile use case: what a reader sees in each drawing."""
-
 import time
 
 import pytest
@@ -29,8 +27,6 @@ BLUE, ORANGE, RED, PURPLE = "#2f62b8", "#b35900", "#b8152f", "#7a3e9d"
 
 @pytest.fixture
 def draw(compile_diagram):
-    """Compile ``views`` after SHOP and read the drawing with the given key."""
-
     def draw(views: str, key: str, model: str = SHOP):
         result = compile_diagram.execute(model + views)
         assert result.errors == ()

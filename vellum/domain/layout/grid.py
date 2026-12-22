@@ -1,5 +1,3 @@
-"""Overlap queries over many rects."""
-
 from __future__ import annotations
 
 import math
@@ -67,7 +65,6 @@ class Grid:
         return None
 
     def hits(self, rect: Rect) -> bool:
-        """Whether any added rect overlaps ``rect``."""
         cells = self._cells_of(rect)
         if cells is None:
             return any(overlaps(rect, other) for _, other in self._items)

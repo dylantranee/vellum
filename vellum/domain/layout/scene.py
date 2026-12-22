@@ -10,8 +10,6 @@ from vellum.domain.layout.problem import Axis, TextBlock
 
 @dataclass(frozen=True)
 class Placements:
-    """Result of ``PlacementSolver.solve``: top-left rects by id."""
-
     nodes: dict[str, Rect]
     boundaries: dict[str, Rect]
 
@@ -60,7 +58,7 @@ class Push:
 
 @dataclass(frozen=True)
 class Routes:
-    """Result of ``OrthogonalRouter.route``; ``routes`` follows the edge order."""
+    """``routes`` follows the edge order."""
 
     routes: tuple[Route, ...]
     warnings: tuple[RouteWarning, ...] = ()

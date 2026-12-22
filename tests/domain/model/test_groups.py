@@ -1,5 +1,3 @@
-"""Groups: people and systems that belong together, drawn in a landscape."""
-
 import pytest
 
 from vellum.domain.model.c4model import C4Model

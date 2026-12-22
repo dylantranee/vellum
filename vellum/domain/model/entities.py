@@ -24,7 +24,7 @@ class Person:
 
 @dataclass(frozen=True)
 class SoftwareSystem:
-    """A software system; drawn as a box, or as the boundary around its containers."""
+    """Drawn as a box, or as the boundary around its containers."""
 
     id: ElementId
     name: Name

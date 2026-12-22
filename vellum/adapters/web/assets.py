@@ -51,7 +51,6 @@ class Manifest:
         return self._names
 
     def url(self, name: str) -> str:
-        """The URL of the built file ``name`` ("landing/main.js")."""
         names = self.names()
         return f"/static/dist/{name if names is None else names[name]}"
 

@@ -17,7 +17,6 @@ LANGUAGE_DOC = (ROOT / "docs" / "language.md").read_text(encoding="utf-8")
 
 REFERENCE = AntlrLanguageCatalog().describe()
 
-# Every declared id the sources below refer to.
 PRELUDE = 'person a "A"\nperson b "B"\n'
 
 

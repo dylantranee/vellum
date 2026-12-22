@@ -1,5 +1,3 @@
-"""Port fakes. They behave like the real adapters, only simpler and predictable."""
-
 from __future__ import annotations
 
 

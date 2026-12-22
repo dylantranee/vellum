@@ -1,5 +1,3 @@
-"""CheckDiagram validates source (syntax, model and layout) without rendering."""
-
 import pytest
 
 from tests.fakes import FixedWidthTextLayout

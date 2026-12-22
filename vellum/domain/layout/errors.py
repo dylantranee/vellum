@@ -1,4 +1,4 @@
-"""Layout errors. Like model errors, they carry element ids only."""
+"""Like model errors, these carry element ids only."""
 
 from __future__ import annotations
 
@@ -18,9 +18,8 @@ class LayoutError(Exception):
 
 
 class BoundaryOverlap(LayoutError):
-    """A node that is not inside ``boundary`` intersects it. ``kind`` is the
-    boundary's own word, "system", "container" or "group". ``grown_by`` is an unplaced
-    member without which the boundary would not reach the node."""
+    """``kind`` is the boundary's own word, "system", "container" or "group".
+    ``grown_by`` is an unplaced member without which the boundary would not reach the node."""
 
     def __init__(
         self,
@@ -40,8 +39,7 @@ class BoundaryOverlap(LayoutError):
 
 
 class BoundariesOverlap(LayoutError):
-    """Two boundaries, neither inside the other, intersect; ``boundary`` is the
-    later one. ``kind`` and ``other_kind`` are their own words."""
+    """``boundary`` is the later one."""
 
     def __init__(
         self, boundary: str, kind: str, other: str, other_kind: str, at: str | None = None
@@ -56,7 +54,7 @@ class BoundariesOverlap(LayoutError):
 
 
 class NodeOverlap(LayoutError):
-    """Two nodes were placed so that they intersect; ``node`` is the later one."""
+    """``node`` is the later one."""
 
     def __init__(self, node: str, other: str, at: str | None = None) -> None:
         super().__init__(f"'{node}' overlaps '{other}'", (node, other), at or node)

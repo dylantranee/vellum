@@ -1,4 +1,4 @@
-"""RM2: with nothing placed, people stand in a column on the left and everything
+"""With nothing placed, people stand in a column on the left and everything
 else in a row, by its middle, level with the first of them."""
 
 import pytest

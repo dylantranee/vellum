@@ -20,8 +20,6 @@ def _num(el: ET.Element, attr: str) -> float:
 
 @dataclass
 class Box:
-    """A vellum-node or vellum-boundary group."""
-
     el: ET.Element
 
     @property

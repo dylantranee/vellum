@@ -69,7 +69,6 @@ def model() -> C4Model:
 
 @pytest.fixture
 def drawn(model) -> C4Model:
-    """``model`` with one view of each kind."""
     for view in (LANDSCAPE, CONTEXT, CONTAINERS, COMPONENTS):
         model.add_view(view.kind.value, view.scope)
     return model

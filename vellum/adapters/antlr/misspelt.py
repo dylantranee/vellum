@@ -17,8 +17,6 @@ from vellum.application.dto import DiagramError, DiagramNote, SourceSpan
 
 @dataclass(frozen=True)
 class UnknownReference:
-    """An "unknown element" error and the name it reports."""
-
     name: str
     error: DiagramError
 

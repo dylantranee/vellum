@@ -1,5 +1,3 @@
-"""The rules of what one view shows. ``C4Model.project`` runs them."""
-
 from __future__ import annotations
 
 from collections.abc import Callable, Collection

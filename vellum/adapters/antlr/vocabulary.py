@@ -6,7 +6,6 @@ from __future__ import annotations
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
 from vellum.domain.model.values import ContainerShape, Side
 
-# Attribute names each declaration kind accepts.
 ATTRIBUTES = {
     VellumParser.PersonDeclContext: ("person", ("desc", "color")),
     VellumParser.ContainerDeclContext: ("container", ("desc", "tech", "shape", "color")),
@@ -17,13 +16,11 @@ ATTRIBUTES = {
     VellumParser.RelationshipDeclContext: ("relationship", ("tech", "from", "to")),
 }
 
-# Attributes a side line in a view accepts.
 VIEW_SIDES = ("from", "to")
 
 # Attributes whose value is text in quotes; every other value is written bare.
 TEXT_ATTRIBUTES = ("desc", "tech")
 
-# Attributes whose value must be one of an enum's values, by declaration kind.
 CHOICES = {
     VellumParser.ContainerDeclContext: {"shape": ContainerShape},
     VellumParser.RelationshipDeclContext: {"from": Side, "to": Side},

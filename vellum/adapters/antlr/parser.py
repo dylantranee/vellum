@@ -1,5 +1,3 @@
-"""``ModelSourceParser`` adapter: ANTLR parse tree -> C4Model (Language -> Model)."""
-
 from __future__ import annotations
 
 import re
@@ -100,7 +98,6 @@ def _attribute_contexts(decl) -> list:
 
 
 def _value_tokens(decl) -> dict[str, object]:
-    """The first token of each attribute value, by attribute name."""
     return {a.ID().getText(): a.value().start for a in _attribute_contexts(decl)}
 
 
@@ -152,8 +149,6 @@ def _ensure_kind(kind: str) -> None:
 
 
 class _Translator:
-    """Language -> Model: walks the parse tree and builds the aggregate."""
-
     def __init__(self, source: str, has_views: bool) -> None:
         self.source = source
         self.has_views = has_views
@@ -268,7 +263,6 @@ class _Translator:
         return False
 
     def valid_text(self, string, word: str) -> bool:
-        """Report a name or description written as empty quotes."""
         if string.text != '""':
             return True
         self.errors.append(self.error(f"the {word} is empty", string))
@@ -417,7 +411,6 @@ class _Translator:
             self._place(token, placement, None)
 
     def _place(self, element, placement, view: ViewId | None) -> None:
-        """Place the element whose id is the token ``element``."""
         element_id = ElementId(element.text)
 
         def locate(error: ModelError):

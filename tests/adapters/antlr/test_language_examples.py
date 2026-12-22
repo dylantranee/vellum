@@ -8,7 +8,6 @@ from vellum.adapters.antlr.catalog import AntlrLanguageCatalog
 
 REFERENCE = AntlrLanguageCatalog().describe()
 
-# Every declared id the sources below refer to.
 PRELUDE = 'person a "A"\nperson b "B"\nperson tui "TUI"\n'
 
 EXAMPLES = [

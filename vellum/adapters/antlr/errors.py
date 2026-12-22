@@ -36,7 +36,6 @@ _TOP_LEVEL_KEYWORDS = [*_TOP_LEVEL_KINDS, "group", "theme", "view"]
 # Every keyword that starts a statement or a line of a block.
 _LINE_KEYWORDS = [*_TOP_LEVEL_KEYWORDS, "component", "hide"]
 _STATEMENT_STARTS = {*(_LITERAL[word] for word in _LINE_KEYWORDS), VellumParser.ID, VellumParser.SOURCE}
-# The contexts with a block, and what its lines are called.
 BLOCKS = {
     VellumParser.GroupDeclContext: "people and systems can go inside a group",
     VellumParser.SystemDeclContext: "containers can go inside a system",
@@ -76,7 +75,6 @@ def previous_default(stream, token):
 
 
 def next_default(stream, token):
-    """The nearest token after ``token`` on the default channel, or None."""
     for index in range(token.tokenIndex + 1, len(stream.tokens)):
         following = stream.tokens[index]
         if following.channel == Token.DEFAULT_CHANNEL:
@@ -201,7 +199,6 @@ def _block_name(block) -> str:
 
 
 def _closes_too_few(recognizer, token, blocks: list) -> bool:
-    """Whether fewer '}' follow ``token`` than there are open ``blocks``."""
     return recognizer._errHandler.closing_braces_from(token) < len(blocks)
 
 
@@ -227,7 +224,6 @@ def _token_word(token_type: int, relationship: bool) -> str:
 
 
 def expected_words(token_types: set[int], relationship: bool = False) -> str:
-    """What the parser expected, in the words the other messages use."""
     return either(sorted({_token_word(t, relationship) for t in token_types}))
 
 
@@ -362,7 +358,6 @@ def _meant(recognizer, offending, e):
 
 
 def _follows_bare_view(recognizer, token) -> bool:
-    """Whether ``token`` comes just after a view statement without a block."""
     diagram = _enclosing(recognizer, VellumParser.DiagramContext)
     previous = previous_default(recognizer.getTokenStream(), token)
     for statement in reversed(diagram.children or []):

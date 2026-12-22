@@ -1,8 +1,6 @@
-"""GET /playground: the playground page.
-
-The markup the page's scripts and the browser checks rely on, against
-docs/design.md ("Playground") and the frozen ids of the redesign plan. Layout,
-colour and behaviour are checked in the browser, not here.
+"""The markup the page's scripts and the browser checks rely on, against
+docs/design.md ("Playground"). Layout, colour and behaviour are checked in the
+browser, not here.
 """
 
 from __future__ import annotations
@@ -25,7 +23,6 @@ class Element:
 
     @property
     def text(self) -> str:
-        """The text a reader sees, whitespace collapsed."""
         parts = [c if isinstance(c, str) else c.text for c in self.children]
         return " ".join(" ".join(parts).split())
 

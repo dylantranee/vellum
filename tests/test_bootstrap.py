@@ -1,6 +1,3 @@
-"""Smoke test of the composition root: ``vellum build`` wired by ``vellum.bootstrap``
-with the real adapters, on the MangaHub example."""
-
 import re
 from pathlib import Path
 

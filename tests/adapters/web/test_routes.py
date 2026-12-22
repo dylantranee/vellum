@@ -1,6 +1,3 @@
-"""The route table of the redesign (frozen contract): which page each path serves,
-its tab title and ``data-page``, and the 404 handler's reach."""
-
 import re
 
 import pytest

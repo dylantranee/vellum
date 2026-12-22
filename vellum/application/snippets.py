@@ -1,5 +1,3 @@
-"""Source snippets for errors: the offending line with carets under a span."""
-
 from __future__ import annotations
 
 from functools import lru_cache
@@ -21,5 +19,4 @@ def snippet(source: str, line: int, col: int, length: int) -> str:
 
 
 def line_offsets(source: str) -> list[int]:
-    """The offset in ``source`` at which each line starts."""
     return [0, *(i + 1 for i, char in enumerate(source) if char == "\n")]

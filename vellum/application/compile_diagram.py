@@ -1,5 +1,3 @@
-"""Use case: compile Vellum source text to SVG."""
-
 from __future__ import annotations
 
 from collections import Counter
@@ -69,8 +67,6 @@ class CompileDiagram:
 
 @dataclass(frozen=True)
 class LaidOutView:
-    """One view's scene, ready to render, with its drawing's key, label and summary."""
-
     key: str
     label: str
     scene: Scene
@@ -89,7 +85,6 @@ class LayoutOutcome:
 
 
 def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutOutcome:
-    """Parse ``source``, then size, place and route each of its views."""
     try:
         parsed = parser.parse(source)
     except SourceError as error:
@@ -267,7 +262,6 @@ def _compose(problem: LayoutProblem, placements: Placements) -> Scene:
 
 
 def _fit_labels(scene: Scene) -> Scene:
-    """Grow the canvas so every label background fits inside the margin."""
     width, height = scene.width, scene.height
     for route in scene.edges:
         if route.label is not None:

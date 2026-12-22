@@ -31,7 +31,7 @@ def test_person_uses_c4model_proportions(compile_diagram):
     assert float(body.get("y")) == near(y + 0.398 * w)
     assert float(body.get("height")) == near(0.6 * w)
     assert float(body.get("rx")) == near(0.174 * w)
-    assert _children(reader, "line") == []  # no arm lines, as in the reference
+    assert _children(reader, "line") == []
 
 
 def test_person_text_sits_below_the_head_inside_the_body(compile_diagram):

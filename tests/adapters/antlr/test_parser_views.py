@@ -1,6 +1,3 @@
-"""View statements become views of the model, and the parsed diagram says where
-their parts are."""
-
 import pytest
 
 from vellum.adapters.antlr.parser import AntlrModelSourceParser

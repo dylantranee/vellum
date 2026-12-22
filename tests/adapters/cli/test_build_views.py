@@ -1,5 +1,3 @@
-"""``vellum build`` on a file with several views."""
-
 import pytest
 
 from vellum.bootstrap import main

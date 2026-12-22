@@ -1,5 +1,3 @@
-"""Error polish: "did you mean" suggestions (snippets come from the application)."""
-
 from __future__ import annotations
 
 import difflib

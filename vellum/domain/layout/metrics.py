@@ -64,7 +64,6 @@ def _corner(along: float, length: float, w: float) -> float:
 # A terminal draws a ">_" prompt in its top-left corner, above the text.
 TERMINAL_PROMPT_BAND = 20.0
 
-# A browser draws a filled title bar (three dots, address pill) across its top.
 BROWSER_TITLE_BAR = 22.0
 
 # A database is a cylinder; its top cap is an ellipse with this vertical radius.

@@ -6,7 +6,6 @@ TOO_MANY = "this file draws {} arrows; the limit is 5000"
 
 
 def joined_systems(count: int) -> str:
-    """Every two of ``count`` systems joined by one arrow."""
     lines = [f'system s{i} "S{i}"' for i in range(count)]
     lines += [f's{i} -> s{j} "calls"' for i in range(count) for j in range(i + 1, count)]
     return "\n".join(lines) + "\n"

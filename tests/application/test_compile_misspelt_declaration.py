@@ -1,7 +1,4 @@
-"""A misspelt declaration is blamed instead of its references (docs/language.md,
-"When errors are reported"): when two or more references use one undeclared
-name and exactly one declared id, itself less used, is its near miss, the error
-sits on that declaration and the references become notes."""
+"""docs/language.md, "When errors are reported"."""
 
 from pathlib import Path
 

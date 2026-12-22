@@ -1,5 +1,3 @@
-"""Each declaration kind accepts its own attribute names, each at most once."""
-
 import pytest
 
 from vellum.adapters.antlr.parser import AntlrModelSourceParser
@@ -16,7 +14,6 @@ def _error(source: str):
 def test_misspelled_attribute_is_reported_at_its_name_with_a_suggestion():
     error = _error('person a "A" dsc="hello"\n')
 
-    # 'person a "A" ' is 13 characters, so 'dsc' starts at column 14.
     assert (error.line, error.col) == (1, 14)
     assert error.message == "a person has no 'dsc'; expected desc or color"
     assert error.suggestion == "desc"

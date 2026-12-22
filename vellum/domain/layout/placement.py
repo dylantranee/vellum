@@ -1,5 +1,3 @@
-"""Placement solver: resolves relative constraints into absolute rects."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -57,8 +55,6 @@ def _row_middles(stacks: list[list[LayoutNode]]) -> list[float]:
 
 
 class _Nesting:
-    """Which boundaries are around each node and each boundary."""
-
     def __init__(self, boundaries: tuple[LayoutBoundary, ...]) -> None:
         parents = {b.id: b.parent for b in boundaries}
         self._around: dict[str, tuple[str, ...]] = {}
@@ -91,7 +87,6 @@ class _Nesting:
         return self._members[boundary]
 
     def lines_between(self, one: str, other: str) -> int:
-        """How many boundary lines a path from ``one`` to ``other`` crosses."""
         return len(set(self.around(one)).symmetric_difference(self.around(other)))
 
     def grouped(self, ids: list[str]) -> list[str]:

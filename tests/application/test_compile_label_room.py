@@ -1,4 +1,4 @@
-"""TG2: a gap too small for the label of an arrow from a person grows just enough
+"""A gap too small for the label of an arrow from a person grows just enough
 for the label to stay outside the boundary. The real text widths are used."""
 
 import re

@@ -53,9 +53,7 @@ class DiagramWarning:
 
 @dataclass(frozen=True)
 class ViewSpans:
-    """Where the parts of one written view are.
-
-    ``scope`` is the scope's id after ``view KIND``, or the kind when there is
+    """``scope`` is the scope's id after ``view KIND``, or the kind when there is
     none. ``placed`` maps each placed element to its id on its first placement
     line. ``sides`` maps the (source, target) of each side line to its
     ``a -> b``, and ``hidden`` each hidden element to its id. ``references`` is every id the view's lines name (placed
@@ -144,16 +142,13 @@ class CompileResult:
 
     @property
     def svg(self) -> str | None:
-        """The only drawing's SVG; None when there are none or several."""
         return self.drawings[0].svg if len(self.drawings) == 1 else None
 
     @property
     def summary(self) -> DiagramSummary | None:
-        """The only drawing's summary; None when there are none or several."""
         return self.drawings[0].summary if len(self.drawings) == 1 else None
 
     def drawing(self, key: str) -> Drawing:
-        """Raises ``KeyError`` when no drawing has ``key``."""
         for drawing in self.drawings:
             if drawing.key == key:
                 return drawing
@@ -229,11 +224,8 @@ class ViewReference:
 
 @dataclass(frozen=True)
 class LanguageReference:
-    """The vocabulary of the language, for the playground's cheat sheet.
-
-    ``attributes`` maps each declaration kind (the statements plus
-    ``relationship``) to the attributes it accepts.
-    """
+    """``attributes`` maps each declaration kind (the statements plus
+    ``relationship``) to the attributes it accepts."""
 
     statements: tuple[str, ...]
     attributes: dict[str, tuple[AttributeReference, ...]]
