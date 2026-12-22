@@ -216,6 +216,8 @@ def _lexer_message(
         return "missing closing '\"'", None, column, max(len(text) - column, 1)
     if char == "#" and not text[:column].strip():
         return "unexpected character '#'", "//", column, 1
+    if text.startswith("/*", column):
+        return "unexpected '/*'; comments start with '//'", None, column, 2
     if char == "-":
         # A hyphenated keyword lexes as an id, then a stray '-'.
         left = re.search(r"[A-Za-z_][A-Za-z0-9_]*$", text[:column])

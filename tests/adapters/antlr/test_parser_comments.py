@@ -49,7 +49,6 @@ HASH = "unexpected character '#'"
 BLOCK = "unexpected '/*'; comments start with '//'"
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 @pytest.mark.parametrize(
     "source, errors",
     [
@@ -65,9 +64,23 @@ def test_a_comment_in_another_language_is_one_error(source, errors):
     assert _errors(source) == errors
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_comment_after_a_broken_statement_is_its_own_error():
     assert _errors("person a\n# note\n") == [
         (1, 9, 'expected a name in quotes, e.g. "Reader"', None, 1),
         (2, 1, HASH, "//", 1),
     ]
+
+
+@pytest.mark.parametrize(
+    "source, errors",
+    [
+        ('#todo the reader\nperson a "A"\n', [(1, 1, HASH, "//", 1)]),
+        ('/* a */ /* b */\nperson a "A"\n', [(1, 1, BLOCK, None, 2)]),
+    ],
+)
+def test_a_line_of_comments_in_another_language_is_one_error(source, errors):
+    assert _errors(source) == errors
+
+
+def test_a_color_on_the_line_after_its_attribute_is_not_a_comment():
+    AntlrModelSourceParser().parse('person a "A" color=\n#fff\n')
