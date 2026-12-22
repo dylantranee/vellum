@@ -141,7 +141,7 @@ class _Solver:
         if problem.beside is not None and not any(n.x or n.y for n in problem.nodes):
             others = [id for id in row if id not in problem.beside]
             if others:
-                self._lay_beside(problem.beside, others, problem.grouped)
+                self._lay_beside(problem.beside, others)
                 return
         if not problem.grouped:
             self._lay_row(row)
@@ -188,11 +188,10 @@ class _Solver:
             rects.update((id, self.empty.get(id) or self.rect(id)) for id in row)
             areas = self._nesting.enclose(rects)
 
-    def _lay_beside(self, stack: tuple[str, ...], row: list[str], grouped: bool) -> None:
+    def _lay_beside(self, stack: tuple[str, ...], row: list[str]) -> None:
         """``stack`` in a column and ``row`` to its right, by the middle, level with
         the first of the column."""
-        if grouped:
-            row = self._nesting.grouped(row)
+        row = self._nesting.grouped(row)
         width = max((self._nodes[id].size.w for id in stack), default=0.0)
         y = 0.0
         for n, id in enumerate(stack):
@@ -203,7 +202,7 @@ class _Solver:
             y += node.size.h + ROOT_GAP
         lines = len(self._nesting.around(row[0]))
         x = width + ROOT_GAP + lines * BOUNDARY_PADDING if stack else 0.0
-        self._lay_row(row, x=x, line_gap=BOUNDARY_PADDING if grouped else 0.0)
+        self._lay_row(row, x=x, line_gap=BOUNDARY_PADDING)
         for id in row:
             if id in self._nodes:
                 self._resolved[(id, Axis.Y)] = -_middle(self._nodes[id])

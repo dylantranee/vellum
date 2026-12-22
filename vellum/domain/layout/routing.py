@@ -267,6 +267,7 @@ class OrthogonalRouter:
         shapes = {n.id: n.shape for n in nodes}
         columns = {n.id: n.column for n in nodes if n.column is not None}
         by_hand = {n.id for n in nodes if n.x or n.y}
+        unplaced = {n.id for n in nodes} - by_hand
         bodies = {id: _body(rect, shapes.get(id, "box")) for id, rect in placed.items()}
         obstacles = Grid()
         taken = Grid()
@@ -348,6 +349,11 @@ class OrthogonalRouter:
                 clear = True
                 if label is None:
                     label, clear = self._place_label(edge, points, taken, boundaries, part)
+                    if {edge.source, edge.target} <= unplaced and len(points) == 2:
+                        alone = _lone_lines(label.text) > self._fewest_lone_lines(edge)
+                        push = None if clear and not alone else self._push_apart(edge, i, a, b, boundaries, points)
+                        if push is not None:
+                            pushes.append(push)
                 taken.add(edge.label, label.rect)
                 if not clear:
                     arrow = f"{edge.source} -> {edge.target}"
@@ -397,6 +403,34 @@ class OrthogonalRouter:
         if needed <= space:
             return None
         return Push(Axis.X if x_axis else Axis.Y, at, ceil(needed - space), index)
+
+    def _push_apart(
+        self,
+        edge: LayoutEdge,
+        index: int,
+        a: Rect,
+        b: Rect,
+        boundaries: Sequence[Rect],
+        points: Sequence[Point],
+    ) -> Push | None:
+        """The room that the label lacks on a straight arrow between two boxes, in
+        the part outside every boundary that it crosses."""
+        crossed = [area for area in boundaries if _inside(a, area) != _inside(b, area)]
+        parts = [
+            part
+            for part in _pieces(points[0], points[1], crossed)
+            if not any(_holds(area, part) for area in crossed)
+        ]
+        if not parts:
+            return None
+        p, q = max(parts, key=lambda s: _length(*s))
+        ends = 2 * (LABEL_PADDING + ARROW_CLEARANCE)
+        space = _length(p, q)
+        if p.y == q.y:
+            axis, at, needed = Axis.X, max(p.x, q.x), self._room_along(edge, ends, space)
+        else:
+            axis, at, needed = Axis.Y, max(p.y, q.y), self._room_across(edge, ends)
+        return Push(axis, at, ceil(needed - space), index) if needed > space else None
 
     def _is_cramped(
         self,

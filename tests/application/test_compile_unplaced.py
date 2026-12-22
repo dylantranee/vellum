@@ -3,7 +3,11 @@ else in a row, by its middle, level with the first of them."""
 
 import pytest
 
-from tests.svgquery import parse_svg
+from tests.svgquery import label_rect, parse_svg, tspan_lines
+from vellum.adapters.antlr.parser import AntlrModelSourceParser
+from vellum.adapters.svg.renderer import SvgSceneRenderer
+from vellum.adapters.text.estimated import EstimatedTextLayout
+from vellum.application.compile_diagram import CompileDiagram
 from vellum.domain.layout.metrics import person_body_top
 
 SHOP = (
@@ -73,3 +77,53 @@ def test_an_empty_system_stands_in_the_row_too(compile_diagram):
     boundary = doc.boundary("s")
     assert boundary.x > doc.node("b").right
     assert (boundary.y + boundary.bottom) / 2 == pytest.approx(middle(doc.node("a")), abs=0.02)
+
+
+def draw(source):
+    result = CompileDiagram(AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()).execute(source)
+    assert (result.errors, result.warnings) == ((), ())
+    return parse_svg(result.svg)
+
+
+def clear_of_boxes(doc, key):
+    x, y, w, h = label_rect(doc.labels()[key])
+    return all(x + w <= n.x or n.right <= x or y + h <= n.y or n.bottom <= y for n in doc.nodes())
+
+
+ROW = (
+    'system m "M" {\n  container a "A"\n  container b "B"\n  container c "C"\n}\n'
+    'a -> b "Reads and writes"\nb -> c "Calls"\n'
+)
+
+
+@pytest.mark.parametrize("views", ["", "view containers m\n"])
+def test_the_space_between_two_boxes_grows_for_the_label_between_them(views):
+    doc = draw(ROW + views)
+
+    a, b, c = (doc.node(id) for id in "abc")
+    assert clear_of_boxes(doc, "a->b")
+    assert all(len(line.split()) > 1 for line in tspan_lines(doc.labels()["a->b"]))
+    assert b.x - a.right > 80
+    assert c.x - b.right == pytest.approx(80)  # "Calls" fits as it is
+
+
+def test_a_gap_between_two_boxes_is_drawn_as_written():
+    source = ROW.replace('"B"', '"B" right-of a gap=90').replace('"C"', '"C" right-of b')
+    result = CompileDiagram(AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()).execute(source)
+
+    doc = parse_svg(result.svg)
+    assert doc.node("b").x - doc.node("a").right == pytest.approx(90)
+
+
+def test_two_systems_stand_beside_each_other_without_overlapping():
+    doc = draw(
+        'person p "P"\nsystem a "A" { container x "X" }\nsystem b "B" { container y "Y" }\ncontainer z "Z"\n'
+        'x -> y "Sends paid orders to"\ny -> z "Logs to"\n'
+    )
+
+    a, b, z = doc.boundary("a"), doc.boundary("b"), doc.node("z")
+    assert doc.node("p").right + 80 <= a.x
+    assert a.right + 80 <= b.x
+    assert b.right + 80 <= z.x
+    x, _, w, _ = label_rect(doc.labels()["x->y"])
+    assert a.right <= x and x + w <= b.x
