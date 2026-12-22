@@ -42,3 +42,10 @@ def test_placement_on_a_system_or_component_declaration_is_an_error(source, posi
 
     [error] = caught.value.errors
     assert ((error.line, error.col), error.message) == (position, message)
+
+
+def test_a_mistake_inside_a_view_block_is_an_error_not_a_crash():
+    with pytest.raises(SourceError) as caught:
+        AntlrModelSourceParser().parse('system s "S"\nview context s {\n  5\n')
+
+    assert caught.value.errors[0].line == 3

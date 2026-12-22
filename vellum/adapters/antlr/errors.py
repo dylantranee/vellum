@@ -42,6 +42,7 @@ _HYPHENATED = [k for k in KEYWORDS if "-" in k]
 _TOKEN_WORDS = {
     VellumParser.STRING: "a name in quotes",
     VellumParser.ID: "an element id",
+    VellumParser.SOURCE: "an element id",
     VellumParser.SCOPE: "an element id",
     VellumParser.NUMBER: "a number",
     VellumParser.HEX: "a color",
@@ -174,7 +175,7 @@ def _token_word(token_type: int, relationship: bool) -> str:
 
 def expected_words(token_types: set[int], relationship: bool = False) -> str:
     """What the parser expected, in the words the other messages use."""
-    return either(sorted(_token_word(t, relationship) for t in token_types))
+    return either(sorted({_token_word(t, relationship) for t in token_types}))
 
 
 def _shown(token) -> str:
