@@ -126,16 +126,23 @@ def drawing_key(view: ViewId | None) -> str:
 
 def _labels(model: C4Model) -> dict[ViewId | None, str]:
     """Each view's tab: its kind, or the container's name for its components.
-    Two that would be equal add the name of the system they are about."""
-    labels = {view.id: _label(view.id, model) for view in model.views}
-    shared = Counter(labels.values())
-    for id, label in labels.items():
-        if id is None or id.scope is None or shared[label] == 1:
-            continue
+    Those that would be equal add the name of the system they are about, and
+    those that still are add the id of their scope instead."""
+    kinds = {view.id: _label(view.id, model) for view in model.views}
+    labels = dict(kinds)
+    for id in _shared(kinds):
         system = model.ancestors(id.scope) if id.kind is ViewKind.COMPONENTS else (id.scope,)
         if system:
-            labels[id] = f"{label} - {model.element(system[0]).name}"
+            labels[id] = f"{kinds[id]} - {model.element(system[0]).name}"
+    for id in _shared(labels):
+        labels[id] = f"{kinds[id]} - {id.scope}"
     return labels
+
+
+def _shared(labels: dict[ViewId | None, str]) -> list[ViewId]:
+    """The views with a scope whose label another view also has."""
+    uses = Counter(labels.values())
+    return [id for id, label in labels.items() if id and id.scope and uses[label] > 1]
 
 
 def _label(view: ViewId | None, model: C4Model) -> str:

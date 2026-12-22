@@ -172,6 +172,26 @@ def test_two_containers_of_the_same_name_are_told_apart_by_their_system(compile_
     assert [d.label for d in result.drawings] == ["API - A", "API - B", "API"]
 
 
+def test_labels_that_the_name_of_the_system_cannot_tell_apart_use_the_id_of_the_scope(
+    compile_diagram,
+):
+    result = compile_diagram.execute(
+        'system s "S" {\n'
+        '  container one "API" { component x "X" }\n'
+        '  container two "API" { component y "Y" }\n'
+        '  container ctx "Context" { component z "Z" }\n'
+        "}\n"
+        'container three "Web" { component v "V" }\n'
+        'container four "Web" { component w "W" }\n'
+        "view components one\nview components two\nview components ctx\nview context s\n"
+        "view components three\nview components four\n"
+    )
+
+    assert [d.label for d in result.drawings] == [
+        "API - one", "API - two", "Context - ctx", "Context - s", "Web - three", "Web - four",
+    ]
+
+
 def test_a_large_model_with_as_many_views_as_a_file_can_have_compiles_quickly(compile_diagram):
     systems = range(25)
     containers = [(s, c) for s in systems for c in range(10)]

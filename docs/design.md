@@ -239,7 +239,8 @@ filled with `--primary` like the Code / Drawing toggle. With one drawing there
 are no tabs.
 
 - Labels are "Context", "Containers" and "Landscape". When two would be equal
-  the scope's name is added, as in "Containers - Shop".
+  the scope's name is added, as in "Containers - Shop", and its id instead when
+  the names are equal too.
 - Component diagrams share one tab, the last. With several it has a chevron and
   opens a menu of the container names; it reads "Components" while none is open
   and the container's name alone ("Backend", never "Components: Backend") while
