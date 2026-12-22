@@ -29,11 +29,15 @@ class View:
     """``id`` is None for the implicit view."""
 
     def __init__(self, id: ViewId | None) -> None:
-        self.id = id
+        self._id = id
         self._placements: dict[ElementId, Placement] = {}
         self._placed_against: dict[ElementId, list[ElementId]] = {}
         self._hidden: set[ElementId] = set()
         self._sides: dict[tuple[ElementId, ElementId], ArrowSides] = {}
+
+    @property
+    def id(self) -> ViewId | None:
+        return self._id
 
     @property
     def placements(self) -> Mapping[ElementId, Placement]:
