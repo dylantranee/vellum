@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import math
-from collections.abc import Collection, Iterable
-
 from vellum.domain.layout.errors import BoundariesOverlap, BoundaryOverlap, NodeOverlap
 from vellum.domain.layout.geometry import Rect, Size
+from vellum.domain.layout.grid import Grid, overlaps
 from vellum.domain.layout.metrics import BOUNDARY_LABEL_INSET
 from vellum.domain.layout.problem import (
     AbsoluteConstraint,
@@ -140,7 +138,7 @@ class _Solver:
     def grown_by(self, boundary: str, area: Rect) -> str | None:
         """The new box without which ``boundary`` would not reach ``area``."""
         settled = self._settled.get(boundary)
-        if settled is not None and _overlaps(settled, area):
+        if settled is not None and overlaps(settled, area):
             return None
         return next((id for id in self._new if boundary in self._nesting.around(id)), None)
 
@@ -182,7 +180,7 @@ class _Solver:
                 self._resolved[(n.id, Axis.X)] = x + (width - n.size.w) / 2
             x += width + COLUMN_GAP
 
-        taken = _Grid()
+        taken = Grid()
         riders = self._riders(columns)
         for id in riders.pop(None, ()):
             taken.add(id, self.rect(id))
@@ -220,7 +218,7 @@ class _Solver:
             riders.setdefault(root, []).append(node.id)
         return riders
 
-    def _way_down(self, group: list[str], taken: _Grid) -> float:
+    def _way_down(self, group: list[str], taken: Grid) -> float:
         """How far ``group`` has to move down to pass what it hits, 0 when it is
         clear. Its first box, the unplaced one, also keeps the gap of a column."""
         down = 0.0
@@ -315,7 +313,7 @@ class PlacementSolver:
         solver = _Solver(problem, nesting)
         placed = {n.id: n for n in problem.nodes}
         nodes = {n.id: solver.rect(n.id) for n in problem.nodes}
-        grid = _Grid()
+        grid = Grid()
         for later, rect in nodes.items():
             earlier = grid.first_overlap(rect)
             if earlier is not None:
@@ -332,12 +330,12 @@ class PlacementSolver:
             for m in nesting.members(boundary):
                 n = placed[m]
                 levels = len(nesting.around(m)) - outside
-                if (n.x or n.y) and _overlaps(_enclose([nodes[m]], levels), area):
+                if (n.x or n.y) and overlaps(_enclose([nodes[m]], levels), area):
                     return m
             return None
 
         by_id = {b.id: b for b in problem.boundaries}
-        areas = _Grid()
+        areas = Grid()
         for boundary in sorted(problem.boundaries, key=lambda b: len(nesting.around(b.id))):
             area = boundaries[boundary.id]
             id = grid.first_overlap(area, skip=set(nesting.members(boundary.id)))
@@ -360,56 +358,6 @@ class PlacementSolver:
                 )
             areas.add(boundary.id, area)
         return Placements(nodes=nodes, boundaries=boundaries)
-
-
-class _Grid:
-    """Rects bucketed into square cells, so an overlap query looks only at the
-    rects near it. A rect spanning more than ``MAX_CELLS`` cells is checked by
-    every query instead, and such a query checks every rect."""
-
-    CELL = 256.0
-    MAX_CELLS = 64
-
-    def __init__(self) -> None:
-        self._cells: dict[tuple[int, int], list[int]] = {}
-        self._items: list[tuple[str, Rect]] = []
-        self._big: list[int] = []
-
-    def _cells_of(self, rect: Rect) -> list[tuple[int, int]] | None:
-        x0, x1 = math.floor(rect.left / self.CELL), math.floor(rect.right / self.CELL)
-        y0, y1 = math.floor(rect.top / self.CELL), math.floor(rect.bottom / self.CELL)
-        if (x1 - x0 + 1) * (y1 - y0 + 1) > self.MAX_CELLS:
-            return None
-        return [(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]
-
-    def add(self, id: str, rect: Rect) -> None:
-        index = len(self._items)
-        self._items.append((id, rect))
-        cells = self._cells_of(rect)
-        if cells is None:
-            self._big.append(index)
-            return
-        for cell in cells:
-            self._cells.setdefault(cell, []).append(index)
-
-    def first_overlap(self, rect: Rect, skip: Collection[str] = ()) -> str | None:
-        """The earliest added rect that overlaps ``rect``, ids in ``skip`` aside."""
-        cells = self._cells_of(rect)
-        candidates: Iterable[int]
-        if cells is None:
-            candidates = range(len(self._items))
-        else:
-            near = {i for c in cells for i in self._cells.get(c, ())}
-            candidates = sorted(near.union(self._big))
-        for i in candidates:
-            id, other = self._items[i]
-            if id not in skip and _overlaps(rect, other):
-                return id
-        return None
-
-
-def _overlaps(r: Rect, s: Rect) -> bool:
-    return r.left < s.right and s.left < r.right and r.top < s.bottom and s.top < r.bottom
 
 
 def _enclose(rects: list[Rect], levels: int = 1) -> Rect:
