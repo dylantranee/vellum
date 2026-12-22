@@ -17,7 +17,10 @@ from vellum.application.dto import DiagramError
 from vellum.application.snippets import line_offsets, snippet
 
 _LITERAL = {name.strip("'"): i for i, name in enumerate(VellumParser.literalNames)}
-_KEYWORD_STARTS = {_LITERAL[word] for word in ("theme", "person", "container", "system", "}")}
+_KEYWORD_STARTS = {
+    VellumParser.SOURCE,
+    *(_LITERAL[word] for word in ("theme", "person", "container", "system", "}")),
+}
 _LOOPS = (ATNState.STAR_LOOP_BACK, ATNState.PLUS_LOOP_BACK, ATNState.STAR_LOOP_ENTRY)
 
 
@@ -41,6 +44,20 @@ def _next_default(stream, token):
         if following.channel == Token.DEFAULT_CHANNEL:
             return None if following.type == Token.EOF else following
     return None
+
+
+def mark_relationship_sources(stream) -> None:
+    """Retype each id that starts a line and is followed by '->' as a SOURCE,
+    which only a relationship accepts. ``stream`` must be filled."""
+    tokens = [t for t in stream.tokens if t.channel == Token.DEFAULT_CHANNEL]
+    arrow = _LITERAL["->"]
+    for previous, token, following in zip([None, *tokens], tokens, tokens[1:]):
+        if (
+            token.type == VellumParser.ID
+            and following.type == arrow
+            and (previous is None or previous.line != token.line)
+        ):
+            token.type = VellumParser.SOURCE
 
 
 class StatementRecovery(DefaultErrorStrategy):

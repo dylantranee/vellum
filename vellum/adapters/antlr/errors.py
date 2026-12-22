@@ -34,6 +34,7 @@ _VALUE_TOKENS = {VellumParser.STRING, VellumParser.HEX, VellumParser.NUMBER, Vel
 _STATEMENT_STARTS = {
     *(_LITERAL[kind] for kind, _ in ATTRIBUTES.values() if kind != RELATIONSHIP),
     VellumParser.ID,
+    VellumParser.SOURCE,
 }
 _STATEMENT_KEYWORDS = [kind for kind, _ in ATTRIBUTES.values() if kind != RELATIONSHIP]
 _PLACEMENT_KEYWORDS = [d.value for d in Direction] + [a.value for a in Alignment]
@@ -194,7 +195,8 @@ def _plain(recognizer, offending, e) -> str:
     if expected == {_LITERAL['=']}:
         return f"missing '=' after '{after}'"
     if expected == {_LITERAL['->']}:
-        if after in _ATTRIBUTE_NAMES and (at_end or offending.type in _VALUE_TOKENS):
+        line_ended = at_end or offending.type == VellumParser.SOURCE
+        if after in _ATTRIBUTE_NAMES and (line_ended or offending.type in _VALUE_TOKENS):
             return f"missing '=' after '{after}'"
         return f"expected '->' after '{after}'"
     if isinstance(recognizer._ctx, VellumParser.ThemeKindContext):

@@ -170,7 +170,6 @@ def test_a_misspelt_keyword_after_a_bare_theme_is_its_own_error():
 _DECLARED = 'person a "A"\nperson b "B"\nperson c "C"\nperson d "D"\n'
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "broken, col, message",
     [
@@ -191,10 +190,17 @@ def test_an_id_and_an_arrow_at_the_start_of_a_line_begin_a_relationship(broken, 
     [
         ('person e "E" right-of a gap=', 29, "expected a number after 'gap='"),
         ("a -> b", 7, "expected a description in quotes"),
+        ('a -> b "x" tech', 16, "missing '=' after 'tech'"),
     ],
 )
 def test_a_statement_broken_before_a_relationship_keeps_its_own_error(broken, col, message):
     assert _errors(f'{_DECLARED}{broken}\nc -> d "y"\n') == [(5, col, message)]
+
+
+def test_a_relationship_inside_a_system_is_not_a_container():
+    source = f'{_DECLARED}system s "S" {{\n  a -> b "x"\n}}\n'
+
+    assert _errors(source) == [(6, 3, "only containers can go inside a system")]
 
 
 @pytest.mark.parametrize(
