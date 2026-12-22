@@ -10,12 +10,13 @@ from tests.svgquery import parse_svg
 from vellum.bootstrap import main
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "mangahub.c4"
+NO_VIEWS = Path(__file__).parent / "fixtures" / "mangahub-no-views.c4"
 
 
 def test_vd_build_writes_the_mangahub_svg(tmp_path):
     output = tmp_path / "mangahub.svg"
 
-    status = main(["build", str(EXAMPLE), "-o", str(output)])
+    status = main(["build", str(NO_VIEWS), "-o", str(output)])
 
     assert status == 0
     doc = parse_svg(output.read_text(encoding="utf-8"))
@@ -55,7 +56,7 @@ def test_vd_check_names_the_line_of_a_suggested_element(tmp_path, capsys):
 def test_vd_check_blames_a_misspelt_declaration_and_notes_its_references(tmp_path, capsys):
     source = tmp_path / "catalo.c4"
     source.write_text(
-        EXAMPLE.read_text(encoding="utf-8").replace('container catalog "', 'container catalo "'),
+        NO_VIEWS.read_text(encoding="utf-8").replace('container catalog "', 'container catalo "'),
         encoding="utf-8",
     )
 

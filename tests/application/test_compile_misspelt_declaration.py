@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-MANGAHUB = Path(__file__).parents[2] / "examples" / "mangahub.c4"
+MANGAHUB = Path(__file__).parents[1] / "fixtures" / "mangahub-no-views.c4"
 
 
 def _catalo() -> str:

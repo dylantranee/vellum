@@ -8,7 +8,9 @@ import pytest
 from vellum.adapters.antlr.parser import AntlrModelSourceParser
 from vellum.application.dto import SourceError
 
-MANGAHUB = (Path(__file__).parents[3] / "examples" / "mangahub.c4").read_text(encoding="utf-8")
+MANGAHUB = (Path(__file__).parents[2] / "fixtures" / "mangahub-no-views.c4").read_text(
+    encoding="utf-8"
+)
 
 
 def _errors(source: str) -> list[tuple[int, int, str]]:

@@ -102,7 +102,7 @@ def test_errors_are_listed_in_source_order(compile_diagram):
     assert [(e.line, e.col) for e in result.errors] == [(3, 6), (4, 20)]
 
 
-MANGAHUB = Path(__file__).parents[2] / "examples" / "mangahub.c4"
+MANGAHUB = Path(__file__).parents[1] / "fixtures" / "mangahub-no-views.c4"
 
 
 def test_a_suggested_element_names_the_line_it_is_declared_on(compile_diagram):

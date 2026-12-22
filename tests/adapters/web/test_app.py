@@ -6,7 +6,10 @@ from pathlib import Path
 
 import pytest
 
-SOURCE = (Path(__file__).parents[3] / "examples" / "mangahub.c4").read_text(encoding="utf-8")
+EXAMPLE = (Path(__file__).parents[3] / "examples" / "mangahub.c4").read_text(encoding="utf-8")
+SOURCE = (Path(__file__).parents[2] / "fixtures" / "mangahub-no-views.c4").read_text(
+    encoding="utf-8"
+)
 
 
 def test_the_playground_is_html(client):
@@ -17,7 +20,7 @@ def test_the_playground_is_html(client):
 
 
 def test_example_returns_the_source(client):
-    assert client.get("/example").json() == {"source": SOURCE}
+    assert client.get("/example").json() == {"source": EXAMPLE}
 
 
 def test_mangahub_compiles_to_svg_with_a_summary(client):
