@@ -58,19 +58,29 @@ class ViewSpans:
     ``scope`` is the scope's id after ``view KIND``, or the kind when there is
     none. ``placed`` maps each placed element to its id on its first placement
     line. ``sides`` maps the (source, target) of each side line to its
-    ``a -> b``. ``references`` is every id the view's lines name (placed
+    ``a -> b``, and ``hidden`` each hidden element to its id. ``references`` is every id the view's lines name (placed
     elements, their targets, hidden elements, arrow ends), in source order."""
 
     scope: SourceSpan
     placed: dict[ElementId, SourceSpan] = field(default_factory=dict)
     sides: dict[tuple[ElementId, ElementId], SourceSpan] = field(default_factory=dict)
     references: tuple[tuple[ElementId, SourceSpan], ...] = ()
+    hidden: dict[ElementId, SourceSpan] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ZeroGap:
+    """``element`` is placed against ``target`` with ``gap=0``, at ``span``."""
+
+    element: ElementId
+    target: ElementId
+    span: SourceSpan
 
 
 @dataclass(frozen=True)
 class ParsedDiagram:
     """``relationship_spans`` follows ``model.relationships``; ``view_spans`` has
-    every written view."""
+    every written view. ``zero_gaps`` are by view, None for the implicit one."""
 
     model: C4Model
     spans: dict[ElementId, SourceSpan] = field(default_factory=dict)
@@ -78,6 +88,7 @@ class ParsedDiagram:
     relationship_spans: tuple[SourceSpan, ...] = ()
     warnings: tuple[DiagramWarning, ...] = ()
     view_spans: dict[ViewId, ViewSpans] = field(default_factory=dict)
+    zero_gaps: dict[ViewId | None, tuple[ZeroGap, ...]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

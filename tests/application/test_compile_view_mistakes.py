@@ -1,0 +1,167 @@
+"""Mistakes and warnings of written views: where they point and what they say."""
+
+import pytest
+
+MODEL = (
+    'person buyer "Buyer"\n'
+    'system shop "Shop" {\n'
+    '  container web "Web"\n'
+    '  container api "API" {\n'
+    '    component orders "Orders"\n'
+    "  }\n"
+    "}\n"
+    'system bank "Bank"\n'
+    'system idle "Idle"\n'
+    'buyer -> web "Buys on"\n'
+    'web -> orders "Calls"\n'
+    'orders -> bank "Pays with"\n'
+)
+AT = MODEL.count("\n")
+
+
+def _rows(items, first=AT):
+    """(line, col, length, message) of each, with lines counted from the views'."""
+    return [(i.line - first, i.col, i.length, i.message) for i in items]
+
+
+@pytest.fixture
+def errors(compile_diagram):
+    return lambda views: _rows(compile_diagram.execute(MODEL + views).errors)
+
+
+@pytest.fixture
+def warnings(compile_diagram):
+    """Every view draws components, so the model itself has no warning."""
+
+    def warnings(views: str, model: str = MODEL):
+        result = compile_diagram.execute(model + "view components api { hide bank }\n" + views)
+        assert result.errors == ()
+        return _rows(result.warnings, model.count("\n") + 1)
+
+    return warnings
+
+
+def test_a_line_that_names_an_element_the_view_does_not_show(errors):
+    assert errors(
+        "view containers shop {\n"
+        "  idle right-of buyer\n"
+        "  web below orders\n"
+        "  hide idle\n"
+        "}\n"
+        "view context shop {\n"
+        "  hide idle\n"
+        "  bank -> orders from=left\n"
+        "}\n"
+    ) == [
+        (2, 3, 4, "'idle' is not in this view"),
+        (3, 13, 6, "'orders' is not in this view"),
+        (7, 8, 4, "'idle' is not in this view"),
+        (8, 11, 6, "'orders' is not in this view"),
+    ]
+
+
+def test_a_hidden_element_is_not_placed_and_the_line_that_places_it_is_blamed(errors):
+    assert errors("view containers shop {\n  hide buyer\n  web right-of buyer\n}\n") == [
+        (3, 16, 5, "'buyer' is not in this view")
+    ]
+
+
+def test_a_side_line_that_matches_no_arrow(errors):
+    assert errors("view containers shop {\n  web -> buyer from=left\n}\n") == [
+        (2, 3, 12, "no arrow web -> buyer in this view")
+    ]
+
+
+def test_mistakes_in_a_view_wait_until_the_arrows_are_right(errors):
+    assert errors('web -> oders "x"\nview containers shop {\n  idle x: 0\n}\n') == [
+        (1, 8, 5, "unknown element 'oders'")
+    ]
+
+
+def test_boxes_that_overlap_are_reported_at_the_line_of_their_own_view(errors):
+    assert errors(
+        "view containers shop {\n  web right-of buyer\n}\n"
+        "view context shop {\n  bank x: 0 y: 0\n  shop x: 0 y: 0\n}\n"
+    ) == [(5, 3, 4, "'bank' overlaps 'shop'")]
+
+
+def test_an_overlap_with_no_line_in_the_view_is_reported_at_its_scope(errors):
+    assert errors("view containers shop {\n  buyer right-of web gap=40\n}\n") == [
+        (2, 3, 5, "'buyer' overlaps system 'shop'")
+    ]
+    [(line, col, length, message)] = errors(
+        "view components api {\n  orders x: 300 y: 0\n  web x: 0 y: 0\n  bank x: 900 y: 0\n}\n"
+        "view containers shop {\n  web x: 300 y: 0\n  bank x: 300 y: 160\n  buyer x: 0 y: 0\n}\n"
+    )
+    assert (line, col, length) == (6, 17, 4)
+    assert "which grew to hold 'api'" in message
+
+
+def test_a_route_warning_names_its_view_and_points_at_the_relationship(warnings):
+    crossing = (
+        "view containers shop {\n"
+        "  buyer x: 0 y: 0\n  web x: 900 y: 0\n  api x: 900 y: 400\n  bank x: 500 y: 0\n}\n"
+    )
+
+    [warning, *_] = warnings(crossing)
+
+    assert warning == (-3, 1, 12, "arrow buyer -> web crosses 'bank' in view containers shop")
+
+
+def test_a_route_warning_points_at_the_side_line_when_there_is_one(warnings):
+    found = warnings(
+        "view containers shop {\n"
+        "  buyer x: 0 y: 0\n  web x: 900 y: 0\n  api x: 900 y: 400\n  bank x: 500 y: 0\n"
+        "  buyer -> web from=right to=left\n}\n"
+    )
+
+    assert (6, 3, 12, "arrow buyer -> web crosses 'bank' in view containers shop") in found
+
+
+def test_a_route_warning_does_not_name_the_only_view(compile_diagram):
+    result = compile_diagram.execute(
+        'person a "A"\nperson b "B"\nperson c "C"\na -> c "x"\n'
+        "view landscape {\n  a x: 0 y: 0\n  b x: 300 y: 0\n  c x: 600 y: 0\n}\n"
+    )
+
+    assert [w.message for w in result.warnings][0] == "arrow a -> c crosses 'b'"
+
+
+def test_a_view_of_something_empty_warns_at_its_scope(warnings):
+    assert warnings("view containers idle\nview components web\n") == [
+        (1, 17, 4, "'idle' has no containers"),
+        (2, 17, 3, "'web' has no components"),
+    ]
+
+
+@pytest.mark.parametrize("views", ["", "view containers shop\n"])
+def test_components_with_no_view_of_their_own_are_a_warning_at_the_container(
+    compile_diagram, views
+):
+    model = MODEL.replace('orders -> bank "Pays with"\n', "")
+    result = compile_diagram.execute(model + views)
+
+    assert (4, 13, 3, "the components of 'api' are not drawn; add view components api") in _rows(
+        result.warnings, 0
+    )
+
+
+def test_no_gap_warns_where_a_lifted_arrow_is_drawn(warnings):
+    assert (2, 24, 1, "no room for the arrow web -> api") in warnings(
+        "view containers shop {\n  api right-of web gap=0\n}\n"
+    )
+
+
+def test_no_gap_in_a_view_that_does_not_draw_the_arrow_is_fine(warnings):
+    assert "no room" not in str(
+        warnings("view landscape {\n  bank right-of idle gap=0\n}\n")
+    )
+
+
+def test_a_file_with_no_view_warns_about_no_gap_where_a_lifted_arrow_is_drawn(compile_diagram):
+    result = compile_diagram.execute(
+        'container web "Web"\ncontainer api "API" right-of web gap=0 { component x "X" }\n'
+        'web -> x "Calls"\n'
+    )
+
+    assert (2, 38, 1, "no room for the arrow web -> api") in _rows(result.warnings, 0)

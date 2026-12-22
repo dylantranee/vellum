@@ -4,7 +4,7 @@ their parts are."""
 import pytest
 
 from vellum.adapters.antlr.parser import AntlrModelSourceParser
-from vellum.application.dto import SourceError, SourceSpan
+from vellum.application.dto import SourceError, SourceSpan, ZeroGap
 from vellum.domain.model.values import (
     Absolute,
     ArrowSides,
@@ -222,15 +222,10 @@ def test_an_arrow_between_an_element_and_what_contains_it_is_an_error():
     ]
 
 
-def test_a_zero_gap_in_a_view_warns_where_a_written_arrow_joins_the_two():
+def test_a_zero_gap_in_a_view_is_kept_with_its_place():
     parsed = _parse(MODEL + "view containers shop {\n  web right-of reader gap=0\n}\n")
 
-    [warning] = parsed.warnings
-    assert (warning.line, warning.col, warning.message) == (
-        AT + 2,
-        27,
-        "no room for the arrow reader -> web",
-    )
+    assert parsed.zero_gaps == {CONTAINERS: (ZeroGap(WEB, READER, SourceSpan(AT + 2, 26, 1)),)}
 
 
 OUTSIDE = (

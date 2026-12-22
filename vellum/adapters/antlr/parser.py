@@ -25,11 +25,11 @@ from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES, TEXT_ATTRIBUTE
 from vellum.application.dto import (
     DiagramError,
     DiagramNote,
-    DiagramWarning,
     ParsedDiagram,
     SourceError,
     SourceSpan,
     ViewSpans,
+    ZeroGap,
 )
 from vellum.domain.model.c4model import C4Model
 from vellum.domain.model.errors import (
@@ -171,7 +171,7 @@ class _Translator:
         self.failed_ids: set[str] = set()
         self.themed: dict[str, int] = {}
         self.drawn: dict[tuple[str, str, str], int] = {}
-        self.zero_gaps: list[tuple[ElementId, ElementId, object]] = []
+        self.zero_gaps: dict[ViewId | None, tuple[ZeroGap, ...]] = {}
         self.reported: set[tuple[int, int, str]] = set()
 
     def run(self, step, token, locate=None) -> bool:
@@ -448,7 +448,8 @@ class _Translator:
             locate,
         )
         if placed and gap is not None and float(gap.NUMBER().getText()) == 0:
-            self.zero_gaps.append((element_id, axis_placement.target, gap.NUMBER().getSymbol()))
+            zero = ZeroGap(element_id, axis_placement.target, _span(gap.NUMBER().getSymbol()))
+            self.zero_gaps[view] = (*self.zero_gaps.get(view, ()), zero)
 
     def view(self, decl) -> None:
         kind = decl.viewKind().kind
@@ -456,9 +457,10 @@ class _Translator:
         view = self._add_view(kind, scope)
         placed: dict[ElementId, SourceSpan] = {}
         sides: dict[tuple[ElementId, ElementId], SourceSpan] = {}
+        hidden: dict[ElementId, SourceSpan] = {}
         references: list[tuple[ElementId, SourceSpan]] = []
         if view is not None:
-            self.view_spans[view] = ViewSpans(_span(scope or kind), placed, sides)
+            self.view_spans[view] = ViewSpans(_span(scope or kind), placed, sides, hidden=hidden)
 
         def known(token) -> bool:
             references.append((ElementId(token.text), _span(token)))
@@ -476,6 +478,7 @@ class _Translator:
                         self._place(element, placement, view)
             elif line.viewHide() is not None:
                 element = line.viewHide().ID().getSymbol()
+                hidden.setdefault(ElementId(element.text), _span(element))
                 if known(element) and view is not None:
                     self.run(lambda: self.model.hide(ElementId(element.text), view), element)
             else:
@@ -609,27 +612,6 @@ class _Translator:
             self.drawn[drawn] = source.line
             self.relationship_spans.append(_arrow_span(decl))
 
-    def gap_warnings(self) -> tuple[DiagramWarning, ...]:
-        """A warning at each zero gap between two elements an arrow joins."""
-        warnings = []
-        for element, target, token in self.zero_gaps:
-            arrow = next(
-                (r for r in self.model.relationships if {r.source, r.target} == {element, target}),
-                None,
-            )
-            if arrow is not None:
-                col = token.column + 1
-                warnings.append(
-                    DiagramWarning(
-                        f"no room for the arrow {arrow.source} -> {arrow.target}",
-                        token.line,
-                        col,
-                        len(token.text),
-                        snippet(self.source, token.line, col, len(token.text)),
-                    )
-                )
-        return tuple(warnings)
-
     def _named(self, decl) -> tuple[ElementId, Name, dict[str, str]]:
         return (
             ElementId(decl.ID().getText()),
@@ -752,6 +734,6 @@ class AntlrModelSourceParser:
             translator.spans,
             source,
             tuple(translator.relationship_spans),
-            translator.gap_warnings(),
-            translator.view_spans,
+            view_spans=translator.view_spans,
+            zero_gaps=translator.zero_gaps,
         )

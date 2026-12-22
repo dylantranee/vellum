@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, replace
 
+from vellum.application import locate
 from vellum.application.dto import (
     CompileResult,
     DiagramError,
@@ -15,7 +16,6 @@ from vellum.application.dto import (
     ParsedDiagram,
     SourceError,
 )
-from vellum.application.snippets import snippet
 from vellum.application.ports import ModelSourceParser, SceneRenderer, TextLayout
 from vellum.application.translators import label_wrapper, to_layout_problem
 from vellum.domain.layout.errors import LayoutError
@@ -33,7 +33,7 @@ from vellum.domain.layout.scene import (
 )
 from vellum.domain.model.c4model import C4Model
 from vellum.domain.model.projection import Projection
-from vellum.domain.model.values import ElementId, ViewId, ViewKind
+from vellum.domain.model.values import ViewId, ViewKind
 
 MARGIN = 40.0
 
@@ -93,17 +93,23 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
             notes=tuple(sorted(error.notes, key=lambda n: (n.line, n.col))),
         )
     views: list[LaidOutView] = []
-    warnings = list(parsed.warnings)
+    warnings = [*parsed.warnings, *locate.undrawn_component_warnings(parsed)]
     errors: list[DiagramError] = []
     labels = _labels(parsed.model)
     for view in parsed.model.views:
+        mistakes = parsed.model.check_view(view.id) if view.id is not None else ()
+        if mistakes:
+            errors.extend(locate.view_mistake(m, parsed) for m in mistakes)
+            continue
         projection = parsed.model.project(view.id)
         try:
             scene, route_warnings = _lay_out_view(projection, text)
         except LayoutError as error:
-            errors.append(_locate(error, parsed))
+            errors.append(locate.layout_error(error, view.id, parsed))
             continue
-        warnings.extend(_place_warning(w, projection, parsed) for w in route_warnings)
+        warnings.extend(locate.empty_view_warnings(projection, parsed))
+        warnings.extend(locate.gap_warnings(projection, parsed))
+        warnings.extend(locate.route_warning(w, projection, parsed) for w in route_warnings)
         views.append(
             LaidOutView(drawing_key(view.id), labels[view.id], scene, DiagramSummary.of(projection))
         )
@@ -153,40 +159,6 @@ def _lay_out_view(
         boundaries=[b.rect for b in scene.boundaries],
     )
     return _fit_labels(replace(scene, edges=routes.routes)), routes.warnings
-
-
-def _place_warning(
-    warning: RouteWarning, projection: Projection, parsed: ParsedDiagram
-) -> DiagramWarning:
-    """Map a route warning to the relationship its edge was made from."""
-    index = projection.arrows[warning.edge].relationship
-    if index >= len(parsed.relationship_spans):
-        return DiagramWarning(warning.message, 0, 0)
-    span = parsed.relationship_spans[index]
-    col = span.col + 1
-    return DiagramWarning(
-        warning.message,
-        span.line,
-        col,
-        span.length,
-        snippet(parsed.source, span.line, col, span.length),
-    )
-
-
-def _locate(error: LayoutError, parsed: ParsedDiagram) -> DiagramError:
-    """Map a layout error to the declaration of the element that caused it."""
-    for id in (error.at, *error.element_ids):
-        span = parsed.spans.get(ElementId(id))
-        if span is not None:
-            col = span.col + 1
-            return DiagramError(
-                str(error),
-                span.line,
-                col,
-                snippet(parsed.source, span.line, col, span.length),
-                length=span.length,
-            )
-    return DiagramError(str(error), 1, 1)
 
 
 def _compose(problem: LayoutProblem, placements: Placements) -> Scene:
