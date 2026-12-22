@@ -48,6 +48,7 @@ from vellum.domain.model.errors import (
     UnknownViewKind,
     WrongScope,
 )
+from vellum.domain.model.invalid import LengthOutOfRange
 from vellum.domain.model.values import (
     Absolute,
     Aligned,
@@ -74,7 +75,6 @@ from vellum.domain.model.values import (
 _CHOICE_WORDS = {Side: "side"}
 
 DEFAULT_GAP = 100.0
-MAX_LENGTH = 10000.0
 
 _ESCAPE = re.compile(r"\\.")
 
@@ -107,12 +107,10 @@ def _opt(cls, value: str | None):
     return cls(value) if value is not None else None
 
 
-def _axis_placement(relation) -> AxisPlacement:
+def _axis_placement(relation, gap: Length) -> AxisPlacement:
     target = ElementId(relation.ID().getText())
     if relation.direction() is not None:
-        gap = relation.gap()
-        length = float(gap.NUMBER().getText()) if gap is not None else DEFAULT_GAP
-        return Directional(Direction(relation.direction().getText()), target, Length(length))
+        return Directional(Direction(relation.direction().getText()), target, gap)
     return Aligned(Alignment(relation.alignment().getText()), target)
 
 
@@ -410,6 +408,14 @@ class _Translator:
                 self.references[placement.relation().ID().getText()] += 1
             self._place(token, placement, None)
 
+    def _length(self, number, word: str) -> Length | None:
+        """None if it is out of range, which is reported. The grammar has no negative numbers."""
+        try:
+            return Length(float(number.text))
+        except LengthOutOfRange as error:
+            self.errors.append(self.error(f"{word} must be at most {error.limit:g}", number))
+            return None
+
     def _place(self, element, placement, view: ViewId | None) -> None:
         element_id = ElementId(element.text)
 
@@ -421,26 +427,19 @@ class _Translator:
         if placement.NUMBER() is not None:
             keyword = placement.AXIS().getSymbol()
             axis = Axis(placement.AXIS().getText()[0])
-            value = float(placement.NUMBER().getText())
-            if value > MAX_LENGTH:
-                self.errors.append(
-                    self.error(
-                        f"{axis.value} must be at most {MAX_LENGTH:g}", placement.NUMBER().getSymbol()
-                    )
-                )
+            length = self._length(placement.NUMBER().getSymbol(), axis.value)
+            if length is None:
                 return
-            absolute = Absolute(axis, Length(value))
+            absolute = Absolute(axis, length)
             self.run(lambda: self.model.place(element_id, absolute, view), keyword, locate)
             return
         relation = placement.relation()
         keyword = (relation.direction() or relation.alignment()).start
-        axis_placement = _axis_placement(relation)
-        gap = relation.gap()
-        if gap is not None and float(gap.NUMBER().getText()) > MAX_LENGTH:
-            self.errors.append(
-                self.error(f"gap must be at most {MAX_LENGTH:g}", gap.NUMBER().getSymbol())
-            )
+        written = relation.gap().NUMBER().getSymbol() if relation.gap() is not None else None
+        gap = self._length(written, "gap") if written is not None else Length(DEFAULT_GAP)
+        if gap is None:
             return
+        axis_placement = _axis_placement(relation, gap)
         prefix = placement.AXIS()
         if prefix is not None and prefix.getText()[0] != axis_placement.axis.value:
             self.errors.append(
@@ -456,8 +455,8 @@ class _Translator:
             relation.ID().getSymbol(),
             locate,
         )
-        if placed and gap is not None and float(gap.NUMBER().getText()) == 0:
-            zero = ZeroGap(element_id, axis_placement.target, _span(gap.NUMBER().getSymbol()))
+        if placed and written is not None and gap.value == 0:
+            zero = ZeroGap(element_id, axis_placement.target, _span(written))
             self.zero_gaps[view] = (*self.zero_gaps.get(view, ()), zero)
 
     def view(self, decl) -> None:

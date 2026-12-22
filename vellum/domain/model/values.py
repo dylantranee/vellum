@@ -3,7 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from vellum.domain.model.invalid import EmptyText
+from vellum.domain.model.invalid import EmptyText, LengthOutOfRange
+
+MAX_LENGTH = 10000.0
 
 
 @dataclass(frozen=True, order=True)
@@ -59,6 +61,10 @@ class Length:
     """In px."""
 
     value: float
+
+    def __post_init__(self) -> None:
+        if not 0 <= self.value <= MAX_LENGTH:
+            raise LengthOutOfRange(MAX_LENGTH)
 
 
 class ElementKind(Enum):

@@ -22,3 +22,9 @@ class ModelError(Exception):
 class EmptyText(ModelError):
     def __init__(self, word: str) -> None:
         super().__init__(f"the {word} is empty", ())
+
+
+class LengthOutOfRange(ModelError):
+    def __init__(self, limit: float) -> None:
+        super().__init__(f"a length must be from 0 to {limit:g}", ())
+        self.limit = limit
