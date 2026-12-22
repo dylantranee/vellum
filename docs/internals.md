@@ -12,8 +12,8 @@ white fill, with its stroke and text in its color. Relationships are dark grey
 white background.
 
 A system drawn as a box is external, with the type line
-`[Software System, External]`, except the scope of a `context` view and every
-system in a `landscape`. Each one external in some view has its own color, the
+`[Software System, External]`, except the scope of a `context` view, a system in the
+same group as the scope, and every system in a `landscape`. Each one external in some view has its own color, the
 same in all of them, in the order they are declared: orange `#b35900`, red
 `#b8152f`, purple `#7a3e9d`, teal `#0b7285`, magenta `#b0247a`, brown `#7a5230`,
 then orange again. An inline `color=` wins and does not shift the others; `theme
@@ -77,14 +77,6 @@ grow for this together.
 - Lifted arrows between the same boxes with the same description and technology
   are drawn once.
 
-Any system drawn as a box is external, with the type line
-`[Software System, External]`, except the scope of a `context` view and every
-system in a `landscape`. Each system that is external in some view has its own
-color, the same in all of them, in the order they are declared: orange `#b35900`,
-red `#b8152f`, purple `#7a3e9d`, teal `#0b7285`, magenta `#b0247a`, brown
-`#7a5230`, then orange again. An inline `color=` wins and does not shift the
-colors of the others.
-
 ## Arrow routes
 
 - **Straight**, when the two boxes overlap horizontally or vertically. The
@@ -124,6 +116,12 @@ the gap there is too small for it, Vellum makes the gap just large enough and
 moves everything beyond it along, so `gap=150` can be drawn as `gap=180`. It says
 so in a warning if one of the two boxes is placed. An arrow may run through a boundary's own name; Vellum
 does not route around it.
+
+## Adding a word to the language
+
+Every keyword is a word that can no longer be an id, so a new one would break the
+files that use it. Match a new word by its position instead, as the grammar does for
+view kinds (`context`, `containers`), and leave it an `ID` token.
 
 ## When errors are reported
 
@@ -193,6 +191,10 @@ Some examples:
 | `desc= right-of b` | `expected a value after 'desc='` |
 | `system s "S" {` with no `}` | `missing '}' to close system 's'` |
 | `person p "P"` inside a system closed later | `only containers can go inside a system` |
+| `a -> b "x"` inside a system closed later | `an arrow goes outside the system` |
+| `right of b` | `unknown keyword 'right'`, did you mean `right-of` |
+| `gap=20px` | `a number takes no unit`, hint `write 20` |
+| `person a "A" x=200` | `a person has no 'x'; expected desc or color`, hint `write x: 200` |
 | `person 1a "A"` | `an id must start with a letter or '_'` |
 | `rigt-of b` | `unknown keyword 'rigt-of'`, did you mean `right-of` |
 | `# note` | `unexpected character '#'`, did you mean `//` |
@@ -226,7 +228,7 @@ In these, `s` is a system with a container `c`, and `p` is a person:
 
 | Source | Message |
 |---|---|
-| `group "A" { c }` with a container, a group or an arrow in it | `only people and systems can go inside a group` |
+| `group "A" { c }` with a container or a group in it | `only people and systems can go inside a group` |
 | `group "A"` twice | `group "A" is already declared on line 4` |
 | `view` alone on a line | `expected landscape, context, containers or components after 'view'` |
 | `view container s` | `unknown view 'container'; expected landscape, context, containers or components`, did you mean `containers` |

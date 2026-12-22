@@ -37,12 +37,13 @@ test("each attribute is listed once, with where it goes unless every element tak
   ]);
 });
 
-test("placement starts with an example, then the words and both axes", () => {
+test("placement starts with an example, then the words, both axes and coordinates", () => {
   assert.deepEqual(lines("Placement"), [
     "right-of tui gap=230",
     "left-of | right-of | above | below",
     "align-left | align-right | align-center | align-top | align-bottom | align-middle",
-    "x: right-of tui  y: below tui",
+    "right-of tui  below tui",
+    "x: 120  y: 400",
   ]);
 });
 

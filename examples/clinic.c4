@@ -39,9 +39,9 @@ reminders -> sms "Texts patients with" tech="HTTPS"
 view landscape {
   booking below patient gap=300
   records below booking gap=130
-  doctor x: left-of booking gap=230  y: align-middle records
+  doctor left-of booking gap=230  align-middle records
   sms right-of booking gap=340
-  lab x: align-center sms  y: align-middle records
+  lab align-center sms  align-middle records
 }
 view context booking
 view containers booking {
@@ -49,7 +49,7 @@ view containers booking {
   api right-of portal gap=210
   db below api gap=90
   sms right-of api gap=310
-  records x: align-center sms  y: align-middle db
+  records align-center sms  align-middle db
 }
 view components api {
   visits below signin gap=120
@@ -57,6 +57,6 @@ view components api {
   reminders below calendar gap=120
   portal left-of visits gap=300
   db right-of calendar gap=280
-  records x: right-of db gap=170  y: align-middle visits
-  sms x: align-center records  y: align-middle reminders
+  records right-of db gap=170  align-middle visits
+  sms align-center records  align-middle reminders
 }

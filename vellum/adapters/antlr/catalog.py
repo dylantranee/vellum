@@ -8,6 +8,7 @@ from vellum.adapters.antlr.vocabulary import (
     ATTRIBUTES,
     AXIS_EXAMPLES,
     CHOICES,
+    COORDINATE_EXAMPLES,
     EXAMPLES,
     GAP_EXAMPLE,
     PLURALS,
@@ -99,6 +100,7 @@ class AntlrLanguageCatalog:
                 axes=tuple(a.value for a in Axis),
                 gap_example=GAP_EXAMPLE,
                 axis_examples=AXIS_EXAMPLES,
+                coordinate_examples=COORDINATE_EXAMPLES,
                 statements=tuple(
                     kind for context, (kind, _) in ATTRIBUTES.items() if _has_rule(context, "property")
                 ),

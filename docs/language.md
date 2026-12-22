@@ -61,9 +61,9 @@ An arrow always needs a description, and it cannot join an element to itself or 
 something that contains it. If two arrows go the same way between the same
 elements, give them different descriptions.
 
-Statements can come in any order, and comments start with `//`. Line breaks rarely
-matter, but there are two exceptions: start each arrow on a new line, and write
-`theme person` or `view context shop` on one line.
+Statements can come in any order, and comments start with `//`. Line breaks do not
+matter either, except that `theme person` and `view context shop` each go on one
+line.
 
 ## Attributes
 
@@ -122,8 +122,9 @@ shows. In `view context shop`, for example, `customer -> web` is drawn from
 Customer to Shop, because Shop is the box that holds `web`. If you also write
 `customer -> shop "Shops at"`, that arrow is drawn there instead.
 
-Systems other than the one in view are marked external, and each gets its own
-color so that you can tell them apart.
+Systems other than the one in view are marked external, unless they are in the
+same group as it. Each external system gets its own color so that you can tell
+them apart.
 
 | Line in a view | Meaning |
 |---|---|
@@ -176,8 +177,8 @@ You can place an element against another one, or at a coordinate.
 
 After `right-of`, `left-of`, `above` or `below`, you can add `gap=230` to set the
 space between the two boxes, in px. If you leave it out, the gap is 100, and it
-can be at most 10000. To place an element on both axes at once, use `x:` and `y:`,
-as in `db x: right-of web gap=190 y: below web gap=80`.
+can be at most 10000. To place an element on both axes at once, write two
+placements, as in `db right-of web gap=190 below web gap=80`.
 
 Place boxes against other boxes rather than against a system drawn as an outline,
 so write `web right-of customer`, not `shop right-of customer`. Since the outline

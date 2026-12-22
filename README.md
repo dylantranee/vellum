@@ -172,7 +172,7 @@ tui    -> backend "Calls the API" tech="HTTP :8080"
 view context mangahub
 view containers mangahub {
   tui right-of reader gap=230
-  backend x: right-of tui gap=190   y: below tui gap=80
+  backend right-of tui gap=190  below tui gap=80
   tui -> backend from=right to=top
 }
 ```

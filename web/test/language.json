@@ -137,6 +137,10 @@
       "right-of tui",
       "below tui"
     ],
+    "coordinate_examples": [
+      "120",
+      "400"
+    ],
     "statements": [
       "person",
       "container"

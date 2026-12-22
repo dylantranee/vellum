@@ -140,6 +140,7 @@ def test_language_carries_the_examples(client):
     assert shape["example"] is None
     assert language["placement"]["gap_example"] == "230"
     assert language["placement"]["axis_examples"] == ["right-of tui", "below tui"]
+    assert language["placement"]["coordinate_examples"] == ["120", "400"]
 
 
 def test_language_carries_blocks_and_placement_statements(client):

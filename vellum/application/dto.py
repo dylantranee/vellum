@@ -187,6 +187,7 @@ class PlacementReference:
     axes: tuple[str, ...]
     gap_example: str | None = None
     axis_examples: tuple[str, ...] | None = None
+    coordinate_examples: tuple[str, ...] | None = None
     statements: tuple[str, ...] = ()
     """The statement keywords that take placement."""
 

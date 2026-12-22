@@ -8,7 +8,7 @@ C4 diagrams are usually drawn by hand in a vector editor, or written in
 a text tool that either needs absolute coordinates or lays everything out
 automatically and gives you little control. Vellum sits between those two options.
 The author states what each element is and where it sits relative to its
-neighbours (`right-of reader gap=230`, `y: align-top tui`). The compiler sizes
+neighbours (`right-of reader gap=230`, `align-top tui`). The compiler sizes
 every box from its text, solves the positions, draws the boundaries and routes
 the relationships. A file is one model, and its views draw it as system context,
 landscape, container and component diagrams.
@@ -108,7 +108,7 @@ the statements they apply to in [`docs/language.md`](language.md).
 There is one known visual deviation from the reference. The plan first placed
 backend.db with `below backend`, which centers it under Backend. That put it in
 the path of the `release -> backend` arrow, which enters Backend's bottom. The
-example now places it with `x: right-of release gap=287`, which matches the
+example now places it with `right-of release gap=287`, which matches the
 reference, where backend.db sits to the right of that arrow.
 
 ## 4. Architecture

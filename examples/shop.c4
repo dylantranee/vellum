@@ -42,10 +42,10 @@ checkout -> warehouse "Sends paid orders to" tech="Kafka"
 view landscape {
   shop below customer gap=300
   warehouse below shop gap=130
-  agent x: left-of shop gap=230  y: align-middle shop
-  desk x: align-center agent  y: align-middle warehouse
+  agent left-of shop gap=230  align-middle shop
+  desk align-center agent  align-middle warehouse
   stripe right-of shop gap=340
-  courier x: align-center stripe  y: align-middle warehouse
+  courier align-center stripe  align-middle warehouse
   desk -> shop from=right to=left
 }
 view context shop
@@ -54,7 +54,7 @@ view containers shop {
   orders right-of web gap=210
   db below orders gap=90
   stripe right-of orders gap=310
-  warehouse x: align-center stripe  y: align-middle db
+  warehouse align-center stripe  align-middle db
   hide desk
 }
 view components orders {
@@ -63,7 +63,7 @@ view components orders {
   tracking below store gap=120
   web left-of checkout gap=300
   db right-of store gap=230
-  desk x: left-of web gap=120  y: align-middle tracking
-  stripe x: right-of db gap=170  y: align-middle cart
-  warehouse x: align-center stripe  y: align-middle checkout
+  desk left-of web gap=120  align-middle tracking
+  stripe right-of db gap=170  align-middle cart
+  warehouse align-center stripe  align-middle checkout
 }
