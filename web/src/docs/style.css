@@ -101,6 +101,16 @@ body {
   font: 13.5px var(--font-mono);
 }
 
+.reference pre {
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  overflow-x: auto;
+  background: var(--subtle);
+  border-radius: 8px;
+}
+
+.reference pre code { padding: 0; background: none; line-height: 1.5; }
+
 .table-scroll { margin: 0 0 12px; overflow-x: auto; }
 
 .reference table {
