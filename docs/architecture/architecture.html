@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Architecture: Vellum</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root { --page: #ffffff; --card: #ffffff; --blue: #1168bd; --green: #2d7d0b; --orange: #b35900; --red: #b8152f; --line: #444444; --label: #444444; --text: #1f2330; --muted: #4f5566; --linkc: #1168bd }
+:root:has(#theme:checked) { --page: #16181f; --card: #1f222b; --blue: #5b9be0; --green: #6cbf4a; --orange: #f5a442; --red: #ef6b7b; --line: #b0b4c0; --label: #c8ccd6; --text: #e6e8ee; --muted: #a9aebb; --linkc: #5b9be0 }
+svg .bg, svg .mask { fill: var(--page); }
+svg .card { fill: var(--card); }
+svg .c-blue { --c: var(--blue); } svg .c-green { --c: var(--green); }
+svg .c-orange { --c: var(--orange); } svg .c-red { --c: var(--red); }
+svg .el .s { stroke: var(--c); } svg .el .f { fill: var(--c); } svg .el text { fill: var(--c); }
+svg .el .dot { fill: var(--card); }
+svg .rel { stroke: var(--line); }
+svg .mf { fill: var(--line); } svg .ms { stroke: var(--line); } svg .mh { fill: var(--page); stroke: var(--line); }
+svg .lbl { fill: var(--label); }
+svg .key { fill: var(--label); } svg .keyrule { stroke: var(--line); }
+
+    body { font-family: 'Geist', system-ui, sans-serif; background: var(--page); color: var(--text); padding: 3rem 2rem; }
+    .frame { max-width: 1160px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    h1 { font-size: 2rem; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 0.5rem; }
+    h2 { font-size: 1.2rem; font-weight: 600; margin-bottom: 0.5rem; }
+    p { color: var(--muted); font-size: 0.95rem; line-height: 1.55; max-width: 80ch; margin-bottom: 1.25rem; }
+    code { font-family: 'Geist Mono', ui-monospace, monospace; font-size: 0.85em; }
+    ol { font-size: 0.9rem; line-height: 1.8; margin: 0 0 2.5rem 1.2rem; }
+    a { color: var(--linkc); text-decoration: none; }
+    .toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: none; color: var(--text); border: 1px solid var(--muted); border-radius: 8px; cursor: pointer; }
+    .toggle:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+    .toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .toggle:has(input:focus-visible) { outline: 2px solid var(--linkc); outline-offset: 2px; }
+    .toggle svg { width: 20px; height: 20px; min-width: 0; }
+    .toggle .i-sun { display: none; }
+    :root:has(#theme:checked) .toggle .i-sun { display: block; } :root:has(#theme:checked) .toggle .i-moon { display: none; }
+    section { margin-bottom: 4rem; scroll-margin-top: 1rem; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { display: block; width: 100%; height: auto; }
+    @media print { .toggle { display: none; } .diagram-container { overflow-x: visible; } svg { min-width: 0 !important; } section { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+<div class="frame">
+  <header>
+    <h1>Architecture: Vellum</h1>
+    <!-- Icons: Lucide v1.88.0 (moon, sun), ISC license -->
+    <label class="toggle" title="Switch light/dark theme"><input type="checkbox" id="theme" aria-label="Switch light/dark theme"><svg class="lucide lucide-moon i-moon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg><svg class="lucide lucide-sun i-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></label>
+  </header>
+  <p>How Vellum, a language for C4 diagrams, is put together: from who uses it down to its packages, two key flows and where it runs.</p>
+  <ol>
+      <li><a href="#context">System Context diagram for Vellum</a></li>
+      <li><a href="#containers">Container diagram for Vellum</a></li>
+      <li><a href="#components-server">Component diagram for Vellum: Web server</a></li>
+      <li><a href="#components-web">Component diagram for Vellum: Web pages</a></li>
+      <li><a href="#dynamic-compile">Dynamic diagram for Vellum: live compile</a></li>
+      <li><a href="#dynamic-share">Dynamic diagram for Vellum: sharing a diagram</a></li>
+      <li><a href="#layers">Code diagram for Vellum: layers</a></li>
+      <li><a href="#ports">Class diagram for Vellum: ports and adapters</a></li>
+      <li><a href="#deployment-live">Deployment diagram for Vellum: live site</a></li>
+      <li><a href="#deployment-local">Deployment diagram for Vellum: local install</a></li>
+  </ol>
+  <section id="context">
+    <h2>System Context diagram for Vellum</h2>
+    <p>Vellum calls no other software system while it runs: fonts and scripts are served by its own web server, and pages only link to the GitHub repository. There are no accounts. The two roles differ only in how they arrive, and a recipient can edit the source they were sent.</p>
+    <div class="diagram-container">
+<svg viewBox="0 -20 1000 546" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ctx-title ctx-desc" style="min-width:1000px">
+<title id="ctx-title">System Context diagram for Vellum</title>
+<desc id="ctx-desc">Authors write C4 diagrams in Vellum and send share links to viewers, who open them in Vellum.</desc>
+<defs>
+<marker id="ctx-open" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polyline points="1 1, 9 5, 1 9" fill="none" class="ms" stroke="#444444" stroke-width="1.4"/></marker>
+<marker id="ctx-fill" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 9 5, 1 9" class="mf" fill="#444444"/></marker>
+<marker id="ctx-tri" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 13 7, 1 13" class="mh" fill="#ffffff" stroke="#444444" stroke-width="1.4"/></marker>
+</defs>
+<rect x="0" y="-20" width="1000" height="546" class="bg" fill="#ffffff"/>
+<path d="M 290,126 L 512,126 Q 520,126 520,134 L 520,201 Q 520,209 528,209 L 610,209" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#ctx-open)"/>
+<path d="M 290,386 L 512,386 Q 520,386 520,378 L 520,311 Q 520,303 528,303 L 610,303" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#ctx-open)"/>
+<rect x="331.5" y="74.0" width="147.0" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="405.0" y="87.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Writes, checks and</text>
+<text x="405.0" y="100.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">exports C4 diagrams using</text>
+<text x="405.0" y="113.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Browser or command line]</text>
+<rect x="345.0" y="393.0" width="120.0" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="405.0" y="406.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Views and edits a</text>
+<text x="405.0" y="419.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">shared diagram using</text>
+<text x="405.0" y="432.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Browser]</text>
+<g class="el c-green">
+<rect x="110" y="71.6" width="180" height="108.0" rx="31.3" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<line x1="146.0" y1="119.8" x2="146.0" y2="179.6" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<line x1="254.0" y1="119.8" x2="254.0" y2="179.6" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<circle cx="200.0" cy="40.3" r="40.3" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<text x="200.0" y="109.1" fill="#2d7d0b" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Diagram author</text>
+<text x="200.0" y="124.1" fill="#2d7d0b" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Person]</text>
+<text x="200.0" y="140.1" fill="#2d7d0b" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Describes a system in</text>
+<text x="200.0" y="154.1" fill="#2d7d0b" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">the Vellum language.</text>
+</g>
+<g class="el c-green">
+<rect x="110" y="331.6" width="180" height="108.0" rx="31.3" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<line x1="146.0" y1="379.8" x2="146.0" y2="439.6" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<line x1="254.0" y1="379.8" x2="254.0" y2="439.6" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<circle cx="200.0" cy="300.3" r="40.3" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<text x="200.0" y="369.1" fill="#2d7d0b" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Link recipient</text>
+<text x="200.0" y="384.1" fill="#2d7d0b" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Person]</text>
+<text x="200.0" y="400.1" fill="#2d7d0b" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Opens a drawing that</text>
+<text x="200.0" y="414.1" fill="#2d7d0b" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">an author shared.</text>
+</g>
+<g class="el c-blue">
+<rect x="610" y="186" width="290" height="140" rx="12" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="755.0" y="239.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Vellum</text>
+<text x="755.0" y="254.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Software System]</text>
+<text x="755.0" y="270.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Compiles a small text language</text>
+<text x="755.0" y="284.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">into C4 diagrams drawn as SVG.</text>
+</g>
+<line x1="30" y1="470" x2="970" y2="470" class="keyrule" stroke="#444444" stroke-opacity="0.25" stroke-width="0.8"/>
+<text x="30" y="486" class="key" fill="#444444" font-size="10" font-weight="600" font-family="'Geist', system-ui, sans-serif">Key</text>
+<rect x="32" y="505" width="18" height="10" rx="3.5" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><circle cx="41" cy="501" r="4.5" class="rel mask" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="62" y="510" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Person</text>
+<rect x="120.4" y="499" width="22" height="14" rx="4" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/>
+<text x="152.4" y="510" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Software system</text>
+<line x1="259.4" y1="506" x2="293.4" y2="506" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#ctx-open)"/>
+<text x="303.4" y="510" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Relationship</text>
+</svg>
+    </div>
+  </section>
+  <section id="containers">
+    <h2>Container diagram for Vellum</h2>
+    <p>The CLI and the web server ship in one Python package and share the same compiler, so <code>vellum build</code> works without a server. The web server keeps no user data: work in progress stays in browser storage and a shared diagram travels inside its link. The CLI has no component diagram, because it is an argument parser in front of the compiler shown in the next section; <code>vellum serve</code> starts the web server.</p>
+    <div class="diagram-container">
+<svg viewBox="0 -20 1160 951" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="con-title con-desc" style="min-width:1160px">
+<title id="con-title">Container diagram for Vellum</title>
+<desc id="con-desc">The CLI and web pages are the two ways in; the web server compiles source for the pages, and nothing is stored on the server.</desc>
+<defs>
+<marker id="con-open" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polyline points="1 1, 9 5, 1 9" fill="none" class="ms" stroke="#444444" stroke-width="1.4"/></marker>
+<marker id="con-fill" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 9 5, 1 9" class="mf" fill="#444444"/></marker>
+<marker id="con-tri" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 13 7, 1 13" class="mh" fill="#ffffff" stroke="#444444" stroke-width="1.4"/></marker>
+</defs>
+<rect x="0" y="-20" width="1160" height="951" class="bg" fill="#ffffff"/>
+<g class="el c-blue"><rect x="40" y="275" width="1080" height="575" rx="14" fill="none" class="s" stroke="#1168bd" stroke-width="2"/>
+<rect x="50.0" y="809" width="95.2" height="34" rx="3" class="mask" fill="#ffffff"/>
+<text x="54.0" y="824" fill="#1168bd" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">Vellum</text>
+<text x="54.0" y="838" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif">[Software System]</text></g>
+<path d="M 200,179.64 L 200,340" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#con-open)"/>
+<path d="M 290,126 L 512,126 Q 520,126 520,134 L 520,340" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#con-open)"/>
+<path d="M 890,126 L 728,126 Q 720,126 720,134 L 720,340" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#con-open)"/>
+<path d="M 127,450 L 127,665" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#con-open)"/>
+<path d="M 520,450 L 520,547 Q 520,555 512,555 L 281,555 Q 273,555 273,563 L 273,677" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#con-open)"/>
+<path d="M 620,450 L 620,665" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#con-open)"/>
+<path d="M 720,450 L 720,547 Q 720,555 728,555 L 957,555 Q 965,555 965,563 L 965,665" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#con-open)"/>
+<rect x="208.0" y="203.5" width="103.8" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="259.9" y="216.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Builds and checks</text>
+<text x="259.9" y="229.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">diagrams using</text>
+<text x="259.9" y="242.5" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Shell]</text>
+<rect x="315.3" y="87.0" width="179.4" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="405.0" y="100.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Writes and previews diagrams in</text>
+<text x="405.0" y="113.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[HTTPS]</text>
+<rect x="742.3" y="87.0" width="125.4" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="805.0" y="100.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Opens shared links in</text>
+<text x="805.0" y="113.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[HTTPS]</text>
+<rect x="135.0" y="504.0" width="87.6" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="178.8" y="517.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Reads .c4 and</text>
+<text x="178.8" y="530.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">writes .svg to</text>
+<rect x="308.9" y="503.0" width="182.1" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="400.0" y="516.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Opens and saves .c4,</text>
+<text x="400.0" y="529.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">exports SVG and PNG to</text>
+<text x="400.0" y="542.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Browser file picker and downloads]</text>
+<rect x="785.0" y="503.0" width="120.0" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="845.0" y="516.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Saves each edit to</text>
+<text x="845.0" y="529.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and restores it from</text>
+<text x="845.0" y="542.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Web Storage API]</text>
+<rect x="628.0" y="589.5" width="125.4" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="690.7" y="602.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Loads pages and</text>
+<text x="690.7" y="615.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">compiles source using</text>
+<text x="690.7" y="628.5" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[HTTP :5050, JSON]</text>
+<g class="el c-green">
+<rect x="110" y="71.6" width="180" height="108.0" rx="31.3" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<line x1="146.0" y1="119.8" x2="146.0" y2="179.6" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<line x1="254.0" y1="119.8" x2="254.0" y2="179.6" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<circle cx="200.0" cy="40.3" r="40.3" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<text x="200.0" y="109.1" fill="#2d7d0b" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Diagram author</text>
+<text x="200.0" y="124.1" fill="#2d7d0b" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Person]</text>
+<text x="200.0" y="140.1" fill="#2d7d0b" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Describes a system in</text>
+<text x="200.0" y="154.1" fill="#2d7d0b" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">the Vellum language.</text>
+</g>
+<g class="el c-green">
+<rect x="890" y="71.6" width="180" height="108.0" rx="31.3" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<line x1="926.0" y1="119.8" x2="926.0" y2="179.6" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<line x1="1034.0" y1="119.8" x2="1034.0" y2="179.6" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<circle cx="980.0" cy="40.3" r="40.3" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<text x="980.0" y="109.1" fill="#2d7d0b" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Link recipient</text>
+<text x="980.0" y="124.1" fill="#2d7d0b" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Person]</text>
+<text x="980.0" y="140.1" fill="#2d7d0b" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Opens a drawing that</text>
+<text x="980.0" y="154.1" fill="#2d7d0b" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">an author shared.</text>
+</g>
+<g class="el c-blue">
+<rect x="90" y="340" width="220" height="110" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="102" y="362" font-size="14" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" fill="#1168bd">&gt;_</text>
+<text x="200.0" y="381.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CLI</text>
+<text x="200.0" y="396.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: Python, argparse]</text>
+<text x="200.0" y="412.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Builds and checks diagram files</text>
+<text x="200.0" y="426.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">with the compiler inside it.</text>
+</g>
+<g class="el c-blue">
+<rect x="470" y="340" width="300" height="110" rx="10" class="card" fill="#ffffff"/>
+<path d="M 470,360 V 350 Q 470,340 480,340 H 760 Q 770,340 770,350 V 360 Z" class="f" fill="#1168bd"/>
+<circle cx="484" cy="350" r="3.5" class="dot" fill="#ffffff"/>
+<circle cx="496" cy="350" r="3.5" class="dot" fill="#ffffff"/>
+<circle cx="508" cy="350" r="3.5" class="dot" fill="#ffffff"/>
+<rect x="522" y="346" width="236" height="8" rx="4" class="dot" fill="#ffffff"/>
+<rect x="470" y="340" width="300" height="110" rx="10" fill="none" class="s" stroke="#1168bd" stroke-width="2.5"/>
+<text x="620.0" y="385.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Web pages</text>
+<text x="620.0" y="400.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: TypeScript, CodeMirror 6]</text>
+<text x="620.0" y="416.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Landing page, language docs and the</text>
+<text x="620.0" y="430.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">playground with its live preview.</text>
+</g>
+<g class="el c-blue">
+<rect x="102" y="665" width="70" height="20" rx="5" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="90" y="677" width="220" height="98" rx="6" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="200.0" y="708.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Diagram files</text>
+<text x="200.0" y="723.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: file system]</text>
+<text x="200.0" y="739.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">The author&#x27;s .c4 sources</text>
+<text x="200.0" y="753.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and the exported drawings.</text>
+</g>
+<g class="el c-blue">
+<rect x="510" y="665" width="220" height="110" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="522" y="687" font-size="14" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" fill="#1168bd">&gt;_</text>
+<text x="620.0" y="706.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Web server</text>
+<text x="620.0" y="721.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: Python, FastAPI]</text>
+<text x="620.0" y="737.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Serves the pages and</text>
+<text x="620.0" y="751.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">compiles source to SVG.</text>
+</g>
+<g class="el c-blue">
+<path d="M 860,676 V 764 A 105.0,11 0 0 0 1070,764 V 676" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<ellipse cx="965.0" cy="676" rx="105.0" ry="11" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="965.0" y="709.5" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Browser storage</text>
+<text x="965.0" y="724.5" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: localStorage]</text>
+<text x="965.0" y="740.5" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Keeps the last source</text>
+<text x="965.0" y="754.5" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and its file name.</text>
+</g>
+<line x1="30" y1="875" x2="1130" y2="875" class="keyrule" stroke="#444444" stroke-opacity="0.25" stroke-width="0.8"/>
+<text x="30" y="891" class="key" fill="#444444" font-size="10" font-weight="600" font-family="'Geist', system-ui, sans-serif">Key</text>
+<rect x="32" y="910" width="18" height="10" rx="3.5" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><circle cx="41" cy="906" r="4.5" class="rel mask" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="62" y="915" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Person</text>
+<rect x="120.4" y="904" width="22" height="14" rx="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><text x="123.4" y="913" class="key" fill="#444444" font-size="7" font-family="'Geist Mono', ui-monospace, monospace">&gt;_</text>
+<text x="152.4" y="915" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Server-side app or CLI</text>
+<rect x="297.20000000000005" y="904" width="22" height="14" rx="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><line x1="297.20000000000005" y1="908" x2="319.20000000000005" y2="908" class="rel" stroke="#444444" stroke-width="3"/>
+<text x="329.20000000000005" y="915" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">UI app</text>
+<rect x="389.6" y="903" width="8" height="4" rx="1" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><rect x="387.6" y="906" width="22" height="12" rx="2" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/>
+<text x="419.6" y="915" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">File</text>
+<path d="M 469.20000000000005,906 V 916 A 9,3 0 0 0 487.20000000000005,916 V 906" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><ellipse cx="478.20000000000005" cy="906" rx="9" ry="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/>
+<text x="499.20000000000005" y="915" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Data store</text>
+<rect x="579.2" y="904" width="22" height="14" rx="4" fill="none" class="rel" stroke="#444444" stroke-width="1.2"/>
+<text x="611.2" y="915" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">System boundary</text>
+<line x1="718.2" y1="911" x2="752.2" y2="911" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#con-open)"/>
+<text x="762.2" y="915" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Relationship</text>
+</svg>
+    </div>
+  </section>
+  <section id="components-server">
+    <h2>Component diagram for Vellum: Web server</h2>
+    <p>The compiler is the lower part, and the CLI runs the same components. CompileDiagram sees the parser, the text measurement and the renderer only as ports, and translates the C4 model into a layout problem, so the model and the layout engine never import each other. Not drawn: <code>bootstrap.py</code>, which wires everything at start-up and loads the examples and docs, and the SVG renderer's and parser's use of layout and model types.</p>
+    <div class="diagram-container">
+<svg viewBox="0 -10 1160 1111" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="srv-title srv-desc" style="min-width:1160px">
+<title id="srv-title">Component diagram for Vellum: Web server</title>
+<desc id="srv-desc">The web adapter calls the CompileDiagram use case, which reaches the parser, text measurement and renderer through ports.</desc>
+<defs>
+<marker id="srv-open" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polyline points="1 1, 9 5, 1 9" fill="none" class="ms" stroke="#444444" stroke-width="1.4"/></marker>
+<marker id="srv-fill" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 9 5, 1 9" class="mf" fill="#444444"/></marker>
+<marker id="srv-tri" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 13 7, 1 13" class="mh" fill="#ffffff" stroke="#444444" stroke-width="1.4"/></marker>
+</defs>
+<rect x="0" y="-10" width="1160" height="1111" class="bg" fill="#ffffff"/>
+<g class="el c-blue"><rect x="20" y="20" width="1120" height="1000" rx="14" fill="none" class="s" stroke="#1168bd" stroke-width="2"/>
+<rect x="30.0" y="979" width="95.2" height="34" rx="3" class="mask" fill="#ffffff"/>
+<text x="34.0" y="994" fill="#1168bd" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">Vellum</text>
+<text x="34.0" y="1008" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif">[Software System]</text></g>
+<g class="el c-blue"><rect x="50" y="260" width="1060" height="690" rx="14" fill="none" class="s" stroke="#1168bd" stroke-width="2"/>
+<rect x="60.0" y="909" width="151.6" height="34" rx="3" class="mask" fill="#ffffff"/>
+<text x="64.0" y="924" fill="#1168bd" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">Web server</text>
+<text x="64.0" y="938" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif">[Container: Python, FastAPI]</text></g>
+<path d="M 580,160 L 580,300" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#srv-open)"/>
+<path d="M 700,355 L 860,355" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#srv-open)"/>
+<path d="M 580,410 L 580,520" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#srv-open)"/>
+<path d="M 460,575 L 310,575" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#srv-open)"/>
+<path d="M 700,575 L 860,575" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#srv-open)"/>
+<path d="M 127,630 L 127,780" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#srv-open)"/>
+<path d="M 500,630 L 500,687 Q 500,695 492,695 L 281,695 Q 273,695 273,703 L 273,780" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#srv-open)"/>
+<path d="M 580,630 L 580,780" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#srv-open)"/>
+<path d="M 660,630 L 660,687 Q 660,695 668,695 L 962,695 Q 970,695 970,703 L 970,780" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#srv-open)"/>
+<rect x="588.0" y="194.0" width="206.4" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="691.2" y="207.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Loads pages from and sends source to</text>
+<text x="691.2" y="220.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[HTTP :5050, JSON]</text>
+<rect x="725.3" y="303.0" width="99.5" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="775.0" y="316.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Serves the</text>
+<text x="775.0" y="329.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">reference from</text>
+<text x="775.0" y="342.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Read at start-up]</text>
+<rect x="588.0" y="449.0" width="138.4" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="657.2" y="462.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Compiles source using</text>
+<text x="657.2" y="475.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Python call, two at once]</text>
+<rect x="320.7" y="536.0" width="128.6" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="385.0" y="549.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Parses source using</text>
+<text x="385.0" y="562.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[ModelSourceParser port]</text>
+<rect x="725.8" y="523.0" width="98.4" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="775.0" y="536.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Measures and</text>
+<text x="775.0" y="549.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">wraps text using</text>
+<text x="775.0" y="562.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[TextLayout port]</text>
+<rect x="135.0" y="720.5" width="120.0" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="195.0" y="733.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Builds and validates</text>
+<rect x="343.5" y="656.0" width="93.0" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="390.0" y="669.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Asks what each</text>
+<text x="390.0" y="682.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">view shows from</text>
+<rect x="588.0" y="721.0" width="103.8" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="639.9" y="734.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Places and routes</text>
+<text x="639.9" y="747.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">each view using</text>
+<rect x="754.6" y="656.0" width="130.8" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="820.0" y="669.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Draws each scene using</text>
+<text x="820.0" y="682.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[SceneRenderer port]</text>
+<g class="el c-blue">
+<rect x="460" y="60" width="240" height="100" rx="10" class="card" fill="#ffffff"/>
+<path d="M 460,80 V 70 Q 460,60 470,60 H 690 Q 700,60 700,70 V 80 Z" class="f" fill="#1168bd"/>
+<circle cx="474" cy="70" r="3.5" class="dot" fill="#ffffff"/>
+<circle cx="486" cy="70" r="3.5" class="dot" fill="#ffffff"/>
+<circle cx="498" cy="70" r="3.5" class="dot" fill="#ffffff"/>
+<rect x="512" y="66" width="176" height="8" rx="4" class="dot" fill="#ffffff"/>
+<rect x="460" y="60" width="240" height="100" rx="10" fill="none" class="s" stroke="#1168bd" stroke-width="2.5"/>
+<text x="580.0" y="107.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Web pages</text>
+<text x="580.0" y="122.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: TypeScript]</text>
+<text x="580.0" y="138.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">The browser side of the site.</text>
+</g>
+<g class="el c-blue">
+<rect x="460" y="300" width="240" height="110" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="449" y="312" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="449" y="330" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="580.0" y="338.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Web adapter</text>
+<text x="580.0" y="353.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component: FastAPI, Jinja2]</text>
+<text x="580.0" y="369.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Serves the pages and the JSON API,</text>
+<text x="580.0" y="383.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and limits source size and load.</text>
+</g>
+<g class="el c-blue">
+<rect x="860" y="300" width="220" height="110" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="849" y="312" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="849" y="330" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="970.0" y="338.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Language catalog</text>
+<text x="970.0" y="353.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component: ANTLR 4]</text>
+<text x="970.0" y="369.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Lists the language&#x27;s words,</text>
+<text x="970.0" y="383.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">read from the grammar.</text>
+</g>
+<g class="el c-blue">
+<rect x="460" y="520" width="240" height="110" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="449" y="532" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="449" y="550" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="580.0" y="558.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CompileDiagram</text>
+<text x="580.0" y="573.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component: use case]</text>
+<text x="580.0" y="589.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Turns source into one drawing per</text>
+<text x="580.0" y="603.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">view, or errors with positions.</text>
+</g>
+<g class="el c-blue">
+<rect x="90" y="520" width="220" height="110" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="79" y="532" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="79" y="550" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="200.0" y="558.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Source parser</text>
+<text x="200.0" y="573.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component: ANTLR 4]</text>
+<text x="200.0" y="589.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Parses the source and</text>
+<text x="200.0" y="603.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">reports every mistake in it.</text>
+</g>
+<g class="el c-blue">
+<rect x="860" y="520" width="220" height="110" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="849" y="532" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="849" y="550" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="970.0" y="558.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Text measurement</text>
+<text x="970.0" y="573.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component: Python]</text>
+<text x="970.0" y="589.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Estimates text widths and wraps</text>
+<text x="970.0" y="603.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">lines without a font file.</text>
+</g>
+<g class="el c-blue">
+<rect x="90" y="780" width="220" height="110" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="79" y="792" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="79" y="810" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="200.0" y="818.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">C4 model</text>
+<text x="200.0" y="833.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component: domain/model]</text>
+<text x="200.0" y="849.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Holds the elements, relationships</text>
+<text x="200.0" y="863.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and views, and their rules.</text>
+</g>
+<g class="el c-blue">
+<rect x="470" y="780" width="220" height="110" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="459" y="792" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="459" y="810" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="580.0" y="818.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Layout engine</text>
+<text x="580.0" y="833.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component: domain/layout]</text>
+<text x="580.0" y="849.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Places the boxes, then routes</text>
+<text x="580.0" y="863.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">the arrows between them.</text>
+</g>
+<g class="el c-blue">
+<rect x="860" y="780" width="220" height="110" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="849" y="792" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="849" y="810" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="970.0" y="818.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">SVG renderer</text>
+<text x="970.0" y="833.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component: Python]</text>
+<text x="970.0" y="849.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Writes a positioned</text>
+<text x="970.0" y="863.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">scene as SVG text.</text>
+</g>
+<line x1="30" y1="1045" x2="1130" y2="1045" class="keyrule" stroke="#444444" stroke-opacity="0.25" stroke-width="0.8"/>
+<text x="30" y="1061" class="key" fill="#444444" font-size="10" font-weight="600" font-family="'Geist', system-ui, sans-serif">Key</text>
+<rect x="30" y="1074" width="22" height="14" rx="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><line x1="30" y1="1078" x2="52" y2="1078" class="rel" stroke="#444444" stroke-width="3"/>
+<text x="62" y="1085" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">UI app</text>
+<rect x="124.4" y="1074" width="18" height="14" rx="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><rect x="120.4" y="1076" width="8" height="4" rx="1" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><rect x="120.4" y="1082" width="8" height="4" rx="1" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/>
+<text x="152.4" y="1085" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Component</text>
+<rect x="227.0" y="1074" width="22" height="14" rx="4" fill="none" class="rel" stroke="#444444" stroke-width="1.2"/>
+<text x="259.0" y="1085" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">System or container boundary</text>
+<line x1="436.20000000000005" y1="1081" x2="470.20000000000005" y2="1081" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#srv-open)"/>
+<text x="480.20000000000005" y="1085" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Relationship</text>
+</svg>
+    </div>
+  </section>
+  <section id="components-web">
+    <h2>Component diagram for Vellum: Web pages</h2>
+    <p>This shows the playground, the page with the most wiring. The landing page's live example reuses the editor and the compile loop, and its links into the playground use share links; the docs page only highlights the current section. There is no UI framework, and the editor's highlighter uses a JavaScript lexer generated from the same grammar as the compiler. Not drawn: the compile loop also underlines errors in the editor, and files are opened and saved through the browser.</p>
+    <div class="diagram-container">
+<svg viewBox="0 -15 1160 1396" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="web-title web-desc" style="min-width:1160px">
+<title id="web-title">Component diagram for Vellum: Web pages</title>
+<desc id="web-desc">The playground page ties together share links, files, the editor, the compile loop and the preview.</desc>
+<defs>
+<marker id="web-open" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polyline points="1 1, 9 5, 1 9" fill="none" class="ms" stroke="#444444" stroke-width="1.4"/></marker>
+<marker id="web-fill" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 9 5, 1 9" class="mf" fill="#444444"/></marker>
+<marker id="web-tri" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 13 7, 1 13" class="mh" fill="#ffffff" stroke="#444444" stroke-width="1.4"/></marker>
+</defs>
+<rect x="0" y="-15" width="1160" height="1396" class="bg" fill="#ffffff"/>
+<g class="el c-blue"><rect x="15" y="265" width="1130" height="1035" rx="14" fill="none" class="s" stroke="#1168bd" stroke-width="2"/>
+<rect x="25.0" y="1259" width="95.2" height="34" rx="3" class="mask" fill="#ffffff"/>
+<text x="29.0" y="1274" fill="#1168bd" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">Vellum</text>
+<text x="29.0" y="1288" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif">[Software System]</text></g>
+<g class="el c-blue"><rect x="35" y="295" width="1090" height="725" rx="14" fill="none" class="s" stroke="#1168bd" stroke-width="2"/>
+<rect x="45.0" y="979" width="197.8" height="34" rx="3" class="mask" fill="#ffffff"/>
+<text x="49.0" y="994" fill="#1168bd" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">Web pages</text>
+<text x="49.0" y="1008" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif">[Container: TypeScript, CodeMirror 6]</text></g>
+<path d="M 480,435 L 480,477 Q 480,485 472,485 L 158,485 Q 150,485 150,493 L 150,620" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#web-open)"/>
+<path d="M 530,435 L 530,507 Q 530,515 522,515 L 373,515 Q 365,515 365,523 L 365,620" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#web-open)"/>
+<path d="M 580,435 L 580,620" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#web-open)"/>
+<path d="M 630,435 L 630,507 Q 630,515 638,515 L 787,515 Q 795,515 795,523 L 795,620" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#web-open)"/>
+<path d="M 680,435 L 680,477 Q 680,485 688,485 L 1002,485 Q 1010,485 1010,493 L 1010,620" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#web-open)"/>
+<path d="M 580,169.66 L 580,335" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#web-open)"/>
+<path d="M 305,730 L 305,1130" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#web-open)"/>
+<path d="M 425,730 L 425,782 Q 425,790 433,790 L 499,790 Q 507,790 507,798 L 507,850" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#web-open)"/>
+<path d="M 580,730 L 580,850" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#web-open)"/>
+<path d="M 795,730 L 795,797 Q 795,805 787,805 L 661,805 Q 653,805 653,813 L 653,850" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#web-open)"/>
+<path d="M 580,950 L 580,1130" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#web-open)"/>
+<rect x="158.0" y="552.0" width="98.4" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="207.2" y="565.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Reads and writes</text>
+<text x="207.2" y="578.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">links with</text>
+<rect x="373.0" y="552.0" width="98.4" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="422.2" y="565.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Loads and stores</text>
+<text x="422.2" y="578.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">source with</text>
+<rect x="588.0" y="558.5" width="93.0" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="634.5" y="571.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Shows source in</text>
+<rect x="803.0" y="552.0" width="82.2" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="844.1" y="565.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Schedules</text>
+<text x="844.1" y="578.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">compiles with</text>
+<rect x="898.2" y="558.5" width="103.8" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="950.1" y="571.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Shows drawings in</text>
+<rect x="588.0" y="207.5" width="179.4" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="677.7" y="220.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Writes and previews diagrams in</text>
+<rect x="187.8" y="1058.0" width="109.2" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="242.4" y="1071.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Saves each edit to</text>
+<text x="242.4" y="1084.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Web Storage API]</text>
+<rect x="307.8" y="765.5" width="109.2" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="362.4" y="778.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Gets examples with</text>
+<rect x="588.0" y="744.0" width="125.4" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="650.7" y="757.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Fetches the</text>
+<text x="650.7" y="770.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">language&#x27;s words with</text>
+<rect x="803.0" y="758.5" width="103.8" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="854.9" y="771.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Sends source with</text>
+<rect x="588.0" y="1058.0" width="191.8" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="683.9" y="1071.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Requests JSON from</text>
+<text x="683.9" y="1084.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[HTTP: /compile, /language, /example]</text>
+<g class="el c-green">
+<rect x="495" y="67.7" width="170" height="102.0" rx="29.6" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<line x1="529.0" y1="113.2" x2="529.0" y2="169.7" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<line x1="631.0" y1="113.2" x2="631.0" y2="169.7" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<circle cx="580.0" cy="38.1" r="38.1" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<text x="580.0" y="101.9" fill="#2d7d0b" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Diagram author</text>
+<text x="580.0" y="116.9" fill="#2d7d0b" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Person]</text>
+<text x="580.0" y="132.9" fill="#2d7d0b" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Writes and</text>
+<text x="580.0" y="146.9" fill="#2d7d0b" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">previews diagrams.</text>
+</g>
+<g class="el c-blue">
+<rect x="430" y="335" width="300" height="100" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="419" y="347" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="419" y="365" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="580.0" y="368.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Playground page</text>
+<text x="580.0" y="383.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component: playground/main.ts]</text>
+<text x="580.0" y="399.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Connects the parts, the menus</text>
+<text x="580.0" y="413.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and the keyboard shortcuts.</text>
+</g>
+<g class="el c-blue">
+<rect x="60" y="620" width="180" height="110" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="49" y="632" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="49" y="650" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="150.0" y="658.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Share links</text>
+<text x="150.0" y="673.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component: core/share.ts]</text>
+<text x="150.0" y="689.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Packs source into a</text>
+<text x="150.0" y="703.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">link and unpacks it.</text>
+</g>
+<g class="el c-blue">
+<rect x="275" y="620" width="180" height="110" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="264" y="632" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="264" y="650" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="365.0" y="658.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Files</text>
+<text x="365.0" y="673.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component: playground/files.ts]</text>
+<text x="365.0" y="689.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Opens, saves and</text>
+<text x="365.0" y="703.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">restores the source.</text>
+</g>
+<g class="el c-blue">
+<rect x="490" y="620" width="180" height="110" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="479" y="632" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="479" y="650" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="580.0" y="658.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Editor</text>
+<text x="580.0" y="673.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component: CodeMirror 6]</text>
+<text x="580.0" y="689.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Highlights, completes</text>
+<text x="580.0" y="703.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and folds the source.</text>
+</g>
+<g class="el c-blue">
+<rect x="705" y="620" width="180" height="110" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="694" y="632" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="694" y="650" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="795.0" y="658.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Compile loop</text>
+<text x="795.0" y="673.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component: shared/compile.ts]</text>
+<text x="795.0" y="689.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Sends edits and lists the</text>
+<text x="795.0" y="703.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">errors that come back.</text>
+</g>
+<g class="el c-blue">
+<rect x="920" y="620" width="180" height="110" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="909" y="632" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="909" y="650" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="1010.0" y="658.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Preview</text>
+<text x="1010.0" y="673.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component: playground/preview.ts]</text>
+<text x="1010.0" y="689.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Shows, pans and zooms</text>
+<text x="1010.0" y="703.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">the open drawing.</text>
+</g>
+<g class="el c-blue">
+<rect x="470" y="850" width="220" height="100" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="459" y="862" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="459" y="880" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="580.0" y="883.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">API client</text>
+<text x="580.0" y="898.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component: shared/api.ts]</text>
+<text x="580.0" y="914.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Types and fetches</text>
+<text x="580.0" y="928.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">the server&#x27;s JSON.</text>
+</g>
+<g class="el c-blue">
+<path d="M 200,1141 V 1219 A 105.0,11 0 0 0 410,1219 V 1141" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<ellipse cx="305.0" cy="1141" rx="105.0" ry="11" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="305.0" y="1169.5" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Browser storage</text>
+<text x="305.0" y="1184.5" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: localStorage]</text>
+<text x="305.0" y="1200.5" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Keeps the last source</text>
+<text x="305.0" y="1214.5" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and its file name.</text>
+</g>
+<g class="el c-blue">
+<rect x="475" y="1130" width="210" height="100" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="487" y="1152" font-size="14" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" fill="#1168bd">&gt;_</text>
+<text x="580.0" y="1173.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Web server</text>
+<text x="580.0" y="1188.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: Python, FastAPI]</text>
+<text x="580.0" y="1204.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Compiles source to SVG.</text>
+</g>
+<line x1="30" y1="1325" x2="1130" y2="1325" class="keyrule" stroke="#444444" stroke-opacity="0.25" stroke-width="0.8"/>
+<text x="30" y="1341" class="key" fill="#444444" font-size="10" font-weight="600" font-family="'Geist', system-ui, sans-serif">Key</text>
+<rect x="32" y="1360" width="18" height="10" rx="3.5" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><circle cx="41" cy="1356" r="4.5" class="rel mask" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="62" y="1365" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Person</text>
+<rect x="124.4" y="1354" width="18" height="14" rx="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><rect x="120.4" y="1356" width="8" height="4" rx="1" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><rect x="120.4" y="1362" width="8" height="4" rx="1" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/>
+<text x="152.4" y="1365" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Component</text>
+<rect x="227.0" y="1354" width="22" height="14" rx="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><text x="230.0" y="1363" class="key" fill="#444444" font-size="7" font-family="'Geist Mono', ui-monospace, monospace">&gt;_</text>
+<text x="259.0" y="1365" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Server-side app</text>
+<path d="M 368.0,1356 V 1366 A 9,3 0 0 0 386.0,1366 V 1356" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><ellipse cx="377.0" cy="1356" rx="9" ry="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/>
+<text x="398.0" y="1365" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Data store</text>
+<rect x="478.0" y="1354" width="22" height="14" rx="4" fill="none" class="rel" stroke="#444444" stroke-width="1.2"/>
+<text x="510.0" y="1365" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">System or container boundary</text>
+<line x1="687.2" y1="1361" x2="721.2" y2="1361" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#web-open)"/>
+<text x="731.2" y="1365" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Relationship</text>
+</svg>
+    </div>
+  </section>
+  <section id="dynamic-compile">
+    <h2>Dynamic diagram for Vellum: live compile</h2>
+    <p>All the errors in a source come back in one answer, and the last good drawing stays on screen, dimmed, until the source compiles again. An answer that a newer request has overtaken is dropped. At most two compiles run at once and a source may be at most 50 KB. Not drawn: boxes that overlap are found during layout and also end in a 422, and the size limit answers 413.</p>
+    <div class="diagram-container">
+<svg viewBox="0 -15 1160 1561.0" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sq1-title sq1-desc" style="min-width:1160px">
+<title id="sq1-title">Dynamic diagram for Vellum: live compile</title>
+<desc id="sq1-desc">An edit is sent after a pause, parsed, laid out per view, rendered and shown, or answered with errors.</desc>
+<defs>
+<marker id="sq1-open" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polyline points="1 1, 9 5, 1 9" fill="none" class="ms" stroke="#444444" stroke-width="1.4"/></marker>
+<marker id="sq1-fill" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 9 5, 1 9" class="mf" fill="#444444"/></marker>
+<marker id="sq1-tri" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 13 7, 1 13" class="mh" fill="#ffffff" stroke="#444444" stroke-width="1.4"/></marker>
+</defs>
+<rect x="0" y="-15" width="1160" height="1561.0" class="bg" fill="#ffffff"/>
+<g class="el c-green"><line x1="85" y1="110" x2="85" y2="1470.0" class="s" stroke="#2d7d0b" stroke-width="1.2" stroke-dasharray="5,5"/></g>
+<g class="el c-blue"><line x1="250" y1="110" x2="250" y2="1470.0" class="s" stroke="#1168bd" stroke-width="1.2" stroke-dasharray="5,5"/></g>
+<g class="el c-blue"><line x1="415" y1="110" x2="415" y2="1470.0" class="s" stroke="#1168bd" stroke-width="1.2" stroke-dasharray="5,5"/></g>
+<g class="el c-blue"><line x1="580" y1="110" x2="580" y2="1470.0" class="s" stroke="#1168bd" stroke-width="1.2" stroke-dasharray="5,5"/></g>
+<g class="el c-blue"><line x1="745" y1="110" x2="745" y2="1470.0" class="s" stroke="#1168bd" stroke-width="1.2" stroke-dasharray="5,5"/></g>
+<g class="el c-blue"><line x1="910" y1="110" x2="910" y2="1470.0" class="s" stroke="#1168bd" stroke-width="1.2" stroke-dasharray="5,5"/></g>
+<g class="el c-blue"><line x1="1075" y1="110" x2="1075" y2="1470.0" class="s" stroke="#1168bd" stroke-width="1.2" stroke-dasharray="5,5"/></g>
+<rect x="505" y="830.0" width="495" height="235.0" fill="none" class="rel" stroke="#444444" stroke-width="1.2"/>
+<path d="M 505,830.0 H 546 V 842.0 L 539,849.0 H 505 Z" class="mask rel" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="512" y="843.0" class="lbl" fill="#444444" font-size="10" font-weight="600" font-family="'Geist', system-ui, sans-serif">loop</text>
+<rect x="505" y="1091.0" width="631" height="159.0" fill="none" class="rel" stroke="#444444" stroke-width="1.2"/>
+<path d="M 505,1091.0 H 546 V 1103.0 L 539,1110.0 H 505 Z" class="mask rel" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="512" y="1104.0" class="lbl" fill="#444444" font-size="10" font-weight="600" font-family="'Geist', system-ui, sans-serif">loop</text>
+<rect x="165" y="443.0" width="985" height="1009.0" fill="none" class="rel" stroke="#444444" stroke-width="1.2"/>
+<path d="M 165,443.0 H 200 V 455.0 L 193,462.0 H 165 Z" class="mask rel" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="172" y="456.0" class="lbl" fill="#444444" font-size="10" font-weight="600" font-family="'Geist', system-ui, sans-serif">alt</text>
+<line x1="165" y1="719.0" x2="1150" y2="719.0" class="rel" stroke="#444444" stroke-width="1" stroke-dasharray="4,4"/>
+<g class="el c-blue"><rect x="740" y="421.0" width="10" height="387.0" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="1.2"/></g>
+<g class="el c-blue"><rect x="905" y="982.0" width="10" height="65.0" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="1.2"/></g>
+<g class="el c-blue"><rect x="1070" y="1167.0" width="10" height="65.0" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="1.2"/></g>
+<g class="el c-blue"><rect x="575" y="356.0" width="10" height="963.0" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="1.2"/></g>
+<g class="el c-blue"><rect x="410" y="291.0" width="10" height="1093.0" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="1.2"/></g>
+<g class="el c-blue"><rect x="245" y="176" width="10" height="1276.0" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="1.2"/></g>
+<path d="M 85,176 L 245,176" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq1-open)"/>
+<path d="M 255,204.5 L 271,204.5 Q 279,204.5 279,212.5 L 279,220.5 Q 279,228.5 271,228.5 L 255,228.5" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq1-fill)"/>
+<path d="M 255,291.0 L 410,291.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq1-fill)"/>
+<path d="M 420,356.0 L 575,356.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq1-fill)"/>
+<path d="M 585,421.0 L 740,421.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq1-fill)"/>
+<path d="M 740,532.0 L 585,532.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#sq1-open)"/>
+<path d="M 575,597.0 L 420,597.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#sq1-open)"/>
+<path d="M 410,649.0 L 255,649.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#sq1-open)"/>
+<path d="M 255,671.0 L 271,671 Q 279,671.0 279,679 L 279,687 Q 279,695.0 271,695 L 255,695.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq1-fill)"/>
+<path d="M 740,808.0 L 585,808.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#sq1-open)"/>
+<path d="M 585,882.5 L 601,882.5 Q 609,882.5 609,890.5 L 609,898.5 Q 609,906.5 601,906.5 L 585,906.5" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq1-fill)"/>
+<path d="M 585,982.0 L 905,982.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq1-fill)"/>
+<path d="M 905,1047.0 L 585,1047.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#sq1-open)"/>
+<path d="M 585,1167.0 L 1070,1167.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq1-fill)"/>
+<path d="M 1070,1232.0 L 585,1232.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#sq1-open)"/>
+<path d="M 575,1319.0 L 420,1319.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#sq1-open)"/>
+<path d="M 410,1384.0 L 255,1384.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#sq1-open)"/>
+<path d="M 255,1406.0 L 271,1406 Q 279,1406.0 279,1414 L 279,1422 Q 279,1430.0 271,1430 L 255,1430.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq1-fill)"/>
+<rect x="110.2" y="137.0" width="114.6" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="167.5" y="150.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">1: Edits the source</text>
+<text x="167.5" y="163.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[keyboard]</text>
+<rect x="287.0" y="194.0" width="93.0" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="333.5" y="207.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">2: Waits for a</text>
+<text x="333.5" y="220.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">pause in typing</text>
+<text x="333.5" y="233.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[300 ms timer]</text>
+<rect x="275.2" y="252.0" width="114.6" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="332.5" y="265.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">3: Sends the source</text>
+<text x="332.5" y="278.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[POST /compile]</text>
+<rect x="432.1" y="304.0" width="130.8" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="497.5" y="317.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">4: Compiles the source</text>
+<text x="497.5" y="330.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Python call in</text>
+<text x="497.5" y="343.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">a worker thread]</text>
+<rect x="598.2" y="369.0" width="128.6" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="662.5" y="382.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">5: Parses and</text>
+<text x="662.5" y="395.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">checks the source</text>
+<text x="662.5" y="408.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[ModelSourceParser port]</text>
+<rect x="756" y="448.0" width="109" height="15" class="mask" fill="#ffffff"/><text x="759" y="459.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">[source has errors]</text>
+<rect x="616.0" y="480.0" width="93.0" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="662.5" y="493.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">6: Raises every</text>
+<text x="662.5" y="506.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">error found</text>
+<text x="662.5" y="519.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[SourceError]</text>
+<rect x="448.3" y="545.0" width="98.4" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="497.5" y="558.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">7: Returns</text>
+<text x="497.5" y="571.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">errors and notes</text>
+<text x="497.5" y="584.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[CompileResult]</text>
+<rect x="269.8" y="610.0" width="125.4" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="332.5" y="623.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">8: Returns the errors</text>
+<text x="332.5" y="636.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[422, JSON]</text>
+<rect x="287.0" y="667.0" width="98.4" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="336.2" y="680.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">9: Lists and</text>
+<text x="336.2" y="693.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">marks the errors</text>
+<rect x="756" y="724.0" width="38" height="15" class="mask" fill="#ffffff"/><text x="759" y="735.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">[else]</text>
+<rect x="599.8" y="756.0" width="125.4" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="662.5" y="769.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">10: Returns the model</text>
+<text x="662.5" y="782.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and source positions</text>
+<text x="662.5" y="795.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[ParsedDiagram]</text>
+<rect x="591" y="835.0" width="65" height="15" class="mask" fill="#ffffff"/><text x="594" y="846.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">[each view]</text>
+<rect x="617.0" y="872.0" width="82.2" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="658.1" y="885.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">11: Selects</text>
+<text x="658.1" y="898.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and sizes the</text>
+<text x="658.1" y="911.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">view&#x27;s boxes</text>
+<rect x="610.6" y="930.0" width="103.8" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="662.5" y="943.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">12: Places boxes</text>
+<text x="662.5" y="956.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and routes arrows</text>
+<text x="662.5" y="969.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Python call]</text>
+<rect x="778.3" y="995.0" width="98.4" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="827.5" y="1008.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">13: Returns the</text>
+<text x="827.5" y="1021.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">positioned scene</text>
+<text x="827.5" y="1034.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Scene]</text>
+<rect x="591" y="1096.0" width="71" height="15" class="mask" fill="#ffffff"/><text x="594" y="1107.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">[each scene]</text>
+<rect x="605.2" y="1128.0" width="114.6" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="662.5" y="1141.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">14: Draws the scene</text>
+<text x="662.5" y="1154.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[SceneRenderer port]</text>
+<rect x="956.8" y="1180.0" width="71.4" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="992.5" y="1193.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">15: Returns</text>
+<text x="992.5" y="1206.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">the drawing</text>
+<text x="992.5" y="1219.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[SVG text]</text>
+<rect x="437.5" y="1267.0" width="120.0" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="497.5" y="1280.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">16: Returns drawings</text>
+<text x="497.5" y="1293.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and warnings</text>
+<text x="497.5" y="1306.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[CompileResult]</text>
+<rect x="294.1" y="1332.0" width="76.8" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="332.5" y="1345.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">17: Returns</text>
+<text x="332.5" y="1358.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">the drawings</text>
+<text x="332.5" y="1371.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[200, JSON]</text>
+<rect x="287.0" y="1402.0" width="82.2" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="328.1" y="1415.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">18: Shows the</text>
+<text x="328.1" y="1428.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">open view</text>
+<g class="el c-green">
+<rect x="30.0" y="44.0" width="110" height="66.0" rx="19.1" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<line x1="52.0" y1="73.4" x2="52.0" y2="110.0" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<line x1="118.0" y1="73.4" x2="118.0" y2="110.0" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<circle cx="85.0" cy="24.9" r="24.6" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<text x="85.0" y="72.8" fill="#2d7d0b" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Author</text>
+<text x="85.0" y="87.8" fill="#2d7d0b" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Person]</text>
+</g>
+<g class="el c-blue">
+<rect x="185.5" y="20" width="129" height="90" rx="10" class="card" fill="#ffffff"/>
+<path d="M 185.5,40 V 30 Q 185.5,20 195.5,20 H 304.5 Q 314.5,20 314.5,30 V 40 Z" class="f" fill="#1168bd"/>
+<circle cx="199.5" cy="30" r="3.5" class="dot" fill="#ffffff"/>
+<circle cx="211.5" cy="30" r="3.5" class="dot" fill="#ffffff"/>
+<circle cx="223.5" cy="30" r="3.5" class="dot" fill="#ffffff"/>
+<rect x="237.5" y="26" width="65" height="8" rx="4" class="dot" fill="#ffffff"/>
+<rect x="185.5" y="20" width="129" height="90" rx="10" fill="none" class="s" stroke="#1168bd" stroke-width="2.5"/>
+<text x="250.0" y="69.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Web pages</text>
+<text x="250.0" y="84.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container]</text>
+</g>
+<g class="el c-blue">
+<rect x="350.5" y="20" width="129" height="90" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="339.5" y="32" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="339.5" y="50" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="415.0" y="62.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Web adapter</text>
+<text x="415.0" y="77.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component]</text>
+</g>
+<g class="el c-blue">
+<rect x="515.5" y="20" width="129" height="90" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="504.5" y="32" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="504.5" y="50" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="580.0" y="53.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Compile</text>
+<text x="580.0" y="71.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Diagram</text>
+<text x="580.0" y="86.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component]</text>
+</g>
+<g class="el c-blue">
+<rect x="680.5" y="20" width="129" height="90" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="669.5" y="32" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="669.5" y="50" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="745.0" y="53.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Source</text>
+<text x="745.0" y="71.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">parser</text>
+<text x="745.0" y="86.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component]</text>
+</g>
+<g class="el c-blue">
+<rect x="845.5" y="20" width="129" height="90" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="834.5" y="32" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="834.5" y="50" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="910.0" y="53.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Layout</text>
+<text x="910.0" y="71.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">engine</text>
+<text x="910.0" y="86.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component]</text>
+</g>
+<g class="el c-blue">
+<rect x="1010.5" y="20" width="129" height="90" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="999.5" y="32" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="999.5" y="50" width="24" height="12" rx="3" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="1075.0" y="53.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">SVG</text>
+<text x="1075.0" y="71.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">renderer</text>
+<text x="1075.0" y="86.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Component]</text>
+</g>
+<line x1="30" y1="1490.0" x2="1130" y2="1490.0" class="keyrule" stroke="#444444" stroke-opacity="0.25" stroke-width="0.8"/>
+<text x="30" y="1506.0" class="key" fill="#444444" font-size="10" font-weight="600" font-family="'Geist', system-ui, sans-serif">Key</text>
+<rect x="32" y="1525.0" width="18" height="10" rx="3.5" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><circle cx="41" cy="1521.0" r="4.5" class="rel mask" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="62" y="1530.0" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Person</text>
+<rect x="120.4" y="1519.0" width="22" height="14" rx="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><line x1="120.4" y1="1523.0" x2="142.4" y2="1523.0" class="rel" stroke="#444444" stroke-width="3"/>
+<text x="152.4" y="1530.0" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">UI app</text>
+<rect x="214.8" y="1519.0" width="18" height="14" rx="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><rect x="210.8" y="1521.0" width="8" height="4" rx="1" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><rect x="210.8" y="1527.0" width="8" height="4" rx="1" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/>
+<text x="242.8" y="1530.0" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Component</text>
+<line x1="317.4" y1="1526.0" x2="351.4" y2="1526.0" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq1-fill)"/>
+<text x="361.4" y="1530.0" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Synchronous call</text>
+<line x1="473.79999999999995" y1="1526.0" x2="507.79999999999995" y2="1526.0" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq1-open)"/>
+<text x="517.8" y="1530.0" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Asynchronous message</text>
+<line x1="651.8" y1="1526.0" x2="685.8" y2="1526.0" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#sq1-open)"/>
+<text x="695.8" y="1530.0" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Return</text>
+</svg>
+    </div>
+  </section>
+  <section id="dynamic-share">
+    <h2>Dynamic diagram for Vellum: sharing a diagram</h2>
+    <p>The whole diagram is in the part of the link after <code>#</code>, which browsers do not send with a page request, so the server stores nothing. The server sees the source only when the recipient's page compiles it. When a file has several views, the link also names the open one. Loading a shared source is one undoable edit, so the recipient can step back to what they had.</p>
+    <div class="diagram-container">
+<svg viewBox="0 -15 1160 1044.0" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sq2-title sq2-desc" style="min-width:1160px">
+<title id="sq2-title">Dynamic diagram for Vellum: sharing a diagram</title>
+<desc id="sq2-desc">The source is compressed into the link&#x27;s fragment, which the recipient&#x27;s browser unpacks without sending it as part of the page request.</desc>
+<defs>
+<marker id="sq2-open" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polyline points="1 1, 9 5, 1 9" fill="none" class="ms" stroke="#444444" stroke-width="1.4"/></marker>
+<marker id="sq2-fill" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 9 5, 1 9" class="mf" fill="#444444"/></marker>
+<marker id="sq2-tri" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 13 7, 1 13" class="mh" fill="#ffffff" stroke="#444444" stroke-width="1.4"/></marker>
+</defs>
+<rect x="0" y="-15" width="1160" height="1044.0" class="bg" fill="#ffffff"/>
+<g class="el c-green"><line x1="110" y1="110" x2="110" y2="953.0" class="s" stroke="#2d7d0b" stroke-width="1.2" stroke-dasharray="5,5"/></g>
+<g class="el c-blue"><line x1="340" y1="110" x2="340" y2="953.0" class="s" stroke="#1168bd" stroke-width="1.2" stroke-dasharray="5,5"/></g>
+<g class="el c-green"><line x1="570" y1="110" x2="570" y2="953.0" class="s" stroke="#2d7d0b" stroke-width="1.2" stroke-dasharray="5,5"/></g>
+<g class="el c-blue"><line x1="800" y1="110" x2="800" y2="953.0" class="s" stroke="#1168bd" stroke-width="1.2" stroke-dasharray="5,5"/></g>
+<g class="el c-blue"><line x1="1030" y1="110" x2="1030" y2="953.0" class="s" stroke="#1168bd" stroke-width="1.2" stroke-dasharray="5,5"/></g>
+<rect x="700" y="603.0" width="310" height="178.0" fill="none" class="rel" stroke="#444444" stroke-width="1.2"/>
+<path d="M 700,603.0 H 735 V 615.0 L 728,622.0 H 700 Z" class="mask rel" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="707" y="616.0" class="lbl" fill="#444444" font-size="10" font-weight="600" font-family="'Geist', system-ui, sans-serif">alt</text>
+<line x1="700" y1="689.0" x2="1010" y2="689.0" class="rel" stroke="#444444" stroke-width="1" stroke-dasharray="4,4"/>
+<g class="el c-blue"><rect x="335" y="176" width="10" height="134.0" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="1.2"/></g>
+<g class="el c-blue"><rect x="1025" y="479.0" width="10" height="52.0" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="1.2"/></g>
+<g class="el c-blue"><rect x="1025" y="837.0" width="10" height="52.0" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="1.2"/></g>
+<g class="el c-blue"><rect x="795" y="414.0" width="10" height="525.0" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="1.2"/></g>
+<path d="M 110,176 L 335,176" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq2-open)"/>
+<path d="M 345,204.5 L 361,204.5 Q 369,204.5 369,212.5 L 369,220.5 Q 369,228.5 361,228.5 L 345,228.5" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq2-fill)"/>
+<path d="M 345,267.5 L 361,267.5 Q 369,267.5 369,275.5 L 369,283.5 Q 369,291.5 361,291.5 L 345,291.5" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq2-fill)"/>
+<path d="M 110,362.0 L 570,362.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq2-open)"/>
+<path d="M 570,414.0 L 795,414.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq2-open)"/>
+<path d="M 805,479.0 L 1025,479.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq2-fill)"/>
+<path d="M 1025,531.0 L 805,531.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#sq2-open)"/>
+<path d="M 805,553.0 L 821,553 Q 829,553.0 829,561 L 829,569 Q 829,577.0 821,577 L 805,577.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq2-fill)"/>
+<path d="M 805,645.0 L 821,645 Q 829,645.0 829,653 L 829,661 Q 829,669.0 821,669 L 805,669.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq2-fill)"/>
+<path d="M 805,735.0 L 821,735 Q 829,735.0 829,743 L 829,751 Q 829,759.0 821,759 L 805,759.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq2-fill)"/>
+<path d="M 805,837.0 L 1025,837.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq2-fill)"/>
+<path d="M 1025,889.0 L 805,889.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#sq2-open)"/>
+<path d="M 805,907.0 L 821,907 Q 829,907.0 829,915 L 829,923 Q 829,931.0 821,931 L 805,931.0" fill="none" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq2-fill)"/>
+<rect x="175.8" y="137.0" width="98.4" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="225.0" y="150.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">1: Presses Share</text>
+<text x="225.0" y="163.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[click]</text>
+<rect x="377.0" y="194.0" width="109.2" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="431.6" y="207.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">2: Packs the</text>
+<text x="431.6" y="220.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">source into a link</text>
+<text x="431.6" y="233.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[deflate, base64url]</text>
+<rect x="377.0" y="257.0" width="98.4" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="426.2" y="270.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">3: Copies the</text>
+<text x="426.2" y="283.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">link and says so</text>
+<text x="426.2" y="296.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Clipboard API]</text>
+<rect x="173.1" y="323.0" width="103.8" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="225.0" y="336.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">4: Sends the link</text>
+<text x="225.0" y="349.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[any channel]</text>
+<rect x="633.1" y="375.0" width="103.8" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="685.0" y="388.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">5: Opens the link</text>
+<text x="685.0" y="401.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[/playground#s=…]</text>
+<rect x="855.0" y="427.0" width="120.0" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="915.0" y="440.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">6: Loads the page,</text>
+<text x="915.0" y="453.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">without the fragment</text>
+<text x="915.0" y="466.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[GET /playground]</text>
+<rect x="857.7" y="492.0" width="114.6" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="915.0" y="505.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">7: Returns the page</text>
+<text x="915.0" y="518.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[200, HTML]</text>
+<rect x="837.0" y="549.0" width="136.2" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="905.1" y="562.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">8: Unpacks the source</text>
+<text x="905.1" y="575.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and clears the fragment</text>
+<rect x="811" y="608.0" width="92" height="15" class="mask" fill="#ffffff"/><text x="814" y="619.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">[source unpacks]</text>
+<rect x="837.0" y="647.5" width="141.6" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="907.8" y="660.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">9: Puts it in the editor</text>
+<rect x="811" y="694.0" width="38" height="15" class="mask" fill="#ffffff"/><text x="814" y="705.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">[else]</text>
+<rect x="837.0" y="731.0" width="125.4" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="899.7" y="744.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">10: Keeps the saved</text>
+<text x="899.7" y="757.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">source or the example</text>
+<rect x="846.9" y="798.0" width="136.2" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="915.0" y="811.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">11: Compiles the source</text>
+<text x="915.0" y="824.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[POST /compile]</text>
+<rect x="844.2" y="850.0" width="141.6" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="915.0" y="863.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">12: Returns the drawings</text>
+<text x="915.0" y="876.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[200, JSON]</text>
+<rect x="837.0" y="909.5" width="125.4" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="899.7" y="922.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">13: Shows the drawing</text>
+<g class="el c-green">
+<rect x="55.0" y="44.0" width="110" height="66.0" rx="19.1" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<line x1="77.0" y1="73.4" x2="77.0" y2="110.0" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<line x1="143.0" y1="73.4" x2="143.0" y2="110.0" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<circle cx="110.0" cy="24.9" r="24.6" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<text x="110.0" y="72.8" fill="#2d7d0b" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Author</text>
+<text x="110.0" y="87.8" fill="#2d7d0b" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Person]</text>
+</g>
+<g class="el c-blue">
+<rect x="265.0" y="20" width="150" height="90" rx="10" class="card" fill="#ffffff"/>
+<path d="M 265.0,40 V 30 Q 265.0,20 275.0,20 H 405.0 Q 415.0,20 415.0,30 V 40 Z" class="f" fill="#1168bd"/>
+<circle cx="279.0" cy="30" r="3.5" class="dot" fill="#ffffff"/>
+<circle cx="291.0" cy="30" r="3.5" class="dot" fill="#ffffff"/>
+<circle cx="303.0" cy="30" r="3.5" class="dot" fill="#ffffff"/>
+<rect x="317.0" y="26" width="86" height="8" rx="4" class="dot" fill="#ffffff"/>
+<rect x="265.0" y="20" width="150" height="90" rx="10" fill="none" class="s" stroke="#1168bd" stroke-width="2.5"/>
+<text x="340.0" y="60.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Author&#x27;s</text>
+<text x="340.0" y="78.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">playground</text>
+<text x="340.0" y="93.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: Web pages]</text>
+</g>
+<g class="el c-green">
+<rect x="515.0" y="44.0" width="110" height="66.0" rx="19.1" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<line x1="537.0" y1="73.4" x2="537.0" y2="110.0" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<line x1="603.0" y1="73.4" x2="603.0" y2="110.0" class="s" stroke="#2d7d0b" stroke-width="1" stroke-opacity="0.45"/>
+<circle cx="570.0" cy="24.9" r="24.6" class="card s" fill="#ffffff" stroke="#2d7d0b" stroke-width="2.5"/>
+<text x="570.0" y="72.8" fill="#2d7d0b" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Recipient</text>
+<text x="570.0" y="87.8" fill="#2d7d0b" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Person]</text>
+</g>
+<g class="el c-blue">
+<rect x="725.0" y="20" width="150" height="90" rx="10" class="card" fill="#ffffff"/>
+<path d="M 725.0,40 V 30 Q 725.0,20 735.0,20 H 865.0 Q 875.0,20 875.0,30 V 40 Z" class="f" fill="#1168bd"/>
+<circle cx="739.0" cy="30" r="3.5" class="dot" fill="#ffffff"/>
+<circle cx="751.0" cy="30" r="3.5" class="dot" fill="#ffffff"/>
+<circle cx="763.0" cy="30" r="3.5" class="dot" fill="#ffffff"/>
+<rect x="777.0" y="26" width="86" height="8" rx="4" class="dot" fill="#ffffff"/>
+<rect x="725.0" y="20" width="150" height="90" rx="10" fill="none" class="s" stroke="#1168bd" stroke-width="2.5"/>
+<text x="800.0" y="60.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Recipient&#x27;s</text>
+<text x="800.0" y="78.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">playground</text>
+<text x="800.0" y="93.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: Web pages]</text>
+</g>
+<g class="el c-blue">
+<rect x="955.0" y="20" width="150" height="90" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="967.0" y="42" font-size="14" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" fill="#1168bd">&gt;_</text>
+<text x="1030.0" y="65.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Web server</text>
+<text x="1030.0" y="80.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container]</text>
+</g>
+<line x1="30" y1="973.0" x2="1130" y2="973.0" class="keyrule" stroke="#444444" stroke-opacity="0.25" stroke-width="0.8"/>
+<text x="30" y="989.0" class="key" fill="#444444" font-size="10" font-weight="600" font-family="'Geist', system-ui, sans-serif">Key</text>
+<rect x="32" y="1008.0" width="18" height="10" rx="3.5" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><circle cx="41" cy="1004.0" r="4.5" class="rel mask" fill="#ffffff" stroke="#444444" stroke-width="1.2"/>
+<text x="62" y="1013.0" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Person</text>
+<rect x="120.4" y="1002.0" width="22" height="14" rx="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><line x1="120.4" y1="1006.0" x2="142.4" y2="1006.0" class="rel" stroke="#444444" stroke-width="3"/>
+<text x="152.4" y="1013.0" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">UI app</text>
+<rect x="210.8" y="1002.0" width="22" height="14" rx="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><text x="213.8" y="1011.0" class="key" fill="#444444" font-size="7" font-family="'Geist Mono', ui-monospace, monospace">&gt;_</text>
+<text x="242.8" y="1013.0" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Server-side app</text>
+<line x1="349.8" y1="1009.0" x2="383.8" y2="1009.0" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq2-fill)"/>
+<text x="393.8" y="1013.0" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Synchronous call</text>
+<line x1="506.20000000000005" y1="1009.0" x2="540.2" y2="1009.0" class="rel" stroke="#444444" stroke-width="1.4" marker-end="url(#sq2-open)"/>
+<text x="550.2" y="1013.0" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Asynchronous message</text>
+<line x1="684.2" y1="1009.0" x2="718.2" y2="1009.0" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#sq2-open)"/>
+<text x="728.2" y="1013.0" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Return</text>
+</svg>
+    </div>
+  </section>
+  <section id="layers">
+    <h2>Code diagram for Vellum: layers</h2>
+    <p>Dependencies only point down. import-linter checks this in CI (<code>make lint-arch</code>), along with three more rules: the domain imports no framework, <code>model</code> and <code>layout</code> do not import each other, and no adapter imports another. Not drawn: <code>bootstrap</code> also imports the use cases it creates.</p>
+    <div class="diagram-container">
+<svg viewBox="0 0 1100 976" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="pkg-title pkg-desc" style="min-width:1100px">
+<title id="pkg-title">Code diagram for Vellum: layers</title>
+<desc id="pkg-desc">Bootstrap depends on the adapters, adapters on the application, and the application on the two domain packages.</desc>
+<defs>
+<marker id="pkg-open" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polyline points="1 1, 9 5, 1 9" fill="none" class="ms" stroke="#444444" stroke-width="1.4"/></marker>
+<marker id="pkg-fill" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 9 5, 1 9" class="mf" fill="#444444"/></marker>
+<marker id="pkg-tri" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 13 7, 1 13" class="mh" fill="#ffffff" stroke="#444444" stroke-width="1.4"/></marker>
+</defs>
+<rect x="0" y="0" width="1100" height="976" class="bg" fill="#ffffff"/>
+<g class="el c-blue"><rect x="40" y="190" width="1020" height="200" rx="14" fill="none" class="s" stroke="#1168bd" stroke-width="2"/>
+<rect x="50.0" y="199" width="73.0" height="34" rx="3" class="mask" fill="#ffffff"/>
+<text x="54.0" y="214" fill="#1168bd" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">adapters</text>
+<text x="54.0" y="228" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif">[Package]</text></g>
+<g class="el c-blue"><rect x="40" y="680" width="1020" height="210" rx="14" fill="none" class="s" stroke="#1168bd" stroke-width="2"/>
+<rect x="50.0" y="849" width="56.7" height="34" rx="3" class="mask" fill="#ffffff"/>
+<text x="54.0" y="864" fill="#1168bd" font-size="14" font-weight="600" font-family="'Geist', system-ui, sans-serif">domain</text>
+<text x="54.0" y="878" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif">[Package]</text></g>
+<path d="M 550,110 L 550,190" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#pkg-open)"/>
+<path d="M 550,390 L 550,492" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#pkg-open)"/>
+<path d="M 150,360 L 150,710" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#pkg-open)"/>
+<path d="M 950,360 L 950,722" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#pkg-open)"/>
+<path d="M 450,580 L 450,622 Q 450,630 442,630 L 358,630 Q 350,630 350,638 L 350,722" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#pkg-open)"/>
+<path d="M 650,580 L 650,622 Q 650,630 658,630 L 742,630 Q 750,630 750,638 L 750,710" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#pkg-open)"/>
+<rect x="558.0" y="136.5" width="49.8" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="582.9" y="149.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Creates</text>
+<rect x="558.0" y="421.0" width="125.4" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="620.7" y="434.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Call its use cases or</text>
+<text x="620.7" y="447.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">implement its ports</text>
+<rect x="158.0" y="514.0" width="82.2" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="199.1" y="527.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Builds the</text>
+<text x="199.1" y="540.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">model through</text>
+<rect x="838.2" y="520.5" width="103.8" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="890.1" y="533.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Reads scenes from</text>
+<rect x="227.4" y="615.5" width="114.6" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="284.7" y="628.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Projects views with</text>
+<rect x="758.0" y="615.5" width="114.6" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="815.3" y="628.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Lays out views with</text>
+<g class="el c-blue">
+<rect x="442" y="20" width="70" height="20" rx="5" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="430" y="32" width="240" height="78" rx="6" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="550.0" y="60.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">bootstrap</text>
+<text x="550.0" y="75.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Package: composition root]</text>
+<text x="550.0" y="91.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Builds and connects everything.</text>
+</g>
+<g class="el c-blue">
+<rect x="74" y="250" width="70" height="20" rx="5" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="62" y="262" width="176" height="98" rx="6" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="150.0" y="293.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">antlr</text>
+<text x="150.0" y="308.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Package]</text>
+<text x="150.0" y="324.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Grammar, parser and</text>
+<text x="150.0" y="338.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">error messages.</text>
+</g>
+<g class="el c-blue">
+<rect x="274" y="250" width="70" height="20" rx="5" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="262" y="262" width="176" height="98" rx="6" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="350.0" y="293.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">cli</text>
+<text x="350.0" y="308.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Package]</text>
+<text x="350.0" y="324.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">The build, check</text>
+<text x="350.0" y="338.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and serve commands.</text>
+</g>
+<g class="el c-blue">
+<rect x="474" y="250" width="70" height="20" rx="5" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="462" y="262" width="176" height="98" rx="6" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="550.0" y="293.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">web</text>
+<text x="550.0" y="308.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Package]</text>
+<text x="550.0" y="324.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Pages, JSON API</text>
+<text x="550.0" y="338.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and assets.</text>
+</g>
+<g class="el c-blue">
+<rect x="674" y="250" width="70" height="20" rx="5" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="662" y="262" width="176" height="98" rx="6" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="750.0" y="300.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">text</text>
+<text x="750.0" y="315.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Package]</text>
+<text x="750.0" y="331.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Estimated text widths.</text>
+</g>
+<g class="el c-blue">
+<rect x="874" y="250" width="70" height="20" rx="5" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="862" y="262" width="176" height="98" rx="6" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="950.0" y="300.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">svg</text>
+<text x="950.0" y="315.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Package]</text>
+<text x="950.0" y="331.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Scene to SVG text.</text>
+</g>
+<g class="el c-blue">
+<rect x="412" y="480" width="70" height="20" rx="5" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="400" y="492" width="300" height="88" rx="6" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="550.0" y="518.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">application</text>
+<text x="550.0" y="533.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Package]</text>
+<text x="550.0" y="549.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Use cases, ports, data types and</text>
+<text x="550.0" y="563.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">the model-to-layout translator.</text>
+</g>
+<g class="el c-blue">
+<rect x="112" y="710" width="70" height="20" rx="5" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="100" y="722" width="300" height="98" rx="6" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="250.0" y="753.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">model</text>
+<text x="250.0" y="768.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Package]</text>
+<text x="250.0" y="784.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">The C4 model, its rules</text>
+<text x="250.0" y="798.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and what each view shows.</text>
+</g>
+<g class="el c-blue">
+<rect x="712" y="710" width="70" height="20" rx="5" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="700" y="722" width="300" height="98" rx="6" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="850.0" y="753.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">layout</text>
+<text x="850.0" y="768.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Package]</text>
+<text x="850.0" y="784.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Placement, routing, geometry</text>
+<text x="850.0" y="798.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and the finished scene.</text>
+</g>
+<line x1="30" y1="920" x2="1070" y2="920" class="keyrule" stroke="#444444" stroke-opacity="0.25" stroke-width="0.8"/>
+<text x="30" y="936" class="key" fill="#444444" font-size="10" font-weight="600" font-family="'Geist', system-ui, sans-serif">Key</text>
+<rect x="32" y="948" width="8" height="4" rx="1" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><rect x="30" y="951" width="22" height="12" rx="2" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/>
+<text x="62" y="960" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Package</text>
+<rect x="125.80000000000001" y="949" width="22" height="14" rx="4" fill="none" class="rel" stroke="#444444" stroke-width="1.2"/>
+<text x="157.8" y="960" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Package with packages inside</text>
+<line x1="335.0" y1="956" x2="369.0" y2="956" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#pkg-open)"/>
+<text x="379.0" y="960" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Dependency</text>
+</svg>
+    </div>
+  </section>
+  <section id="ports">
+    <h2>Class diagram for Vellum: ports and adapters</h2>
+    <p>Every port is a Python <code>Protocol</code>, so an adapter fits by having the right methods and does not import or inherit from it. Each has one adapter in the product; tests replace TextLayout with a fixed-width fake. Not drawn: <code>CheckDiagram</code>, which uses the parser and text ports but not the renderer, because <code>vellum check</code> writes no SVG.</p>
+    <div class="diagram-container">
+<svg viewBox="0 0 1160 616" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="cls-title cls-desc" style="min-width:1160px">
+<title id="cls-title">Class diagram for Vellum: ports and adapters</title>
+<desc id="cls-desc">CompileDiagram uses three ports; each has one adapter.</desc>
+<defs>
+<marker id="cls-open" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polyline points="1 1, 9 5, 1 9" fill="none" class="ms" stroke="#444444" stroke-width="1.4"/></marker>
+<marker id="cls-fill" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 9 5, 1 9" class="mf" fill="#444444"/></marker>
+<marker id="cls-tri" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 13 7, 1 13" class="mh" fill="#ffffff" stroke="#444444" stroke-width="1.4"/></marker>
+</defs>
+<rect x="0" y="0" width="1160" height="616" class="bg" fill="#ffffff"/>
+<path d="M 234.0,420 L 234.0,328" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#cls-tri)"/>
+<path d="M 580.0,420 L 580.0,328" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#cls-tri)"/>
+<path d="M 926.0,420 L 926.0,328" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#cls-tri)"/>
+<path d="M 580.0,93 L 580.0,210" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#cls-open)"/>
+<path d="M 491,93 L 491,147 Q 491,155 483,155 L 242,155 Q 234.0,155 234,163 L 234.0,210" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#cls-open)"/>
+<path d="M 669,93 L 669,147 Q 669,155 677,155 L 918,155 Q 926.0,155 926,163 L 926.0,210" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#cls-open)"/>
+<rect x="265.3" y="129.0" width="71.4" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="301.0" y="142.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Parses with</text>
+<rect x="588.0" y="170.5" width="82.2" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="629.1" y="183.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Measures with</text>
+<rect x="820.0" y="129.0" width="66.0" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="853.0" y="142.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Draws with</text>
+<g class="el c-blue">
+<rect x="447" y="20" width="266" height="73" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="580.0" y="42" fill="#1168bd" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CompileDiagram</text>
+<text x="580.0" y="57" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">application/compile_diagram.py</text>
+<line x1="447" y1="66" x2="713" y2="66" class="s" stroke="#1168bd" stroke-opacity="0.5" stroke-width="1"/>
+<text x="461" y="84" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">+ execute(source): CompileResult</text>
+</g>
+<g class="el c-blue">
+<rect x="101" y="210" width="266" height="118" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="234.0" y="232" fill="#1168bd" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">ModelSourceParser</text>
+<text x="234.0" y="247" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">«interface» application/ports.py</text>
+<line x1="101" y1="256" x2="367" y2="256" class="s" stroke="#1168bd" stroke-opacity="0.5" stroke-width="1"/>
+<text x="115" y="274" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">+ parse(source): ParsedDiagram</text>
+<text x="115" y="289" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"></text>
+<text x="115" y="304" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"></text>
+<text x="115" y="319" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"></text>
+</g>
+<g class="el c-blue">
+<rect x="101" y="420" width="266" height="118" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="234.0" y="442" fill="#1168bd" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">AntlrModelSourceParser</text>
+<text x="234.0" y="457" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">adapters/antlr/parser.py</text>
+<line x1="101" y1="466" x2="367" y2="466" class="s" stroke="#1168bd" stroke-opacity="0.5" stroke-width="1"/>
+<text x="115" y="484" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">+ parse(source): ParsedDiagram</text>
+<text x="115" y="499" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"></text>
+<text x="115" y="514" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"></text>
+<text x="115" y="529" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"></text>
+</g>
+<g class="el c-blue">
+<rect x="447" y="210" width="266" height="118" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="580.0" y="232" fill="#1168bd" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">TextLayout</text>
+<text x="580.0" y="247" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">«interface» application/ports.py</text>
+<line x1="447" y1="256" x2="713" y2="256" class="s" stroke="#1168bd" stroke-opacity="0.5" stroke-width="1"/>
+<text x="461" y="274" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">+ measure(text, font_size,</text>
+<text x="461" y="289" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">    bold): float</text>
+<text x="461" y="304" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">+ wrap(text, max_width, font_size,</text>
+<text x="461" y="319" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">    bold): list[str]</text>
+</g>
+<g class="el c-blue">
+<rect x="447" y="420" width="266" height="118" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="580.0" y="442" fill="#1168bd" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">EstimatedTextLayout</text>
+<text x="580.0" y="457" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">adapters/text/estimated.py</text>
+<line x1="447" y1="466" x2="713" y2="466" class="s" stroke="#1168bd" stroke-opacity="0.5" stroke-width="1"/>
+<text x="461" y="484" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">+ measure(text, font_size,</text>
+<text x="461" y="499" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">    bold): float</text>
+<text x="461" y="514" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">+ wrap(text, max_width, font_size,</text>
+<text x="461" y="529" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">    bold): list[str]</text>
+</g>
+<g class="el c-blue">
+<rect x="793" y="210" width="266" height="118" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="926.0" y="232" fill="#1168bd" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">SceneRenderer</text>
+<text x="926.0" y="247" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">«interface» application/ports.py</text>
+<line x1="793" y1="256" x2="1059" y2="256" class="s" stroke="#1168bd" stroke-opacity="0.5" stroke-width="1"/>
+<text x="807" y="274" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">+ render(scene: Scene): str</text>
+<text x="807" y="289" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"></text>
+<text x="807" y="304" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"></text>
+<text x="807" y="319" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"></text>
+</g>
+<g class="el c-blue">
+<rect x="793" y="420" width="266" height="118" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="926.0" y="442" fill="#1168bd" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">SvgSceneRenderer</text>
+<text x="926.0" y="457" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">adapters/svg/renderer.py</text>
+<line x1="793" y1="466" x2="1059" y2="466" class="s" stroke="#1168bd" stroke-opacity="0.5" stroke-width="1"/>
+<text x="807" y="484" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace">+ render(scene: Scene): str</text>
+<text x="807" y="499" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"></text>
+<text x="807" y="514" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"></text>
+<text x="807" y="529" fill="#1168bd" font-size="10" font-family="'Geist Mono', ui-monospace, monospace"></text>
+</g>
+<line x1="30" y1="560" x2="1130" y2="560" class="keyrule" stroke="#444444" stroke-opacity="0.25" stroke-width="0.8"/>
+<text x="30" y="576" class="key" fill="#444444" font-size="10" font-weight="600" font-family="'Geist', system-ui, sans-serif">Key</text>
+<rect x="30" y="589" width="22" height="14" rx="4" fill="none" class="rel" stroke="#444444" stroke-width="1.2"/>
+<text x="62" y="600" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Class or interface</text>
+<line x1="185.2" y1="596" x2="219.2" y2="596" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#cls-open)"/>
+<text x="229.2" y="600" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Dependency</text>
+<line x1="309.2" y1="596" x2="343.2" y2="596" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#cls-tri)"/>
+<text x="353.2" y="600" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Realization</text>
+</svg>
+    </div>
+  </section>
+  <section id="deployment-live">
+    <h2>Deployment diagram for Vellum: live site</h2>
+    <p>The site runs at <code>vellum-c4.up.railway.app</code> as a single instance. Railway builds the repository's <code>Dockerfile</code> on each push to <code>main</code> once CI passes, and switches over when <code>GET /healthz</code> answers. CI also publishes the same image to GitHub's container registry, but the site is not deployed from there. These facts come from the README, not from Railway's settings.</p>
+    <div class="diagram-container">
+<svg viewBox="0 0 1160 501" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dp1-title dp1-desc" style="min-width:1160px">
+<title id="dp1-title">Deployment diagram for Vellum: live site</title>
+<desc id="dp1-desc">The browser reaches one Docker container on Railway through Railway&#x27;s proxy.</desc>
+<defs>
+<marker id="dp1-open" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polyline points="1 1, 9 5, 1 9" fill="none" class="ms" stroke="#444444" stroke-width="1.4"/></marker>
+<marker id="dp1-fill" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 9 5, 1 9" class="mf" fill="#444444"/></marker>
+<marker id="dp1-tri" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 13 7, 1 13" class="mh" fill="#ffffff" stroke="#444444" stroke-width="1.4"/></marker>
+</defs>
+<rect x="0" y="0" width="1160" height="501" class="bg" fill="#ffffff"/>
+<g><rect x="20" y="20" width="330" height="400" rx="12" fill="none" class="rel" stroke="#444444" stroke-width="1.6"/>
+<rect x="30.0" y="379" width="192.7" height="34" rx="3" class="mask" fill="#ffffff"/>
+<text x="34.0" y="394" class="lbl" fill="#444444" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">Visitor&#x27;s device</text>
+<text x="34.0" y="408" class="lbl" fill="#444444" font-size="9.5" font-family="'Geist', system-ui, sans-serif">[Deployment Node: computer or phone]</text></g>
+<g><rect x="45" y="45" width="280" height="325" rx="12" fill="none" class="rel" stroke="#444444" stroke-width="1.6"/>
+<rect x="55.0" y="329" width="95.2" height="34" rx="3" class="mask" fill="#ffffff"/>
+<text x="59.0" y="344" class="lbl" fill="#444444" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">Web browser</text>
+<text x="59.0" y="358" class="lbl" fill="#444444" font-size="9.5" font-family="'Geist', system-ui, sans-serif">[Deployment Node]</text></g>
+<g><rect x="530" y="20" width="610" height="300" rx="12" fill="none" class="rel" stroke="#444444" stroke-width="2.5" stroke-dasharray="0.1,6" stroke-linecap="round"/>
+<rect x="540.0" y="279" width="100.3" height="34" rx="3" class="mask" fill="#ffffff"/>
+<text x="544.0" y="294" class="lbl" fill="#444444" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">Railway</text>
+<text x="544.0" y="308" class="lbl" fill="#444444" font-size="9.5" font-family="'Geist', system-ui, sans-serif">[Hosting platform]</text></g>
+<g><rect x="870" y="45" width="245" height="190" rx="12" fill="none" class="rel" stroke="#444444" stroke-width="1.6"/>
+<rect x="880.0" y="194" width="187.6" height="34" rx="3" class="mask" fill="#ffffff"/>
+<text x="884.0" y="209" class="lbl" fill="#444444" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">Docker container x1</text>
+<text x="884.0" y="223" class="lbl" fill="#444444" font-size="9.5" font-family="'Geist', system-ui, sans-serif">[Deployment Node: python:3.12-slim]</text></g>
+<path d="M 295,115 L 560,115" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#dp1-open)"/>
+<path d="M 730,115 L 895,115" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#dp1-open)"/>
+<path d="M 185,165 L 185,225" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#dp1-open)"/>
+<rect x="377.3" y="63.0" width="125.4" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="440.0" y="76.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Loads pages and</text>
+<text x="440.0" y="89.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">compiles source using</text>
+<text x="440.0" y="102.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[HTTPS]</text>
+<rect x="764.3" y="63.0" width="71.4" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="800.0" y="76.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Forwards</text>
+<text x="800.0" y="89.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">requests to</text>
+<text x="800.0" y="102.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[HTTP :5050]</text>
+<rect x="193.0" y="185.5" width="87.6" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="236.8" y="198.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Saves edits to</text>
+<g class="el c-blue">
+<rect x="75" y="65" width="220" height="100" rx="10" class="card" fill="#ffffff"/>
+<path d="M 75,85 V 75 Q 75,65 85,65 H 285 Q 295,65 295,75 V 85 Z" class="f" fill="#1168bd"/>
+<circle cx="89" cy="75" r="3.5" class="dot" fill="#ffffff"/>
+<circle cx="101" cy="75" r="3.5" class="dot" fill="#ffffff"/>
+<circle cx="113" cy="75" r="3.5" class="dot" fill="#ffffff"/>
+<rect x="127" y="71" width="156" height="8" rx="4" class="dot" fill="#ffffff"/>
+<rect x="75" y="65" width="220" height="100" rx="10" fill="none" class="s" stroke="#1168bd" stroke-width="2.5"/>
+<text x="185.0" y="105.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Web pages</text>
+<text x="185.0" y="120.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: TypeScript]</text>
+<text x="185.0" y="136.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">The landing page,</text>
+<text x="185.0" y="150.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">docs and playground.</text>
+</g>
+<g class="el c-blue">
+<path d="M 75,236 V 304 A 110.0,11 0 0 0 295,304 V 236" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<ellipse cx="185.0" cy="236" rx="110.0" ry="11" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="185.0" y="273.5" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Browser storage</text>
+<text x="185.0" y="288.5" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: localStorage]</text>
+</g>
+<g class="el c-blue">
+<ellipse cx="645.0" cy="115.0" rx="85.0" ry="50.0" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="645.0" y="104.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Proxy</text>
+<text x="645.0" y="119.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Infrastructure Node]</text>
+<text x="645.0" y="135.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Ends HTTPS.</text>
+</g>
+<g class="el c-blue">
+<rect x="895" y="65" width="195" height="100" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="907" y="87" font-size="14" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" fill="#1168bd">&gt;_</text>
+<text x="992.5" y="108.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Web server</text>
+<text x="992.5" y="123.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: Python, uvicorn]</text>
+<text x="992.5" y="139.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Runs vellum serve.</text>
+</g>
+<line x1="30" y1="445" x2="1130" y2="445" class="keyrule" stroke="#444444" stroke-opacity="0.25" stroke-width="0.8"/>
+<text x="30" y="461" class="key" fill="#444444" font-size="10" font-weight="600" font-family="'Geist', system-ui, sans-serif">Key</text>
+<rect x="30" y="474" width="22" height="14" rx="4" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/>
+<text x="62" y="485" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Deployment node</text>
+<rect x="169.0" y="474" width="22" height="14" rx="4" class="rel" fill="none" stroke="#444444" stroke-width="1.2" stroke-dasharray="1.5,2.5"/>
+<text x="201.0" y="485" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Hosting platform</text>
+<ellipse cx="324.4" cy="481" rx="11" ry="7" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/>
+<text x="345.4" y="485" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Infrastructure node</text>
+<rect x="474.0" y="474" width="22" height="14" rx="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><line x1="474.0" y1="478" x2="496.0" y2="478" class="rel" stroke="#444444" stroke-width="3"/>
+<text x="506.0" y="485" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">UI app</text>
+<rect x="564.4" y="474" width="22" height="14" rx="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><text x="567.4" y="483" class="key" fill="#444444" font-size="7" font-family="'Geist Mono', ui-monospace, monospace">&gt;_</text>
+<text x="596.4" y="485" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Server-side app</text>
+<path d="M 705.4,476 V 486 A 9,3 0 0 0 723.4,486 V 476" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><ellipse cx="714.4" cy="476" rx="9" ry="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/>
+<text x="735.4" y="485" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Data store</text>
+<line x1="815.4" y1="481" x2="849.4" y2="481" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#dp1-open)"/>
+<text x="859.4" y="485" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Relationship</text>
+</svg>
+    </div>
+  </section>
+  <section id="deployment-local">
+    <h2>Deployment diagram for Vellum: local install</h2>
+    <p><code>vellum serve</code> listens on 127.0.0.1:5050 unless told otherwise, so the local site is private to the computer. A source checkout needs Node to bundle the pages once (<code>make web-build</code>); the CLI needs only Python. Not drawn: the playground also opens and downloads diagram files through the browser.</p>
+    <div class="diagram-container">
+<svg viewBox="0 0 1160 566" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dp2-title dp2-desc" style="min-width:1160px">
+<title id="dp2-title">Deployment diagram for Vellum: local install</title>
+<desc id="dp2-desc">On one computer, the browser talks to a local web server, and the CLI works on files directly.</desc>
+<defs>
+<marker id="dp2-open" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polyline points="1 1, 9 5, 1 9" fill="none" class="ms" stroke="#444444" stroke-width="1.4"/></marker>
+<marker id="dp2-fill" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 9 5, 1 9" class="mf" fill="#444444"/></marker>
+<marker id="dp2-tri" markerWidth="14" markerHeight="14" refX="13" refY="7" orient="auto" markerUnits="userSpaceOnUse"><polygon points="1 1, 13 7, 1 13" class="mh" fill="#ffffff" stroke="#444444" stroke-width="1.4"/></marker>
+</defs>
+<rect x="0" y="0" width="1160" height="566" class="bg" fill="#ffffff"/>
+<g><rect x="20" y="20" width="1120" height="460" rx="12" fill="none" class="rel" stroke="#444444" stroke-width="1.6"/>
+<rect x="30.0" y="439" width="208.1" height="34" rx="3" class="mask" fill="#ffffff"/>
+<text x="34.0" y="454" class="lbl" fill="#444444" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">Author&#x27;s computer</text>
+<text x="34.0" y="468" class="lbl" fill="#444444" font-size="9.5" font-family="'Geist', system-ui, sans-serif">[Deployment Node: Python 3.12 or later]</text></g>
+<g><rect x="50" y="45" width="300" height="365" rx="12" fill="none" class="rel" stroke="#444444" stroke-width="1.6"/>
+<rect x="60.0" y="369" width="95.2" height="34" rx="3" class="mask" fill="#ffffff"/>
+<text x="64.0" y="384" class="lbl" fill="#444444" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">Web browser</text>
+<text x="64.0" y="398" class="lbl" fill="#444444" font-size="9.5" font-family="'Geist', system-ui, sans-serif">[Deployment Node]</text></g>
+<g><rect x="530" y="45" width="260" height="365" rx="12" fill="none" class="rel" stroke="#444444" stroke-width="1.6"/>
+<rect x="540.0" y="369" width="161.9" height="34" rx="3" class="mask" fill="#ffffff"/>
+<text x="544.0" y="384" class="lbl" fill="#444444" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">Virtual environment</text>
+<text x="544.0" y="398" class="lbl" fill="#444444" font-size="9.5" font-family="'Geist', system-ui, sans-serif">[Deployment Node: Python venv]</text></g>
+<g><rect x="920" y="220" width="200" height="190" rx="12" fill="none" class="rel" stroke="#444444" stroke-width="1.6"/>
+<rect x="930.0" y="369" width="95.2" height="34" rx="3" class="mask" fill="#ffffff"/>
+<text x="934.0" y="384" class="lbl" fill="#444444" font-size="13" font-weight="600" font-family="'Geist', system-ui, sans-serif">File system</text>
+<text x="934.0" y="398" class="lbl" fill="#444444" font-size="9.5" font-family="'Geist', system-ui, sans-serif">[Deployment Node]</text></g>
+<path d="M 310,125 L 560,125" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#dp2-open)"/>
+<path d="M 200,175 L 200,255" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#dp2-open)"/>
+<path d="M 760,300 L 940,300" fill="none" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#dp2-open)"/>
+<rect x="377.3" y="73.0" width="125.4" height="45" rx="3" class="mask" fill="#ffffff"/>
+<text x="440.0" y="86.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Loads pages and</text>
+<text x="440.0" y="99.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">compiles source using</text>
+<text x="440.0" y="112.0" class="lbl" fill="#444444" font-size="9" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[HTTP :5050]</text>
+<rect x="208.0" y="204.5" width="87.6" height="19" rx="3" class="mask" fill="#ffffff"/>
+<text x="251.8" y="217.5" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Saves edits to</text>
+<rect x="811.2" y="261.0" width="87.6" height="32" rx="3" class="mask" fill="#ffffff"/>
+<text x="855.0" y="274.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Reads .c4 and</text>
+<text x="855.0" y="287.0" class="lbl" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">writes .svg to</text>
+<g class="el c-blue">
+<rect x="90" y="75" width="220" height="100" rx="10" class="card" fill="#ffffff"/>
+<path d="M 90,95 V 85 Q 90,75 100,75 H 300 Q 310,75 310,85 V 95 Z" class="f" fill="#1168bd"/>
+<circle cx="104" cy="85" r="3.5" class="dot" fill="#ffffff"/>
+<circle cx="116" cy="85" r="3.5" class="dot" fill="#ffffff"/>
+<circle cx="128" cy="85" r="3.5" class="dot" fill="#ffffff"/>
+<rect x="142" y="81" width="156" height="8" rx="4" class="dot" fill="#ffffff"/>
+<rect x="90" y="75" width="220" height="100" rx="10" fill="none" class="s" stroke="#1168bd" stroke-width="2.5"/>
+<text x="200.0" y="115.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Web pages</text>
+<text x="200.0" y="130.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: TypeScript]</text>
+<text x="200.0" y="146.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">The landing page,</text>
+<text x="200.0" y="160.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">docs and playground.</text>
+</g>
+<g class="el c-blue">
+<path d="M 90,266 V 334 A 110.0,11 0 0 0 310,334 V 266" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<ellipse cx="200.0" cy="266" rx="110.0" ry="11" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="200.0" y="303.5" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Browser storage</text>
+<text x="200.0" y="318.5" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: localStorage]</text>
+</g>
+<g class="el c-blue">
+<rect x="560" y="75" width="200" height="100" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="572" y="97" font-size="14" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" fill="#1168bd">&gt;_</text>
+<text x="660.0" y="118.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Web server</text>
+<text x="660.0" y="133.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: Python, uvicorn]</text>
+<text x="660.0" y="149.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Runs vellum serve.</text>
+</g>
+<g class="el c-blue">
+<rect x="560" y="250" width="200" height="100" rx="10" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="572" y="272" font-size="14" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" fill="#1168bd">&gt;_</text>
+<text x="660.0" y="286.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CLI</text>
+<text x="660.0" y="301.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: Python, argparse]</text>
+<text x="660.0" y="317.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Runs vellum build</text>
+<text x="660.0" y="331.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">and vellum check.</text>
+</g>
+<g class="el c-blue">
+<rect x="952" y="244" width="70" height="20" rx="5" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<rect x="940" y="256" width="160" height="88" rx="6" class="card s" fill="#ffffff" stroke="#1168bd" stroke-width="2.5"/>
+<text x="1020.0" y="289.0" fill="#1168bd" font-size="15" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Diagram files</text>
+<text x="1020.0" y="304.0" fill="#1168bd" font-size="9.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">[Container: files]</text>
+<text x="1020.0" y="320.0" fill="#1168bd" font-size="10.5" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Sources and drawings.</text>
+</g>
+<line x1="30" y1="510" x2="1130" y2="510" class="keyrule" stroke="#444444" stroke-opacity="0.25" stroke-width="0.8"/>
+<text x="30" y="526" class="key" fill="#444444" font-size="10" font-weight="600" font-family="'Geist', system-ui, sans-serif">Key</text>
+<rect x="30" y="539" width="22" height="14" rx="4" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/>
+<text x="62" y="550" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Deployment node</text>
+<rect x="169.0" y="539" width="22" height="14" rx="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><line x1="169.0" y1="543" x2="191.0" y2="543" class="rel" stroke="#444444" stroke-width="3"/>
+<text x="201.0" y="550" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">UI app</text>
+<rect x="259.4" y="539" width="22" height="14" rx="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><text x="262.4" y="548" class="key" fill="#444444" font-size="7" font-family="'Geist Mono', ui-monospace, monospace">&gt;_</text>
+<text x="291.4" y="550" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Server-side app</text>
+<path d="M 400.4,541 V 551 A 9,3 0 0 0 418.4,551 V 541" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><ellipse cx="409.4" cy="541" rx="9" ry="3" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/>
+<text x="430.4" y="550" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Data store</text>
+<rect x="512.4" y="538" width="8" height="4" rx="1" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/><rect x="510.4" y="541" width="22" height="12" rx="2" class="rel" fill="none" stroke="#444444" stroke-width="1.2"/>
+<text x="542.4" y="550" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">File</text>
+<line x1="590.0" y1="546" x2="624.0" y2="546" class="rel" stroke="#444444" stroke-width="1.4" stroke-dasharray="6,4" marker-end="url(#dp2-open)"/>
+<text x="634.0" y="550" class="key" fill="#444444" font-size="10" font-family="'Geist', system-ui, sans-serif">Relationship</text>
+</svg>
+    </div>
+  </section>
+</div>
+</body>
+</html>
