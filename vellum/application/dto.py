@@ -208,6 +208,7 @@ class ViewReference:
     kinds: dict[str, str | None]
     hide: str
     sides: tuple[AttributeReference, ...]
+    forms: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -223,3 +224,5 @@ class LanguageReference:
     nested: tuple[str, ...] = ()
     """The statements that only stand inside a block."""
     views: ViewReference | None = None
+    forms: dict[str, str] = field(default_factory=dict)
+    """How each key of ``attributes`` is written, for a reader: words stand for a block's contents."""

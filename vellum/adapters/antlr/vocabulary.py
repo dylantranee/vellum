@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
-from vellum.domain.model.values import ContainerShape, Side
+from vellum.domain.model.values import ContainerShape, Side, ViewKind
 
 ATTRIBUTES = {
     VellumParser.PersonDeclContext: ("person", ("desc", "color")),
@@ -46,6 +46,15 @@ EXAMPLES = {
 # Example placement values: a gap, and one relation per axis in axis order.
 GAP_EXAMPLE = "230"
 AXIS_EXAMPLES = ("right-of tui", "below tui")
+
+VIEW_EXAMPLES = {
+    ViewKind.LANDSCAPE: "",
+    ViewKind.CONTEXT: "shop",
+    ViewKind.CONTAINERS: "shop { ... }",
+    ViewKind.COMPONENTS: "api { ... }",
+}
+
+PLURALS = {"person": "people"}
 
 # The declaration kind that is not a statement keyword.
 RELATIONSHIP = "relationship"

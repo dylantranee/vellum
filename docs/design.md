@@ -294,12 +294,12 @@ States:
   the list or the errors are gone; the next errors open it expanded. The
   desktop does the same at the foot of the editor card.
 - Syntax reference: "?" opens a "Syntax" panel beside the editor, over the
-  drawing. It lists each element kind with its attributes and allowed values (an
-  example value from MangaHub for a free-form attribute, such as `"Go, Gin"`,
-  `#2f62b8` or `230`; option V3, chosen over type hints and names only),
-  then relationships, placement and views (the kinds with their scopes, `hide`
-  and an arrow's sides), and ends with a "Read the full docs"
-  button. On a phone it is a sheet from the bottom; the list scrolls and the
+  drawing. It lists each thing once, as you would type it and in the editor's
+  colours (SH2): statements (`person id "Name"`), attributes with where they go
+  unless every element takes them, placement and views. At 900 px high it fits
+  without scrolling. Not chosen: one group per element kind (SH1) and a whole
+  example first (SH3). It ends with a "Read the full docs"
+  button, which opens a new tab. On a phone it is a sheet from the bottom; the list scrolls and the
   button stays.
 - Server unreachable: the drawing is dimmed and a line at the foot of the
   editor reads "Can't reach the server" with "Retry now". On a phone the

@@ -714,18 +714,17 @@ body[data-code-dot] .code-dot { display: inline-block; }
   font-weight: 600;
 }
 
-.cs-group h3 .cs-value { font-weight: 600; color: var(--ink); }
-
 .cs-row {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
   padding: 1px 0;
 }
 
-.cs-row code { font: 12.5px / 1.5 var(--font-mono); }
-.cs-row .cs-name { color: var(--ink); font-weight: 600; }
-.cs-name:empty { display: none; }
-.cs-value { color: var(--muted); }
+.cs-row code { color: var(--code-ink); font: 12.5px / 1.5 var(--font-mono); white-space: pre-wrap; }
+.cs-row .cs-choices, .cs-on { color: var(--muted); }
+.cs-on { font-size: 12px; }
 
 .cs-error {
   margin: 0;

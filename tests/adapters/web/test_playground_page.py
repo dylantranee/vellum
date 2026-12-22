@@ -220,6 +220,7 @@ def test_the_syntax_panel_ends_with_read_the_full_docs(page):
     assert heading.text == "Syntax"
     docs = _button_named(panel, "Read the full docs")
     assert docs.attrs["href"] == "/docs"
+    assert docs.attrs["target"] == "_blank"
     assert _button_named(panel, "Close").tag == "button"
 
 

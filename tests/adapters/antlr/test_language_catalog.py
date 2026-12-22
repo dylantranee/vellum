@@ -137,3 +137,35 @@ def test_a_listed_block_parses_with_its_braces():
         head = outer if outer == "group" else f"{outer} s"
         source = f'{head} "S" {blocks.open}\n  {inner[0]} c "C"\n{blocks.close}\n'
         AntlrModelSourceParser().parse(source)
+
+
+def test_each_kind_has_the_form_it_is_written_in():
+    assert REFERENCE.forms == {
+        "person": 'person id "Name"',
+        "container": 'container id "Name" { components }',
+        "component": 'component id "Name"',
+        "system": 'system id "Name" { containers }',
+        "group": 'group "Name" { people and systems }',
+        "theme": "theme person color=#3b7a1e",
+        "relationship": 'a -> b "Description"',
+    }
+    assert REFERENCE.views.forms == (
+        "view landscape",
+        "view context shop",
+        "view containers shop { ... }",
+        "view components api { ... }",
+    )
+
+
+@pytest.mark.parametrize("kind", REFERENCE.forms)
+def test_each_form_parses_with_an_empty_block(kind):
+    form = re.sub(r"\{ .* \}", "{ }", REFERENCE.forms[kind])
+    source = f'container c "C" {{ {form} }}\n' if kind in REFERENCE.nested else f"{form}\n"
+
+    AntlrModelSourceParser().parse(PRELUDE + source if kind == "relationship" else source)
+
+
+def test_each_view_form_parses_with_an_empty_block():
+    forms = "\n".join(form.replace("...", "") for form in REFERENCE.views.forms)
+
+    AntlrModelSourceParser().parse(f'system shop "Shop" {{ container api "API" }}\n{forms}\n')

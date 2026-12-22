@@ -198,6 +198,21 @@
         ],
         "example": null
       }
+    ],
+    "forms": [
+      "view landscape",
+      "view context shop",
+      "view containers shop { ... }",
+      "view components api { ... }"
     ]
+  },
+  "forms": {
+    "person": "person id \"Name\"",
+    "container": "container id \"Name\" { components }",
+    "component": "component id \"Name\"",
+    "system": "system id \"Name\" { containers }",
+    "group": "group \"Name\" { people and systems }",
+    "theme": "theme person color=#3b7a1e",
+    "relationship": "a -> b \"Description\""
   }
 }
