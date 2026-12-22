@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Collection, Iterable
 
-from vellum.domain.layout.errors import BoundaryOverlap, NodeOverlap, SystemOverlap
+from vellum.domain.layout.errors import BoundariesOverlap, BoundaryOverlap, NodeOverlap
 from vellum.domain.layout.geometry import Rect
 from vellum.domain.layout.metrics import BOUNDARY_LABEL_INSET
 from vellum.domain.layout.problem import (
@@ -113,8 +113,9 @@ class _Solver:
 class PlacementSolver:
     def solve(self, problem: LayoutProblem) -> Placements:
         """Raises ``NodeOverlap`` when two nodes intersect, ``BoundaryOverlap``
-        when a non-member intersects a boundary, and ``SystemOverlap`` when two
+        when a non-member intersects a boundary, and ``BoundariesOverlap`` when two
         boundaries intersect."""
+        _ensure_supported(problem)
         solver = _Solver(problem)
         placed = {n.id: n for n in problem.nodes}
         nodes = {n.id: solver.rect(n.id) for n in problem.nodes}
@@ -146,15 +147,22 @@ class PlacementSolver:
             if id is not None:
                 n = placed[id]
                 at = id if n.x or n.y else moved(boundary.members, nodes[id])
-                raise BoundaryOverlap(id, boundary.id, at)
+                raise BoundaryOverlap(id, boundary.id, boundary.kind, at)
             earlier = systems.first_overlap(area)
             if earlier is not None:
                 other = boundaries[earlier]
-                members = next(b.members for b in problem.boundaries if b.id == earlier)
-                at = moved(boundary.members, other) or moved(members, area)
-                raise SystemOverlap(boundary.id, earlier, at)
+                first = next(b for b in problem.boundaries if b.id == earlier)
+                at = moved(boundary.members, other) or moved(first.members, area)
+                raise BoundariesOverlap(boundary.id, boundary.kind, earlier, first.kind, at)
             systems.add(boundary.id, area)
         return Placements(nodes=nodes, boundaries=boundaries)
+
+
+def _ensure_supported(problem: LayoutProblem) -> None:
+    if problem.grouped or any(n.column is not None for n in problem.nodes):
+        raise NotImplementedError("the grouped row and columns are not laid out yet")
+    if any(b.parent is not None for b in problem.boundaries):
+        raise NotImplementedError("nested boundaries are not laid out yet")
 
 
 class _Grid:

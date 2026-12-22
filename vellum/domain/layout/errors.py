@@ -13,24 +13,28 @@ class LayoutError(Exception):
 
 
 class BoundaryOverlap(LayoutError):
-    """A node that is not a member of ``boundary`` intersects it."""
+    """A node that is not inside ``boundary`` intersects it. ``kind`` is the
+    boundary's own word, "system" or "container"."""
 
-    def __init__(self, node: str, boundary: str, at: str | None = None) -> None:
-        super().__init__(
-            f"'{node}' overlaps system '{boundary}'", (node, boundary), at or node
-        )
+    def __init__(self, node: str, boundary: str, kind: str, at: str | None = None) -> None:
+        super().__init__(f"'{node}' overlaps {kind} '{boundary}'", (node, boundary), at or node)
         self.node = node
         self.boundary = boundary
 
 
-class SystemOverlap(LayoutError):
-    """Two boundaries intersect; ``system`` is the later one."""
+class BoundariesOverlap(LayoutError):
+    """Two boundaries, neither inside the other, intersect; ``boundary`` is the
+    later one. ``kind`` and ``other_kind`` are their own words."""
 
-    def __init__(self, system: str, other: str, at: str | None = None) -> None:
+    def __init__(
+        self, boundary: str, kind: str, other: str, other_kind: str, at: str | None = None
+    ) -> None:
         super().__init__(
-            f"system '{system}' overlaps system '{other}'", (system, other), at or system
+            f"{kind} '{boundary}' overlaps {other_kind} '{other}'",
+            (boundary, other),
+            at or boundary,
         )
-        self.system = system
+        self.boundary = boundary
         self.other = other
 
 

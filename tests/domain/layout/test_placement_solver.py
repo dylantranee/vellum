@@ -106,8 +106,8 @@ def test_a_non_member_just_outside_the_padding_is_fine():
     assert placed.nodes["p"].x == 180
 
 
-def test_two_overlapping_systems_are_a_system_overlap_at_the_member_that_moved():
-    from vellum.domain.layout.errors import SystemOverlap
+def test_two_overlapping_boundaries_are_reported_at_the_member_that_moved():
+    from vellum.domain.layout.errors import BoundariesOverlap
     from vellum.domain.layout.problem import LayoutBoundary
 
     problem = LayoutProblem(
@@ -122,11 +122,30 @@ def test_two_overlapping_systems_are_a_system_overlap_at_the_member_that_moved()
         ),
     )
 
-    with pytest.raises(SystemOverlap) as caught:
+    with pytest.raises(BoundariesOverlap) as caught:
         PlacementSolver().solve(problem)
 
-    assert (caught.value.system, caught.value.other) == ("s2", "s1")
+    assert (caught.value.boundary, caught.value.other) == ("s2", "s1")
     assert caught.value.at == "b"
+
+
+def test_overlap_errors_use_each_boundarys_own_word():
+    from vellum.domain.layout.errors import BoundariesOverlap, BoundaryOverlap
+    from vellum.domain.layout.problem import LayoutBoundary
+
+    a = node("a", 100, 50)
+    near = node("b", 100, 50, x=DirectionalConstraint(Direction.RIGHT_OF, "a", 10))
+    # 100px clears api's own padding, not both boundaries'.
+    clear = node("b", 100, 50, x=DirectionalConstraint(Direction.RIGHT_OF, "a", 100))
+    api = LayoutBoundary("api", members=("a",), kind="container")
+
+    with pytest.raises(BoundaryOverlap) as onto_node:
+        PlacementSolver().solve(LayoutProblem((a, near), (api,)))
+    with pytest.raises(BoundariesOverlap) as onto_boundary:
+        PlacementSolver().solve(LayoutProblem((a, clear), (api, LayoutBoundary("shop", members=("b",)))))
+
+    assert str(onto_node.value) == "'b' overlaps container 'api'"
+    assert str(onto_boundary.value) == "system 'shop' overlaps container 'api'"
 
 
 def test_a_non_member_placed_into_a_boundary_is_blamed_on_itself():

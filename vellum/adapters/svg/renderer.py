@@ -156,7 +156,7 @@ def _boundary(boundary: SceneBoundary) -> str:
         for line in boundary.text.lines
     )
     return (
-        f'<g class="vellum-boundary" data-id={quoteattr(boundary.id)} data-kind="system"'
+        f'<g class="vellum-boundary" data-id={quoteattr(boundary.id)} data-kind={quoteattr(boundary.kind)}'
         f' data-x="{_n(r.x)}" data-y="{_n(r.y)}" data-w="{_n(r.w)}" data-h="{_n(r.h)}">'
         f'<rect x="{_n(r.x)}" y="{_n(r.y)}" width="{_n(r.w)}" height="{_n(r.h)}" rx="12"'
         f' fill="none" stroke={c} stroke-width="2"/>'

@@ -184,7 +184,7 @@ def _compose(problem: LayoutProblem, placements: Placements) -> Scene:
         for n in problem.nodes
     )
     boundaries = tuple(
-        SceneBoundary(b.id, shift(placements.boundaries[b.id]), b.color, b.text)
+        SceneBoundary(b.id, shift(placements.boundaries[b.id]), b.color, b.text, b.kind)
         for b in problem.boundaries
         if b.id in placements.boundaries
     )

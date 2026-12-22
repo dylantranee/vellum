@@ -173,6 +173,7 @@ def to_layout_problem(projection: Projection, text: TextLayout) -> LayoutProblem
         nodes=tuple(_node(box, text) for box in projection.boxes),
         boundaries=tuple(_boundary(b, text) for b in projection.boundaries),
         edges=tuple(_edge(arrow) for arrow in projection.arrows),
+        grouped=projection.view is not None,
     )
 
 

@@ -69,6 +69,7 @@ class SceneBoundary:
     rect: Rect
     color: str
     text: TextBlock
+    kind: str = "system"
 
 
 @dataclass(frozen=True)

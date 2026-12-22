@@ -105,8 +105,12 @@ AxisConstraint = DirectionalConstraint | AlignedConstraint | AbsoluteConstraint
 
 @dataclass(frozen=True)
 class LayoutNode:
-    """A sized node. ``kind`` is "person" | "container"; ``shape`` is
-    "person" | "box" | "terminal" | "browser" | "database".
+    """A sized node. ``kind`` is "person" | "system" | "container" | "component";
+    ``shape`` is "person" | "box" | "terminal" | "browser" | "database" | "component".
+
+    ``column`` is where the node goes when it has no constraint: a stack at that
+    position, left to right from 0, centred on the stack of column 1. With None
+    it goes in the row.
 
     ``color`` and ``text`` pass through layout untouched into the ``Scene``.
     """
@@ -119,16 +123,23 @@ class LayoutNode:
     text: TextBlock = field(default_factory=TextBlock.empty)
     x: AxisConstraint | None = None
     y: AxisConstraint | None = None
+    column: int | None = None
 
 
 @dataclass(frozen=True)
 class LayoutBoundary:
-    """A software-system boundary around ``members`` (node ids)."""
+    """A boundary around ``members`` (node ids) and around every boundary whose
+    ``parent`` is this one's id; a nested boundary's members are listed only on it.
+
+    ``kind`` is the word for it in errors, "system" or "container".
+    """
 
     id: str
     members: tuple[str, ...]
     color: str = "#000000"
     text: TextBlock = field(default_factory=TextBlock.empty)
+    parent: str | None = None
+    kind: str = "system"
 
 
 @dataclass(frozen=True)
@@ -144,6 +155,14 @@ class LayoutEdge:
 
 @dataclass(frozen=True)
 class LayoutProblem:
+    """``grouped`` governs the row of nodes with neither a constraint nor a
+    column. With it the row keeps each boundary's members together and leaves
+    80 px per boundary line crossed, and once some nodes are placed, those that
+    nothing is placed against go below all the placed ones. Without it the row
+    is every such node in order, from the origin.
+    """
+
     nodes: tuple[LayoutNode, ...]
     boundaries: tuple[LayoutBoundary, ...] = ()
     edges: tuple[LayoutEdge, ...] = ()
+    grouped: bool = False
