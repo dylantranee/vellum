@@ -6,7 +6,7 @@ import math
 from collections.abc import Collection, Iterable
 
 from vellum.domain.layout.errors import BoundariesOverlap, BoundaryOverlap, NodeOverlap
-from vellum.domain.layout.geometry import Rect
+from vellum.domain.layout.geometry import Rect, Size
 from vellum.domain.layout.metrics import BOUNDARY_LABEL_INSET
 from vellum.domain.layout.problem import (
     AbsoluteConstraint,
@@ -16,6 +16,7 @@ from vellum.domain.layout.problem import (
     AxisConstraint,
     Direction,
     DirectionalConstraint,
+    LayoutBoundary,
     LayoutNode,
     LayoutProblem,
 )
@@ -23,6 +24,7 @@ from vellum.domain.layout.scene import Placements
 
 BOUNDARY_PADDING = 80.0
 ROOT_GAP = 80.0
+COLUMN_GAP = 230.0
 
 
 def _effective(node: LayoutNode, axis: Axis) -> AxisConstraint | None:
@@ -37,23 +39,217 @@ def _effective(node: LayoutNode, axis: Axis) -> AxisConstraint | None:
     return None
 
 
+class _Nesting:
+    """Which boundaries are around each node and each boundary."""
+
+    def __init__(self, boundaries: tuple[LayoutBoundary, ...]) -> None:
+        parents = {b.id: b.parent for b in boundaries}
+        self._around: dict[str, tuple[str, ...]] = {}
+        self._members: dict[str, list[str]] = {b.id: [] for b in boundaries}
+        self._contents: dict[str, list[str]] = {b.id: list(b.members) for b in boundaries}
+        for b in boundaries:
+            around: list[str] = []
+            parent = b.parent
+            while parent is not None:
+                around.append(parent)
+                parent = parents[parent]
+            self._around[b.id] = tuple(reversed(around))
+            if b.parent is not None:
+                self._contents[b.parent].append(b.id)
+            for member in b.members:
+                self._around[member] = (*self._around[b.id], b.id)
+                for id in self._around[member]:
+                    self._members[id].append(member)
+        self.empty = tuple(b for b in boundaries if not self._contents[b.id])
+        self._innermost_first = sorted(
+            self._contents, key=lambda id: len(self._around[id]), reverse=True
+        )
+
+    def around(self, id: str) -> tuple[str, ...]:
+        """The boundaries that contain ``id``, outermost first."""
+        return self._around.get(id, ())
+
+    def members(self, boundary: str) -> list[str]:
+        """The nodes inside ``boundary``, at any depth."""
+        return self._members[boundary]
+
+    def lines_between(self, one: str, other: str) -> int:
+        """How many boundary lines a path from ``one`` to ``other`` crosses."""
+        return len(set(self.around(one)).symmetric_difference(self.around(other)))
+
+    def grouped(self, ids: list[str]) -> list[str]:
+        """``ids`` with the contents of each boundary together, where its first one is."""
+        first: dict[str, int] = {}
+        for index, id in enumerate(ids):
+            for around in (*self.around(id), id):
+                first.setdefault(around, index)
+        return sorted(ids, key=lambda id: [first[a] for a in (*self.around(id), id)])
+
+    def enclose(self, rects: dict[str, Rect]) -> dict[str, Rect]:
+        """Every boundary with something in ``rects``, which holds nodes and
+        empty boundaries."""
+        areas: dict[str, Rect] = {}
+        for id in self._innermost_first:
+            contents = [
+                areas[c] if c in areas else rects[c]
+                for c in self._contents[id]
+                if c in areas or c in rects
+            ]
+            if contents:
+                areas[id] = _enclose(contents)
+            elif id in rects:
+                areas[id] = rects[id]
+        return areas
+
+
+def _empty_size(boundary: LayoutBoundary) -> Size:
+    label = boundary.text.size
+    return Size(label.w + 2 * BOUNDARY_LABEL_INSET, label.h + 2 * BOUNDARY_LABEL_INSET)
+
+
 class _Solver:
-    def __init__(self, problem: LayoutProblem) -> None:
+    def __init__(self, problem: LayoutProblem, nesting: _Nesting) -> None:
         self._nodes = {n.id: n for n in problem.nodes}
+        self._nesting = nesting
         self._resolved: dict[tuple[str, Axis], float] = {}
+        self._empty_sizes = {b.id: _empty_size(b) for b in nesting.empty}
         self.empty: dict[str, Rect] = {}
+        self._new: list[str] = []
+        self._settled: dict[str, Rect] = {}
+        self._lay_columns()
+        row = [
+            n.id for n in problem.nodes if n.x is None and n.y is None and n.column is None
+        ]
+        row.extend(self._empty_sizes)
+        if not problem.grouped:
+            self._lay_row(row)
+            return
+        targets = {
+            getattr(constraint, "target", None) for n in problem.nodes for constraint in (n.x, n.y)
+        }
+        placed = any(n.x or n.y for n in problem.nodes)
+        self._new = [id for id in row if id not in targets] if placed else []
+        new = set(self._new)
+        self._lay_row(
+            nesting.grouped([id for id in row if id not in new]), line_gap=BOUNDARY_PADDING
+        )
+        rects = {id: self.rect(id) for id in self._nodes if id not in new}
+        self._settled = nesting.enclose(rects)
+        self._lay_below(rects)
+
+    def grown_by(self, boundary: str, area: Rect) -> str | None:
+        """The new box without which ``boundary`` would not reach ``area``."""
+        settled = self._settled.get(boundary)
+        if settled is not None and _overlaps(settled, area):
+            return None
+        return next((id for id in self._new if boundary in self._nesting.around(id)), None)
+
+    def _lay_below(self, rects: dict[str, Rect]) -> None:
+        """Rows of the new boxes below everything placed, ``rects``: one for each
+        boundary that already has contents, inside it, from the innermost out."""
+        areas = self._settled
+        rows: dict[tuple[str, ...], list[str]] = {}
+        for id in self._new:
+            home = tuple(b for b in self._nesting.around(id) if b in areas)
+            rows.setdefault(home, []).append(id)
+        for home in sorted(rows, key=len, reverse=True):
+            row = self._nesting.grouped(rows[home])
+            lines = [len(self._nesting.around(id)) - len(home) for id in row]
+            others = [*rects.values(), *(areas[b] for b in areas if b not in home)]
+            left = areas[home[-1]].left + BOUNDARY_PADDING if home else min(r.left for r in others)
+            self._lay_row(
+                row,
+                x=left + lines[0] * BOUNDARY_PADDING,
+                y=max(r.bottom for r in others) + ROOT_GAP + max(lines) * BOUNDARY_PADDING,
+                line_gap=BOUNDARY_PADDING,
+            )
+            rects.update((id, self.empty.get(id) or self.rect(id)) for id in row)
+            areas = self._nesting.enclose(rects)
+
+    def _lay_columns(self) -> None:
+        """Each column's unplaced boxes stacked around the line y = 0. One whose
+        spot is taken moves down, and so does what is placed against it."""
+        columns: dict[int, list[LayoutNode]] = {}
+        for n in self._nodes.values():
+            if n.column is not None:
+                columns.setdefault(n.column, []).append(n)
         x = 0.0
-        for n in problem.nodes:
-            if n.x is None and n.y is None:
-                self._resolved[(n.id, Axis.X)] = x
-                self._resolved[(n.id, Axis.Y)] = 0.0
-                x += n.size.w + ROOT_GAP
-        for b in problem.boundaries:
-            if not b.members:
-                w = b.text.size.w + 2 * BOUNDARY_LABEL_INSET
-                h = b.text.size.h + 2 * BOUNDARY_LABEL_INSET
-                self.empty[b.id] = Rect(x, 0.0, w, h)
-                x += w + ROOT_GAP
+        stacks: dict[int, list[LayoutNode]] = {}
+        for column, nodes in sorted(columns.items()):
+            width = max(n.size.w for n in nodes)
+            stacks[column] = [n for n in nodes if n.x is None and n.y is None]
+            for n in stacks[column]:
+                self._resolved[(n.id, Axis.X)] = x + (width - n.size.w) / 2
+            x += width + COLUMN_GAP
+
+        taken = _Grid()
+        riders = self._riders(columns)
+        for id in riders.pop(None, ()):
+            taken.add(id, self.rect(id))
+        for column in sorted(stacks, key=lambda c: (c != 1, c)):
+            stack = stacks[column]
+            y = -(sum(n.size.h for n in stack) + ROOT_GAP * (len(stack) - 1)) / 2
+            for n in stack:
+                self._resolved[(n.id, Axis.Y)] = y
+                group = [n.id, *riders.get(n.id, ())]
+                while down := self._way_down(group, taken):
+                    for id in group:
+                        self._resolved[(id, Axis.Y)] += down
+                for id in group:
+                    taken.add(id, self.rect(id))
+                y = self.rect(n.id).bottom + ROOT_GAP
+
+    def _riders(self, columns: dict[int, list[LayoutNode]]) -> dict[str | None, list[str]]:
+        """The placed boxes by the unplaced box their height comes from, None for
+        a fixed one."""
+        roots: dict[str, str | None] = {}
+        riders: dict[str | None, list[str]] = {}
+        for node in (n for nodes in columns.values() for n in nodes if n.x or n.y):
+            path: list[str] = []
+            id: str | None = node.id
+            while id is not None and id not in roots:
+                constraint = _effective(self._nodes[id], Axis.Y)
+                if constraint is None and self._nodes[id].x is None:
+                    break
+                if id in path:
+                    raise ValueError(f"placement cycle through '{id}'")
+                path.append(id)
+                id = getattr(constraint, "target", None)
+            root = roots.get(id, id) if id is not None else None
+            roots.update((step, root) for step in path)
+            riders.setdefault(root, []).append(node.id)
+        return riders
+
+    def _way_down(self, group: list[str], taken: _Grid) -> float:
+        """How far ``group`` has to move down to pass what it hits, 0 when it is
+        clear. Its first box, the unplaced one, also keeps the gap of a column."""
+        down = 0.0
+        for id in group:
+            rect = self.rect(id)
+            gap = ROOT_GAP - 0.5 if id == group[0] else 0.0
+            hit = taken.first_overlap(Rect(rect.x, rect.y - gap, rect.w, rect.h + 2 * gap))
+            if hit is not None:
+                down = max(down, self.rect(hit).bottom + ROOT_GAP - rect.top)
+        return down
+
+    def _lay_row(
+        self, ids: list[str], x: float = 0.0, y: float = 0.0, line_gap: float = 0.0
+    ) -> None:
+        """Nodes and empty boundaries from (x, y) to the right, with ``line_gap``
+        more between two for each boundary line that separates them."""
+        previous: str | None = None
+        for id in ids:
+            if previous is not None:
+                x += ROOT_GAP + line_gap * self._nesting.lines_between(previous, id)
+            if id in self._nodes:
+                self._resolved[(id, Axis.X)] = x
+                self._resolved[(id, Axis.Y)] = y
+                x += self._nodes[id].size.w
+            else:
+                size = self._empty_sizes[id]
+                self.empty[id] = Rect(x, y, size.w, size.h)
+                x += size.w
+            previous = id
 
     def rect(self, id: str) -> Rect:
         node = self._nodes[id]
@@ -113,10 +309,10 @@ class _Solver:
 class PlacementSolver:
     def solve(self, problem: LayoutProblem) -> Placements:
         """Raises ``NodeOverlap`` when two nodes intersect, ``BoundaryOverlap``
-        when a non-member intersects a boundary, and ``BoundariesOverlap`` when two
-        boundaries intersect."""
-        _ensure_supported(problem)
-        solver = _Solver(problem)
+        when a node intersects a boundary it is not inside, and ``BoundariesOverlap``
+        when two boundaries intersect, neither inside the other."""
+        nesting = _Nesting(problem.boundaries)
+        solver = _Solver(problem, nesting)
         placed = {n.id: n for n in problem.nodes}
         nodes = {n.id: solver.rect(n.id) for n in problem.nodes}
         grid = _Grid()
@@ -127,42 +323,43 @@ class PlacementSolver:
                 at = earlier if not (n.x or n.y) and (e.x or e.y) else later
                 raise NodeOverlap(later, earlier, at)
             grid.add(later, rect)
-        boundaries = {
-            b.id: _enclose([nodes[m] for m in b.members]) if b.members else solver.empty[b.id]
-            for b in problem.boundaries
-        }
+        boundaries = nesting.enclose({**nodes, **solver.empty})
 
-        def moved(members: tuple[str, ...], area: Rect) -> str | None:
-            """The first placed member whose padded box reaches into ``area``."""
-            for m in members:
+        def moved(boundary: str, area: Rect) -> str | None:
+            """The first placed member that, padded once for each boundary up to
+            ``boundary``, reaches into ``area``."""
+            outside = len(nesting.around(boundary))
+            for m in nesting.members(boundary):
                 n = placed[m]
-                if (n.x or n.y) and _overlaps(_enclose([nodes[m]]), area):
+                levels = len(nesting.around(m)) - outside
+                if (n.x or n.y) and _overlaps(_enclose([nodes[m]], levels), area):
                     return m
             return None
 
-        systems = _Grid()
-        for boundary in problem.boundaries:
+        by_id = {b.id: b for b in problem.boundaries}
+        areas = _Grid()
+        for boundary in sorted(problem.boundaries, key=lambda b: len(nesting.around(b.id))):
             area = boundaries[boundary.id]
-            id = grid.first_overlap(area, skip=set(boundary.members))
+            id = grid.first_overlap(area, skip=set(nesting.members(boundary.id)))
             if id is not None:
                 n = placed[id]
-                at = id if n.x or n.y else moved(boundary.members, nodes[id])
-                raise BoundaryOverlap(id, boundary.id, boundary.kind, at)
-            earlier = systems.first_overlap(area)
+                new = solver.grown_by(boundary.id, nodes[id])
+                at = new or (id if n.x or n.y else moved(boundary.id, nodes[id]))
+                raise BoundaryOverlap(id, boundary.id, boundary.kind, at, grown_by=new)
+            earlier = areas.first_overlap(area, skip=nesting.around(boundary.id))
             if earlier is not None:
                 other = boundaries[earlier]
-                first = next(b for b in problem.boundaries if b.id == earlier)
-                at = moved(boundary.members, other) or moved(first.members, area)
-                raise BoundariesOverlap(boundary.id, boundary.kind, earlier, first.kind, at)
-            systems.add(boundary.id, area)
+                at = (
+                    solver.grown_by(boundary.id, other)
+                    or solver.grown_by(earlier, area)
+                    or moved(boundary.id, other)
+                    or moved(earlier, area)
+                )
+                raise BoundariesOverlap(
+                    boundary.id, boundary.kind, earlier, by_id[earlier].kind, at
+                )
+            areas.add(boundary.id, area)
         return Placements(nodes=nodes, boundaries=boundaries)
-
-
-def _ensure_supported(problem: LayoutProblem) -> None:
-    if problem.grouped or any(n.column is not None for n in problem.nodes):
-        raise NotImplementedError("the grouped row and columns are not laid out yet")
-    if any(b.parent is not None for b in problem.boundaries):
-        raise NotImplementedError("nested boundaries are not laid out yet")
 
 
 class _Grid:
@@ -215,10 +412,11 @@ def _overlaps(r: Rect, s: Rect) -> bool:
     return r.left < s.right and s.left < r.right and r.top < s.bottom and s.top < r.bottom
 
 
-def _enclose(rects: list[Rect]) -> Rect:
-    """The members' bounding box grown by the boundary padding on every side."""
-    left = min(r.left for r in rects) - BOUNDARY_PADDING
-    top = min(r.top for r in rects) - BOUNDARY_PADDING
-    right = max(r.right for r in rects) + BOUNDARY_PADDING
-    bottom = max(r.bottom for r in rects) + BOUNDARY_PADDING
+def _enclose(rects: list[Rect], levels: int = 1) -> Rect:
+    """The bounding box grown on every side by the padding of ``levels`` boundaries."""
+    padding = levels * BOUNDARY_PADDING
+    left = min(r.left for r in rects) - padding
+    top = min(r.top for r in rects) - padding
+    right = max(r.right for r in rects) + padding
+    bottom = max(r.bottom for r in rects) + padding
     return Rect(left, top, right - left, bottom - top)
