@@ -6,7 +6,7 @@ import math
 from collections.abc import Collection, Iterable
 
 from vellum.domain.layout.errors import BoundariesOverlap, BoundaryOverlap, NodeOverlap
-from vellum.domain.layout.geometry import Rect
+from vellum.domain.layout.geometry import Rect, Size
 from vellum.domain.layout.metrics import BOUNDARY_LABEL_INSET
 from vellum.domain.layout.problem import (
     AbsoluteConstraint,
@@ -72,6 +72,18 @@ class _Nesting:
         """The nodes inside ``boundary``, at any depth."""
         return self._members[boundary]
 
+    def lines_between(self, one: str, other: str) -> int:
+        """How many boundary lines a path from ``one`` to ``other`` crosses."""
+        return len(set(self.around(one)).symmetric_difference(self.around(other)))
+
+    def grouped(self, ids: list[str]) -> list[str]:
+        """``ids`` with the contents of each boundary together, where its first one is."""
+        first: dict[str, int] = {}
+        for index, id in enumerate(ids):
+            for around in (*self.around(id), id):
+                first.setdefault(around, index)
+        return sorted(ids, key=lambda id: [first[a] for a in (*self.around(id), id)])
+
     def enclose(self, rects: dict[str, Rect]) -> dict[str, Rect]:
         """Every boundary with something in ``rects``, which holds nodes and
         empty boundaries."""
@@ -89,22 +101,43 @@ class _Nesting:
         return areas
 
 
+def _empty_size(boundary: LayoutBoundary) -> Size:
+    label = boundary.text.size
+    return Size(label.w + 2 * BOUNDARY_LABEL_INSET, label.h + 2 * BOUNDARY_LABEL_INSET)
+
+
 class _Solver:
     def __init__(self, problem: LayoutProblem, nesting: _Nesting) -> None:
         self._nodes = {n.id: n for n in problem.nodes}
+        self._nesting = nesting
         self._resolved: dict[tuple[str, Axis], float] = {}
+        self._empty_sizes = {b.id: _empty_size(b) for b in nesting.empty}
         self.empty: dict[str, Rect] = {}
-        x = 0.0
-        for n in problem.nodes:
-            if n.x is None and n.y is None:
-                self._resolved[(n.id, Axis.X)] = x
-                self._resolved[(n.id, Axis.Y)] = 0.0
-                x += n.size.w + ROOT_GAP
-        for b in nesting.empty:
-            w = b.text.size.w + 2 * BOUNDARY_LABEL_INSET
-            h = b.text.size.h + 2 * BOUNDARY_LABEL_INSET
-            self.empty[b.id] = Rect(x, 0.0, w, h)
-            x += w + ROOT_GAP
+        row = [n.id for n in problem.nodes if n.x is None and n.y is None]
+        row.extend(self._empty_sizes)
+        if problem.grouped:
+            self._lay_row(nesting.grouped(row), line_gap=BOUNDARY_PADDING)
+        else:
+            self._lay_row(row)
+
+    def _lay_row(
+        self, ids: list[str], x: float = 0.0, y: float = 0.0, line_gap: float = 0.0
+    ) -> None:
+        """Nodes and empty boundaries from (x, y) to the right, with ``line_gap``
+        more between two for each boundary line that separates them."""
+        previous: str | None = None
+        for id in ids:
+            if previous is not None:
+                x += ROOT_GAP + line_gap * self._nesting.lines_between(previous, id)
+            if id in self._nodes:
+                self._resolved[(id, Axis.X)] = x
+                self._resolved[(id, Axis.Y)] = y
+                x += self._nodes[id].size.w
+            else:
+                size = self._empty_sizes[id]
+                self.empty[id] = Rect(x, y, size.w, size.h)
+                x += size.w
+            previous = id
 
     def rect(self, id: str) -> Rect:
         node = self._nodes[id]
@@ -212,8 +245,8 @@ class PlacementSolver:
 
 
 def _ensure_supported(problem: LayoutProblem) -> None:
-    if problem.grouped or any(n.column is not None for n in problem.nodes):
-        raise NotImplementedError("the grouped row and columns are not laid out yet")
+    if any(n.column is not None for n in problem.nodes):
+        raise NotImplementedError("columns are not laid out yet")
 
 
 class _Grid:
