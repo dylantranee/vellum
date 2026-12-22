@@ -5,8 +5,8 @@ This is the one full reference for the Vellum language. The grammar itself is
 [`examples/mangahub.c4`](../examples/mangahub.c4) is a complete example.
 
 A file is a sequence of statements. Newlines and indentation do not matter,
-except that a theme's kind must be on the same line as `theme`, and an id
-followed by `->` at the start of a line always starts a relationship: it is
+except that a theme's kind must be on the same line as `theme`, a view's kind
+and scope on the same line as `view`, and an id followed by `->` at the start of a line always starts a relationship: it is
 never the target, placement target or value of the line before.
 A byte-order mark at the start of the file is ignored.
 Comments start with `//` and run to the end of the line (`#` is reserved for
@@ -40,7 +40,9 @@ Ids are unique across persons, systems, containers and components, and every id 
 statement refers to must be declared somewhere in the file, before or after
 that statement. A container written inside a `system { ... }` block belongs to
 that system and is drawn inside its boundary. A component belongs to the
-container whose block it is written in.
+container whose block it is written in, and is drawn only in a view of that
+container. `person`, `container`, `component`, `system`, `theme`, `view` and
+`hide` are keywords, so none of them can be an id.
 
 ## Attributes
 
@@ -66,7 +68,9 @@ a valid color. Anything else is an error with a suggestion.
 `person`, `system`, `container` and `component`. A theme sets at least one attribute, and
 each kind is themed at most once. An inline `color=` on an element overrides
 its theme. Without either, persons are green (`#3b7a1e`) and containers,
-components and systems are blue (`#2f62b8`).
+components and systems are blue (`#2f62b8`). A system that is external in a view
+takes its color from [the list under Views](#views) instead, not from
+`theme system`.
 
 Every element has a white fill, with its stroke and text in its color.
 Relationships are always dark grey (`#444444`) dashed lines with an open chevron, and labels are
@@ -74,8 +78,32 @@ dark grey (`#444444`) text on a white background.
 
 ## Views
 
-A view draws the model at one level. Its kind and its scope are on the same line
-as `view`, and `view`, `component` and `hide` are keywords, so none of them can be an id.
+A file declares its elements and arrows once, and each view draws them at one
+level. A file with no view is one drawing of its people and containers, with
+each system as a boundary. A file with views is one drawing per view.
+
+```
+person reader "Reader"
+system mangahub "MangaHub" {
+  container tui "TUI client" shape=browser
+  container backend "Backend" tech="Go, Gin" {
+    component library "library" tech="Gin, SQLite"
+  }
+}
+system anilist "AniList API"
+
+reader   -> tui     "Uses the terminal UI"
+tui      -> library "Updates progress using" tech="HTTP"
+mangahub -> anilist "Builds its seed catalog from"
+
+view context mangahub
+view containers mangahub {
+  tui right-of reader gap=230
+  backend right-of tui gap=190
+  tui -> backend from=right to=left
+}
+view components backend { library right-of tui gap=300 }
+```
 
 | Kind | Scope | Shows |
 |---|---|---|
@@ -84,20 +112,51 @@ as `view`, and `view`, `component` and `hide` are keywords, so none of them can 
 | `containers` | a system | its containers, and what an arrow joins them to |
 | `components` | a container | its components, and what an arrow joins them to |
 
-The same kind and scope is written once, and a file has at most 50 views.
+The block is optional, and a view may stand before the elements it shows. The
+same kind and scope is written once, and a file has at most 50 views.
+
+The scope of a `containers` or `components` view is a boundary, and a container
+in a system has its boundary inside the system's. Every other system is one box.
+What is inside a box is represented by that box, and an arrow is lifted to the
+boxes that represent its ends. Above, `tui -> library` is drawn from TUI client to
+Backend in the containers view, and `reader -> tui` from Reader to MangaHub in the
+context view.
+
+- An arrow is left out when both ends are the same box or one end is a boundary
+  in this view.
+- An arrow written between exactly the two boxes replaces every lifted arrow
+  between them, in both directions.
+- Lifted arrows between the same boxes with the same description and technology
+  are drawn once.
+
+Any system drawn as a box is external, with the type line
+`[Software System, External]`, except the scope of a `context` view and every
+system in a `landscape`. Each system that is external in some view has its own
+color, the same in all of them, in the order they are declared: orange `#b35900`,
+red `#b8152f`, purple `#7a3e9d`, teal `#0b7285`, magenta `#b0247a`, brown
+`#7a5230`, then orange again. An inline `color=` wins and does not shift the
+colors of the others.
 
 | Line in a view | Meaning |
 |---|---|
 | `ID placement+` | Place the element in this view |
 | `hide ID` | Leave the element out of this view |
-| `A -> B from=SIDE to=SIDE` | Set the sides of the arrows from A to B in this view |
+| `A -> B from=SIDE to=SIDE` | Set the sides of the arrows from A to B in this view; one side is enough |
+
+A line may name only what the view shows. Hiding an element also leaves out its
+arrows, but never another element. The scope cannot be hidden.
 
 ## Placement
 
-Persons and containers are placed relative to each other. Systems are not
-placed: a boundary is the bounding box of its containers plus 80 px of padding.
-A system with no containers is an empty boundary just big enough for its label,
-20 px around it, laid out after the unconstrained elements in their row.
+Elements are placed relative to each other. In a file with no view, placement
+goes on the declaration of a person or a container. In a file with views, it goes
+inside each view, on a line that starts with the element's id, and any box the
+view shows can be placed.
+
+A boundary is not placed: it is the bounding box of its members plus 80 px of
+padding, and a boundary inside another adds its own 80 px. A system or container
+with nothing inside is an empty boundary just big enough for its label, 20 px
+around it, laid out after the unconstrained elements in their row.
 
 | Form | Axis | Meaning |
 |---|---|---|
@@ -121,26 +180,40 @@ Rules:
   relation (`x: below a` is an error).
 - An element has at most one constraint per axis.
 - Placement may not form a cycle (`a right-of b`, `b below a`).
-- The target must be a person or a container, not a system.
-- Elements with no constraint at all are laid out left to right.
+- The target must be a box, not a boundary.
+
+Elements with no constraint at all go here:
+
+- In a file with no view, left to right in one row.
+- In a `context` view, in three columns 230 px apart: people on the left, the
+  scope in the middle, everything else on the right. Each column is stacked 80 px
+  apart and centred on the same line. An unplaced box keeps its column when others
+  are placed. If its spot is taken, it moves down in that column until it is clear,
+  with the unplaced boxes after it below it.
+- In any other view, left to right in one row that keeps the members of a
+  boundary together. Once a box is placed, an unplaced one that nothing is placed
+  against goes below everything placed, inside its own boundary.
 
 Layout errors:
 
 - two nodes that overlap
-- a person or container that is not a member of a system but overlaps its boundary
-- two systems whose boundaries overlap
+- a node that is not inside a boundary but overlaps it
+- two boundaries that overlap, neither inside the other
 
 A layout error is reported at the element whose placement caused it: of two
 overlapping nodes the placed one (the later one when both are placed), a node
 placed onto a boundary, or the member whose placement grew its boundary onto a
-node or another system.
+node or another boundary. In a view, that is the first line that places the
+element, or the view's scope when no line does.
 
 ## Relationships
 
 `source -> target "Description" tech="..." from=SIDE to=SIDE`
 
-Both ends must be persons or containers, and an element cannot relate to
-itself. The same arrow (source, target and description) is drawn once; two
+In a file with no view, both ends must be persons, containers or components. In a
+file with views they may be systems too, and `from=` and `to=` go on a line inside
+a view instead of here. An element cannot relate to itself or to one that
+contains it. The same arrow (source, target and description) is drawn once; two
 arrows between the same elements need different descriptions. Routing is automatic:
 
 - **Straight**, when the two boxes overlap horizontally or vertically. The
@@ -165,9 +238,10 @@ The label is the description followed by `[tech]`. It is wrapped to at most
 180 px, narrower on a short horizontal segment so the arrowhead stays visible.
 It is placed on the longest segment, moved aside if it would cover a node or an
 earlier label, and drawn on a white background. A label never sits across a
-system boundary line: when an arrow crosses the boundary, the label goes on the
+boundary line: when an arrow crosses the boundary, the label goes on the
 part of the segment on the source side, so arrows from persons keep their
-labels outside the system.
+labels outside the system. An arrow may run through a boundary's own name; Vellum
+does not route around it.
 
 ## When errors are reported
 
@@ -176,18 +250,21 @@ parser, one per broken statement: after an error the parser skips to the next
 line that starts a statement (a keyword, `}` or an id not followed by `=`), so
 every broken line is reported and the lines after it add no errors of their
 own. A `#` comment at the start of a line or a `/* */` comment is one error,
-at its first character, and the parser reads past it. A statement other than
-a container inside a system is `only containers can go inside a system` when a
-later `}` closes the system, and `missing '}' to close system 's'` when none
-does. Every rule above that the grammar cannot express (unique and declared
+at its first character, and the parser reads past it. A statement that cannot
+stand in a block is `only containers can go inside a system`, `only components
+can go inside a container` or `only placement, hide and arrows can go inside a
+view` when a later `}` closes the block, and `missing '}' to close system 's'`
+(or `container 'c'`, or `'view context s'`) when none does. Every rule above that the grammar cannot express (unique and declared
 ids, attribute names and values, quoting, escapes, empty names and
 descriptions, themes, repeated arrows, placement targets and cycles,
-relationship endpoints, the `gap`, `x:` and `y:` limit) is checked once the syntax is clean and reported at
+relationship endpoints, view kinds and scopes, the `gap`, `x:` and `y:` limit) is checked once the syntax is clean and reported at
 the token it concerns, one error per token, so both unknown ends of an arrow
 are reported, and a bad side with them. A declaration with an error still
 declares its id: its own placements are skipped and references to it add no
-errors.
-Overlaps are found last, after layout. Errors are listed in source order. Every
+errors. In a file with views, placement or sides outside a view are one error, at
+the first, and each other one gets a note.
+Whether a view shows what its lines name is checked once all of that is clean, and
+overlaps are found last, after layout. Errors are listed in source order. Every
 error has a line and column, counted in characters, the source line with carets
 under the problem and, for a near miss, a "did you mean" suggestion; a suggested
 element names the line it is declared on: `did you mean 'catalog' (line 21)?`.
@@ -202,7 +279,7 @@ declaration, `3 references use 'catalog', not 'catalo'` with the hint
 `declared as 'catalo' on line 21`. Otherwise (one reference, or a well-used
 declaration) each reference keeps its error and the near miss's declaration
 gets a note, `used as 'redaer' on line 3`. An unknown element with no near miss
-has the hint `declare it with person, container or system`. When two declared ids are
+has the hint `declare it with person, system, container or component`. When two declared ids are
 equally near, or one id is the near miss of two names, there are no notes.
 Notes are not errors: they are not counted, and the CLI prints them after the
 errors as `file:line:col: note: message`.
@@ -215,7 +292,7 @@ Some examples:
 | Source | Message |
 |---|---|
 | `person admin` | `expected a name in quotes, e.g. "Admin"` |
-| `theme` alone on a line | `expected person, container or system after 'theme'` |
+| `theme` alone on a line | `expected person, system, container or component after 'theme'` |
 | `a -> b` | `expected a description in quotes` |
 | `a ->` with `b -> c "x"` on the next line | `expected an element id after '->'` |
 | `person b "B" right-of` | `expected an element id after 'right-of'` |
@@ -223,7 +300,7 @@ Some examples:
 | `a -> container "x"` | `'container' is a keyword` |
 | `person a "A" =` | `expected an attribute name before '='` |
 | `person b "B" gap=20` | `'gap' must follow right-of, left-of, above or below` |
-| `reader "Reader"` | `expected person, container or system before 'reader'` |
+| `reader "Reader"` | `expected person, system or container before 'reader'` |
 | `system s "S" { } desc="x"` | `attributes of system 's' go before '{'` |
 | `person a 'A'` | `names use double quotes` |
 | `a > b "x"` | `unexpected character '>'`, did you mean `->` |
@@ -256,14 +333,43 @@ Some examples:
 | `desc=hello` | `desc takes text in quotes`, hint `write "hello"` |
 | `color="#fff"` | `color takes a value without quotes`, hint `write #fff` |
 | `x: 20000` | `x must be at most 10000` |
+| `component x "X"` outside a container | `a component goes inside a container` |
+| `component x "X" below y` | `a component is placed in a view` |
+| `component x "X" shape=box` | `a component has no 'shape'; expected desc, tech or color` |
+| `s -> c "x"` for a container `c` of system `s` | `'s' contains 'c'; no arrow can join them` |
+| `person a "A" below b` in a file with views | `'a' is placed outside a view`, hint `move it into a view` |
+| `a -> b "x" from=left` in a file with views | `the sides of a -> b are set outside a view`, hint `move them into a view` |
+
+In these, `s` is a system with a container `c`, and `p` is a person:
+
+| Source | Message |
+|---|---|
+| `view` alone on a line | `expected landscape, context, containers or components after 'view'` |
+| `view container s` | `unknown view 'container'; expected landscape, context, containers or components`, did you mean `containers` |
+| `view context` | `expected a system after 'view context'` |
+| `view context c` | `'c' is a container; a context view takes a system` |
+| `view landscape s` | `a landscape view takes no scope` |
+| `view context s` twice | `view context s is already declared on line 12` |
+| `c right-of p` in `view context s` | `'c' is not in this view` |
+| `p right-of s` in `view containers s` | `place against a container of 's', not the system` |
+| `p` alone in a view | `expected a placement or '->' after 'p'` |
+| `p -> c "x"` in a view | `an arrow in a view takes no description`, hint `write the arrow outside the view` |
+| `p -> c` in a view | `expected from= or to= for p -> c` |
+| `p -> c from=left` in a view with no such arrow | `no arrow p -> c in this view` |
+| `hide s` in `view context s` | `'s' is what the view shows; it cannot be hidden` |
+| `hide p` outside a view | `hide goes inside a view` |
 
 A misspelt keyword is suggested only where that keyword can stand: a statement
 keyword at the start of a statement, a placement keyword after a person or a
-container.
+container, or after an element's id in a view.
 
 Warnings do not stop the drawing. `no room for the arrow a -> b` is reported
-at a `gap=0` between two elements an arrow joins. Every other warning names the
-arrow it concerns and is reported at that relationship: `arrow a -> c crosses 'b'`
+at a `gap=0` between two elements an arrow joins, `the components of 'c' are not
+drawn; add view components c` at a container whose components have no view, and
+`'s' has no containers` or `'c' has no components` at the scope of a view with
+nothing inside. Every other warning names the arrow it concerns and is reported
+at that relationship, or at the view's line that sets its sides, and ends with
+the view when the file has several, as in `in view containers s`: `arrow a -> c crosses 'b'`
 when every route has to cross an element, and, when no clear place for the
 label is left, `label of a -> c overlaps 'b'`, or `no clear spot for the label
 of a -> c` when it meets only other labels or a boundary line.
