@@ -1,4 +1,4 @@
-"""MangaHub acceptance: examples/mangahub.c4 against the facts read off
+"""MangaHub acceptance: the containers view of examples/mangahub.c4 against the facts read off
 docs/reference/mangahub.png (the plan's "MangaHub acceptance assertions")."""
 
 from pathlib import Path
@@ -39,7 +39,7 @@ def doc(request):
     )
     result = compile_diagram.execute(SOURCE)
     assert result.errors == ()
-    return parse_svg(result.svg)
+    return parse_svg(result.drawing("containers-mangahub").svg)
 
 
 def _left_of(a, b) -> bool:
@@ -154,7 +154,7 @@ def test_arrows_on_backend_bottom_sit_symmetric_about_its_centre():
         text_layout=EstimatedTextLayout(),
         renderer=SvgSceneRenderer(),
     ).execute(SOURCE)
-    doc = parse_svg(result.svg)
+    doc = parse_svg(result.drawing("containers-mangahub").svg)
     edges = {f"{e.source}->{e.target}": e for e in doc.edges()}
     backend = doc.node("backend")
     centre = backend.x + backend.w / 2

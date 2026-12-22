@@ -19,7 +19,7 @@ JSON:
 - ``POST /compile`` takes ``{"source": "..."}`` and answers 200
   ``{"drawings": [{"key", "label", "svg", "summary": {"people", "systems", "containers",
   "relationships", "components"}}], "warnings": [{"message", "line", "col", "length", "snippet"}]}``
-  (and, until the playground reads ``drawings``, the only drawing's "svg" and "summary"), 422 ``{"errors": [{"message", "line", "col", "length",
+  (and, until the playground reads ``drawings``, the first drawing's "svg" and "summary"), 422 ``{"errors": [{"message", "line", "col", "length",
   "snippet", "suggestion", "suggestion_line", "hint"}], "notes": [{"message", "line", "col", "length"}]}``,
   400 with one such error for a bad body, or 413 with one for a source over
   ``MAX_SOURCE_KB``. A lone surrogate in the source is read as U+FFFD.
@@ -50,8 +50,13 @@ HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
 TEMPLATES = HERE / "templates"
 
-# The landing page's examples, in the order it shows them: (stem, title).
-LANDING_EXAMPLES = (("mangahub", "MangaHub"), ("shop", "Shop"), ("blog", "Blog"))
+# The landing page's examples, in the order it shows them: (stem, title, key of
+# the drawing it shows).
+LANDING_EXAMPLES = (
+    ("mangahub", "MangaHub", "containers-mangahub"),
+    ("shop", "Shop", "diagram"),
+    ("blog", "Blog", "diagram"),
+)
 # The example whose compile error the landing page shows, by stem.
 LANDING_MISTAKE = "bad"
 
@@ -73,18 +78,16 @@ def _well_formed(source: str) -> str:
     return source.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
 
 
-def _old_summary(summary: DiagramSummary | None) -> dict | None:
+def _old_summary(summary: DiagramSummary) -> dict:
     """The counts as they were before drawings, which have no components."""
-    if summary is None:
-        return None
     return {name: count for name, count in asdict(summary).items() if name != "components"}
 
 
-def _drawing(compile_diagram: CompileDiagram, source: str) -> Markup:
+def _drawing(compile_diagram: CompileDiagram, source: str, key: str = "diagram") -> Markup:
     result = compile_diagram.execute(source)
     if result.errors:
         raise ValueError(f"a landing example does not compile: {result.errors[0]}")
-    return Markup(result.svg)
+    return Markup(result.drawing(key).svg)
 
 
 def _first_error(compile_diagram: CompileDiagram, source: str) -> DiagramError:
@@ -144,9 +147,9 @@ def create_app(
                 "stem": stem,
                 "title": title,
                 "source": examples[stem],
-                "svg": _drawing(compile_diagram, examples[stem]),
+                "svg": _drawing(compile_diagram, examples[stem], key),
             }
-            for stem, title in LANDING_EXAMPLES
+            for stem, title, key in LANDING_EXAMPLES
         ],
         "mistake": {
             "name": f"{LANDING_MISTAKE}.c4",
@@ -173,7 +176,7 @@ def create_app(
     def landing_page(request: Request) -> HTMLResponse:
         return page(request, "landing.html.j2", "landing", **landing)
 
-    playground_examples = [{"stem": stem, "title": title} for stem, title in LANDING_EXAMPLES]
+    playground_examples = [{"stem": stem, "title": title} for stem, title, _ in LANDING_EXAMPLES]
 
     @app.get("/playground", response_class=HTMLResponse)
     def playground_page(request: Request) -> HTMLResponse:
@@ -187,7 +190,7 @@ def create_app(
     def example(name: str | None = None) -> Response:
         if name is None:
             return JSONResponse({"source": example_source})
-        if name not in dict(LANDING_EXAMPLES):
+        if name not in [stem for stem, _, _ in LANDING_EXAMPLES]:
             return JSONResponse({"message": f"no example named {name!r}"}, status_code=404)
         return JSONResponse({"source": examples[name]})
 
@@ -219,8 +222,8 @@ def create_app(
             {
                 "drawings": [asdict(d) for d in result.drawings],
                 "warnings": [asdict(w) for w in result.warnings],
-                "svg": result.svg,
-                "summary": _old_summary(result.summary),
+                "svg": result.drawings[0].svg,
+                "summary": _old_summary(result.drawings[0].summary),
             }
         )
 

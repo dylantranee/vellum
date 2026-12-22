@@ -1,39 +1,105 @@
 // themes apply by element kind; inline color= overrides
 theme person    color=#3b7a1e
 theme container color=#2f62b8
+theme component color=#2f62b8
 theme system    color=#2f62b8
 
 person reader "Reader" desc="Tracks manga and chats."
-person admin  "Admin"  desc="Publishes chapter counts." below reader gap=320
+person admin  "Admin"  desc="Publishes chapter counts."
 
-system mangahub "MangaHub" {
+system mangahub "MangaHub"
+    desc="Lets readers track manga, get new-chapter alerts and discuss it." {
   container tui "TUI client" tech="Go, tview" shape=browser
       desc="Lets readers browse, track progress, chat, and get alerts."
-      right-of reader gap=230
   container release "Release CLI" tech="Go" shape=terminal
-      desc="Posts a new chapter count as the admin." right-of admin gap=230
+      desc="Posts a new chapter count as the admin."
   container backend "Backend" tech="Go, Gin" shape=terminal
-      desc="Serves the REST API and pushes progress, alerts, and chat."
-      x: right-of tui gap=190   y: below tui gap=80
+      desc="Serves the REST API and pushes progress, alerts, and chat." {
+    component identity "identity" tech="JWT, bcrypt"
+        desc="Logs users in and verifies tokens on every protocol."
+    component library "library" tech="Gin, SQLite"
+        desc="Adds manga and records reading progress."
+    component sync "sync" tech="TCP server"
+        desc="Pushes progress to the user's other sessions."
+    component notification "notification" tech="UDP server"
+        desc="Records UDP subscribers and sends new-chapter alerts."
+    component discussion "discussion" tech="WebSocket"
+        desc="Runs chat rooms and replays recent chat on join."
+    component catalog_api "catalog" tech="Gin, gRPC client"
+        desc="Searches manga and runs chapter releases."
+  }
   container redis "Redis" tech="Redis" shape=database
       desc="Caches manga details for 30 seconds."
-      x: right-of backend gap=200  y: align-top tui
   container catalog "Catalog service" tech="Go, gRPC" shape=terminal
-      desc="Owns manga data and serves it over gRPC." right-of backend gap=200
+      desc="Owns manga data and serves it over gRPC."
   container backend_db "backend.db" tech="SQLite" shape=database
       desc="Stores users, library entries, and chat history."
-      x: right-of release gap=274  y: below backend gap=80
   container catalog_db "catalog.db" tech="SQLite" shape=database
-      desc="Stores the manga catalog." below catalog gap=80
+      desc="Stores the manga catalog."
 }
 
+system anilist "AniList API" desc="Public manga metadata service."
+
+// between systems
+reader   -> mangahub "Searches manga, tracks progress and chats using" tech="TUI client"
+admin    -> mangahub "Publishes new chapter counts using" tech="Release CLI"
+mangahub -> anilist  "Builds its seed catalog from, offline and once" tech="GraphQL over HTTPS"
+
+// between containers
 reader  -> tui        "Uses the terminal UI"
 admin   -> release    "Runs releases with"
 tui     -> backend    "Calls the API and receives progress, alerts, and chat"
-                      tech="HTTP :8080, TCP :9090, UDP :9091, WS" from=right to=top
+                      tech="HTTP :8080, TCP :9090, UDP :9091, WS"
 release -> backend    "Publishes a chapter release via" tech="HTTP, admin JWT"
-                      from=right to=bottom
-backend -> redis      "Caches manga details in" tech="Redis protocol" from=top to=left
+backend -> redis      "Caches manga details in" tech="Redis protocol"
 backend -> catalog    "Queries and updates manga" tech="gRPC :9092, 2 s deadline"
 backend -> backend_db "Reads and writes" tech="SQL"
 catalog -> catalog_db "Reads and writes" tech="SQL"
+
+// between the backend's components
+tui          -> identity     "Logs in using" tech="HTTP"
+tui          -> library      "Updates progress using" tech="HTTP"
+sync         -> tui          "Pushes progress updates to" tech="TCP :9090"
+notification -> tui          "Sends new-chapter alerts to" tech="UDP :9091"
+tui          -> discussion   "Chats in rooms using" tech="WebSocket /ws"
+library      -> sync         "Publishes progress events via" tech="ProgressPublisher port"
+library      -> catalog_api  "Looks up manga via" tech="Catalog port"
+release      -> catalog_api  "Publishes a chapter release via" tech="HTTP, admin JWT"
+catalog_api  -> notification "Announces releases via" tech="ChapterNotifier port"
+catalog_api  -> catalog      "Queries and updates manga using" tech="gRPC :9092"
+
+view context mangahub {
+  admin below reader gap=120
+  mangahub right-of reader gap=230
+  anilist right-of mangahub gap=230
+}
+
+view containers mangahub {
+  admin below reader gap=320
+  tui right-of reader gap=230
+  release right-of admin gap=230
+  backend x: right-of tui gap=190  y: below tui gap=80
+  redis x: right-of backend gap=200  y: align-top tui
+  catalog right-of backend gap=200
+  backend_db x: right-of release gap=274  y: below backend gap=80
+  catalog_db below catalog gap=80
+  tui -> backend from=right to=top
+  release -> backend from=right to=bottom
+  backend -> redis from=top to=left
+}
+
+view components backend {
+  library below identity gap=120
+  sync below library gap=120
+  notification below sync gap=120
+  discussion below notification gap=120
+  tui left-of sync gap=300
+  catalog_api right-of library gap=240
+  release x: align-center catalog_api  y: above identity gap=130
+  catalog x: right-of discussion gap=350  y: below discussion gap=130
+  tui -> identity from=top to=left
+  tui -> library from=right to=left
+  notification -> tui from=left to=right
+  tui -> discussion from=bottom to=left
+  catalog_api -> notification from=bottom to=right
+}

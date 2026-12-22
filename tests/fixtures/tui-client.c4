@@ -1,0 +1,51 @@
+system mangahub "MangaHub" {
+  container tui "TUI client" tech="Go, tview" shape=browser {
+    component shell "Shell" tech="tui.Shell"
+        desc="Shows one screen at a time and routes F-key shortcuts."
+    component library_model "Library model" tech="libraryview"
+        desc="Holds shown entries and drops events with older versions."
+    component screens "Screens" tech="screens"
+        desc="Login, Browser, Details and Library."
+    component partner_screens "Partner screens"
+        desc="Discussion (F4), Notifications (F5) and Connection Status (F6)."
+    component api_client "API client" tech="tui/api"
+        desc="Calls the backend with a per-request timeout."
+    component dispatcher "Dispatcher" tech="tui.Dispatcher"
+        desc="Queues widget updates for the UI goroutine without blocking."
+    component session "Session" tech="tui.Session"
+        desc="Holds the token and user; runs login and logout hooks."
+    component sync_client "Sync client" tech="syncclient"
+        desc="Authenticates over TCP, receives events, reconnects with backoff."
+  }
+  container backend "Backend" tech="Go, Gin" shape=terminal
+      desc="HTTP :8080, TCP :9090, UDP :9091, WebSocket /ws"
+}
+
+shell           -> screens         "Shows and routes keys to"
+shell           -> partner_screens "Shows (F4 to F6)"
+screens         -> library_model   "Sets entries and applies events in"
+screens         -> api_client      "Calls the backend via"
+dispatcher      -> screens         "Applies updates on the UI goroutine to"
+api_client      -> session         "Reads the token and session ID from"
+session         -> sync_client     "Starts and stops on login and logout"
+sync_client     -> dispatcher      "Hands progress events to"
+partner_screens -> dispatcher      "Hands alerts and chat to"
+partner_screens -> backend         "Receives alerts and chats over" tech="UDP :9091, WS /ws"
+sync_client     -> backend         "Authenticates and receives events over" tech="TCP :9090"
+api_client      -> backend         "Calls the REST API over" tech="HTTP :8080"
+
+view components tui {
+  screens below shell gap=130
+  library_model left-of screens gap=220
+  partner_screens right-of screens gap=220
+  dispatcher below screens gap=130
+  api_client x: align-center library_model  y: align-middle dispatcher
+  sync_client below dispatcher gap=130
+  session x: align-center library_model  y: align-middle sync_client
+  backend below sync_client gap=240
+  shell -> partner_screens from=right to=top
+  screens -> api_client from=bottom to=top
+  partner_screens -> dispatcher from=bottom to=right
+  partner_screens -> backend from=right to=right
+  api_client -> backend from=left to=left
+}

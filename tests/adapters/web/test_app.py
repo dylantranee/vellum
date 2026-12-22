@@ -43,6 +43,17 @@ def test_compile_sends_each_drawing_beside_the_only_ones_svg_and_summary(client)
     assert drawing["summary"] == {**body["summary"], "components": 0}
 
 
+def test_with_several_drawings_the_old_svg_and_summary_are_the_first_ones(client):
+    source = 'person a "A"\nsystem s "S"\na -> s "uses"\nview context s\nview landscape\n'
+
+    body = client.post("/compile", json={"source": source}).json()
+
+    first, second = body["drawings"]
+    assert [first["key"], second["key"]] == ["context-s", "landscape"]
+    assert body["svg"] == first["svg"]
+    assert {**body["summary"], "components": 0} == first["summary"]
+
+
 def test_a_warning_carries_the_position_of_its_relationship(client):
     source = 'person a "A" x: 0 y: 0\nperson b "B" x: 300 y: 0\nperson c "C" x: 600 y: 0\na -> c "x"\n'
 
