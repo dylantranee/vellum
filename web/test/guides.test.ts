@@ -25,7 +25,7 @@ test("only lines inside a block get guides", () => {
   assert.deepEqual(guideCounts(lines, 4, inside), [0, 1, 3, 1, 0, 0, 0]);
 });
 
-test("lines between a block's braces are inside it, and its first line opens it", { todo: "red" }, () => {
+test("lines between a block's braces are inside it, and its first line opens it", () => {
   const source = "system s {\n  container a\n\n}\na -> b";
   const found = [{ open: source.indexOf("{"), close: source.indexOf("}") }];
   assert.deepEqual(blockLines(source, found), {
@@ -34,12 +34,12 @@ test("lines between a block's braces are inside it, and its first line opens it"
   });
 });
 
-test("a block closed on its own line opens nothing", { todo: "red" }, () => {
+test("a block closed on its own line opens nothing", () => {
   const source = "a { }\nb";
   assert.deepEqual(blockLines(source, [{ open: 2, close: 4 }]), { inside: [false, false], opens: [false, false] });
 });
 
-test("a nested block opens on its own line inside the outer one", { todo: "red" }, () => {
+test("a nested block opens on its own line inside the outer one", () => {
   const source = "a {\n  b {\n    c\n  }\n}";
   const found = [
     { open: source.indexOf("{", 4), close: source.indexOf("}") },

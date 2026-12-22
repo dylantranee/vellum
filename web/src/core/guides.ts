@@ -43,10 +43,32 @@ export function guideCounts(
 }
 
 export interface BlockLines {
+  /** The line lies between a block's opening and closing lines. */
   inside: boolean[];
+  /** A block that closes on a later line opens on this one: it folds. */
   opens: boolean[];
 }
 
-export function blockLines(_source: string, _found: readonly Block[]): BlockLines {
-  throw new Error("not yet");
+export function blockLines(source: string, found: readonly Block[]): BlockLines {
+  const starts = [0];
+  for (let i = source.indexOf("\n"); i >= 0; i = source.indexOf("\n", i + 1)) starts.push(i + 1);
+  const lineOf = (offset: number): number => {
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (starts[mid]! <= offset) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
+  };
+  const inside = starts.map(() => false);
+  const opens = starts.map(() => false);
+  for (const { open, close } of found) {
+    const first = lineOf(open);
+    const last = lineOf(close);
+    if (last > first) opens[first] = true;
+    for (let n = first + 1; n < last; n += 1) inside[n] = true;
+  }
+  return { inside, opens };
 }
