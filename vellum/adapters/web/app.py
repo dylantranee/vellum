@@ -59,7 +59,7 @@ LANDING_EXAMPLES = (
 )
 # "One model, every level": the example whose views it shows, and each view's tab
 # and drawing key.
-LANDING_LEVELS = "levels"
+LANDING_LEVELS = "mangahub"
 LANDING_LEVEL_TABS = (
     ("Context", "context-mangahub"),
     ("Containers", "containers-mangahub"),

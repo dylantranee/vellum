@@ -126,11 +126,10 @@ Sections, in order:
 4. One model, every level (LP2): "Declare each element once. Each view
    statement draws it at one level: context, containers or components.", then
    the code beside one large drawing, under the playground's tabs: Context,
-   Containers and Components. The code is the whole of examples/levels.c4, a
-   small MangaHub with an external system, a database and two components, and
-   it draws exactly the three drawings (LP2c, chosen over a smaller example and
-   over an excerpt beside the full MangaHub drawings). On a phone the code
-   stacks above the drawing.
+   Containers and Components. The code is the whole of examples/mangahub.c4,
+   the real example, in a panel that scrolls, and it draws exactly the three
+   drawings (this replaced LP2c's smaller file). On a phone the code stacks
+   above the drawing.
 5. Examples: MangaHub (its containers view), Shop and Blog, each real compiler
    output. A card opens the playground on the drawing it shows.
 6. How Vellum differs: "Other diagram-as-code tools draw C4 too. Vellum
