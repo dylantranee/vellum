@@ -106,6 +106,13 @@ side, and Vel on the panel's corner. The panel plays its typing intro, with a
 text cursor blinking at the end of the source once it is typed (still under
 reduced motion and without JavaScript), then becomes a live editor (it calls
 `/compile`), with its own cursor, as soon as the visitor clicks or types.
+The hero editor matches the playground's editor: gutter and divider, fold
+chevrons and folding, indent guides inside blocks, active line, selection,
+the red line number on an error, matching brackets, completion, templates and
+the declaration tooltip; its problems stay in the list under it. The typing
+intro and the timeline clips draw their code with the same gutter, divider,
+chevrons and guides, so nothing moves when the hero turns live, and the caret
+lands where the visitor clicked.
 
 Sections, in order:
 
@@ -286,7 +293,8 @@ into office apps. The copies keep their menu open; on
 success the item reads "✓ Copied" in green for two seconds, the same way as
 Share.
 
-The editor (playground only; the landing hero keeps the plain editor):
+The editor (the landing hero uses the same editor without the file tab and
+status bar, I1 and I2):
 
 - File tab (I1): a strip on top of the editor card with the file's name
   ("mangahub.c4"), no unsaved dot. The name is a button ("Rename
