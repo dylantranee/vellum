@@ -278,7 +278,8 @@ The editor (playground only; the landing hero keeps the plain editor):
   hovering pointer the chevrons show while the pointer is over the gutter; on
   touch they always show; a folded block's chevron always shows. The active
   line is tinted `--subtle` from the divider on. `{ ... }` blocks fold to
-  `{ ⋯ }` and get an indent guide; multi-line statements do not fold (the
+  `{ ⋯ }`. A 1 px guide in `--divider` marks every two spaces of a line's
+  indentation, at the left edge of the column; multi-line statements do not fold (the
   boards fold only the system block). Brackets match.
 - Completion (A1, A2): plain words, no tags or icons, in the editor's font on a
   white popup that may leave the card; the chosen row is tinted. Statement
