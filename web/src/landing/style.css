@@ -711,38 +711,6 @@ pre, code { font-variant-ligatures: none; }
 
 .lead { max-width: 62ch; margin: 14px 0 0; font-size: 17px; line-height: 1.6; }
 
-.comparison {
-  margin-top: 32px;
-  overflow-x: auto;
-  border-radius: 24px;
-  background: var(--white);
-  box-shadow: 0 0 0 1px var(--rule);
-}
-
-.comparison table { width: 100%; min-width: 760px; border-collapse: collapse; }
-
-.comparison th {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--rule);
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 600;
-  text-align: left;
-}
-
-.comparison th.ours { color: var(--accent); }
-
-.comparison td {
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--subtle);
-  font-size: 15px;
-  line-height: 1.5;
-  vertical-align: top;
-}
-
-.comparison tbody tr:last-child td { border-bottom: 0; }
-.comparison td:first-child { font-weight: 600; }
-
 .closing {
   position: relative;
   overflow: hidden;
@@ -895,32 +863,6 @@ pre, code { font-variant-ligatures: none; }
   .clip-mistake { height: 362px; }
   .clip-mistake .clip-editor { height: 168px; }
   .clip-mistake .clip-drawing { top: 188px; }
-
-  /* The comparison table: each row's name on its own line, the four tools in
-     columns below, their names pinned under the header while it scrolls. */
-  .comparison { overflow: visible; border-radius: 20px; }
-  .comparison table { min-width: 0; }
-  .comparison thead, .comparison tbody { display: block; }
-  .comparison tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 10px; padding: 0 12px; }
-  .comparison thead tr {
-    position: sticky;
-    top: 64px;
-    z-index: 1;
-    border-radius: 20px 20px 0 0;
-    border-bottom: 1px solid var(--rule);
-    background: var(--white);
-  }
-  .comparison th, .comparison td {
-    padding: 10px 0;
-    border: 0;
-    font-size: 13px;
-    line-height: 1.45;
-    overflow-wrap: anywhere;
-  }
-  .comparison th:first-child { display: none; }
-  .comparison td:first-child { grid-column: 1 / -1; padding: 14px 0 0; color: var(--muted); font-size: 12px; }
-  .comparison tbody tr + tr { border-top: 1px solid var(--subtle); }
-  .comparison td:nth-child(2) { color: var(--accent); }
 
   .closing { padding: 48px 20px; border-radius: 24px; }
   .closing h2 { font-size: 32px; }

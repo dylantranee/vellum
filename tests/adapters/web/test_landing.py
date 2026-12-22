@@ -12,7 +12,6 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parents[3]
-DESIGN = (ROOT / "docs" / "design.md").read_text(encoding="utf-8")
 HERO = (ROOT / "examples" / "hero.c4").read_text(encoding="utf-8")
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
@@ -99,21 +98,6 @@ def page(client) -> Node:
     return parse(response.text)
 
 
-def _design_table() -> list[list[str]]:
-    section = DESIGN.split("How Vellum differs", 1)[1]
-    rows = [line.strip() for line in section.splitlines() if line.strip().startswith("|")]
-    table = []
-    for row in rows:
-        cells = [cell.strip() for cell in row.strip("|").split("|")]
-        if all(set(cell) <= {"-"} for cell in cells):
-            continue
-        table.append(cells)
-        if len(table) == 5:
-            break
-    return table
-
-
-
 def test_the_headline_reads_as_one_sentence_with_architecture(page):
     h1 = page.find("h1")
 
@@ -193,7 +177,6 @@ def test_the_sections_come_in_the_design_order(page):
         "One model, every level",
         "A diagram for each scope",
         "What the playground does for you",
-        "How Vellum differs",
         "Your next diagram is a few lines away.",
     ]
 
@@ -298,12 +281,6 @@ def test_the_page_uses_no_id_twice(page):
     assert len(ids) == len(set(ids))
 
 
-def test_the_comparison_lead_says_what_sets_vellum_apart(page):
-    assert page.find("section", id="differs").find("p", cls="lead").words() == (
-        "In Vellum you write where each box goes in the file."
-    )
-
-
 def test_the_cards_show_every_kind_of_diagram_and_say_what_it_is_for(page):
     section = page.find("section", id="examples")
     cards = section.find_all(cls="example")
@@ -338,22 +315,6 @@ def test_an_example_opens_in_the_playground_on_the_drawing_its_card_shows(page, 
         [svg] = [d["svg"] for d in compiled["drawings"] if d["key"] == card.attrs["data-view"]]
         shown = {g.attrs["data-id"] for g in card.find_all("g") if "data-id" in g.attrs}
         assert shown == {g.attrs["data-id"] for g in parse(svg).find_all("g") if "data-id" in g.attrs}
-
-
-def test_the_comparison_table_is_the_design_table_verbatim(page):
-    # The page turns the design table sideways: the four tools across, "Layout"
-    # and "What it draws" down.
-    table = page.find("section", id="differs").find("table")
-    header = [th.words() for th in table.find("thead").find_all("th")]
-    body = [[td.words() for td in tr.find_all("td")] for tr in table.find("tbody").find_all("tr")]
-    [design_header, *design_rows] = _design_table()
-
-    assert header == ["", "Vellum", "Structurizr DSL", "C4-PlantUML", "Mermaid C4"]
-    assert header[1:] == [row[0] for row in design_rows]
-    assert body == [
-        [name, *(row[column] for row in design_rows)]
-        for column, name in enumerate(design_header[1:], start=1)
-    ]
 
 
 def _frame(node: Node, hide: str) -> str:

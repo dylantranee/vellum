@@ -61,7 +61,7 @@ function beforeInPageOrder(a: Element, b: Element): number {
 }
 
 export function startMotion(reducedMotion: boolean): void {
-  document.querySelectorAll<HTMLElement>(".comparison, .section .code").forEach(edgeFade);
+  document.querySelectorAll<HTMLElement>(".section .code").forEach(edgeFade);
   if (reducedMotion) return;
   document.documentElement.classList.add("js-motion");
 

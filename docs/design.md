@@ -136,24 +136,14 @@ Sections, in order:
    dims; the toolbar's Download opens its menu of Source (.c4), SVG, PNG, Copy
    as PNG and Copy as SVG). The clips mirror the playground, without an Export
    pill. Their text cannot be selected.
-5. How Vellum differs (DF3): "In Vellum you write where each box goes in the
-   file.", then a two-row table, checked against each tool's documentation on
-   22 December 2026. Not chosen: one task in all four tools (DF1) and the same
-   system drawn by Vellum and Mermaid (DF2).
-
-   | | Layout | What it draws |
-   |---|---|---|
-   | Vellum | You place elements relative to one another; unplaced ones get defaults | Landscape, context, container and component |
-   | Structurizr DSL | Automatic, or dragged in its editor and saved outside the DSL | Landscape, context, container, component, dynamic, deployment and custom |
-   | C4-PlantUML | Graphviz decides; direction and distance macros steer it | Landscape, context, container, component, dynamic, deployment and C4-styled sequence |
-   | Mermaid C4 | Statement order, wrapped into a set number per row | Context, container, component, dynamic and deployment |
-6. Closing call to action on a soft glow panel, with Vel.
-7. Footer: version and licence, Docs, source link.
+5. Closing call to action on a soft glow panel, with Vel.
+6. Footer: version and licence, Docs, source link.
 
 Order LO1: the diagrams come before the playground. Removed as repeats: How it
 works (the hero shows it), Mistakes in plain words (the clip shows it), the zoom
 clip, and Run it on your machine (the commands are in the README). Not chosen:
-the same order with How it works kept (LO2).
+the same order with How it works kept (LO2). The comparison with Structurizr,
+C4-PlantUML and Mermaid (DF0 to DF3) was removed on 22 December 2026.
 
 Motion, CSS with a little JS (landing/motion.ts) for what enters the screen:
 
@@ -175,8 +165,7 @@ Motion below the hero, between pages and while loading (picked and built
 - S3: each example drawing plays once when 40 % of it is on screen: the
   boundary, then the boxes 70 ms apart, then the arrows with their labels.
   Until then its parts are hidden, so it never shows finished first.
-- S5: rows that scroll sideways (the comparison table when it scrolls, code
-  blocks that overflow) fade at the edge that has more to scroll. This stays
+- S5: rows that scroll sideways (code blocks that overflow) fade at the edge that has more to scroll. This stays
   under reduced motion, since it is a cue, not movement.
 - E1: sections fade and rise 20 px once as they enter (560 ms), instead of
   following the scroll.
@@ -203,12 +192,9 @@ Motion below the hero, between pages and while loading (picked and built
 
 Phones (under 600 px): the header button shortens to "Playground"; the
 headline drops to 40 px; buttons go full width; the hero panel and the
-timeline clips stack the source above the drawing. The comparison table puts
-each row's name on its own line with the four tools in columns below, and
-keeps the tool names pinned while it scrolls; keep the table to two or three
-rows, since each column is about 75 px wide.
+timeline clips stack the source above the drawing.
 
-Left out on purpose: About page, carousels, logo walls, testimonials, star
+Left out on purpose: About page, comparison with other tools, carousels, logo walls, testimonials, star
 counts, benchmarks, an install command in the hero, announcement bars, mega
 menus, flickering grids, scrolling logo strips, pulsing dots.
 
@@ -518,13 +504,6 @@ cards; Raycast scrolls sideways.
 - UI framework: https://github.com/terrastruct/d2-playground,
   https://github.com/dreampuf/GraphvizOnline,
   https://github.com/plantuml/plantuml-server
-- Comparison table: https://docs.structurizr.com/dsl/language,
-  https://docs.structurizr.com/server/diagrams/editor,
-  https://github.com/plantuml-stdlib/C4-PlantUML/blob/master/LayoutOptions.md,
-  https://github.com/plantuml-stdlib/C4-PlantUML#supported-diagram-types,
-  https://docs.structurizr.com/as-code,
-  https://docs.structurizr.com/local/troubleshooting,
-  https://mermaid.js.org/syntax/c4.html
 - Error reporting: https://github.com/golang/go/blob/master/src/cmd/compile/internal/syntax/parser.go,
   https://github.com/microsoft/TypeScript/blob/main/tsc/internal/parser/parser.go,
   https://github.com/elm/compiler/blob/master/compiler/src/Compile.hs,
