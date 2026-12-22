@@ -75,7 +75,7 @@ def test_a_broken_last_line_is_reported_with_the_ones_before_it():
     )
 
     assert _errors(source) == [
-        (2, 1, "expected an element id after 'right-of'"),
+        (1, 22, "expected an element id after 'right-of'"),
         (3, 7, "expected a description in quotes"),
     ]
 
@@ -109,7 +109,6 @@ def test_a_broken_system_line_does_not_report_its_closing_brace():
     assert _errors(source) == [(1, 10, 'expected a name in quotes, e.g. "Reader"')]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_statements_after_an_unclosed_system_add_no_errors_of_their_own():
     source = (
         'system s "S" {\n'
@@ -122,7 +121,6 @@ def test_statements_after_an_unclosed_system_add_no_errors_of_their_own():
     assert _errors(source) == [(2, 18, "missing '}' to close system 's'")]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_system_left_open_before_the_next_system_is_missing_its_brace():
     source = (
         'system s "S" {\n'
@@ -135,7 +133,6 @@ def test_a_system_left_open_before_the_next_system_is_missing_its_brace():
     assert _errors(source) == [(2, 18, "missing '}' to close system 's'")]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 @pytest.mark.parametrize(
     "broken, col, message",
     [

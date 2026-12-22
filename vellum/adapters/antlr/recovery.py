@@ -47,6 +47,8 @@ class StatementRecovery(DefaultErrorStrategy):
 
     def singleTokenDeletion(self, recognizer):  # noqa: N802
         stream = recognizer.getTokenStream()
+        if _starts_statement(stream, stream.LT(1)):
+            return None
         if stream.LA(2) != Token.EOF and _starts_statement(stream, stream.LT(2)):
             return None
         return super().singleTokenDeletion(recognizer)
