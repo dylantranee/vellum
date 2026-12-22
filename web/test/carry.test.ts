@@ -1,5 +1,3 @@
-// "Open the playground" on the landing page carries the hero editor's edited text
-// (or an example's source) into the playground through the share link.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { playgroundHref } from "../src/landing/carry.ts";

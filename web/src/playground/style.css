@@ -207,7 +207,7 @@ button {
   flex-direction: column;
 }
 
-/* On a desktop the status bar is the card's foot, below the problems (L1);
+/* On a desktop the status bar is the card's foot, below the problems;
    on a phone it stays in the editor card. */
 @media (min-width: 600px) and (min-height: 500px) {
   .editor-pane { display: contents; }
@@ -219,7 +219,6 @@ button {
   min-height: 0;
 }
 
-/* The file tab: a strip on top of the editor card with the open file's name. */
 .file-tabs {
   flex: none;
   display: flex;
@@ -282,7 +281,6 @@ button {
 
 .file-rename .file-ext { color: var(--muted); }
 
-/* The status bar: the cursor position at the foot of the editor. */
 .editor-status {
   flex: none;
   display: flex;
@@ -326,7 +324,6 @@ button {
   font-weight: 600;
 }
 
-/* Server unreachable: a line at the foot of the editor */
 .offline-line {
   display: none;
   flex: none;
@@ -381,7 +378,6 @@ body[data-view="offline"] .offline-line { display: flex; }
 .is-resizing { cursor: col-resize; user-select: none; }
 .is-resizing .sheet-viewport { pointer-events: none; }
 
-/* The drawing, on the ground to the right of the editor */
 .sheet {
   position: fixed;
   z-index: 1;
@@ -475,7 +471,6 @@ body[data-views] .sheet .render-mark { top: calc(var(--edge) + 50px); }
   font-size: 13px;
 }
 
-/* Zoom, bottom right */
 .tools {
   position: fixed;
   z-index: 3;
@@ -486,7 +481,6 @@ body[data-views] .sheet .render-mark { top: calc(var(--edge) + 50px); }
   gap: 6px;
 }
 
-/* Share at the right end of the file tab strip, then "Copied" in green for two seconds. */
 #share {
   display: inline-grid;
   align-self: center;
@@ -614,7 +608,6 @@ body[data-views] .sheet .render-mark { top: calc(var(--edge) + 50px); }
 
 .status { margin: 0; }
 
-/* Nothing to draw yet: Vel and one button, centred on the drawing's ground */
 .empty-state {
   position: absolute;
   left: 50%;
@@ -646,11 +639,9 @@ body[data-view="empty"] .empty-state { display: flex; }
 .vel-cheek { fill: var(--blush); opacity: 0.75; }
 .vel-smile { fill: none; stroke: var(--ink); stroke-linecap: round; }
 
-/* The red dot on Code (phones): an error or an unreachable server */
 .code-dot { display: none; width: 7px; height: 7px; }
 body[data-code-dot] .code-dot { display: inline-block; }
 
-/* The syntax panel, beside the editor and over the drawing */
 .cheatsheet {
   position: fixed;
   z-index: 4;
@@ -758,7 +749,7 @@ body[data-code-dot] .code-dot { display: inline-block; }
   .sheet-canvas { transition: none; }
 }
 
-/* Presenting: the drawing, its tabs and Exit. !important beats the width split.ts sets inline. */
+/* !important beats the width split.ts sets inline. */
 .present-exit {
   position: fixed;
   z-index: 4;

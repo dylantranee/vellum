@@ -40,7 +40,6 @@ function edgeKey(el: Element): string {
   return `${el.getAttribute("data-from")}->${el.getAttribute("data-to")}`;
 }
 
-// S3: the boundary, then each box, then the arrows with their labels.
 function schedulePlay(svg: SVGSVGElement): void {
   const set = (el: Element, ms: number): void => (el as SVGElement).style.setProperty("--play", `${ms}ms`);
   const boxes = [...svg.querySelectorAll("[data-id]:not(.vellum-boundary)")];

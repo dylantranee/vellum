@@ -18,7 +18,6 @@ export interface ViewState {
   exportEnabled: boolean;
   /** The red dot on Code (phones), and why it is there. */
   codeDot: "error" | "offline" | null;
-  /** The last good drawing is shown dimmed. */
   drawingDimmed: boolean;
   errorCount: number;
   /** The new error count when it changed, for the live region; otherwise null. */

@@ -16,7 +16,6 @@
   outline-offset: 1px;
 }
 
-/* The nav pill: wordmark, Playground, Docs, GitHub (partials/nav.html.j2). */
 .site-nav {
   display: flex;
   align-items: center;

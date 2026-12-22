@@ -13,7 +13,6 @@ const MENU_EDGE = 12;
 export interface ViewTabs {
   /** Show `tabs` with the drawing `open` selected; no tabs hides the pill. */
   show(tabs: readonly ViewTab[], open: string): void;
-  /** The tab of the open drawing. */
   readonly selected: HTMLElement | null;
 }
 

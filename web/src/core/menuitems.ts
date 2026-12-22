@@ -3,7 +3,7 @@
 
 const KEEP_OPEN = new Set(["copy-png", "copy-svg", "share"]);
 
-/** Whether choosing the item named `action` (its id or data-action) leaves its menu open. */
+/** `action` is the item's id or data-action. */
 export function keepsMenuOpen(action: string): boolean {
   return KEEP_OPEN.has(action);
 }

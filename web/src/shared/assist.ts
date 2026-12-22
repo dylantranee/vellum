@@ -86,7 +86,6 @@ const hovered = StateField.define({
   provide: (field) => EditorView.decorations.from(field),
 });
 
-/** The declaration tooltip for the id at `pos`, anchored to that id. */
 function declarationTooltip(state: EditorState, pos: number, vocabulary: Vocabulary, lineWord: string, onShow?: (from: number, to: number) => void, onHide?: () => void): Tooltip | null {
   const text = state.doc.toString();
   const found = declarationAt(text, lexTokens(text), pos, vocabulary);

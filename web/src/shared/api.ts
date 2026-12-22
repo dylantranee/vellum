@@ -15,7 +15,6 @@ export interface AttributeReference {
   example: string | null;
 }
 
-/** The placement words, field by field as LanguageReference names them. */
 export interface PlacementReference {
   directions: string[];
   alignments: string[];
@@ -91,7 +90,6 @@ export interface SourceWarning {
 /** Counts of the compiled model, keyed by what they count. */
 export type DiagramSummary = Record<string, number>;
 
-/** One view's drawing. */
 export interface Drawing {
   key: string;
   label: string;

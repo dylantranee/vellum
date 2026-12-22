@@ -14,7 +14,6 @@ const sections = links
 let current: HTMLAnchorElement | null = null;
 
 function markCurrent(): void {
-  // A heading counts as reached once it is in the top third of the window.
   const line = window.innerHeight / 3;
   // Above the first heading (the intro) the first section counts.
   let reached: HTMLAnchorElement | null = sections[0]?.link ?? null;

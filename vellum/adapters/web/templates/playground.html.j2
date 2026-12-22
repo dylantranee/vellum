@@ -1,6 +1,5 @@
 {#- Page state lives on <body>: data-view (drawing|error|offline|empty),
-    data-layout (code|drawing, used on phones) and data-panel ("syntax" when open).
-    The build notice must work when the bundle (and its CSS) is missing. -#}
+    data-layout (code|drawing, used on phones) and data-panel ("syntax" when open). -#}
 {% extends "base.html.j2" %}
 {% from "partials/vel.html.j2" import vel_mark %}
 {% macro icon(d, size=16) -%}

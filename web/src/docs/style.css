@@ -1,4 +1,4 @@
-/* Docs and 404 styles (the 404 page loads this bundle's CSS too). */
+/* The 404 page loads this bundle's CSS too. */
 body {
   margin: 0;
   background: var(--ground);
@@ -22,8 +22,6 @@ body {
   background: var(--primary);
   color: var(--on-primary);
 }
-
-/* ---------- Docs: contents card beside the page, chips on a phone ---------- */
 
 [data-page="docs"] .site-nav { margin: 16px 0 0 16px; }
 
@@ -176,8 +174,6 @@ body {
   .table-scroll { margin: 0 -16px 12px; padding: 0 16px; }
   .reference table { min-width: 560px; }
 }
-
-/* ---------- 404: Vel beside the text, above it on a phone ---------- */
 
 [data-page="not-found"] .site-nav {
   position: absolute;

@@ -1,5 +1,5 @@
-{#- Every HTML page but the static 500 extends this (frozen contract, see the
-    redesign plan). Context on every page: request, version, repo_url, page.
+{#- Every HTML page but the static 500 extends this.
+    Context on every page: request, version, repo_url, page.
     Blocks: title (the page name, before " - Vellum"), assets (the page's bundle),
     body_attrs, nav, main, and body to replace the whole body. -#}
 {% from "partials/nav.html.j2" import site_nav %}

@@ -1,5 +1,3 @@
-// The build's manifest: each entry's logical name ("landing/main.js") mapped to
-// the content-hashed file esbuild wrote, relative to the output folder.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { manifest } from "../scripts/manifest.ts";

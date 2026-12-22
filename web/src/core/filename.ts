@@ -1,5 +1,3 @@
-// Pure: the file tab's name. Only the stem before ".c4" is renamed; ".c4" stays.
-
 export const EXTENSION = ".c4";
 
 // Characters no common file system allows in a name, and control characters.

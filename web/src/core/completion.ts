@@ -66,7 +66,6 @@ const indentOf = (text: string, pos: number): number => {
 const atLineStart = (text: string, pos: number): boolean =>
   /^[ \t]*$/.test(text.slice(text.lastIndexOf("\n", pos - 1) + 1, pos));
 
-/** The declared element ids, each with the tokens of its declaration. */
 function declarations(tokens: readonly Token[], v: Vocabulary): Map<string, Token[]> {
   const code = tokens.filter((t) => t.kind !== "comment");
   const found = new Map<string, Token[]>();
@@ -223,7 +222,6 @@ function viewLineWords(line: readonly Token[], scope: string | undefined, tokens
   return last.kind === "axis" ? placementWords(v) : morePlacement(line, v);
 }
 
-/** The completions at `pos`, or null when nothing fits. */
 export function completeAt(
   text: string,
   tokens: readonly Token[],

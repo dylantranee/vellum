@@ -37,9 +37,7 @@ const PHONE_GAP = 18;
 const PHONE_SIDE = 20;
 // A shared link carries only the source; it opens under this name.
 const SHARED_NAME = "diagram.c4";
-// "Copied" shows this long after Share or a copy.
 const COPIED_MS = 2000;
-// Arrow keys pan this far, and further with Shift.
 const PAN_STEP = 40;
 const PAN_FAR = 200;
 
@@ -179,7 +177,6 @@ const cheatSheet = createCheatSheet(byId("cheatsheet"), byId("syntax"), (open) =
   tabsBar.inert = open && window.matchMedia(SHORT_QUERY).matches;
 });
 
-// Code lines wrap on phones; the compartment switches it when the window changes.
 const wrapping = new Compartment();
 const wrap = (): ReturnType<Compartment["of"]> => wrapping.of(layout.phone.matches ? EditorView.lineWrapping : []);
 // The status bar's "Ln 12, Col 18" follows the main cursor; it is not announced.
@@ -255,21 +252,19 @@ const actions: Record<string, () => unknown> = {
 };
 for (const [id, action] of Object.entries(actions)) onClick(byId(id), action);
 
-// On phones the file actions, the examples, Docs and GitHub live in the More menu.
 for (const item of moreMenu.querySelectorAll<HTMLElement>("[data-action]")) {
   const action = actions[item.dataset.action ?? ""];
   if (action) onClick(item, action);
 }
 
-// An example replaces the source and the name as one undoable change.
 for (const item of [...examplesMenu.querySelectorAll<HTMLElement>("[data-example]"), ...moreMenu.querySelectorAll<HTMLElement>("[data-example]")]) {
   onClick(item, () => sourceFiles.loadExample(item.dataset.example ?? "").catch(() => show({ kind: "offline" })));
 }
 
 onClick(byId("load-example"), resetToExample);
 
-// Share, Copy PNG and Copy SVG. Each builds its
-// clipboard write inside the click, so Safari keeps the click's permission.
+// Each copy builds its clipboard write inside the click, so Safari keeps the
+// click's permission.
 const shareButton = byId("share");
 const shareIdle = required(shareButton, ".share-idle");
 const shareDone = required(shareButton, ".share-done");

@@ -29,12 +29,10 @@ const label = (key: string): string => {
 
 const alternatives = (value: Value): string => (Array.isArray(value) ? value.map(String).join(" | ") : String(value));
 
-/** One line of the panel: a word in bold and, after it, what may follow. */
 function row(name: string, value = ""): HTMLElement {
   return el("div", "cs-row", el("code", "cs-name", name), el("code", "cs-value", value));
 }
 
-/** An enum attribute lists its choices; a free-form one shows an example value. */
 const attributeRow = ({ name, choices, example }: AttributeReference): HTMLElement =>
   row(name, choices ? alternatives(choices) : (example ?? ""));
 

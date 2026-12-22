@@ -48,8 +48,6 @@ pre, code { font-variant-ligatures: none; }
   margin-top: 28px;
 }
 
-/* Header: transparent over the hero, white once the page scrolls ------------ */
-
 .site-header {
   position: sticky;
   top: 0;
@@ -371,7 +369,6 @@ pre, code { font-variant-ligatures: none; }
   overflow-x: auto;
 }
 
-/* What the playground does: a timeline of three clips */
 .timeline {
   position: relative;
   display: flex;
@@ -625,7 +622,6 @@ pre, code { font-variant-ligatures: none; }
 @keyframes pick { 0%, 40% { background: transparent; } 44%, 60% { background: var(--ground); } }
 @keyframes download { 0%, 58% { opacity: 0; transform: translate(-50%, -8px); } 64%, 88% { opacity: 1; transform: translate(-50%, 0); } 94%, 100% { opacity: 0; } }
 
-/* One model, every level: the code beside one drawing with a tab per view */
 .levels {
   display: grid;
   grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
@@ -674,7 +670,6 @@ pre, code { font-variant-ligatures: none; }
 .level-drawing { display: flex; align-items: center; justify-content: center; height: 100%; }
 .level-drawing svg { display: block; width: auto; max-width: 100%; height: auto; max-height: 100%; border-radius: 8px; }
 
-/* One row per diagram; the words and the drawing trade sides. */
 .examples { display: grid; gap: 72px; margin-top: 48px; }
 
 .example {

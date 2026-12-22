@@ -1,4 +1,3 @@
-// Pure: the `{ ... }` blocks of the source, for folding and the indent guide.
 import type { Token } from "./tokens.ts";
 
 export interface Block {
