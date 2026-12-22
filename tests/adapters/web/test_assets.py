@@ -115,3 +115,17 @@ def test_the_real_build_serves_every_file_a_page_links(client, path, logical):
         response = client.get(f"/static/dist/{link}")
         assert response.status_code == 200, link
         assert response.headers["cache-control"] == IMMUTABLE
+
+
+@pytest.mark.xfail(strict=True, reason="the manifest is read once at start-up")
+def test_a_rebuild_reaches_a_running_server(make_app, tmp_path):
+    dist = tmp_path / "dist"
+    client = TestClient(make_app(dist=dist))
+    assert "/static/dist/landing/main.js" in client.get("/").text
+
+    (dist / "landing").mkdir(parents=True)
+    (dist / "landing" / "main-REBUILT1.js").write_text("/* rebuilt */")
+    (dist / "manifest.json").write_text(json.dumps({**MANIFEST, "landing/main.js": "landing/main-REBUILT1.js"}))
+
+    assert "/static/dist/landing/main-REBUILT1.js" in client.get("/").text
+    assert client.get("/static/dist/landing/main-REBUILT1.js").headers["cache-control"] == IMMUTABLE
