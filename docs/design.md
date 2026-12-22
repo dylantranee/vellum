@@ -208,9 +208,9 @@ States:
   (E2). This one header deliberately breaks the no-counts rule. When the
   problems no longer fit, the list stops at a max height (about three and a
   half rows on a phone, four and a half on a desktop, so a cut row shows it
-  scrolls) and scrolls under the pinned header (E3). Only then is the header
-  a button with a chevron that collapses the list to the header alone,
-  giving the editor the space (E4); with fewer problems it is plain, since
+  scrolls) and scrolls under the pinned header (E3). From two problems the header
+  is a button with a chevron that collapses the list to the header alone,
+  giving the editor the space (E4, P0); with one problem it is plain, since
   collapsing one row gains nothing. A collapse lasts until the user expands
   the list or the errors are gone; the next errors open it expanded. The
   desktop does the same at the foot of the editor card.
@@ -268,7 +268,8 @@ The editor (playground only; the landing hero keeps the plain editor):
   leaving the field renames, Esc cancels; an empty stem or one with `/ \ : * ?
   " < > |` reverts. The name is what Save and the tab title use. A rename is
   not an edit, so Ctrl+Z leaves it alone.
-- Status bar (I2): "Ln 12, Col 18" at the foot of the editor card, columns in
+- Status bar (I2): "Ln 12, Col 18" at the foot of the card, below the
+  problems on a desktop (L1) and at the foot of the editor card on a phone; columns in
   characters as the compiler counts them; not a live region.
 - Gutter (I3, F1 and F3): line numbers with no tint, a 2 px divider in
   `--divider` 12 px after them, then a fold column with a drawn chevron. With a
