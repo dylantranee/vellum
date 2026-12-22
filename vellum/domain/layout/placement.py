@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from vellum.domain.layout.errors import BoundaryOverlap, NodeOverlap
+from vellum.domain.layout.errors import BoundaryOverlap, NodeOverlap, SystemOverlap
 from vellum.domain.layout.geometry import Rect
 from vellum.domain.layout.problem import (
     AbsoluteConstraint,
@@ -84,9 +84,11 @@ class _Solver:
 
 class PlacementSolver:
     def solve(self, problem: LayoutProblem) -> Placements:
-        """Raises ``NodeOverlap`` when two nodes intersect, and
-        ``BoundaryOverlap`` when a non-member intersects a boundary."""
+        """Raises ``NodeOverlap`` when two nodes intersect, ``BoundaryOverlap``
+        when a non-member intersects a boundary, and ``SystemOverlap`` when two
+        boundaries intersect."""
         solver = _Solver(problem)
+        placed = {n.id: n for n in problem.nodes}
         nodes = {n.id: solver.rect(n.id) for n in problem.nodes}
         ids = list(nodes)
         for j, later in enumerate(ids):
@@ -98,13 +100,26 @@ class PlacementSolver:
             for b in problem.boundaries
             if b.members
         }
-        for boundary in problem.boundaries:
-            area = boundaries.get(boundary.id)
-            if area is None:
-                continue
+
+        def moved(members: tuple[str, ...], area: Rect) -> str | None:
+            """The first placed member whose padded box reaches into ``area``."""
+            for m in members:
+                n = placed[m]
+                if (n.x or n.y) and _overlaps(_enclose([nodes[m]]), area):
+                    return m
+            return None
+
+        laid = [b for b in problem.boundaries if b.id in boundaries]
+        for j, boundary in enumerate(laid):
+            area = boundaries[boundary.id]
             for id, rect in nodes.items():
                 if id not in boundary.members and _overlaps(rect, area):
                     raise BoundaryOverlap(id, boundary.id)
+            for earlier in laid[:j]:
+                other = boundaries[earlier.id]
+                if _overlaps(area, other):
+                    at = moved(boundary.members, other) or moved(earlier.members, area)
+                    raise SystemOverlap(boundary.id, earlier.id, at)
         return Placements(nodes=nodes, boundaries=boundaries)
 
 

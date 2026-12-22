@@ -106,7 +106,6 @@ def test_a_non_member_just_outside_the_padding_is_fine():
     assert placed.nodes["p"].x == 180
 
 
-@pytest.mark.xfail(strict=True, reason="systems are not checked against each other")
 def test_two_overlapping_systems_are_a_system_overlap_at_the_member_that_moved():
     from vellum.domain.layout.errors import SystemOverlap
     from vellum.domain.layout.problem import LayoutBoundary

@@ -1,5 +1,6 @@
 import pytest
 
+
 def test_two_nodes_placed_on_top_of_each_other_are_reported_at_the_later_one(
     compile_diagram,
 ):
@@ -18,7 +19,6 @@ def test_two_nodes_placed_on_top_of_each_other_are_reported_at_the_later_one(
     assert (error.line, error.col) == (3, 8)
 
 
-@pytest.mark.xfail(strict=True, reason="systems are not checked against each other")
 def test_two_systems_whose_boundaries_overlap_are_reported_at_the_member_placed_there(
     compile_diagram,
 ):

@@ -113,8 +113,8 @@ def _place_warning(warning: RouteWarning, parsed: ParsedDiagram) -> DiagramWarni
 
 
 def _locate(error: LayoutError, parsed: ParsedDiagram) -> DiagramError:
-    """Map a layout error to the declaration of the first element it names."""
-    for id in error.element_ids:
+    """Map a layout error to the declaration of the element that caused it."""
+    for id in (error.at, *error.element_ids):
         span = parsed.spans.get(ElementId(id))
         if span is not None:
             col = span.col + 1

@@ -92,6 +92,7 @@ Layout errors:
 
 - two nodes that overlap
 - a person or container that is not a member of a system but overlaps its boundary
+- two systems whose boundaries overlap
 
 ## Relationships
 
