@@ -231,8 +231,8 @@ and one button.
 
 Desktop: a top-left pill with the wordmark, Open, "Download ▾", "Examples ▾"
 and "?"; the editor in a card on the left; the drawing on the ground to the
-right; the zoom pill (−, the Fit icon, +, then Present; no percentage, option Z8)
-at the bottom right. Docs and GitHub
+right; the zoom pill (−, the Fit icon, +; no percentage, option Z8) and Present in its
+own circle beside it (B1) at the bottom right. Docs and GitHub
 are not on the desktop playground: the wordmark leads home and the Syntax
 panel's "Read the full docs" leads to Docs (option N0; mocked and not chosen:
 both in the top-left pill, a separate pill at the top right, a More menu).
