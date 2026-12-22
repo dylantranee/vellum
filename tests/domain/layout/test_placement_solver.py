@@ -164,3 +164,41 @@ def test_a_boundary_that_grows_onto_an_unplaced_node_is_blamed_on_the_member_pla
 
     assert (caught.value.node, caught.value.boundary) == ("p", "s")
     assert caught.value.at == "a"
+
+
+@pytest.mark.xfail(strict=True, reason="a system with no members is not laid out")
+def test_a_system_with_no_members_fits_its_label_and_joins_the_row():
+    from vellum.domain.layout.geometry import Size
+    from vellum.domain.layout.problem import LayoutBoundary, TextBlock
+
+    label = TextBlock((), Size(90, 43))
+    problem = LayoutProblem(
+        nodes=(node("a", 100, 50),),
+        boundaries=(LayoutBoundary("s", members=(), text=label),),
+    )
+
+    boundaries = PlacementSolver().solve(problem).boundaries
+
+    # The label is inset 20px on every side: 130 x 83. It follows a (0..100)
+    # after the 80px root gap.
+    assert boundaries["s"] == Rect(180, 0, 130, 83)
+
+
+@pytest.mark.xfail(strict=True, reason="a system with no members is not laid out")
+def test_a_node_placed_onto_a_system_with_no_members_is_a_boundary_overlap():
+    from vellum.domain.layout.errors import BoundaryOverlap
+    from vellum.domain.layout.geometry import Size
+    from vellum.domain.layout.problem import LayoutBoundary, TextBlock
+
+    problem = LayoutProblem(
+        nodes=(
+            node("a", 100, 50),
+            node("p", 100, 50, x=DirectionalConstraint(Direction.RIGHT_OF, "a", 100)),
+        ),
+        boundaries=(LayoutBoundary("s", members=(), text=TextBlock((), Size(90, 43))),),
+    )
+
+    with pytest.raises(BoundaryOverlap) as caught:
+        PlacementSolver().solve(problem)
+
+    assert (caught.value.node, caught.value.boundary, caught.value.at) == ("p", "s", "p")
