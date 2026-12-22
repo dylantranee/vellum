@@ -24,6 +24,7 @@ from vellum.domain.layout.scene import Placements
 
 BOUNDARY_PADDING = 80.0
 ROOT_GAP = 80.0
+COLUMN_GAP = 230.0
 
 
 def _effective(node: LayoutNode, axis: Axis) -> AxisConstraint | None:
@@ -115,7 +116,10 @@ class _Solver:
         self.empty: dict[str, Rect] = {}
         self._new: list[str] = []
         self._settled: dict[str, Rect] = {}
-        row = [n.id for n in problem.nodes if n.x is None and n.y is None]
+        self._lay_columns()
+        row = [
+            n.id for n in problem.nodes if n.x is None and n.y is None and n.column is None
+        ]
         row.extend(self._empty_sizes)
         if not problem.grouped:
             self._lay_row(row)
@@ -161,6 +165,24 @@ class _Solver:
             )
             rects.update((id, self.empty.get(id) or self.rect(id)) for id in row)
             areas = self._nesting.enclose(rects)
+
+    def _lay_columns(self) -> None:
+        """Each column's boxes stacked around the line y = 0. A placed box keeps
+        its space there, so placing one moves no other."""
+        columns: dict[int, list[LayoutNode]] = {}
+        for n in self._nodes.values():
+            if n.column is not None:
+                columns.setdefault(n.column, []).append(n)
+        x = 0.0
+        for _, stack in sorted(columns.items()):
+            width = max(n.size.w for n in stack)
+            y = -(sum(n.size.h for n in stack) + ROOT_GAP * (len(stack) - 1)) / 2
+            for n in stack:
+                if n.x is None and n.y is None:
+                    self._resolved[(n.id, Axis.X)] = x + (width - n.size.w) / 2
+                    self._resolved[(n.id, Axis.Y)] = y
+                y += n.size.h + ROOT_GAP
+            x += width + COLUMN_GAP
 
     def _lay_row(
         self, ids: list[str], x: float = 0.0, y: float = 0.0, line_gap: float = 0.0
@@ -294,8 +316,11 @@ class PlacementSolver:
 
 
 def _ensure_supported(problem: LayoutProblem) -> None:
-    if any(n.column is not None for n in problem.nodes):
-        raise NotImplementedError("columns are not laid out yet")
+    targets = {getattr(c, "target", None) for n in problem.nodes for c in (n.x, n.y)}
+    if any(n.x or n.y for n in problem.nodes) and any(
+        n.column is not None and not (n.x or n.y) and n.id not in targets for n in problem.nodes
+    ):
+        raise NotImplementedError("an unplaced box with a column in a partly placed view")
 
 
 class _Grid:
