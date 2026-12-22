@@ -103,3 +103,22 @@ def test_a_file_with_one_view_is_written_to_a_file(tmp_path):
     assert main(["build", str(source), "-o", str(output)]) == 0
 
     assert output.read_text(encoding="utf-8").startswith("<svg")
+
+
+@pytest.mark.parametrize(
+    "views, pick",
+    [("", []), ("view context shop\n", []), (VIEWS, ["--view", "context-shop"])],
+    ids=["no view", "one view", "picked"],
+)
+def test_one_drawing_that_cannot_be_written_is_one_line_and_exits_2(tmp_path, capsys, views, pick):
+    source = tmp_path / "shop.c4"
+    source.write_text(SHOP + views, encoding="utf-8")
+    directory = tmp_path / "out"
+    directory.mkdir()
+
+    for output, reason in [
+        (directory, "Is a directory"),
+        (tmp_path / "missing" / "x.svg", "No such file or directory"),
+    ]:
+        assert main(["build", str(source), *pick, "-o", str(output)]) == 2
+        assert capsys.readouterr().err == f"vellum: cannot write {output}: {reason}\n"

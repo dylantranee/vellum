@@ -124,8 +124,11 @@ def _build(
     [drawing] = drawings
     if output is None:
         out.write(drawing.svg)
-    else:
+        return 0
+    try:
         output.write_text(drawing.svg, encoding="utf-8")
+    except OSError as e:
+        return _cannot_write(output, e, err)
     return 0
 
 
@@ -156,6 +159,10 @@ def _write_all(drawings: tuple[Drawing, ...], directory: Path, stem: str, err: T
         for drawing in drawings:
             (directory / f"{stem}-{drawing.key}.svg").write_text(drawing.svg, encoding="utf-8")
     except OSError as e:
-        print(f"vellum: cannot write {directory}: {e.strerror}", file=err)
-        return 2
+        return _cannot_write(directory, e, err)
     return 0
+
+
+def _cannot_write(output: Path, error: OSError, err: TextIO) -> int:
+    print(f"vellum: cannot write {output}: {error.strerror}", file=err)
+    return 2

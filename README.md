@@ -86,7 +86,7 @@ Warnings (for example, an arrow that has to cross an element) are printed as
 source line, and do not stop the build.
 
 Exit codes: `0` success (warnings allowed), `1` errors in the source, `2` the
-file could not be read, the directory could not be written, or the view was not
+file could not be read, the output could not be written, or the view was not
 picked or does not exist.
 
 ## Web
