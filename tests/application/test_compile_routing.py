@@ -108,3 +108,29 @@ def test_canvas_contains_every_label(compile_diagram):
     x, y, w, h = label_rect(doc.labels()["a->b"])
     assert x + w <= float(doc.root.get("width"))
     assert y + h <= float(doc.root.get("height"))
+
+
+def _runs_through(points, box) -> bool:
+    return any(
+        min(p[0], q[0]) < box.right
+        and max(p[0], q[0]) > box.x
+        and min(p[1], q[1]) < box.bottom
+        and max(p[1], q[1]) > box.y
+        for p, q in zip(points, points[1:])
+    )
+
+
+@pytest.mark.xfail(strict=True, reason="forced sides run through the boxes")
+def test_forced_sides_facing_away_route_around_both_boxes(compile_diagram):
+    result = compile_diagram.execute(
+        'person a "A"\nperson b "B" right-of a\na -> b "x" from=left to=right\n'
+    )
+
+    assert result.warnings == ()
+    doc = parse_svg(result.svg)
+    [edge] = doc.edges()
+    a, b = doc.node("a"), doc.node("b")
+    assert _on_left(edge.points[0], a)
+    assert _on_right(edge.points[-1], b)
+    assert not _runs_through(edge.points, a)
+    assert not _runs_through(edge.points, b)
