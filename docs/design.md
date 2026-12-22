@@ -131,12 +131,13 @@ Sections, in order:
    the real example, in a panel that scrolls, and it draws exactly the three
    drawings (this replaced LP2c's smaller file). On a phone the code stacks
    above the drawing.
-5. A diagram for every question (EX2): four cards, two by two, titled System
+5. A diagram at each scope (FK2): a row for each kind, titled System
    Landscape Diagram, System Context Diagram, Container Diagram and Component Diagram,
    with a line on what each shows. The tabs keep the short names. The drawings are
-   Online shop, Newsletter, Online shop and MangaHub, each real compiler output. A card opens the playground
+   Online shop, Newsletter, Online shop and MangaHub, each real compiler output. The words and the drawing
+   trade sides from row to row, and stack on a phone. A row opens the playground
    on the drawing it shows. Not chosen: the same four as a list beside one drawing
-   (SP2).
+   (SP2, FK1), four cards (EX2), close-ups (FK3) and cards of different sizes (FK4).
 6. How Vellum differs: "Other diagram-as-code tools draw C4 too. Vellum
    places each element where you say." (LC2), then a two-row
    table, checked against each tool's documentation on 21 December 2026:

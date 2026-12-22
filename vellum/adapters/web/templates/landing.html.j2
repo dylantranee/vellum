@@ -191,13 +191,12 @@
 </section>
 
 <section id="examples" class="section">
-  <h2>A diagram for every question</h2>
+  <h2>A diagram at each scope</h2>
   <div class="examples">
     {%- for example in examples %}
     <a class="example" href="/playground" data-carry="{{ example.stem }}" data-view="{{ example.view }}">
+      <span class="example-words"><span class="example-title">{{ example.title }}</span><span class="example-text">{{ example.text }}</span></span>
       <span class="example-drawing" aria-hidden="true">{{ drawing(example.svg, example.stem ~ "-" ~ example.view) }}</span>
-      <span class="example-title">{{ example.title }}</span>
-      <span class="example-text">{{ example.text }}</span>
     </a>
     {%- endfor %}
   </div>
