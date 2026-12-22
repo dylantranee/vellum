@@ -197,7 +197,7 @@ def test_the_sections_come_in_the_design_order(page):
         "How it works",
         "What the playground does for you",
         "One model, every level",
-        "A diagram at each scope",
+        "A diagram for each scope",
         "How Vellum differs",
         "Mistakes in plain words",
         "Run it on your machine",
@@ -322,7 +322,7 @@ def test_the_cards_show_every_kind_of_diagram_and_say_what_it_is_for(page):
     section = page.find("section", id="examples")
     cards = section.find_all(cls="example")
 
-    assert section.find("h2").words() == "A diagram at each scope"
+    assert section.find("h2").words() == "A diagram for each scope"
     assert [(c.find(cls="example-title").words(), c.find(cls="example-text").words()) for c in cards] == [
         ("System Landscape Diagram", "Every person and system, and how they connect."),
         ("System Context Diagram", "One system, the people who use it and the systems it talks to."),

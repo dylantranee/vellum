@@ -131,7 +131,7 @@ Sections, in order:
    the real example, in a panel that scrolls, and it draws exactly the three
    drawings (this replaced LP2c's smaller file). On a phone the code stacks
    above the drawing.
-5. A diagram at each scope (FK2): a row for each kind, titled System
+5. A diagram for each scope (FK2): a row for each kind, titled System
    Landscape Diagram, System Context Diagram, Container Diagram and Component Diagram,
    with a line on what each shows. The tabs keep the short names. The drawings are
    Online shop, Newsletter, Online shop and MangaHub, each real compiler output. The words and the drawing
