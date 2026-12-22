@@ -257,8 +257,10 @@ The label is the description followed by `[tech]`. It is wrapped to at most
 It is placed on the longest segment, moved aside if it would cover a node or an
 earlier label, and drawn on a white background. A label never sits across a
 boundary line: when an arrow crosses the boundary, the label goes on the
-part of the segment on the source side, so arrows from persons keep their
-labels outside the system. An arrow may run through a boundary's own name; Vellum
+part of the segment on the source side. The label of an arrow from a person that
+crosses a boundary stays outside it, on the longest part of the arrow there. With
+no room for it there, it goes inside, and Vellum prints a warning if one of the
+two boxes is placed. An arrow may run through a boundary's own name; Vellum
 does not route around it.
 
 ## When errors are reported

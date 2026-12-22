@@ -194,15 +194,29 @@ def _grown(rect: Rect, by: float) -> Rect:
     return Rect(rect.x - by, rect.y - by, rect.w + 2 * by, rect.h + 2 * by)
 
 
-def _straddles(rect: Rect, area: Rect) -> bool:
-    """Whether ``rect`` lies across ``area``'s outline: overlapping it, not inside it."""
-    inside = (
+def _inside(rect: Rect, area: Rect) -> bool:
+    return (
         area.left <= rect.left
         and rect.right <= area.right
         and area.top <= rect.top
         and rect.bottom <= area.bottom
     )
-    return overlaps(rect, area) and not inside
+
+
+def _straddles(rect: Rect, area: Rect) -> bool:
+    """Whether ``rect`` lies across ``area``'s outline: overlapping it, not inside it."""
+    return overlaps(rect, area) and not _inside(rect, area)
+
+
+def _length(p: Point, q: Point) -> float:
+    return abs(q.x - p.x) + abs(q.y - p.y)
+
+
+def _holds(area: Rect, piece: tuple[Point, Point]) -> bool:
+    """Whether the middle of ``piece``, which crosses no boundary line, is in ``area``."""
+    (p, q) = piece
+    x, y = (p.x + q.x) / 2, (p.y + q.y) / 2
+    return area.left < x < area.right and area.top < y < area.bottom
 
 
 def _pieces(p: Point, q: Point, boundaries: Sequence[Rect]) -> list[tuple[Point, Point]]:
@@ -246,6 +260,7 @@ class OrthogonalRouter:
         the column of the placed ones; one that is missing is a box without a column."""
         shapes = {n.id: n.shape for n in nodes}
         columns = {n.id: n.column for n in nodes if n.column is not None}
+        by_hand = {n.id for n in nodes if n.x or n.y}
         bodies = {id: _body(rect, shapes.get(id, "box")) for id, rect in placed.items()}
         obstacles = Grid()
         taken = Grid()
@@ -305,7 +320,22 @@ class OrthogonalRouter:
                 )
             label = None
             if edge.label:
-                label, clear = self._place_label(edge, points, taken, boundaries, part)
+                label = None
+                if shapes.get(edge.source) == "person":
+                    crossed_areas = [
+                        area for area in boundaries if _inside(a, area) != _inside(b, area)
+                    ]
+                    if crossed_areas:
+                        label = self._label_outside(edge, points, taken, boundaries, crossed_areas)
+                        if label is None and {edge.source, edge.target} & by_hand:
+                            message = (
+                                "no room outside the boundary for the label of"
+                                f" {edge.source} -> {edge.target}"
+                            )
+                            warnings.append(RouteWarning(message, i))
+                clear = True
+                if label is None:
+                    label, clear = self._place_label(edge, points, taken, boundaries, part)
                 taken.add(edge.label, label.rect)
                 if not clear:
                     arrow = f"{edge.source} -> {edge.target}"
@@ -322,6 +352,47 @@ class OrthogonalRouter:
             routes.append(Route(edge.source, edge.target, points, label))
         return Routes(routes=tuple(routes), warnings=tuple(warnings))
 
+    def _label_outside(
+        self,
+        edge: LayoutEdge,
+        points: Sequence[Point],
+        taken: Grid,
+        boundaries: Sequence[Rect],
+        crossed: Sequence[Rect],
+    ) -> PlacedLabel | None:
+        """The label on the longest part of the path that is outside every
+        boundary in ``crossed`` and has a clear slot, if any."""
+        parts = [
+            piece
+            for p, q in zip(points, points[1:])
+            for piece in _pieces(p, q, boundaries)
+            if not any(_holds(area, piece) for area in crossed)
+        ]
+        for p, q in sorted(parts, key=lambda s: -_length(*s)):
+            cut = q not in points and (p not in points or p == points[0])
+            label = self._clear_slot(edge, p, q, cut, taken, boundaries)
+            if label is not None and not any(overlaps(label.rect, area) for area in crossed):
+                return label
+        return None
+
+    def _clear_slot(
+        self,
+        edge: LayoutEdge,
+        p: Point,
+        q: Point,
+        cut: bool,
+        taken: Grid,
+        boundaries: Sequence[Rect],
+    ) -> PlacedLabel | None:
+        block, candidates = self._label_slots(edge, p, q, cut)
+        for rect in candidates:
+            background = _grown(rect, LABEL_PADDING)
+            if not taken.hits(rect) and not any(
+                _straddles(background, area) for area in boundaries
+            ):
+                return PlacedLabel(rect, block)
+        return None
+
     def _place_label(
         self,
         edge: LayoutEdge,
@@ -333,23 +404,18 @@ class OrthogonalRouter:
         """The label, on ``part`` or else on the longest segment, and whether it found a slot clear of what is ``taken``
         (nodes and labels placed before it) that straddles no boundary line."""
         p, q = part or max(
-            zip(points, points[1:]), key=lambda s: abs(s[1].x - s[0].x) + abs(s[1].y - s[0].y)
+            zip(points, points[1:]), key=lambda s: _length(*s)
         )
         # Boundary lines cut the segment into pieces; try them from the source
         # side on, so an arrow from a person keeps its label outside the system.
         pieces = _pieces(p, q, boundaries)
         for a, b in pieces:
             cut = b != q and (a != p or p == points[0])
-            block, candidates = self._label_slots(edge, a, b, cut)
-            for rect in candidates:
-                background = _grown(rect, LABEL_PADDING)
-                if not taken.hits(rect) and not any(
-                    _straddles(background, area) for area in boundaries
-                ):
-                    return PlacedLabel(rect, block), True
-        if len(pieces) > 1:
-            # No piece has a clear slot: centre on the whole segment.
-            block, candidates = self._label_slots(edge, p, q)
+            label = self._clear_slot(edge, a, b, cut, taken, boundaries)
+            if label is not None:
+                return label, True
+        # No piece has a clear slot: centre on the whole segment.
+        block, candidates = self._label_slots(edge, p, q)
         return PlacedLabel(candidates[0], block), False
 
     def _label_slots(
@@ -357,7 +423,7 @@ class OrthogonalRouter:
     ) -> tuple[TextBlock, tuple[Rect, ...]]:
         """The wrapped label for segment ``p``-``q`` and its slots, best first.
         A ``cut`` segment ends at a boundary line and holds no arrowhead or bend."""
-        length = abs(q.x - p.x) + abs(q.y - p.y)
+        length = _length(p, q)
         # A label lies across a vertical segment, so only a horizontal one
         # bounds its width. Round away float noise (358.9 - 158.9 != 200).
         horizontal = p.y == q.y
