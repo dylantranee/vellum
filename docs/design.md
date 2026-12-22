@@ -163,14 +163,14 @@ Motion below the hero, between pages and while loading (picked 22 December
 - E3: the How it works steps and the example cards appear one after another,
   each step quick.
 - E4: the example drawings scale up slightly as they enter; text does not.
-- T2: a cross-document fade between the landing page, playground and docs;
-  browsers without view transitions load the page plainly.
-- L2: the playground shows its frame and editor at once and the drawing fills
-  in (as today).
+- Pages load plainly, with no fade between them (T2 was tried in a demo and
+  dropped on 22 December 2026 as feeling slow).
+- L2: the playground shows its frame and editor at once and the drawing
+  appears when ready, without a fade (as today).
 - L5 with L7: while a new drawing renders the old one stays; an indicator
   shows only when a render is slow.
 - Skipped: parallax, pinned scrollytelling, blur-in, text wipes, slide-in,
-  a page with no motion, plain loads without a fade, a client router, a top
+  a page with no motion, a cross-document fade, a client router, a top
   progress bar, a blank page until ready, a centred spinner, skeletons and a
   spinner on every render.
 
