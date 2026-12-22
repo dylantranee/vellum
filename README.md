@@ -1,6 +1,6 @@
 # Vellum
 
-Try it at https://vellum-production-7e546254.up.railway.app
+Try it at https://vellum-c4.up.railway.app
 
 Vellum is a small declarative language for C4 context, container and component
 diagrams, compiled to SVG.
