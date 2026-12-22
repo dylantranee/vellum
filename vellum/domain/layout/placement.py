@@ -138,6 +138,11 @@ class _Solver:
             n.id for n in problem.nodes if n.x is None and n.y is None and n.column is None
         ]
         row.extend(self._empty_sizes)
+        if problem.beside is not None and not any(n.x or n.y for n in problem.nodes):
+            others = [id for id in row if id not in problem.beside]
+            if others:
+                self._lay_beside(problem.beside, others, problem.grouped)
+                return
         if not problem.grouped:
             self._lay_row(row)
             return
@@ -182,6 +187,29 @@ class _Solver:
             )
             rects.update((id, self.empty.get(id) or self.rect(id)) for id in row)
             areas = self._nesting.enclose(rects)
+
+    def _lay_beside(self, stack: tuple[str, ...], row: list[str], grouped: bool) -> None:
+        """``stack`` in a column and ``row`` to its right, by the middle, level with
+        the first of the column."""
+        if grouped:
+            row = self._nesting.grouped(row)
+        width = max((self._nodes[id].size.w for id in stack), default=0.0)
+        y = 0.0
+        for n, id in enumerate(stack):
+            node = self._nodes[id]
+            y = y if n else -_middle(node)
+            self._resolved[(id, Axis.X)] = (width - node.size.w) / 2
+            self._resolved[(id, Axis.Y)] = y
+            y += node.size.h + ROOT_GAP
+        lines = len(self._nesting.around(row[0]))
+        x = width + ROOT_GAP + lines * BOUNDARY_PADDING if stack else 0.0
+        self._lay_row(row, x=x, line_gap=BOUNDARY_PADDING if grouped else 0.0)
+        for id in row:
+            if id in self._nodes:
+                self._resolved[(id, Axis.Y)] = -_middle(self._nodes[id])
+            else:
+                rect = self.empty[id]
+                self.empty[id] = Rect(rect.x, -rect.h / 2, rect.w, rect.h)
 
     def _lay_columns(self) -> None:
         """Each column's unplaced boxes stacked around the line y = 0, level with

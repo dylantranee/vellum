@@ -206,6 +206,13 @@ def _column(box: ShownBox, view: values.ViewId | None) -> int | None:
     return 1 if box.element.id == view.scope else 2
 
 
+def _beside(projection: Projection) -> tuple[str, ...] | None:
+    """The people, in a file with no view and in a view of what is inside something."""
+    if projection.view is not None and not projection.view.kind.draws_boundary:
+        return None
+    return tuple(b.element.id.value for b in projection.boxes if isinstance(b.element, Person))
+
+
 def _boundary(boundary: ShownBoundary, text: TextLayout) -> LayoutBoundary:
     element = boundary.element
     if isinstance(element, Container):
@@ -259,6 +266,7 @@ def to_layout_problem(projection: Projection, text: TextLayout) -> LayoutProblem
         ),
         edges=tuple(_edge(arrow) for arrow in projection.arrows),
         grouped=projection.view is not None,
+        beside=_beside(projection),
     )
 
 

@@ -164,9 +164,13 @@ class LayoutProblem:
     80 px per boundary line crossed, and once some nodes are placed, those that
     nothing is placed against go below all the placed ones. Without it the row
     is every such node in order, from the origin.
+
+    ``beside`` are the nodes that stand in a column left of the row when no node is
+    placed, with the row level with the first of them; None keeps them in the row.
     """
 
     nodes: tuple[LayoutNode, ...]
     boundaries: tuple[LayoutBoundary, ...] = ()
     edges: tuple[LayoutEdge, ...] = ()
     grouped: bool = False
+    beside: tuple[str, ...] | None = None

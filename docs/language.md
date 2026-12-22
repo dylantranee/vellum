@@ -204,7 +204,10 @@ Rules:
 
 Elements with no constraint at all go here:
 
-- In a file with no view, left to right in one row.
+- In a file with no view, or in a `containers` or `components` view, when nothing
+  is placed: people in a column on the left, 80 px apart, and everything else left
+  to right in one row, lined up by the middle with the first person.
+- In a file with no view where something is placed, left to right in one row.
 - In a `context` view, in three columns 230 px apart: people on the left, the
   scope in the middle, everything else on the right. Each column is stacked 80 px
   apart and centred on the same line. When the left and the right hold as many
