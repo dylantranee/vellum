@@ -1,14 +1,17 @@
 // Online shop: every system in the landscape, then the shop itself.
 person customer "Customer" desc="Orders shoes online."
-person agent "Support agent" desc="Answers customer questions."
 
-system shop "Online shop" desc="Shows shoes and takes orders." {
-  container web "Storefront" tech="Next.js" shape=browser desc="Shows the catalogue and the cart."
-  container orders "Order API" tech="Python, FastAPI" desc="Prices carts and tracks orders."
-  container db "Order database" tech="PostgreSQL" shape=database desc="Stores orders and customers."
+group "Shoe company" {
+  person agent "Support agent" desc="Answers customer questions."
+  system desk "Support desk" desc="Collects questions and refunds."
+  system shop "Online shop" desc="Shows shoes and takes orders." {
+    container web "Storefront" tech="Next.js" shape=browser desc="Shows the catalogue and the cart."
+    container orders "Order API" tech="Python, FastAPI" desc="Prices carts and tracks orders."
+    container db "Order database" tech="PostgreSQL" shape=database desc="Stores orders and customers."
+  }
+  system warehouse "Warehouse" desc="Tracks stock and packs orders."
 }
-system warehouse "Warehouse" desc="Tracks stock and packs orders."
-system desk "Support desk" desc="Collects questions and refunds."
+
 system stripe "Stripe" desc="Takes card payments."
 system courier "DHL" desc="Delivers parcels."
 
@@ -22,12 +25,13 @@ desk -> orders "Looks up orders in" tech="HTTPS"
 warehouse -> courier "Books parcels with" tech="HTTPS"
 
 view landscape {
-  shop right-of customer gap=230
-  stripe right-of shop gap=230
-  agent below customer gap=80
-  desk x: align-center shop  y: align-middle agent
-  warehouse x: align-center stripe  y: align-middle agent
-  courier right-of warehouse gap=190
+  shop below customer gap=300
+  warehouse below shop gap=130
+  agent x: left-of shop gap=230  y: align-middle shop
+  desk x: align-center agent  y: align-middle warehouse
+  stripe right-of shop gap=340
+  courier x: align-center stripe  y: align-middle warehouse
+  desk -> shop from=right to=left
 }
 view context shop
 view containers shop {

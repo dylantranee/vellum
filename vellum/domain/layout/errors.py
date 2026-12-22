@@ -3,6 +3,11 @@
 from __future__ import annotations
 
 
+def _named(id: str) -> str:
+    """``id`` in quotes; a group's is its name in quotes already."""
+    return id if id.startswith('"') else f"'{id}'"
+
+
 class LayoutError(Exception):
     """``at`` is the element whose placement caused the error."""
 
@@ -14,7 +19,7 @@ class LayoutError(Exception):
 
 class BoundaryOverlap(LayoutError):
     """A node that is not inside ``boundary`` intersects it. ``kind`` is the
-    boundary's own word, "system" or "container". ``grown_by`` is an unplaced
+    boundary's own word, "system", "container" or "group". ``grown_by`` is an unplaced
     member without which the boundary would not reach the node."""
 
     def __init__(
@@ -26,7 +31,7 @@ class BoundaryOverlap(LayoutError):
         *,
         grown_by: str | None = None,
     ) -> None:
-        message = f"'{node}' overlaps {kind} '{boundary}'"
+        message = f"'{node}' overlaps {kind} {_named(boundary)}"
         if grown_by is not None:
             message += f", which grew to hold '{grown_by}'"
         super().__init__(message, (node, boundary), at or node)
@@ -42,7 +47,7 @@ class BoundariesOverlap(LayoutError):
         self, boundary: str, kind: str, other: str, other_kind: str, at: str | None = None
     ) -> None:
         super().__init__(
-            f"{kind} '{boundary}' overlaps {other_kind} '{other}'",
+            f"{kind} {_named(boundary)} overlaps {other_kind} {_named(other)}",
             (boundary, other),
             at or boundary,
         )

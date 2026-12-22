@@ -33,7 +33,7 @@ from vellum.domain.layout.problem import (
 )
 from vellum.domain.model import values
 from vellum.domain.model.entities import Component, Container, Person
-from vellum.domain.model.projection import Projection, ShownArrow, ShownBoundary, ShownBox
+from vellum.domain.model.projection import Projection, ShownArrow, ShownBoundary, ShownBox, ShownGroup
 
 NAME_SIZE = 20.0
 META_SIZE = 13.0
@@ -48,21 +48,23 @@ PERSON_COLOR = "#3b7a1e"
 CONTAINER_COLOR = "#2f62b8"
 SYSTEM_COLOR = "#2f62b8"
 COMPONENT_COLOR = "#2f62b8"
+GROUP_COLOR = "#444444"
 EXTERNAL_COLORS = ("#b35900", "#b8152f", "#7a3e9d", "#0b7285", "#b0247a", "#7a5230")
 
 
 def _text_block(
     text: TextLayout,
     name: str,
-    meta: str,
+    meta: str | None,
     description: str | None,
     wrap: float = DESC_WRAP,
 ) -> tuple[TextBlock, float]:
     """Return the block and its widest line."""
     rows: list[tuple[str, str, float, bool]] = [
         (name, "name", NAME_SIZE, True),
-        (meta, "meta", META_SIZE, False),
     ]
+    if meta is not None:
+        rows.append((meta, "meta", META_SIZE, False))
     if description:
         for line in wrap_in_company(text, description, wrap, DESC_SIZE):
             rows.append((line, "desc", DESC_SIZE, False))
@@ -222,6 +224,17 @@ def _boundary(boundary: ShownBoundary, text: TextLayout) -> LayoutBoundary:
     )
 
 
+def _group(group: ShownGroup, text: TextLayout) -> LayoutBoundary:
+    block, _ = _text_block(text, group.name.value, None, None)
+    return LayoutBoundary(
+        id=f'"{group.name.value}"',
+        members=tuple(m.value for m in group.members),
+        color=GROUP_COLOR,
+        text=block,
+        kind="group",
+    )
+
+
 def _edge(arrow: ShownArrow) -> LayoutEdge:
     return LayoutEdge(
         source=arrow.source.value,
@@ -240,7 +253,10 @@ def to_layout_problem(projection: Projection, text: TextLayout) -> LayoutProblem
             replace(_node(box, text, floor), column=_column(box, projection.view))
             for box in projection.boxes
         ),
-        boundaries=tuple(_boundary(b, text) for b in projection.boundaries),
+        boundaries=(
+            *(_boundary(b, text) for b in projection.boundaries),
+            *(_group(g, text) for g in projection.groups),
+        ),
         edges=tuple(_edge(arrow) for arrow in projection.arrows),
         grouped=projection.view is not None,
     )

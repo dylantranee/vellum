@@ -31,6 +31,7 @@ the playground can highlight them.
 | container | `container ID "Name" (attribute \| placement)* { component* }` (the block is optional) |
 | component | `component ID "Name" attribute*`, inside a container |
 | system | `system ID "Name" attribute* { container* }` (the block is optional) |
+| group | `group "Name" { (person \| system)* }` |
 | relationship | `SOURCE -> TARGET "Description" attribute*` |
 | view | `view KIND SCOPE { line* }` (the block is optional) |
 
@@ -41,7 +42,7 @@ statement refers to must be declared somewhere in the file, before or after
 that statement. A container written inside a `system { ... }` block belongs to
 that system and is drawn inside its boundary. A component belongs to the
 container whose block it is written in, and is drawn only in a view of that
-container. `person`, `container`, `component`, `system`, `theme`, `view` and
+container. `person`, `container`, `component`, `system`, `group`, `theme`, `view` and
 `hide` are keywords, so none of them can be an id.
 
 ## Attributes
@@ -61,6 +62,24 @@ a valid color. Anything else is an error with a suggestion.
 | `color` | person, container, component, system, theme | `#rgb` or `#rrggbb` | Stroke and text color |
 | `from` | relationship | `top`, `bottom`, `left`, `right` | Side of the source the arrow leaves |
 | `to` | relationship | `top`, `bottom`, `left`, `right` | Side of the target the arrow enters |
+
+## Groups
+
+A group says which people and systems belong together, such as those of one
+company:
+
+```
+group "Shoe company" {
+  person agent "Support agent"
+  system shop "Online shop" { container web "Storefront" }
+}
+```
+
+A `landscape` view draws it as a dotted box around its members, 80 px from them,
+with its name at the bottom left. No other drawing shows it, and Vellum prints a
+warning when the file has no `landscape` view. A person or system is in at most
+one group, and a group cannot hold another. Its name is not an id: nothing refers
+to it, and it takes no attributes. A box that is not in a group cannot overlap it.
 
 ## Themes
 
@@ -202,8 +221,8 @@ Elements with no constraint at all go here:
 Layout errors:
 
 - two nodes that overlap
-- a node that is not inside a boundary but overlaps it
-- two boundaries that overlap, neither inside the other
+- a node that is not inside a boundary or group but overlaps it
+- two boundaries or groups that overlap, neither inside the other
 
 A layout error is reported at the element whose placement caused it: of two
 overlapping nodes the placed one (the later one when both are placed), a node
@@ -364,6 +383,8 @@ In these, `s` is a system with a container `c`, and `p` is a person:
 
 | Source | Message |
 |---|---|
+| `group "A" { c }` with a container, a group or an arrow in it | `only people and systems can go inside a group` |
+| `group "A"` twice | `group "A" is already declared on line 4` |
 | `view` alone on a line | `expected landscape, context, containers or components after 'view'` |
 | `view container s` | `unknown view 'container'; expected landscape, context, containers or components`, did you mean `containers` |
 | `view context` | `expected a system after 'view context'` |
@@ -387,7 +408,8 @@ Warnings do not stop the drawing. `no room for the arrow a -> b` is reported
 at a `gap=0` between two elements an arrow joins, `the components of 'c' are not
 drawn; add view components c` at a container whose components have no view, and
 `'s' has no containers` or `'c' has no components` at the scope of a view with
-nothing inside. Every other warning names the arrow it concerns and is reported
+nothing inside. A group with no members, or in a file with no `landscape` view, gets a
+warning too. Every other warning names the arrow it concerns and is reported
 at that relationship, or at the view's line that sets its sides, and ends with
 the view when the file has several, as in `in view containers s`: `arrow a -> c crosses 'b'`
 when every route has to cross an element, and, when no clear place for the

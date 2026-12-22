@@ -27,10 +27,12 @@ from vellum.application.snippets import line_offsets, snippet
 _LITERAL = {name.strip("'"): i for i, name in enumerate(VellumParser.literalNames)}
 _KEYWORD_STARTS = {
     VellumParser.SOURCE,
-    *(_LITERAL[word] for word in ("theme", "person", "container", "component", "system", "view", "hide", "}")),
+    *(_LITERAL[word] for word in ("theme", "person", "container", "component", "system", "group", "view", "hide", "}")),
 }
 # Statements that end a skipped block whose '}' is missing.
-_BLOCK_ENDS = {_LITERAL[word] for word in ("theme", "person", "container", "system", "view")}
+_BLOCK_ENDS = {_LITERAL[word] for word in ("theme", "person", "container", "system", "group", "view")}
+# Statements that are also checked outside the block they are written in.
+_HELD = {_LITERAL[word] for word in ("container", "person", "system")}
 _LOOPS = (ATNState.STAR_LOOP_BACK, ATNState.PLUS_LOOP_BACK, ATNState.STAR_LOOP_ENTRY)
 
 
@@ -137,6 +139,13 @@ class StatementRecovery(DefaultErrorStrategy):
             return None
         return super().singleTokenDeletion(recognizer)
 
+    def singleTokenInsertion(self, recognizer):  # noqa: N802
+        # A group that lacks both braces is one error, not one for each.
+        if isinstance(recognizer._ctx, VellumParser.GroupDeclContext):
+            if not self.closing_braces_from(recognizer.getCurrentToken()):
+                return False
+        return super().singleTokenInsertion(recognizer)
+
     def recover(self, recognizer, e) -> None:
         stream = recognizer.getTokenStream()
         # A rule that failed on its first token would be tried on it again,
@@ -207,9 +216,9 @@ class StatementRecovery(DefaultErrorStrategy):
 
     def _drop(self, recognizer) -> None:
         """Skip one token, or a whole block if its lines would be errors outside
-        it. Containers are not, so a broken system's are still checked."""
+        it. Those of a system or a group are not, so a broken one's are still checked."""
         stream = recognizer.getTokenStream()
-        whole = stream.LA(1) == _LITERAL["{"] and stream.LA(2) != _LITERAL["container"]
+        whole = stream.LA(1) == _LITERAL["{"] and stream.LA(2) not in _HELD
         recognizer.consume()
         if whole:
             self._drop_block(recognizer)

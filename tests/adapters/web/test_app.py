@@ -148,7 +148,11 @@ def test_language_carries_the_examples(client):
 def test_language_carries_blocks_and_placement_statements(client):
     language = client.get("/language").json()
 
-    assert language["blocks"] == {"open": "{", "close": "}", "holds": {"container": ["component"], "system": ["container"]}}
+    assert language["blocks"] == {
+        "open": "{",
+        "close": "}",
+        "holds": {"container": ["component"], "system": ["container"], "group": ["person", "system"]},
+    }
     assert language["placement"]["statements"] == ["person", "container"]
 
 

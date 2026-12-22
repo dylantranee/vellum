@@ -49,7 +49,7 @@ def test_container_attributes_include_shape_with_its_choices():
 
 
 def test_statements_are_the_declaration_keywords():
-    assert set(REFERENCE.statements) == {"person", "container", "component", "system", "theme"}
+    assert set(REFERENCE.statements) == {"person", "container", "component", "system", "group", "theme"}
 
 
 def test_placement_words_match_the_grammar():
@@ -73,7 +73,7 @@ def test_every_listed_attribute_parses(kind, attribute):
     AntlrModelSourceParser().parse(_source(kind, f"{attribute.name}={_value(attribute)}"))
 
 
-@pytest.mark.parametrize("kind", list(REFERENCE.attributes))
+@pytest.mark.parametrize("kind", [kind for kind, attrs in REFERENCE.attributes.items() if attrs])
 def test_an_attribute_the_catalog_does_not_list_is_rejected(kind):
     with pytest.raises(SourceError) as caught:
         AntlrModelSourceParser().parse(_source(kind, 'unlisted="x"'))
@@ -107,7 +107,11 @@ def test_the_language_doc_mentions_every_word_in_the_reference():
 # The playground's templates and completions need to know which statements hold
 # a block of others and which take placement; both come from the grammar.
 def test_blocks_say_which_statements_hold_others_and_in_which_braces():
-    assert REFERENCE.blocks.holds == {"system": ("container",), "container": ("component",)}
+    assert REFERENCE.blocks.holds == {
+        "group": ("person", "system"),
+        "system": ("container",),
+        "container": ("component",),
+    }
     assert (REFERENCE.blocks.open, REFERENCE.blocks.close) == ("{", "}")
 
 
@@ -135,5 +139,6 @@ def test_placement_lists_the_statements_that_take_it():
 def test_a_listed_block_parses_with_its_braces():
     blocks = REFERENCE.blocks
     for outer, inner in blocks.holds.items():
-        source = f'{outer} s "S" {blocks.open}\n  {inner[0]} c "C"\n{blocks.close}\n'
+        head = outer if outer == "group" else f"{outer} s"
+        source = f'{head} "S" {blocks.open}\n  {inner[0]} c "C"\n{blocks.close}\n'
         AntlrModelSourceParser().parse(source)

@@ -189,7 +189,7 @@ function propertyWords(statement: readonly Token[], kind: string, v: Vocabulary,
   const last = statement.at(-1)!;
   if (!headDone(statement, kind, v)) {
     // `theme |`: the kinds a theme can style.
-    return statement.length === 1 && !v.theme_targets.includes(kind) && v.statements.includes(kind)
+    return statement.length === 1 && !v.theme_targets.includes(kind) && v.attributes[kind]?.length && v.statements.includes(kind)
       ? v.theme_targets
       : null;
   }
@@ -296,20 +296,22 @@ export function declarationAt(text: string, tokens: readonly Token[], pos: numbe
  * The template for an element keyword just typed at the start of a line:
  * `container ${id} "${Name}" shape=${box}`, with the first enum attribute and its
  * first value, and an empty block for a statement that holds others and is not
- * usually held itself.
+ * held by another element. A statement that holds others without being an element
+ * itself has a name and no id: `group "${Name}" { }`.
  */
 export function templateAt(text: string, tokens: readonly Token[], pos: number, v: Vocabulary): Template | null {
   const from = wordStart(text, tokens, pos);
   if (from === null || WORD.test(text[pos] ?? "") || !atLineStart(text, from)) return null;
   const word = text.slice(from, pos);
-  if (!v.statements.includes(word) || !v.theme_targets.includes(word)) return null;
+  const element = v.theme_targets.includes(word);
+  if (!v.statements.includes(word) || !(element || v.blocks.holds[word])) return null;
   const { block } = contextOf(tokens, from, v);
   if (!(block ? (v.blocks.holds[block[0].text] ?? []) : topLevel(v)).includes(word)) return null;
 
-  const parts = [word, "${id}", '"${Name}"'];
+  const parts = [word, ...(element ? ["${id}"] : []), '"${Name}"'];
   const choice = (v.attributes[word] ?? []).find((a) => a.choices?.length);
   if (choice) parts.push(`${choice.name}=\${${choice.choices![0]}}`);
-  const held = Object.values(v.blocks.holds).some((words) => words.includes(word));
+  const held = Object.entries(v.blocks.holds).some(([by, words]) => v.theme_targets.includes(by) && words.includes(word));
   if (v.blocks.holds[word]?.length && !held) parts.push(`${v.blocks.open}\n\t\${}\n${v.blocks.close}`);
   return { from, template: parts.join(" ") };
 }

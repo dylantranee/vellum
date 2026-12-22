@@ -142,6 +142,22 @@ test("Tab after system gives a template with an empty block", () => {
   );
 });
 
+test("a group is offered at the start of a line, with a template that has no id", () => {
+  assert.deepEqual(words(`${MANGAHUB}gr|`), ["group"]);
+  const text = `${MANGAHUB}group`;
+  assert.equal(templateAt(text, lexTokens(text), text.length, LANGUAGE)?.template, 'group "${Name}" {\n\t${}\n}');
+});
+
+test("nothing is offered where a group's name goes", () => {
+  assert.equal(words("group |", true), null);
+  assert.equal(words('group "Bank" |', true), null);
+});
+
+test("inside a group people and systems are offered", () => {
+  assert.deepEqual(words('group "Bank" {\n  |\n}', true), ["person", "system"]);
+  assert.deepEqual(words('group "Bank" {\n  system atm "ATM" {\n    |\n  }\n}', true), ["container"]);
+});
+
 test("a component is offered, with its template, only inside a container", () => {
   assert.equal(words(`${MANGAHUB}comp|`), null);
   assert.equal(templateAt("component", lexTokens("component"), 9, LANGUAGE), null);

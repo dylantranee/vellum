@@ -12,6 +12,7 @@ ATTRIBUTES = {
     VellumParser.ContainerDeclContext: ("container", ("desc", "tech", "shape", "color")),
     VellumParser.ComponentDeclContext: ("component", ("desc", "tech", "color")),
     VellumParser.SystemDeclContext: ("system", ("desc", "color")),
+    VellumParser.GroupDeclContext: ("group", ()),
     VellumParser.ThemeDeclContext: ("theme", ("color",)),
     VellumParser.RelationshipDeclContext: ("relationship", ("tech", "from", "to")),
 }

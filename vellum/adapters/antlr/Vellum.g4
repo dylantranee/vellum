@@ -14,6 +14,7 @@ statement     : themeDecl
               | personDecl
               | containerDecl
               | systemDecl
+              | groupDecl
               | relationshipDecl
               | viewDecl
               ;
@@ -29,6 +30,8 @@ personDecl    : 'person' ID STRING property* ;
 containerDecl : 'container' ID STRING property* ( '{' componentDecl* '}' )? ;
 
 systemDecl    : 'system' ID STRING ( attribute | strayPlacement )* ( '{' containerDecl* '}' )? ;
+
+groupDecl     : 'group' STRING '{' ( personDecl | systemDecl )* '}' ;
 
 componentDecl : 'component' ID STRING ( attribute | strayPlacement )* ;
 

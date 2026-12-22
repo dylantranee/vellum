@@ -19,6 +19,7 @@ class Person:
     name: Name
     description: Description | None = None
     color: Color | None = None
+    group: Name | None = None
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,7 @@ class SoftwareSystem:
     name: Name
     description: Description | None = None
     color: Color | None = None
+    group: Name | None = None
 
 
 @dataclass(frozen=True)

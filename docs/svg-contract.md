@@ -56,9 +56,11 @@ origin top-left, written as plain numbers.
 </g>
 ```
 
-- `data-kind`: `system` | `container`; a container's type line is `[Container: tech]`
+- `data-kind`: `system` | `container` | `group`; a container's type line is `[Container: tech]`
   or `[Container]`.
 - A nested boundary comes after the one around it.
+- A group is a dark grey (`#444444`) dotted box with square corners. Its `data-id`
+  is its name, which an element's id can equal, and it has no type line.
 
 The label sits at the bottom-left inside the boundary.
 

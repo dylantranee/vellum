@@ -44,6 +44,11 @@ class VellumVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by VellumParser#groupDecl.
+    def visitGroupDecl(self, ctx:VellumParser.GroupDeclContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by VellumParser#componentDecl.
     def visitComponentDecl(self, ctx:VellumParser.ComponentDeclContext):
         return self.visitChildren(ctx)

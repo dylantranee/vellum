@@ -44,20 +44,26 @@ function group(heading: (Node | string)[], rows: HTMLElement[]): HTMLElement {
 
 export function renderReference(reference: LanguageReference): HTMLElement[] {
   // theme_targets is left out of the panel: the element kinds already head their own groups.
-  // blocks and nested are for the editor's templates and completion.
+  // Of blocks, only what a statement without attributes holds is shown; the rest and
+  // nested are for the editor's templates and completion.
   const {
     statements,
     attributes,
     placement,
     relationship_arrow,
     theme_targets: _,
-    blocks: __,
-    nested: ___,
+    blocks,
+    nested: __,
     views,
     ...rest
   } = reference;
   const parts: HTMLElement[] = [];
-  for (const kind of statements) parts.push(group([kind], (attributes[kind] ?? []).map(attributeRow)));
+  for (const kind of statements) {
+    const rows = (attributes[kind] ?? []).map(attributeRow);
+    const held = blocks?.holds[kind];
+    if (!rows.length && held) rows.push(row(`${blocks.open} ${blocks.close}`, alternatives(held)));
+    parts.push(group([kind], rows));
+  }
   for (const [kind, list] of Object.entries(attributes)) {
     if (statements.includes(kind)) continue;
     // The one kind that is not a statement is the arrow between two elements.

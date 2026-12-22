@@ -134,7 +134,8 @@ class LayoutBoundary:
     """A boundary around ``members`` (node ids) and around every boundary whose
     ``parent`` is this one's id; a nested boundary's members are listed only on it.
 
-    ``kind`` is the word for it in errors, "system" or "container".
+    ``kind`` is the word for it in errors, "system", "container" or "group". The
+    id of a group is its name in quotes, which no other id can be.
     """
 
     id: str

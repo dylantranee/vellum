@@ -4,6 +4,7 @@
     "container",
     "component",
     "system",
+    "group",
     "theme"
   ],
   "attributes": {
@@ -75,6 +76,7 @@
         "example": "#2f62b8"
       }
     ],
+    "group": [],
     "theme": [
       {
         "name": "color",
@@ -156,6 +158,10 @@
       ],
       "system": [
         "container"
+      ],
+      "group": [
+        "person",
+        "system"
       ]
     }
   },

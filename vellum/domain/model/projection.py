@@ -9,6 +9,7 @@ from vellum.domain.model.values import (
     Color,
     Description,
     ElementId,
+    Name,
     Placement,
     Side,
     Technology,
@@ -40,6 +41,14 @@ class ShownBoundary:
 
 
 @dataclass(frozen=True)
+class ShownGroup:
+    """``members`` are the boxes in it, never none."""
+
+    name: Name
+    members: tuple[ElementId, ...]
+
+
+@dataclass(frozen=True)
 class ShownArrow:
     """An arrow between two shown boxes, drawn from the relationship at index
     ``relationship`` of ``C4Model.relationships``."""
@@ -56,9 +65,10 @@ class ShownArrow:
 @dataclass(frozen=True)
 class Projection:
     """``view`` is None for the implicit view. An outer boundary comes before
-    the ones nested in it."""
+    the ones nested in it. Only a landscape has ``groups``, and it has no boundaries."""
 
     view: ViewId | None
     boxes: tuple[ShownBox, ...]
     boundaries: tuple[ShownBoundary, ...] = ()
     arrows: tuple[ShownArrow, ...] = ()
+    groups: tuple[ShownGroup, ...] = ()

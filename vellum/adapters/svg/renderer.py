@@ -193,6 +193,10 @@ def _left_ends(scene: Scene) -> dict[str, list[float]]:
 def _boundary(boundary: SceneBoundary) -> str:
     r = boundary.rect
     c = quoteattr(boundary.color)
+    id, line = boundary.id, f' rx="12" fill="none" stroke={c} stroke-width="2"'
+    if boundary.kind == "group":
+        id = id[1:-1]
+        line = f' fill="none" stroke={c} stroke-width="2.5" stroke-dasharray="2.5 5"'
     left = r.x + BOUNDARY_LABEL_INSET
     top = r.bottom - BOUNDARY_LABEL_INSET - boundary.text.size.h
     spans = "".join(
@@ -203,10 +207,9 @@ def _boundary(boundary: SceneBoundary) -> str:
         for line in boundary.text.lines
     )
     return (
-        f'<g class="vellum-boundary" data-id={quoteattr(boundary.id)} data-kind={quoteattr(boundary.kind)}'
+        f'<g class="vellum-boundary" data-id={quoteattr(id)} data-kind={quoteattr(boundary.kind)}'
         f' data-x="{_n(r.x)}" data-y="{_n(r.y)}" data-w="{_n(r.w)}" data-h="{_n(r.h)}">'
-        f'<rect x="{_n(r.x)}" y="{_n(r.y)}" width="{_n(r.w)}" height="{_n(r.h)}" rx="12"'
-        f' fill="none" stroke={c} stroke-width="2"/>'
+        f'<rect x="{_n(r.x)}" y="{_n(r.y)}" width="{_n(r.w)}" height="{_n(r.h)}"{line}/>'
         f'<text text-anchor="start" fill={c}>{spans}</text></g>'
     )
 

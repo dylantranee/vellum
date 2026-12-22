@@ -107,6 +107,21 @@ def undrawn_component_warnings(parsed: ParsedDiagram) -> Iterator[DiagramWarning
             yield _warning(message, parsed.spans[container], parsed)
 
 
+def group_warnings(parsed: ParsedDiagram) -> Iterator[DiagramWarning]:
+    """One at each group that is empty or that no view draws."""
+    model = parsed.model
+    drawn = any(view.id and view.id.kind is ViewKind.LANDSCAPE for view in model.views)
+    used = {element.group for element in (*model.persons, *model.systems)}
+    for name in model.groups:
+        if name not in used:
+            message = f'group "{name}" has no people or systems'
+        elif not drawn:
+            message = f'group "{name}" is not drawn; add view {ViewKind.LANDSCAPE.value}'
+        else:
+            continue
+        yield _warning(message, parsed.group_spans[name], parsed)
+
+
 def _error(message: str, span: SourceSpan, parsed: ParsedDiagram) -> DiagramError:
     return DiagramError(
         message, span.line, span.col + 1, _snippet(span, parsed), length=span.length

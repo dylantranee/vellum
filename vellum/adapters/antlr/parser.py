@@ -36,6 +36,7 @@ from vellum.domain.model.errors import (
     ConflictingPlacement,
     ConflictingSides,
     DuplicateElement,
+    DuplicateGroup,
     DuplicateView,
     InvalidColor,
     MissingSides,
@@ -163,6 +164,7 @@ class _Translator:
         self.over_view_limit = False
         self.outside: list[tuple[str, str, object]] = []
         self.spans: dict[ElementId, SourceSpan] = {}
+        self.group_spans: dict[Name, SourceSpan] = {}
         self.relationship_spans: list[SourceSpan] = []
         self.errors: list[DiagramError] = []
         self.unknown: list[UnknownReference] = []
@@ -200,6 +202,8 @@ class _Translator:
             message = str(error)
             if isinstance(error, DuplicateElement):
                 message = f"{message} on line {self.spans[error.element_id].line}"
+            elif isinstance(error, DuplicateGroup):
+                message = f"{message} on line {self.group_spans[error.name].line}"
             elif isinstance(error, DuplicateView):
                 message = f"{message} on line {self.view_spans[error.view].scope.line}"
             if (token.line, token.column, message) in self.reported:
@@ -340,12 +344,24 @@ class _Translator:
         m = self.model
         return [e.id.value for e in (*m.persons, *m.systems, *m.containers, *m.components)]
 
-    def declare(self, decl, parent: ElementId | None) -> None:
+    def group(self, decl) -> Name | None:
+        """The group's name, or None if it has an error, which is reported."""
+        token = decl.STRING().getSymbol()
+        name = Name(_unquote(token.text))
+        if not self.valid_text(token, "name"):
+            return None
+        if not self.run(lambda: self.model.add_group(name), token):
+            return None
+        self.group_spans[name] = _span(token)
+        return name
+
+    def declare(self, decl, parent: ElementId | Name | None) -> None:
+        """``parent`` is the element, or the group, whose block ``decl`` is in."""
         token = decl.ID().getSymbol()
         if isinstance(decl, VellumParser.PersonDeclContext):
-            step = lambda: self._person(decl)  # noqa: E731
+            step = lambda: self._person(decl, parent)  # noqa: E731
         elif isinstance(decl, VellumParser.SystemDeclContext):
-            step = lambda: self._system(decl)  # noqa: E731
+            step = lambda: self._system(decl, parent)  # noqa: E731
         elif isinstance(decl, VellumParser.ComponentDeclContext):
             step = lambda: self._component(decl, parent)  # noqa: E731
         else:
@@ -619,22 +635,24 @@ class _Translator:
             _attributes(decl),
         )
 
-    def _person(self, decl) -> None:
+    def _person(self, decl, group: Name | None) -> None:
         element_id, name, attrs = self._named(decl)
         self.model.add_person(
             element_id,
             name,
             _opt(Description, attrs.get("desc")),
             color=_opt(Color, attrs.get("color")),
+            group=group,
         )
 
-    def _system(self, decl) -> None:
+    def _system(self, decl, group: Name | None) -> None:
         element_id, name, attrs = self._named(decl)
         self.model.add_system(
             element_id,
             name,
             _opt(Description, attrs.get("desc")),
             color=_opt(Color, attrs.get("color")),
+            group=group,
         )
 
     def _container(self, decl, system: ElementId | None) -> None:
@@ -661,11 +679,12 @@ class _Translator:
         )
 
 
-def _declarations(tree) -> list[tuple[object, ElementId | None]]:
-    """Every declaration in source order, with the element whose block it is in."""
-    out: list[tuple[object, ElementId | None]] = []
+def _declarations(tree, group_of) -> list[tuple[object, ElementId | Name | None]]:
+    """Every declaration in source order, with the element whose block it is in,
+    or what ``group_of`` returns for the group it is in."""
+    out: list[tuple[object, ElementId | Name | None]] = []
 
-    def add(decl, parent: ElementId | None) -> None:
+    def add(decl, parent: ElementId | Name | None) -> None:
         out.append((decl, parent))
         own = ElementId(decl.ID().getText())
         if isinstance(decl, VellumParser.SystemDeclContext):
@@ -678,6 +697,11 @@ def _declarations(tree) -> list[tuple[object, ElementId | None]]:
         decl = statement.personDecl() or statement.containerDecl() or statement.systemDecl()
         if decl is not None:
             add(decl, None)
+        elif statement.groupDecl() is not None:
+            name = group_of(statement.groupDecl())
+            for member in statement.groupDecl().getChildren():
+                if isinstance(member, (VellumParser.PersonDeclContext, VellumParser.SystemDeclContext)):
+                    add(member, name)
     return out
 
 
@@ -709,7 +733,7 @@ class AntlrModelSourceParser:
         for statement in tree.statement():
             if statement.themeDecl() is not None:
                 translator.theme(statement.themeDecl())
-        declarations = _declarations(tree)
+        declarations = _declarations(tree, translator.group)
         for decl, parent in declarations:
             translator.declare(decl, parent)
         for decl, _ in declarations:
@@ -736,4 +760,5 @@ class AntlrModelSourceParser:
             tuple(translator.relationship_spans),
             view_spans=translator.view_spans,
             zero_gaps=translator.zero_gaps,
+            group_spans=translator.group_spans,
         )

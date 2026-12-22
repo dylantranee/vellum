@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 
 from vellum.domain.model.entities import Component, Container, Element, Person, SoftwareSystem
 from vellum.domain.model.errors import NoSuchArrow, NotInView
-from vellum.domain.model.projection import Projection, ShownArrow, ShownBoundary, ShownBox
-from vellum.domain.model.values import ArrowSides, ElementId, ViewKind
+from vellum.domain.model.projection import Projection, ShownArrow, ShownBoundary, ShownBox, ShownGroup
+from vellum.domain.model.values import ArrowSides, ElementId, Name, ViewKind
 from vellum.domain.model.view import View
 
 if TYPE_CHECKING:
@@ -83,7 +83,17 @@ class Projector:
             boxes=tuple(self._box(e, turn) for e in elements),
             boundaries=self._shown_boundaries(elements),
             arrows=self.arrows(),
+            groups=self._shown_groups(elements),
         )
+
+    def _shown_groups(self, elements: list[Element]) -> tuple[ShownGroup, ...]:
+        if self._view.id is None or self._view.id.kind is not ViewKind.LANDSCAPE:
+            return ()
+        groups = [
+            ShownGroup(name, tuple(e.id for e in elements if _group(e) == name))
+            for name in self._model.groups
+        ]
+        return tuple(group for group in groups if group.members)
 
     def _rank(self, element: Element) -> int:
         """People first, then the scope and what shares a boundary with it."""
@@ -164,6 +174,10 @@ class Projector:
                 if not missing.keys() & {source, target} and (source, target) not in drawn
             ),
         )
+
+
+def _group(element: Element) -> Name | None:
+    return element.group if isinstance(element, (Person, SoftwareSystem)) else None
 
 
 def _parent(element: Element) -> ElementId | None:

@@ -68,6 +68,15 @@ export default class VellumListener extends antlr4.tree.ParseTreeListener {
 	}
 
 
+	// Enter a parse tree produced by VellumParser#groupDecl.
+	enterGroupDecl(ctx) {
+	}
+
+	// Exit a parse tree produced by VellumParser#groupDecl.
+	exitGroupDecl(ctx) {
+	}
+
+
 	// Enter a parse tree produced by VellumParser#componentDecl.
 	enterComponentDecl(ctx) {
 	}

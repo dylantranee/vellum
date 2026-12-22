@@ -71,6 +71,15 @@ class VellumListener(ParseTreeListener):
         pass
 
 
+    # Enter a parse tree produced by VellumParser#groupDecl.
+    def enterGroupDecl(self, ctx:VellumParser.GroupDeclContext):
+        pass
+
+    # Exit a parse tree produced by VellumParser#groupDecl.
+    def exitGroupDecl(self, ctx:VellumParser.GroupDeclContext):
+        pass
+
+
     # Enter a parse tree produced by VellumParser#componentDecl.
     def enterComponentDecl(self, ctx:VellumParser.ComponentDeclContext):
         pass

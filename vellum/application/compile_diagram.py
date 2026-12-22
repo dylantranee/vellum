@@ -94,7 +94,11 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
             notes=tuple(sorted(error.notes, key=lambda n: (n.line, n.col))),
         )
     views: list[LaidOutView] = []
-    warnings = [*parsed.warnings, *locate.undrawn_component_warnings(parsed)]
+    warnings = [
+        *parsed.warnings,
+        *locate.undrawn_component_warnings(parsed),
+        *locate.group_warnings(parsed),
+    ]
     errors: list[DiagramError] = []
     labels = _labels(parsed.model)
     projections: list[Projection] = []

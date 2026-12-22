@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from vellum.domain.model.values import Axis, Color, ElementId, ElementKind, ViewId, ViewKind
+from vellum.domain.model.values import Axis, Color, ElementId, ElementKind, Name, ViewId, ViewKind
 
 
 def _either(words: Iterable[str]) -> str:
@@ -183,6 +183,18 @@ class WrongScope(ModelError):
         self.kind = kind
         self.scope = scope
         self.actual = actual
+
+
+class DuplicateGroup(ModelError):
+    def __init__(self, name: Name) -> None:
+        super().__init__(f'group "{name.value}" is already declared', ())
+        self.name = name
+
+
+class UnknownGroup(ModelError):
+    def __init__(self, name: Name) -> None:
+        super().__init__(f'unknown group "{name.value}"', ())
+        self.name = name
 
 
 class DuplicateView(ModelError):

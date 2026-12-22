@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from vellum.domain.model.c4model import C4Model
 from vellum.domain.model.entities import Component, Container, Person, SoftwareSystem
 from vellum.domain.model.projection import Projection
-from vellum.domain.model.values import ElementId, ViewId
+from vellum.domain.model.values import ElementId, Name, ViewId
 
 
 @dataclass(frozen=True)
@@ -89,6 +89,7 @@ class ParsedDiagram:
     warnings: tuple[DiagramWarning, ...] = ()
     view_spans: dict[ViewId, ViewSpans] = field(default_factory=dict)
     zero_gaps: dict[ViewId | None, tuple[ZeroGap, ...]] = field(default_factory=dict)
+    group_spans: dict[Name, SourceSpan] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

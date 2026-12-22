@@ -32,12 +32,13 @@ _ATTRIBUTE_NAMES = {name for _, names in ATTRIBUTES.values() for name in names}
 _VALUE_TOKENS = {VellumParser.STRING, VellumParser.HEX, VellumParser.NUMBER, VellumParser.ID}
 _KINDS = [kind.value for kind in ElementKind]
 _TOP_LEVEL_KINDS = [kind.value for kind in ElementKind if kind is not ElementKind.COMPONENT]
-_TOP_LEVEL_KEYWORDS = [*_TOP_LEVEL_KINDS, "theme", "view"]
+_TOP_LEVEL_KEYWORDS = [*_TOP_LEVEL_KINDS, "group", "theme", "view"]
 # Every keyword that starts a statement or a line of a block.
 _LINE_KEYWORDS = [*_TOP_LEVEL_KEYWORDS, "component", "hide"]
 _STATEMENT_STARTS = {*(_LITERAL[word] for word in _LINE_KEYWORDS), VellumParser.ID, VellumParser.SOURCE}
 # The contexts with a block, and what its lines are called.
 BLOCKS = {
+    VellumParser.GroupDeclContext: "people and systems can go inside a group",
     VellumParser.SystemDeclContext: "containers can go inside a system",
     VellumParser.ContainerDeclContext: "components can go inside a container",
     VellumParser.ViewDeclContext: "placement, hide and arrows can go inside a view",
@@ -57,7 +58,7 @@ _KEYWORD_TYPES = {_LITERAL[k] for k in KEYWORDS}
 PLACEMENT_STARTS = {VellumParser.AXIS, *(_LITERAL[k] for k in _PLACEMENT_KEYWORDS)}
 _DIRECTIONS = [Direction.RIGHT_OF, Direction.LEFT_OF, Direction.ABOVE, Direction.BELOW]
 _IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-_DECLARED_ID = re.compile(rf"\b({'|'.join(_KINDS)})\s+[A-Za-z_]\w*\s*$")
+_DECLARED_ID = re.compile(rf"\b(({'|'.join(_KINDS)})\s+[A-Za-z_]\w*|group)\s*$")
 _SCOPED_VIEWS = {kind.value for kind in ViewKind if kind.scope_kind is not None}
 _CURLY_QUOTES = "\u201c\u201d\u201e\u201f"
 
@@ -193,6 +194,8 @@ def _block_name(block) -> str:
         kind = block.viewKind().kind
         words = ["view", kind.text if kind is not None else None, block.SCOPE()]
         return f"'{' '.join(str(word) for word in words if word is not None)}'"
+    if isinstance(block, VellumParser.GroupDeclContext):
+        return f"group {block.STRING()}"
     word = type(block).__name__.removesuffix("DeclContext").lower()
     return f"{word} '{block.ID()}'" if block.ID() is not None else f"the {word}"
 
@@ -257,6 +260,13 @@ def _plain(recognizer, offending, e) -> str:
             return f"only {BLOCKS[type(blocks[0])]}"
         return f"unexpected {_shown(offending)}"
     relationship = _enclosing(recognizer, VellumParser.RelationshipDeclContext) is not None
+    if isinstance(recognizer._ctx, VellumParser.GroupDeclContext):
+        if expected == {VellumParser.STRING} and offending.type == VellumParser.ID:
+            return f'expected a name in quotes, e.g. "{offending.text}"'
+        if expected == {_LITERAL["{"]}:
+            if next_default(stream, offending) is not None and next_default(stream, offending).text == "=":
+                return "a group takes no attributes"
+            return f"expected '{{' after {after}"
     if expected == {VellumParser.STRING}:
         if relationship:
             return "expected a description in quotes"

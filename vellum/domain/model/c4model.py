@@ -4,6 +4,7 @@ Invariants (enforced here, tested at this seam):
 - ids are unique
 - relationship and boundary references exist; no element relates to itself
 - each container belongs to at most one system, each component to one container
+- group names are unique, and each person and system is in at most one group
 - no relationship joins an element and one that contains it
 - themes are valid
 - each view's kind and scope are unique, and the scope is of the kind it takes
@@ -30,6 +31,7 @@ from vellum.domain.model.entities import (
 from vellum.domain.model.errors import (
     ContainedRelationship,
     DuplicateElement,
+    DuplicateGroup,
     DuplicateView,
     HiddenScope,
     InvalidColor,
@@ -42,6 +44,7 @@ from vellum.domain.model.errors import (
     SystemReference,
     TooManyViews,
     UnknownElement,
+    UnknownGroup,
     UnknownTheme,
     UnknownView,
     UnknownViewKind,
@@ -75,6 +78,7 @@ MAX_VIEWS = 50
 
 class C4Model:
     def __init__(self) -> None:
+        self._groups: dict[Name, None] = {}
         self._persons: dict[ElementId, Person] = {}
         self._systems: dict[ElementId, SoftwareSystem] = {}
         self._containers: dict[ElementId, Container] = {}
@@ -86,16 +90,24 @@ class C4Model:
         self._projectors: dict[ViewId | None, Projector] = {}
         self._turns: dict[ElementId, int] | None = None
 
+    def add_group(self, name: Name) -> None:
+        """Declare a group that people and systems can be added to."""
+        if name in self._groups:
+            raise DuplicateGroup(name)
+        self._groups[name] = None
+
     def add_person(
         self,
         id: ElementId,
         name: Name,
         description: Description | None = None,
         color: Color | None = None,
+        group: Name | None = None,
     ) -> Person:
         self._ensure_new(id)
+        self._ensure_group(group)
         _ensure_color(color)
-        person = Person(id, name, description, color)
+        person = Person(id, name, description, color, group)
         self._persons[id] = person
         return person
 
@@ -105,10 +117,12 @@ class C4Model:
         name: Name,
         description: Description | None = None,
         color: Color | None = None,
+        group: Name | None = None,
     ) -> SoftwareSystem:
         self._ensure_new(id)
+        self._ensure_group(group)
         _ensure_color(color)
-        system = SoftwareSystem(id, name, description, color)
+        system = SoftwareSystem(id, name, description, color, group)
         self._systems[id] = system
         return system
 
@@ -258,6 +272,10 @@ class C4Model:
             raise DuplicateElement(id)
         self._forget_projections()
 
+    def _ensure_group(self, name: Name | None) -> None:
+        if name is not None and name not in self._groups:
+            raise UnknownGroup(name)
+
     def _ensure_declared(self, id: ElementId, referenced_by: ElementId) -> None:
         if not self._is_declared(id):
             raise UnknownElement(id, referenced_by=referenced_by)
@@ -325,6 +343,10 @@ class C4Model:
     @property
     def themes(self) -> dict[ElementKind, Theme]:
         return dict(self._themes)
+
+    @property
+    def groups(self) -> tuple[Name, ...]:
+        return tuple(self._groups)
 
     def ancestors(self, id: ElementId) -> tuple[ElementId, ...]:
         """The elements that contain ``id``, innermost first."""
