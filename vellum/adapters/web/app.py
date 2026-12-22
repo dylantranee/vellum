@@ -8,8 +8,8 @@ Pages, rendered per request from ``templates/`` with Jinja2:
   page; an unhandled exception gets ``static/500.html``, a fully static file read
   once at start-up.
 - Pages link the built frontend through the ``asset("landing/main.js")`` template
-  helper, by the hashed names in ``static/dist/manifest.json``, read once at
-  start-up (see ``assets``). Pages and un-hashed files are sent ``no-cache``.
+  helper, by the hashed names in ``static/dist/manifest.json``, re-read when a
+  rebuild changes it (see ``assets``). Pages and un-hashed files are sent ``no-cache``.
 
 JSON:
 
@@ -40,12 +40,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from vellum.adapters.web.assets import (
-    REVALIDATE,
-    CachedStaticFiles,
-    asset_url,
-    load_manifest,
-)
+from vellum.adapters.web.assets import REVALIDATE, CachedStaticFiles, Manifest
 from vellum.adapters.web.docs import render_docs
 from vellum.application.compile_diagram import CompileDiagram
 from vellum.application.dto import DiagramError, LanguageReference
@@ -128,8 +123,8 @@ def create_app(
     app = FastAPI(title="Vellum", docs_url=None, redoc_url=None, openapi_url=None)
     language_json = asdict(language)
     templates = Jinja2Templates(directory=TEMPLATES)
-    manifest = load_manifest(dist)
-    templates.env.globals["asset"] = lambda name: asset_url(manifest, name)
+    manifest = Manifest(dist)
+    templates.env.globals["asset"] = manifest.url
     server_error_page = (STATIC / "500.html").read_bytes()
 
     mistake = _first_error(compile_diagram, examples[LANDING_MISTAKE])
@@ -236,7 +231,6 @@ def create_app(
     app.add_exception_handler(404, not_found)
     app.add_exception_handler(Exception, server_error)
 
-    if dist.is_dir():
-        app.mount("/static/dist", CachedStaticFiles(directory=dist, hashed=manifest is not None))
-    app.mount("/static", CachedStaticFiles(directory=STATIC, hashed=False), name="static")
+    app.mount("/static/dist", CachedStaticFiles(directory=dist, manifest=manifest))
+    app.mount("/static", CachedStaticFiles(directory=STATIC), name="static")
     return app

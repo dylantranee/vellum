@@ -117,7 +117,6 @@ def test_the_real_build_serves_every_file_a_page_links(client, path, logical):
         assert response.headers["cache-control"] == IMMUTABLE
 
 
-@pytest.mark.xfail(strict=True, reason="the manifest is read once at start-up")
 def test_a_rebuild_reaches_a_running_server(make_app, tmp_path):
     dist = tmp_path / "dist"
     client = TestClient(make_app(dist=dist))
