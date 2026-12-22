@@ -62,3 +62,5 @@
 .vel-sheet { fill: var(--white); stroke: var(--ink); stroke-linejoin: round; }
 .vel-corner { fill: var(--glow-blue); stroke: var(--ink); stroke-linejoin: round; }
 .vel-eye { fill: var(--ink); }
+
+.vellum-node, .vellum-boundary, .vellum-label { -webkit-user-select: none; user-select: none; }

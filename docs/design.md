@@ -251,6 +251,8 @@ are no tabs.
   one is. With exactly one it is a plain "Components" tab with no menu.
 - Tabs that still don't fit scroll sideways inside the pill, with a fade at the
   edge that has more, and the open tab is scrolled into view.
+- A drawing's text cannot be selected on any page, since dragging moves the drawing.
+  It stays selectable in a downloaded SVG.
 - The tabs are a real tablist with arrow keys. The chosen tab stays open across
   edits; when its view is deleted, the first opens. Switching fits the drawing.
 
