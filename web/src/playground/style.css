@@ -334,7 +334,7 @@ button {
   color: var(--ink-secondary);
 }
 
-/* The indent guide inside a block, half a character into its indentation. */
+/* The indent guide inside a block, at the left edge of its first character. */
 .editor .cm-editor { --guide-base: 6px; }
 .editor .cm-editor .cm-indent-guide {
   background-image: linear-gradient(var(--divider), var(--divider));

@@ -43,7 +43,7 @@ function chevron(open: boolean): HTMLElement {
   return marker;
 }
 
-/** Each line inside a block gets a guide half a character into the block's indentation. */
+/** Each line inside a block gets a guide at the left edge of the block's first character. */
 function guides(state: EditorState, found: readonly Block[]): DecorationSet {
   const columns = new Map<number, number>();
   for (const { open, close } of found) {
@@ -60,7 +60,7 @@ function guides(state: EditorState, found: readonly Block[]): DecorationSet {
     builder.add(
       line.from,
       line.from,
-      Decoration.line({ class: "cm-indent-guide", attributes: { style: `--guide-col: ${columns.get(n)! + 0.5}` } }),
+      Decoration.line({ class: "cm-indent-guide", attributes: { style: `--guide-col: ${columns.get(n)!}` } }),
     );
   }
   return builder.finish();
