@@ -3,6 +3,8 @@ import pytest
 from vellum.domain.layout.geometry import Rect, Size
 from vellum.domain.layout.placement import PlacementSolver
 from vellum.domain.layout.problem import (
+    AbsoluteConstraint,
+    Axis,
     Direction,
     DirectionalConstraint,
     LayoutNode,
@@ -64,3 +66,75 @@ def test_boxes_placed_against_a_box_leave_it_in_its_column():
     assert placed["reader"] == Rect(0, -25, 100, 50)
     assert placed["shop"].x == 400
     assert placed["mail"].x == 550
+
+
+def right_of(target, gap=230):
+    return DirectionalConstraint(Direction.RIGHT_OF, target, gap)
+
+
+def below(target, gap):
+    return DirectionalConstraint(Direction.BELOW, target, gap)
+
+
+@pytest.mark.parametrize("people", [1, 2, 5])
+def test_people_stay_left_when_another_box_is_placed(people):
+    persons = [node(f"p{i}", 0, w=180, h=180) for i in range(people)]
+    alone = solve(*persons, node("shop", 1))
+
+    placed = solve(*persons, node("shop", 1), node("mail", 2, y=below("shop", 120)))
+
+    assert all(placed[f"p{i}"] == alone[f"p{i}"] for i in range(people))
+    assert placed["shop"] == alone["shop"]
+    assert placed["mail"] == Rect(410, placed["shop"].bottom + 120, 100, 50)
+
+
+def test_an_unplaced_box_takes_the_middle_of_its_column_when_its_neighbour_is_placed():
+    placed = solve(
+        node("reader", 0, h=180),
+        node("admin", 0, h=180),
+        node("shop", 1),
+        node("anilist", 2, y=below("shop", 120)),
+        node("stripe", 2),
+    )
+
+    assert placed["stripe"].center.y == placed["shop"].center.y == 0
+    assert placed["stripe"].left == placed["shop"].right + 230
+
+
+@pytest.mark.parametrize("people", [1, 2, 5])
+def test_an_unplaced_box_moves_below_the_placed_box_that_has_its_spot(people):
+    placed = solve(
+        node("p0", 0, w=180, h=180),
+        *(node(f"p{i}", 0, w=180, h=180) for i in range(1, people)),
+        node("shop", 1, h=120, x=right_of("p0")),
+        node("anilist", 2, x=right_of("shop")),
+        node("stripe", 2),
+        node("bank", 2),
+    )
+
+    assert placed["anilist"].center.y == placed["shop"].center.y == placed["p0"].center.y
+    assert placed["stripe"].left == placed["anilist"].left
+    assert placed["stripe"].top >= placed["anilist"].bottom + 80
+    assert placed["bank"].top == placed["stripe"].bottom + 80
+    assert [placed[f"p{i}"].left for i in range(people)] == [0] * people
+
+
+def test_a_box_moves_down_with_everything_placed_against_it():
+    placed = solve(
+        node("reader", 0),
+        node("admin", 0),
+        node("shop", 1),
+        node("mail", 0, y=DirectionalConstraint(Direction.ABOVE, "admin", 60)),
+    )
+
+    assert placed["mail"].top == placed["reader"].bottom + 80
+    assert placed["admin"].top == placed["mail"].bottom + 60
+
+
+def test_an_unplaced_box_moves_below_a_box_at_a_fixed_position():
+    fixed = {"x": AbsoluteConstraint(Axis.X, 340), "y": AbsoluteConstraint(Axis.Y, -10)}
+    placed = solve(node("reader", 0), node("mail", 2, **fixed), node("shop", 1))
+
+    assert placed["mail"] == Rect(340, -10, 100, 50)
+    assert placed["shop"] == Rect(330, 120, 100, 50)
+    assert placed["reader"].center.y == 0

@@ -109,8 +109,9 @@ class LayoutNode:
     ``shape`` is "person" | "box" | "terminal" | "browser" | "database" | "component".
 
     ``column`` is where the node goes when it has no constraint: a stack at that
-    position, left to right from 0, centred on the stack of column 1. With None
-    it goes in the row.
+    position, left to right from 0, centred on the stack of column 1. It moves
+    down there when a placed node has its spot. With None it goes in the row.
+    Either every node of a problem has a column or none has.
 
     ``color`` and ``text`` pass through layout untouched into the ``Scene``.
     """

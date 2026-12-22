@@ -167,22 +167,70 @@ class _Solver:
             areas = self._nesting.enclose(rects)
 
     def _lay_columns(self) -> None:
-        """Each column's boxes stacked around the line y = 0. A placed box keeps
-        its space there, so placing one moves no other."""
+        """Each column's unplaced boxes stacked around the line y = 0. One whose
+        spot is taken moves down, and so does what is placed against it."""
         columns: dict[int, list[LayoutNode]] = {}
         for n in self._nodes.values():
             if n.column is not None:
                 columns.setdefault(n.column, []).append(n)
         x = 0.0
-        for _, stack in sorted(columns.items()):
-            width = max(n.size.w for n in stack)
+        stacks: dict[int, list[LayoutNode]] = {}
+        for column, nodes in sorted(columns.items()):
+            width = max(n.size.w for n in nodes)
+            stacks[column] = [n for n in nodes if n.x is None and n.y is None]
+            for n in stacks[column]:
+                self._resolved[(n.id, Axis.X)] = x + (width - n.size.w) / 2
+            x += width + COLUMN_GAP
+
+        taken = _Grid()
+        riders = self._riders(columns)
+        for id in riders.pop(None, ()):
+            taken.add(id, self.rect(id))
+        for column in sorted(stacks, key=lambda c: (c != 1, c)):
+            stack = stacks[column]
             y = -(sum(n.size.h for n in stack) + ROOT_GAP * (len(stack) - 1)) / 2
             for n in stack:
-                if n.x is None and n.y is None:
-                    self._resolved[(n.id, Axis.X)] = x + (width - n.size.w) / 2
-                    self._resolved[(n.id, Axis.Y)] = y
-                y += n.size.h + ROOT_GAP
-            x += width + COLUMN_GAP
+                self._resolved[(n.id, Axis.Y)] = y
+                group = [n.id, *riders.get(n.id, ())]
+                while down := self._way_down(group, taken):
+                    for id in group:
+                        self._resolved[(id, Axis.Y)] += down
+                for id in group:
+                    taken.add(id, self.rect(id))
+                y = self.rect(n.id).bottom + ROOT_GAP
+
+    def _riders(self, columns: dict[int, list[LayoutNode]]) -> dict[str | None, list[str]]:
+        """The placed boxes by the unplaced box their height comes from, None for
+        a fixed one."""
+        roots: dict[str, str | None] = {}
+        riders: dict[str | None, list[str]] = {}
+        for node in (n for nodes in columns.values() for n in nodes if n.x or n.y):
+            path: list[str] = []
+            id: str | None = node.id
+            while id is not None and id not in roots:
+                constraint = _effective(self._nodes[id], Axis.Y)
+                if constraint is None and self._nodes[id].x is None:
+                    break
+                if id in path:
+                    raise ValueError(f"placement cycle through '{id}'")
+                path.append(id)
+                id = getattr(constraint, "target", None)
+            root = roots.get(id, id) if id is not None else None
+            roots.update((step, root) for step in path)
+            riders.setdefault(root, []).append(node.id)
+        return riders
+
+    def _way_down(self, group: list[str], taken: _Grid) -> float:
+        """How far ``group`` has to move down to pass what it hits, 0 when it is
+        clear. Its first box, the unplaced one, also keeps the gap of a column."""
+        down = 0.0
+        for id in group:
+            rect = self.rect(id)
+            gap = ROOT_GAP - 0.5 if id == group[0] else 0.0
+            hit = taken.first_overlap(Rect(rect.x, rect.y - gap, rect.w, rect.h + 2 * gap))
+            if hit is not None:
+                down = max(down, self.rect(hit).bottom + ROOT_GAP - rect.top)
+        return down
 
     def _lay_row(
         self, ids: list[str], x: float = 0.0, y: float = 0.0, line_gap: float = 0.0
@@ -263,7 +311,6 @@ class PlacementSolver:
         """Raises ``NodeOverlap`` when two nodes intersect, ``BoundaryOverlap``
         when a node intersects a boundary it is not inside, and ``BoundariesOverlap``
         when two boundaries intersect, neither inside the other."""
-        _ensure_supported(problem)
         nesting = _Nesting(problem.boundaries)
         solver = _Solver(problem, nesting)
         placed = {n.id: n for n in problem.nodes}
@@ -313,14 +360,6 @@ class PlacementSolver:
                 )
             areas.add(boundary.id, area)
         return Placements(nodes=nodes, boundaries=boundaries)
-
-
-def _ensure_supported(problem: LayoutProblem) -> None:
-    targets = {getattr(c, "target", None) for n in problem.nodes for c in (n.x, n.y)}
-    if any(n.x or n.y for n in problem.nodes) and any(
-        n.column is not None and not (n.x or n.y) and n.id not in targets for n in problem.nodes
-    ):
-        raise NotImplementedError("an unplaced box with a column in a partly placed view")
 
 
 class _Grid:
