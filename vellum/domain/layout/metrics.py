@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from math import sqrt
+
+from vellum.domain.layout.geometry import Rect, Side
+
 NODE_PADDING = 16.0
 
 # A person uses c4model.com proportions for its width w: head radius 0.224w,
@@ -31,6 +35,30 @@ def head_height(shape: str, w: float) -> float:
     """How far a shape's body starts below its top. Arrows meet the body, and the
     middle of the body is the shape's middle."""
     return person_body_top(w) if shape == "person" else 0.0
+
+
+def outline_inset(shape: str, rect: Rect, side: Side, coord: float) -> float:
+    """How far inside ``side`` of ``rect`` the shape's outline runs at ``coord``."""
+    if shape != "person":
+        return 0.0
+    w = rect.w
+    body = person_body_top(w)
+    if side in (Side.TOP, Side.BOTTOM):
+        inset = _corner(coord - rect.left, w, w)
+        if side is Side.BOTTOM:
+            return inset
+        radius = PERSON_HEAD_RADIUS * w
+        off = abs(coord - rect.center.x)
+        head = radius - sqrt(radius**2 - off**2) if off < radius else body
+        return min(head, body + inset)
+    return _corner(coord - rect.top - body, rect.h - body, w)
+
+
+def _corner(along: float, length: float, w: float) -> float:
+    """The inset of a body's rounded corner ``along`` a side of ``length``."""
+    radius = PERSON_CORNER_RADIUS * w
+    reach = min(max(radius - min(along, length - along), 0.0), radius)
+    return radius - sqrt(radius**2 - reach**2)
 
 
 # A terminal draws a ">_" prompt in its top-left corner, above the text.

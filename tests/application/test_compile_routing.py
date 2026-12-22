@@ -61,7 +61,7 @@ def test_edges_sharing_a_side_get_distinct_ports_ordered_by_the_other_end(
     # Both edges use k's top; t sits left of r, so t's port comes first.
     result = compile_diagram.execute(
         'person t "T"\n'
-        'person k "K" x: right-of t gap=100 y: below t gap=100\n'
+        'container k "K" x: right-of t gap=100 y: below t gap=100\n'
         'person r "R" x: right-of k gap=100 y: align-top t\n'
         't -> k "In" from=right to=top\n'
         'k -> r "Out" from=top to=left\n'

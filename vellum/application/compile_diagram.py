@@ -175,6 +175,7 @@ def _lay_out_view(
         {n.id: n.rect for n in scene.nodes},
         problem.edges,
         boundaries=[b.rect for b in scene.boundaries],
+        nodes=problem.nodes,
     )
     return _fit_labels(replace(scene, edges=routes.routes)), routes.warnings
 

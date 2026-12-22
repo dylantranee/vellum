@@ -6,8 +6,8 @@ from collections.abc import Mapping, Sequence
 
 from vellum.domain.layout.geometry import Point, Rect, Side
 from vellum.domain.layout.grid import Grid, crosses, overlaps
-from vellum.domain.layout.metrics import LABEL_PADDING
-from vellum.domain.layout.problem import LabelWrapper, LayoutEdge, TextBlock
+from vellum.domain.layout.metrics import LABEL_PADDING, head_height, outline_inset
+from vellum.domain.layout.problem import LabelWrapper, LayoutEdge, LayoutNode, TextBlock
 from vellum.domain.layout.scene import PlacedLabel, Route, Routes, RouteWarning
 
 MAX_LABEL_WIDTH = 180.0
@@ -15,6 +15,12 @@ MIN_LABEL_WIDTH = 60.0
 LABEL_GAP = 8.0
 U_OFFSET = 20.0
 ARROW_CLEARANCE = 16.0  # the 12 px arrowhead plus a 4 px visible stub
+# Between two columns an arrow bends this far from the inner one, so that its long
+# part, which holds the label, is on the outer side. Arrows that would share the
+# bend's line are LANE_GAP apart, and a step under MIN_STEP is left out.
+BEND_OFFSET = 32.0
+LANE_GAP = 14.0
+MIN_STEP = 20.0
 
 
 def _on_side(rect: Rect, side: Side, coord: float) -> Point:
@@ -226,28 +232,38 @@ class OrthogonalRouter:
         placed: Mapping[str, Rect],
         edges: Sequence[LayoutEdge],
         boundaries: Sequence[Rect] = (),
+        nodes: Sequence[LayoutNode] = (),
     ) -> Routes:
         """Route ``edges`` between the ``placed`` node rects (also the obstacles).
-        Labels never straddle a ``boundaries`` outline."""
-        nodes = Grid()
+        Labels never straddle a ``boundaries`` outline. ``nodes`` tell the shape and
+        the column of the placed ones; one that is missing is a box without a column."""
+        shapes = {n.id: n.shape for n in nodes}
+        columns = {n.id: n.column for n in nodes if n.column is not None}
+        bodies = {id: _body(rect, shapes.get(id, "box")) for id, rect in placed.items()}
+        obstacles = Grid()
         taken = Grid()
         for id, rect in placed.items():
-            nodes.add(id, rect)
+            obstacles.add(id, rect)
             taken.add(id, rect)
-        plans = [self._plan(placed, edge, nodes) for edge in edges]
-        ports = _spread_ports(placed, edges, plans)
+        plans = [self._plan(placed, bodies, columns, edge, obstacles) for edge in edges]
+        ports = _spread_ports(bodies, edges, plans)
+        steps = _column_steps(bodies, columns, edges, plans, ports)
         routes = []
         warnings: list[RouteWarning] = []
         for i, (edge, (straight, source_side, target_side)) in enumerate(
             zip(edges, plans)
         ):
             a, b = placed[edge.source], placed[edge.target]
-            if straight:
+            body_a, body_b = bodies[edge.source], bodies[edge.target]
+            step = steps.get(i)
+            if step is not None and not obstacles.crossed(step):
+                points = step
+            elif straight:
                 if source_side in (Side.TOP, Side.BOTTOM):
                     lo, hi = max(a.left, b.left), min(a.right, b.right)
                 else:
-                    lo, hi = max(a.top, b.top), min(a.bottom, b.bottom)
-                centre = b.center.x if source_side in (Side.TOP, Side.BOTTOM) else b.center.y
+                    lo, hi = max(body_a.top, body_b.top), min(body_a.bottom, body_b.bottom)
+                centre = _midpoint_coord(body_b, target_side)
                 if lo < centre < hi and (i, "target") not in ports:
                     # Point at the target's centre when a straight line can and no
                     # other edge shares the target's side.
@@ -260,8 +276,8 @@ class OrthogonalRouter:
                     _on_side(b, target_side, coord),
                 )
             else:
-                exit_coord = ports.get((i, "source"))
-                entry_coord = ports.get((i, "target"))
+                exit_coord = ports.get((i, "source"), _midpoint_coord(body_a, source_side))
+                entry_coord = ports.get((i, "target"), _midpoint_coord(body_b, target_side))
                 points = _path(a, b, source_side, target_side, exit_coord, entry_coord)
                 if _path_crosses(points, [a, b]):
                     others = [
@@ -270,7 +286,7 @@ class OrthogonalRouter:
                     points = _detour(
                         a, b, source_side, target_side, exit_coord, entry_coord, others
                     )
-            crossed = nodes.crossed(points)
+            crossed = obstacles.crossed(points)
             if crossed:
                 warnings.append(
                     RouteWarning(
@@ -290,6 +306,9 @@ class OrthogonalRouter:
                         else f"no clear spot for the label of {arrow}"
                     )
                     warnings.append(RouteWarning(message, i))
+            start = _drawn_end(a, shapes.get(edge.source, "box"), source_side, points[0])
+            end = _drawn_end(b, shapes.get(edge.target, "box"), target_side, points[-1])
+            points = (start, *points[1:-1], end)
             routes.append(Route(edge.source, edge.target, points, label))
         return Routes(routes=tuple(routes), warnings=tuple(warnings))
 
@@ -346,21 +365,39 @@ class OrthogonalRouter:
             Rect(mid.x - w / 2, mid.y + LABEL_GAP, w, h),
         )
 
-    def _plan(self, placed: Mapping[str, Rect], edge: LayoutEdge, nodes: Grid) -> _Plan:
+    def _plan(
+        self,
+        placed: Mapping[str, Rect],
+        bodies: Mapping[str, Rect],
+        columns: Mapping[str, int],
+        edge: LayoutEdge,
+        obstacles: Grid,
+    ) -> _Plan:
         """Decide whether ``edge`` is straight, and the sides it attaches to."""
         a, b = placed[edge.source], placed[edge.target]
+        body_a, body_b = bodies[edge.source], bodies[edge.target]
+
+        def clear(source_side: Side, target_side: Side) -> bool:
+            ends = _midpoint_coord(body_a, source_side), _midpoint_coord(body_b, target_side)
+            return not obstacles.crossed(_path(a, b, source_side, target_side, *ends))
+
         if edge.from_side or edge.to_side:
             from_side = edge.from_side or _facing(a, b, _perpendicular(edge.to_side))
             to_side = edge.to_side or _facing(b, a, _perpendicular(from_side))
             return (False, from_side, to_side)
+        beside = a.right < b.left or b.right < a.left
+        if beside and abs(columns.get(edge.source, 0) - columns.get(edge.target, 0)) == 1:
+            sides = _facing(a, b, "x"), _facing(b, a, "x")
+            if clear(*sides):
+                return (False, *sides)
         if max(a.left, b.left) < min(a.right, b.right):
             down = b.center.y > a.center.y
             return (True, *((Side.BOTTOM, Side.TOP) if down else (Side.TOP, Side.BOTTOM)))
-        if max(a.top, b.top) < min(a.bottom, b.bottom):
+        if max(body_a.top, body_b.top) < min(body_a.bottom, body_b.bottom):
             right = b.center.x > a.center.x
             return (True, *((Side.RIGHT, Side.LEFT) if right else (Side.LEFT, Side.RIGHT)))
         horizontal = _facing(a, b, "x")
-        vertical = _facing(a, b, "y")
+        vertical = _facing(body_a, body_b, "y")
         # L routes first (one bend), then Z routes through the midline (two).
         candidates = (
             (horizontal, _opposite(vertical)),
@@ -369,13 +406,73 @@ class OrthogonalRouter:
             (vertical, _opposite(vertical)),
         )
         for sides in candidates:
-            if not set(nodes.crossed(_path(a, b, *sides))) - {edge.source, edge.target}:
+            if clear(*sides):
                 return (False, *sides)
         return (False, *candidates[0])
 
 
+def _body(rect: Rect, shape: str) -> Rect:
+    """The part of ``rect`` whose left and right sides an arrow can meet."""
+    head = head_height(shape, rect.w)
+    return Rect(rect.x, rect.y + head, rect.w, rect.h - head)
+
+
+def _drawn_end(rect: Rect, shape: str, side: Side, point: Point) -> Point:
+    """``point`` on ``side`` of ``rect`` moved in to the outline of ``shape``."""
+    coord = point.x if side in (Side.TOP, Side.BOTTOM) else point.y
+    inset = outline_inset(shape, rect, side, coord)
+    return _step(point, side, -inset) if inset else point
+
+
 # (straight, source side, target side)
 _Plan = tuple[bool, Side, Side]
+
+
+def _column_steps(
+    bodies: Mapping[str, Rect],
+    columns: Mapping[str, int],
+    edges: Sequence[LayoutEdge],
+    plans: Sequence[_Plan],
+    ports: Mapping[tuple[int, str], float],
+) -> dict[int, tuple[Point, ...]]:
+    """The paths, by edge, of those that run sideways between neighbouring columns:
+    from the middle of the outer box to a bend near the inner one, the one in
+    column 1, or straight across when the step would be too small to see."""
+    bends: dict[tuple[str, Side, bool], list[tuple[float, int]]] = {}
+    ends: dict[int, tuple[Point, Point, bool]] = {}
+    steps: dict[int, tuple[Point, ...]] = {}
+    for i, (edge, (straight, source_side, target_side)) in enumerate(zip(edges, plans)):
+        if straight or edge.from_side or edge.to_side or source_side is not _opposite(target_side):
+            continue
+        if source_side in (Side.TOP, Side.BOTTOM):
+            continue
+        column, other = columns.get(edge.source), columns.get(edge.target)
+        if column is None or other is None or abs(column - other) != 1:
+            continue
+        a, b = bodies[edge.source], bodies[edge.target]
+        p = _on_side(a, source_side, ports.get((i, "source"), a.center.y))
+        q = _on_side(b, target_side, ports.get((i, "target"), b.center.y))
+        inward = other == 1
+        outer, inner = (p, q) if inward else (q, p)
+        body = b if inward else a
+        if abs(p.y - q.y) < MIN_STEP and body.top < outer.y < body.bottom:
+            steps[i] = (Point(p.x, outer.y), Point(q.x, outer.y))
+            continue
+        ends[i] = (p, q, inward)
+        side = target_side if inward else source_side
+        inner_id = edge.target if inward else edge.source
+        bends.setdefault((inner_id, side, outer.y < inner.y), []).append(
+            (abs(p.y - q.y), i)
+        )
+    for (_, side, _), members in bends.items():
+        gap = min(abs(ends[i][0].x - ends[i][1].x) for _, i in members)
+        first = min(BEND_OFFSET, gap / 2)
+        lane = min(LANE_GAP, (gap / 2 - first) / max(len(members) - 1, 1))
+        for n, (_, i) in enumerate(sorted(members, key=lambda m: (-m[0], m[1]))):
+            p, q, inward = ends[i]
+            x = _step(q if inward else p, side, first + n * lane).x
+            steps[i] = (p, Point(x, p.y), Point(x, q.y), q)
+    return steps
 
 
 def _spread_ports(
