@@ -5,7 +5,9 @@ This is the one full reference for the Vellum language. The grammar itself is
 [`examples/mangahub.c4`](../examples/mangahub.c4) is a complete example.
 
 A file is a sequence of statements. Newlines and indentation do not matter,
-except that a theme's kind must be on the same line as `theme`.
+except that a theme's kind must be on the same line as `theme`, and an id
+followed by `->` at the start of a line always starts a relationship: it is
+never the target, placement target or value of the line before.
 Comments start with `//` and run to the end of the line (`#` is reserved for
 colors). The parser ignores them; the lexer keeps them on a hidden channel so
 the playground can highlight them.
@@ -181,6 +183,7 @@ Some examples:
 | `person a` | `expected a name in quotes, e.g. "Reader"` |
 | `theme` alone on a line | `expected person, container or system after 'theme'` |
 | `a -> b` | `expected a description in quotes` |
+| `a ->` with `b -> c "x"` on the next line | `expected an element id after '->'` |
 | `person b "B" right-of` | `expected an element id after 'right-of'` |
 | `gap 20` | `missing '=' after 'gap'` |
 | `desc= right-of b` | `expected a value after 'desc='` |
