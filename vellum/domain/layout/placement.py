@@ -70,9 +70,8 @@ class _Solver:
                 continue
             constraint = _effective(self._nodes[key[0]], key[1])
             target = getattr(constraint, "target", None)
-            missing = [
-                k for k in ((target, Axis.X), (target, Axis.Y)) if target and k not in self._resolved
-            ]
+            deps = ((target, Axis.X), (target, Axis.Y)) if target else ()
+            missing = [k for k in deps if k not in self._resolved]
             if missing:
                 if key in expanded:
                     raise ValueError(f"placement cycle through '{key[0]}'")
