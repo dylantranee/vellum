@@ -17,6 +17,8 @@ from vellum.application.dto import Drawing
 # 5000 is taken by AirPlay Receiver on macOS.
 DEFAULT_PORT = 5050
 
+OTHER_FORMATS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".pdf"}
+
 
 def run(
     argv: list[str] | None,
@@ -100,6 +102,10 @@ def _build(
     out: TextIO,
     err: TextIO,
 ) -> int:
+    if output is not None and output.suffix.lower() in OTHER_FORMATS and not output.is_dir():
+        svg = output.with_suffix(".svg")
+        print(f"vellum: cannot write {output}: build only draws SVG; try -o {svg}", file=err)
+        return 2
     text = _read(source, err)
     if text is None:
         return 2

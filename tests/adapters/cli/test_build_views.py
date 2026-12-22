@@ -120,3 +120,24 @@ def test_one_drawing_that_cannot_be_written_is_one_line_and_exits_2(tmp_path, ca
     ]:
         assert main(["build", str(source), *pick, "-o", str(output)]) == 2
         assert capsys.readouterr().err == f"vellum: cannot write {output}: {reason}\n"
+
+
+@pytest.mark.parametrize("name", ["shop.png", "shop.PDF"])
+def test_an_image_format_other_than_svg_is_refused(source, tmp_path, capsys, name):
+    source.write_text(SHOP, encoding="utf-8")
+    out = tmp_path / name
+
+    assert main(["build", str(source), "-o", str(out)]) == 2
+
+    assert not out.exists()
+    assert capsys.readouterr().err == (
+        f"vellum: cannot write {out}: build only draws SVG; try -o {tmp_path / 'shop.svg'}\n"
+    )
+
+
+def test_a_directory_named_like_an_image_still_gets_the_drawings(source, tmp_path):
+    out = tmp_path / "shop.png"
+    out.mkdir()
+
+    assert main(["build", str(source), "-o", str(out)]) == 0
+    assert len(list(out.iterdir())) == 2
