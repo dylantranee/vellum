@@ -16,11 +16,7 @@ import { grammarHighlighting } from "./highlight.ts";
 import "./code.css";
 
 // Every colour is a custom property from tokens.css, so a page restyles the editor
-// by its own CSS, never by editing this file. Errors get a wavy underline in --danger,
-// notes a dotted one in the same colour.
-const DOTTED_WAVE =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='4'%3E" +
-  "%3Cpath d='M0 3 L1.5 1 L3 3 L4.5 1 L6 3' fill='none' stroke='%23000' stroke-width='1.1' stroke-dasharray='1.4 1.4'/%3E%3C/svg%3E\")";
+// by its own CSS, never by editing this file.
 const look = EditorView.theme({
   "&": { height: "100%", backgroundColor: "transparent", color: "var(--code-ink)" },
   ".cm-scroller": {
@@ -35,23 +31,10 @@ const look = EditorView.theme({
   "&.cm-focused .cm-cursor": { borderLeftColor: "var(--ink)" },
   ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground":
     { backgroundColor: "color-mix(in srgb, var(--accent) 22%, transparent)" },
-  ".cm-lintRange-error": {
+  ".cm-lintRange-error, .cm-lintRange-info": {
     backgroundImage: "none",
     textDecoration: "underline wavy var(--danger)",
     textUnderlineOffset: "3px",
-  },
-  ".cm-lintRange-info": { backgroundImage: "none", position: "relative" },
-  ".cm-lintRange-info::after": {
-    content: '""',
-    position: "absolute",
-    left: "0",
-    right: "0",
-    bottom: "-3px",
-    height: "4px",
-    backgroundColor: "var(--danger)",
-    mask: `${DOTTED_WAVE} repeat-x`,
-    WebkitMask: `${DOTTED_WAVE} repeat-x`,
-    pointerEvents: "none",
   },
   ".cm-lint-marker": { width: "8px", height: "8px" },
   ".cm-lint-marker-error": { content: "normal", borderRadius: "50%", backgroundColor: "var(--danger)" },
