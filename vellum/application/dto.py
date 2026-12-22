@@ -57,6 +57,7 @@ class ParsedDiagram:
     spans: dict[ElementId, SourceSpan] = field(default_factory=dict)
     source: str = ""
     relationship_spans: tuple[SourceSpan, ...] = ()
+    warnings: tuple[DiagramWarning, ...] = ()
 
 
 @dataclass(frozen=True)

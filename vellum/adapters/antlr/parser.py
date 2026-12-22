@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
+from dataclasses import replace
 
-from antlr4 import CommonTokenStream, InputStream
+from antlr4 import CommonTokenStream, InputStream, Token
 
 from vellum.adapters.antlr.diagnostics import either, snippet, suggest
 from vellum.adapters.antlr.errors import CollectingErrorListener
@@ -17,8 +19,14 @@ from vellum.adapters.antlr.recovery import (
     one_per_statement,
 )
 from vellum.adapters.antlr.misspelt import UnknownReference, blame_declarations
-from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES
-from vellum.application.dto import ParsedDiagram, SourceError, SourceSpan, DiagramError
+from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES, TEXT_ATTRIBUTES
+from vellum.application.dto import (
+    DiagramError,
+    DiagramWarning,
+    ParsedDiagram,
+    SourceError,
+    SourceSpan,
+)
 from vellum.domain.model.c4model import C4Model
 from vellum.domain.model.errors import (
     DuplicateElement,
@@ -50,7 +58,9 @@ from vellum.domain.model.values import (
 _CHOICE_WORDS = {Side: "side"}
 
 DEFAULT_GAP = 100.0
-MAX_GAP = 10000.0
+MAX_LENGTH = 10000.0
+
+_ESCAPE = re.compile(r"\\.")
 
 
 def _unquote(token_text: str) -> str:
@@ -116,6 +126,9 @@ class _Translator:
         self.references: Counter[str] = Counter()
         self.failed: set[int] = set()
         self.failed_ids: set[str] = set()
+        self.themed: dict[str, int] = {}
+        self.drawn: dict[tuple[str, str, str], int] = {}
+        self.zero_gaps: list[tuple[ElementId, ElementId, object]] = []
 
     def run(self, step, token, locate=None) -> bool:
         """Apply one translation step. A model error is reported at the token
@@ -166,8 +179,48 @@ class _Translator:
                     self.error(f"duplicate attribute '{name}'", attribute.ID().getSymbol())
                 )
                 ok = False
+            elif not self.valid_quoting(name, attribute.value()):
+                ok = False
             seen.add(name)
         return ok
+
+    def valid_quoting(self, name: str, value) -> bool:
+        """Report a text attribute whose value is not in quotes, or another
+        attribute's value that is."""
+        quoted = value.STRING() is not None
+        if (name in TEXT_ATTRIBUTES) == quoted:
+            return True
+        if quoted:
+            message, hint = f"{name} takes a value without quotes", f"write {_value(value)}"
+        else:
+            message, hint = f"{name} takes text in quotes", f'write "{value.getText()}"'
+        reported = self.error(message, value.start)
+        self.errors.append(replace(reported, hint=hint))
+        return False
+
+    def valid_text(self, string, word: str) -> bool:
+        """Report a name or description written as empty quotes."""
+        if string.text != '""':
+            return True
+        self.errors.append(self.error(f"the {word} is empty", string))
+        return False
+
+    def escapes(self, stream) -> None:
+        """Report every escape in a quoted text other than \\" and \\\\."""
+        for token in stream.tokens:
+            if token.type != VellumParser.STRING or token.channel != Token.DEFAULT_CHANNEL:
+                continue
+            for match in _ESCAPE.finditer(token.text):
+                if match.group() in ('\\"', "\\\\"):
+                    continue
+                self.errors.append(
+                    self.error_at(
+                        f"unknown escape '{match.group()}'; use \\\" or \\\\",
+                        token.line,
+                        token.column + match.start(),
+                        2,
+                    )
+                )
 
     def valid_choices(self, decl) -> bool:
         """Report every enum-valued attribute whose value is not allowed."""
@@ -193,8 +246,21 @@ class _Translator:
     def error(
         self, message: str, token, suggestion: str | None = None, suggestion_line: int | None = None
     ) -> DiagramError:
-        line, col = token.line, token.column + 1
-        length = len(token.text)
+        return self.error_at(
+            message, token.line, token.column, len(token.text), suggestion, suggestion_line
+        )
+
+    def error_at(
+        self,
+        message: str,
+        line: int,
+        column: int,
+        length: int,
+        suggestion: str | None = None,
+        suggestion_line: int | None = None,
+    ) -> DiagramError:
+        """An error at 0-based ``column`` of ``line``."""
+        col = column + 1
         return DiagramError(
             message,
             line,
@@ -217,7 +283,8 @@ class _Translator:
             step = lambda: self._system(decl)  # noqa: E731
         else:
             step = lambda: self._container(decl, system)  # noqa: E731
-        if not (self.valid_attributes(decl) and self.valid_choices(decl)):
+        text = self.valid_text(decl.STRING().getSymbol(), "name") & self.valid_descriptions(decl)
+        if not (text and self.valid_attributes(decl) and self.valid_choices(decl)):
             self._failed(decl)
             return
         values = _value_tokens(decl)
@@ -231,6 +298,14 @@ class _Translator:
             )
         else:
             self._failed(decl)
+
+    def valid_descriptions(self, decl) -> bool:
+        ok = True
+        for attribute in _attribute_contexts(decl):
+            string = attribute.value().STRING()
+            if attribute.ID().getText() == "desc" and string is not None:
+                ok = self.valid_text(string.getSymbol(), "description") and ok
+        return ok
 
     def _failed(self, decl) -> None:
         self.failed.add(id(decl))
@@ -247,7 +322,16 @@ class _Translator:
                 continue
             if placement.NUMBER() is not None:
                 axis = Axis(placement.AXIS().getText()[0])
-                absolute = Absolute(axis, Length(float(placement.NUMBER().getText())))
+                value = float(placement.NUMBER().getText())
+                if value > MAX_LENGTH:
+                    self.errors.append(
+                        self.error(
+                            f"{axis.value} must be at most {MAX_LENGTH:g}",
+                            placement.NUMBER().getSymbol(),
+                        )
+                    )
+                    continue
+                absolute = Absolute(axis, Length(value))
                 self.run(
                     lambda: self.model.place(element_id, absolute),
                     placement.AXIS().getSymbol(),
@@ -257,9 +341,9 @@ class _Translator:
             self.references[relation.ID().getText()] += 1
             axis_placement = _axis_placement(relation)
             gap = relation.gap()
-            if gap is not None and float(gap.NUMBER().getText()) > MAX_GAP:
+            if gap is not None and float(gap.NUMBER().getText()) > MAX_LENGTH:
                 self.errors.append(
-                    self.error(f"gap must be at most {MAX_GAP:g}", gap.NUMBER().getSymbol())
+                    self.error(f"gap must be at most {MAX_LENGTH:g}", gap.NUMBER().getSymbol())
                 )
                 continue
             prefix = placement.AXIS()
@@ -273,24 +357,41 @@ class _Translator:
                     )
                 )
                 continue
-            self.run(
+            placed = self.run(
                 lambda: self.model.place(element_id, axis_placement),
                 relation.ID().getSymbol(),
             )
+            if placed and gap is not None and float(gap.NUMBER().getText()) == 0:
+                self.zero_gaps.append((element_id, axis_placement.target, gap.NUMBER().getSymbol()))
 
     def theme(self, decl) -> None:
+        kind = decl.themeKind().kind
+        if not decl.attribute():
+            if self.run(lambda: _ensure_kind(kind.text), kind):
+                self.errors.append(
+                    self.error_at(
+                        f"expected an attribute after 'theme {kind.text}'",
+                        kind.line,
+                        kind.column + len(kind.text),
+                        1,
+                    )
+                )
+            return
         if not self.valid_attributes(decl):
             return
-        kind = decl.themeKind().kind
-        color = _attributes(decl).get("color")
-        if color is not None:
-            self.run(
-                lambda: self.model.define_theme(kind.text, Color(color)),
-                kind,
-                lambda error: _value_tokens(decl)["color"] if isinstance(error, InvalidColor) else None,
+        if kind.text in self.themed:
+            self.errors.append(
+                self.error(f"{kind.text} is already themed on line {self.themed[kind.text]}", kind)
             )
-        else:
-            self.run(lambda: _ensure_kind(kind.text), kind)
+            return
+        color = _attributes(decl)["color"]
+        themed = self.run(
+            lambda: self.model.define_theme(kind.text, Color(color)),
+            kind,
+            lambda error: _value_tokens(decl)["color"] if isinstance(error, InvalidColor) else None,
+        )
+        if themed:
+            self.themed[kind.text] = kind.line
 
     def relate(self, decl) -> None:
         source, target = decl.source, decl.target
@@ -299,8 +400,20 @@ class _Translator:
             self.run(lambda end=end: self.model.element(ElementId(end.text)), end)
             for end in (source, target)
         ]
-        valid = self.valid_attributes(decl) and self.valid_choices(decl)
+        description = decl.STRING().getSymbol()
+        valid = self.valid_text(description, "description")
+        valid = self.valid_attributes(decl) and self.valid_choices(decl) and valid
         if not (all(known) and valid):
+            return
+        drawn = (source.text, target.text, _unquote(description.text))
+        if drawn in self.drawn:
+            self.errors.append(
+                self.error(
+                    f"{source.text} -> {target.text} {description.text}"
+                    f" is already drawn on line {self.drawn[drawn]}",
+                    source,
+                )
+            )
             return
         attrs = _attributes(decl)
         related = self.run(
@@ -319,9 +432,31 @@ class _Translator:
             ),
         )
         if related:
+            self.drawn[drawn] = source.line
             end = target.column + len(target.text) if target.line == source.line else None
             length = end - source.column if end is not None else len(source.text)
             self.relationship_spans.append(SourceSpan(source.line, source.column, length))
+
+    def gap_warnings(self) -> tuple[DiagramWarning, ...]:
+        """A warning at each zero gap between two elements an arrow joins."""
+        warnings = []
+        for element, target, token in self.zero_gaps:
+            arrow = next(
+                (r for r in self.model.relationships if {r.source, r.target} == {element, target}),
+                None,
+            )
+            if arrow is not None:
+                col = token.column + 1
+                warnings.append(
+                    DiagramWarning(
+                        f"no room for the arrow {arrow.source} -> {arrow.target}",
+                        token.line,
+                        col,
+                        len(token.text),
+                        snippet(self.source, token.line, col, len(token.text)),
+                    )
+                )
+        return tuple(warnings)
 
     def _named(self, decl) -> tuple[ElementId, Name, dict[str, str]]:
         return (
@@ -395,6 +530,7 @@ class AntlrModelSourceParser:
             raise SourceError(tuple(one_per_statement(lexer_errors, listener.errors, stream, comments)))
 
         translator = _Translator(source)
+        translator.escapes(stream)
         for statement in tree.statement():
             if statement.themeDecl() is not None:
                 translator.theme(statement.themeDecl())
@@ -416,5 +552,9 @@ class AntlrModelSourceParser:
             )
             raise SourceError(tuple(errors), tuple(notes))
         return ParsedDiagram(
-            translator.model, translator.spans, source, tuple(translator.relationship_spans)
+            translator.model,
+            translator.spans,
+            source,
+            tuple(translator.relationship_spans),
+            translator.gap_warnings(),
         )

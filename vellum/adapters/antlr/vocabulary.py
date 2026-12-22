@@ -15,6 +15,9 @@ ATTRIBUTES = {
     VellumParser.RelationshipDeclContext: ("relationship", ("tech", "from", "to")),
 }
 
+# Attributes whose value is text in quotes; every other value is written bare.
+TEXT_ATTRIBUTES = ("desc", "tech")
+
 # Attributes whose value must be one of an enum's values, by declaration kind.
 CHOICES = {
     VellumParser.ContainerDeclContext: {"shape": ContainerShape},

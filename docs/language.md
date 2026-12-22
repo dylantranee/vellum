@@ -17,7 +17,7 @@ the playground can highlight them.
 | Token | Form | Example |
 |---|---|---|
 | identifier | letter or `_`, then letters, digits, `_` | `backend_db` |
-| string | double-quoted; `\"` and `\\` escapes | `"Go, Gin"` |
+| string | double-quoted; `\"` and `\\` are the only escapes | `"Go, Gin"` |
 | number | digits with an optional fraction | `140`, `12.5` |
 | color | `#` then 3 or 6 hex digits | `#2f62b8` |
 
@@ -31,6 +31,8 @@ the playground can highlight them.
 | system | `system ID "Name" attribute* { container* }` (the block is optional) |
 | relationship | `SOURCE -> TARGET "Description" attribute*` |
 
+A name or description may not be empty (`""`).
+
 Ids are unique across persons, systems and containers, and every id a
 statement refers to must be declared somewhere in the file, before or after
 that statement. A container written inside a `system { ... }` block belongs to
@@ -39,14 +41,15 @@ that system and is drawn inside its boundary.
 ## Attributes
 
 An attribute is `name=value`. Each declaration kind accepts only its own
-attributes, each at most once. A value must be one of the listed choices or a
-valid color. Anything else is an error with a suggestion.
+attributes, each at most once. `desc` and `tech` take text in quotes; every
+other value is written without quotes and must be one of the listed choices or
+a valid color. Anything else is an error with a suggestion.
 
 | Attribute | On | Value | Meaning |
 |---|---|---|---|
-| `desc` | person, container, system | string | Description, wrapped under the name |
-| `tech` | container | string | Technology, shown as `[Container: tech]` |
-| `tech` | relationship | string | Technology, shown as `[tech]` under the label |
+| `desc` | person, container, system | text in quotes | Description, wrapped under the name |
+| `tech` | container | text in quotes | Technology, shown as `[Container: tech]` |
+| `tech` | relationship | text in quotes | Technology, shown as `[tech]` under the label |
 | `shape` | container | `box` (default), `terminal`, `browser`, `database` | Container shape |
 | `color` | person, container, system, theme | `#rgb` or `#rrggbb` | Stroke and text color |
 | `from` | relationship | `top`, `bottom`, `left`, `right` | Side of the source the arrow leaves |
@@ -55,7 +58,8 @@ valid color. Anything else is an error with a suggestion.
 ## Themes
 
 `theme person color=#3b7a1e` colors every element of that kind. The kinds are
-`person`, `container` and `system`. An inline `color=` on an element overrides
+`person`, `container` and `system`. A theme sets at least one attribute, and
+each kind is themed at most once. An inline `color=` on an element overrides
 its theme. Without either, persons are green (`#3b7a1e`) and containers and
 systems are blue (`#2f62b8`).
 
@@ -82,7 +86,9 @@ A system with no containers is an empty boundary just big enough for its label,
 
 Rules:
 
-- `gap` defaults to 100 and may be at most 10000.
+- `gap` defaults to 100 and may be at most 10000, as may `x:` and `y:`.
+- `gap=0` between two elements an arrow joins leaves no room for the arrow: a
+  warning, not an error.
 - A single directional constraint also centers the element on the other axis.
   `right-of reader` puts the element beside `reader`, vertically centered on it.
 - Use the `x:` and `y:` prefixes to set both axes separately:
@@ -109,7 +115,8 @@ node or another system.
 `source -> target "Description" tech="..." from=SIDE to=SIDE`
 
 Both ends must be persons or containers, and an element cannot relate to
-itself. Routing is automatic:
+itself. The same arrow (source, target and description) is drawn once; two
+arrows between the same elements need different descriptions. Routing is automatic:
 
 - **Straight**, when the two boxes overlap horizontally or vertically. The
   arrow points at the target's centre when that centre lies in the overlap and
@@ -148,8 +155,9 @@ at its first character, and the parser reads past it. A statement other than
 a container inside a system is `only containers can go inside a system` when a
 later `}` closes the system, and `missing '}' to close system 's'` when none
 does. Every rule above that the grammar cannot express (unique and declared
-ids, attribute names and values, placement targets and cycles, relationship
-endpoints, the `gap` limit) is checked once the syntax is clean and reported at
+ids, attribute names and values, quoting, escapes, empty names and
+descriptions, themes, repeated arrows, placement targets and cycles,
+relationship endpoints, the `gap`, `x:` and `y:` limit) is checked once the syntax is clean and reported at
 the token it concerns, one error per token, so both unknown ends of an arrow
 are reported, and a bad side with them. A declaration with an error still
 declares its id: its own placements are skipped and references to it add no
@@ -199,12 +207,22 @@ Some examples:
 | `person a "A" tech="x"` | `a person has no 'tech'; expected desc or color` |
 | `theme persn` | `unknown kind 'persn'; expected person, container or system` |
 | `x: below a` | `'below' places on the y axis; use 'y:'` |
+| `theme person` | `expected an attribute after 'theme person'` |
+| `theme person color=#222` after `theme person color=#111` | `person is already themed on line 1` |
+| `a -> b "x"` twice | `a -> b "x" is already drawn on line 3` |
+| `person a ""` | `the name is empty` |
+| `a -> b ""` | `the description is empty` |
+| `"A\q"` | `unknown escape '\q'; use \" or \\` |
+| `desc=hello` | `desc takes text in quotes`, hint `write "hello"` |
+| `color="#fff"` | `color takes a value without quotes`, hint `write #fff` |
+| `x: 20000` | `x must be at most 10000` |
 
 A misspelt keyword is suggested only where that keyword can stand: a statement
 keyword at the start of a statement, a placement keyword after a person or a
 container.
 
-Warnings do not stop the drawing. Each names the arrow it concerns and is
-reported at that relationship: `arrow a -> c crosses b` when every route has to
+Warnings do not stop the drawing. `no room for the arrow a -> b` is reported
+at a `gap=0` between two elements an arrow joins. Every other warning names the
+arrow it concerns and is reported at that relationship: `arrow a -> c crosses b` when every route has to
 cross an element, and `label of a -> c overlaps an element or label` when no
 clear place for the label is left.

@@ -12,7 +12,6 @@ def _errors(result):
     return [(e.line, e.col, e.message) for e in result.errors]
 
 
-@pytest.mark.xfail(strict=True)
 def test_a_theme_with_no_attribute_is_reported_just_after_its_kind(compile_diagram):
     [error] = compile_diagram.execute("theme person\n").errors
 
@@ -24,14 +23,12 @@ def test_a_theme_with_no_attribute_is_reported_just_after_its_kind(compile_diagr
     assert (error.suggestion, error.hint) == (None, None)
 
 
-@pytest.mark.xfail(strict=True)
 def test_a_kind_themed_twice_is_reported_at_the_second_kind(compile_diagram):
     result = compile_diagram.execute("theme person color=#111\ntheme person color=#222\n")
 
     assert _errors(result) == [(2, 7, "person is already themed on line 1")]
 
 
-@pytest.mark.xfail(strict=True)
 def test_the_same_arrow_twice_is_reported_at_the_second_source(compile_diagram):
     result = compile_diagram.execute(f'{PAIR}a -> b "x"\na -> b "x"\n')
 
@@ -44,7 +41,6 @@ def test_two_arrows_between_the_same_elements_with_different_descriptions_are_fi
     assert compile_diagram.execute(f'{PAIR}a -> b "x"\na -> b "y"\n').errors == ()
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "source, position, message",
     [
@@ -58,7 +54,6 @@ def test_an_empty_name_or_description_is_reported_at_the_quotes(
     assert _errors(compile_diagram.execute(source)) == [(*position, message)]
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "source, col, escape",
     [
@@ -73,7 +68,6 @@ def test_an_unknown_escape_is_reported_at_its_backslash(compile_diagram, source,
     assert error.message == f"unknown escape '{escape}'; use \\\" or \\\\"
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "source, col, message, hint",
     [
@@ -97,7 +91,6 @@ def test_a_wrongly_quoted_value_is_reported_with_the_value_written_right(
     assert (error.line, error.col, error.message, error.hint) == (1, col, message, hint)
 
 
-@pytest.mark.xfail(strict=True)
 def test_no_gap_between_two_elements_an_arrow_joins_is_a_warning_at_the_gap(compile_diagram):
     result = compile_diagram.execute('person a "A"\nperson b "B" right-of a gap=0\na -> b "x"\n')
 
@@ -113,7 +106,6 @@ def test_no_gap_between_two_elements_no_arrow_joins_is_fine(compile_diagram):
     assert result.warnings == ()
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize("axis", ["x", "y"])
 def test_a_coordinate_has_the_same_limit_as_a_gap(compile_diagram, axis):
     result = compile_diagram.execute(f'person a "A" {axis}: 20000\n')
