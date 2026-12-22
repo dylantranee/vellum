@@ -436,8 +436,9 @@ an 8 px divider target) were fixed; the rest are recorded as deviations.
   views, no nested systems, and no notes or legends.
 - **Systems cannot be relationship endpoints.** C4 context diagrams relate to
   systems, but here a system is drawn only as a boundary.
-- **The parser stops at the first syntax error.** Model errors are collected
-  across the whole file, but only after the syntax is valid.
+- **One syntax error per statement.** The parser reports only the first error
+  of each broken statement. Model errors are collected across the whole file,
+  but only after the syntax is valid.
 - **The playground is single-user and local.** The source autosaves to the
   browser's localStorage only, and one file is open at a time. There are no
   accounts. A share link carries the whole source in its fragment, so a large

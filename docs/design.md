@@ -380,6 +380,15 @@ canvas apps (Excalidraw, tldraw) and in docs sites built on Docusaurus or
 Next.js, and even there the code editor is mounted imperatively. Revisit only
 if drag-to-edit is added.
 
+Error reporting (checked 22 December 2026): one syntax error per broken
+statement, with recovery at the next statement; names and layout are checked
+only once the syntax is clean. The Go compiler reports at most one error per
+line and skips to a stop set of statement keywords; TypeScript recovers inside
+lists at the next element that can start one; Elm stops at the first phase that
+fails; ANTLR's DefaultErrorStrategy resynchronises on the follow set, which
+lands mid-statement and cascades, so Vellum's parser skips to the next line
+that starts a statement instead.
+
 Phone tables (6 sites checked at 390 px): Figma puts the row name above the
 columns; Linear, Supabase and Warp show one column at a time; Stripe uses
 cards; Raycast scrolls sideways.
@@ -412,6 +421,10 @@ cards; Raycast scrolls sideways.
   https://docs.structurizr.com/server/diagrams/editor,
   https://github.com/plantuml-stdlib/C4-PlantUML/blob/master/LayoutOptions.md,
   https://mermaid.js.org/syntax/c4.html
+- Error reporting: https://github.com/golang/go/blob/master/src/cmd/compile/internal/syntax/parser.go,
+  https://github.com/microsoft/TypeScript/blob/main/tsc/internal/parser/parser.go,
+  https://github.com/elm/compiler/blob/master/compiler/src/Compile.hs,
+  https://github.com/antlr/antlr4/blob/dev/runtime/Python3/src/antlr4/error/ErrorStrategy.py
 - WCAG 2.2: https://www.w3.org/TR/WCAG22/
 - Contrast ratios use the WCAG 2 relative-luminance formula; panel ratios
   assume white at 92 % over the page ground.

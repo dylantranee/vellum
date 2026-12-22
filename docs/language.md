@@ -126,10 +126,13 @@ labels outside the system.
 ## When errors are reported
 
 The grammar accepts more than the language does. Syntax errors come from the
-parser. Every rule above that the grammar cannot express (unique and declared
+parser, one per broken statement: after an error the parser skips to the next
+line that starts a statement (a keyword, `}` or an id not followed by `=`), so
+every broken line is reported and the lines after it add no errors of their
+own. Every rule above that the grammar cannot express (unique and declared
 ids, attribute names and values, placement targets and cycles, relationship
-endpoints, the `gap` limit) is checked after parsing and reported at the token
-it concerns, one error per token. A declaration with an error still declares
+endpoints, the `gap` limit) is checked once the syntax is clean and reported at
+the token it concerns, one error per token. A declaration with an error still declares
 its id: its own placements are skipped and references to it add no errors.
 Overlaps are found last, after layout. Errors are listed in source order. Every
 error has a line and column, counted in characters, the source line with carets
