@@ -165,3 +165,41 @@ def test_a_misspelt_keyword_after_a_bare_theme_is_its_own_error():
         (1, 6, "expected person, container or system after 'theme'"),
         (2, 1, "unknown keyword 'persn'"),
     ]
+
+
+_DECLARED = 'person a "A"\nperson b "B"\nperson c "C"\nperson d "D"\n'
+
+
+@pytest.mark.xfail(strict=True)
+@pytest.mark.parametrize(
+    "broken, col, message",
+    [
+        ("a ->", 5, "expected an element id after '->'"),
+        ("a", 2, "expected '->' after 'a'"),
+        ('person e "E" below', 19, "expected an element id after 'below'"),
+        ('person e "E" x: right-of', 25, "expected an element id after 'right-of'"),
+        ('person e "E" color=', 20, "expected a value after 'color='"),
+        ('c -> d "y" tech=', 17, "expected a value after 'tech='"),
+    ],
+)
+def test_an_id_and_an_arrow_at_the_start_of_a_line_begin_a_relationship(broken, col, message):
+    assert _errors(f'{_DECLARED}{broken}\nb -> a "x"\n') == [(5, col, message)]
+
+
+@pytest.mark.parametrize(
+    "broken, col, message",
+    [
+        ('person e "E" right-of a gap=', 29, "expected a number after 'gap='"),
+        ("a -> b", 7, "expected a description in quotes"),
+    ],
+)
+def test_a_statement_broken_before_a_relationship_keeps_its_own_error(broken, col, message):
+    assert _errors(f'{_DECLARED}{broken}\nc -> d "y"\n') == [(5, col, message)]
+
+
+@pytest.mark.parametrize(
+    "split",
+    ['a -> b\n"uses"\ntech="HTTP"\n', 'a ->\nb "uses"\n', 'a\n-> b "uses"\n'],
+)
+def test_a_relationship_may_continue_on_the_next_lines(split):
+    AntlrModelSourceParser().parse(f"{_DECLARED}{split}")
