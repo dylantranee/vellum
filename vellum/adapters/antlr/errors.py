@@ -11,6 +11,7 @@ from antlr4.error.ErrorListener import ErrorListener
 from antlr4.error.Errors import NoViableAltException
 
 from vellum.adapters.antlr.diagnostics import either, snippet, suggest
+from vellum.application.snippets import source_lines
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
 from vellum.adapters.antlr.vocabulary import ATTRIBUTES, RELATIONSHIP
 from vellum.application.dto import DiagramError
@@ -105,9 +106,10 @@ def _before_eof(recognizer, offending):
     return previous_default(recognizer.getTokenStream(), offending)
 
 
-def _missing_before(recognizer, offending, missing: bool):
-    """For a missing token, the last real token when ``offending`` starts a
-    later line, else None."""
+def _missing_before(recognizer, offending, message: str):
+    """For a message about a missing token, the last real token when
+    ``offending`` starts a later line, else None."""
+    missing = message.startswith(("expected ", "missing "))
     if offending is None or not missing or not hasattr(recognizer, "getTokenStream"):
         return None
     previous = previous_default(recognizer.getTokenStream(), offending)
@@ -133,6 +135,16 @@ def _after(stream, token) -> str:
         name = previous_default(stream, previous)
         return f"{name.text}=" if name is not None else "="
     return previous.text
+
+
+def _closed_later(stream, token) -> bool:
+    """Whether a '}' follows ``token`` before the next '{' or the end of input."""
+    for following in stream.tokens[token.tokenIndex :]:
+        if following.type == _LITERAL["}"]:
+            return True
+        if following.type == _LITERAL["{"]:
+            return False
+    return False
 
 
 def _token_word(token_type: int) -> str:
@@ -161,6 +173,8 @@ def _plain(recognizer, offending, e) -> str:
         if at_end:
             return f"missing '}}' to close system '{system.ID().getText()}'"
         if offending.type in _STATEMENT_STARTS:
+            if not _closed_later(stream, offending):
+                return f"missing '}}' to close system '{system.ID().getText()}'"
             return "only containers can go inside a system"
         return f"unexpected {_shown(offending)}"
     if expected == {VellumParser.STRING}:
@@ -198,11 +212,14 @@ def _lexer_message(
     """The message, suggestion, column and length for a character the lexer
     cannot start a token with."""
     char = msg[len(_LEXER_ERROR) + 1 : -1][:1]
-    text = source.splitlines()[line - 1] if source else ""
+    lines = source_lines(source)
+    text = lines[line - 1] if line <= len(lines) else ""
     if char == '"':
         return "missing closing '\"'", None, column, max(len(text) - column, 1)
     if char == "#" and not text[:column].strip():
         return "unexpected character '#'", "//", column, 1
+    if text.startswith("/*", column):
+        return "unexpected '/*'; comments start with '//'", None, column, 2
     if char == "-":
         # A hyphenated keyword lexes as an id, then a stray '-'.
         left = re.search(r"[A-Za-z_][A-Za-z0-9_]*$", text[:column])
@@ -223,14 +240,13 @@ class CollectingErrorListener(ErrorListener):
     def syntaxError(self, recognizer, offendingSymbol, line, column, msg, e) -> None:  # noqa: N802
         length = len(offendingSymbol.text) if offendingSymbol is not None else 1
         suggestion = None
-        missing = msg.startswith("missing ")
         if offendingSymbol is None and msg.startswith(_LEXER_ERROR):
             msg, suggestion, column, length = _lexer_message(self.source, line, column, msg)
         else:
             msg = _plain(recognizer, offendingSymbol, e)
         previous = _before_eof(recognizer, offendingSymbol)
         if previous is None:
-            previous = _missing_before(recognizer, offendingSymbol, missing)
+            previous = _missing_before(recognizer, offendingSymbol, msg)
         if previous is not None:
             line, column, length = previous.line, previous.column + len(previous.text), 1
         typo = _misspelled_keyword(recognizer, offendingSymbol, e)

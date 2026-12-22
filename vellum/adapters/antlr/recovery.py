@@ -4,6 +4,8 @@ is kept, so every broken statement is reported once and nothing cascades."""
 
 from __future__ import annotations
 
+from bisect import bisect_right
+
 from antlr4 import Token
 from antlr4.atn.ATNState import ATNState
 from antlr4.error.ErrorStrategy import DefaultErrorStrategy
@@ -11,6 +13,7 @@ from antlr4.error.ErrorStrategy import DefaultErrorStrategy
 from vellum.adapters.antlr.errors import previous_default
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
 from vellum.application.dto import DiagramError
+from vellum.application.snippets import line_offsets, snippet
 
 _LITERAL = {name.strip("'"): i for i, name in enumerate(VellumParser.literalNames)}
 _KEYWORD_STARTS = {_LITERAL[word] for word in ("theme", "person", "container", "system", "}")}
@@ -22,8 +25,7 @@ def _starts_statement(stream, token) -> bool:
     and is a statement keyword, '}', or an id not followed by '=' (a
     relationship, or a misspelt keyword; a property line starts ``name=``).
     ``stream`` must be filled."""
-    previous = previous_default(stream, token)
-    if previous is not None and previous.line == token.line:
+    if not _first_on_line(stream, token):
         return False
     if token.type in _KEYWORD_STARTS:
         return True
@@ -47,6 +49,8 @@ class StatementRecovery(DefaultErrorStrategy):
 
     def singleTokenDeletion(self, recognizer):  # noqa: N802
         stream = recognizer.getTokenStream()
+        if _starts_statement(stream, stream.LT(1)):
+            return None
         if stream.LA(2) != Token.EOF and _starts_statement(stream, stream.LT(2)):
             return None
         return super().singleTokenDeletion(recognizer)
@@ -95,20 +99,103 @@ class StatementRecovery(DefaultErrorStrategy):
             recognizer.consume()
 
 
+def _foreign_comment_end(source: str, at: int) -> int | None:
+    """Where a comment in another language's syntax that starts at ``at`` ends:
+    a '/* */' block, or a '#' line. None if no such comment starts there."""
+    line_end = source.find("\n", at)
+    line_end = len(source) if line_end < 0 else line_end
+    if source.startswith("/*", at):
+        close = source.find("*/", at + 2)
+        return close + 2 if close >= 0 else line_end
+    line_start = source.rfind("\n", 0, at) + 1
+    if source[at] == "#" and not source[line_start:at].strip():
+        return line_end
+    return None
+
+
+def _hash_words(source: str, stream) -> list[DiagramError]:
+    """A '#' comment whose first word lexes as a color, '#todo', at the start
+    of a line that does not continue an attribute's '='."""
+    return [
+        DiagramError(
+            "unexpected character '#'",
+            token.line,
+            token.column + 1,
+            snippet(source, token.line, token.column + 1, 1),
+            "//",
+            1,
+        )
+        for token in stream.tokens
+        if token.type == VellumParser.HEX
+        and _first_on_line(stream, token)
+        and not _after_equals(stream, token)
+    ]
+
+
+def _after_equals(stream, token) -> bool:
+    previous = previous_default(stream, token)
+    return previous is not None and previous.type == _LITERAL["="]
+
+
+def _first_on_line(stream, token) -> bool:
+    previous = previous_default(stream, token)
+    return previous is None or previous.line != token.line
+
+
+def hide_foreign_comments(
+    source: str, lexer_errors: list[DiagramError], stream
+) -> tuple[list[DiagramError], list[tuple[int, int]]]:
+    """Move a '#' or '/* */' comment's tokens off the default channel, so the
+    parser reads past it, and keep only the comment's first lexer error.
+    Returns the errors kept and the position of each comment. ``stream`` must
+    be filled."""
+    offsets = line_offsets(source)
+    spans: list[tuple[int, int]] = []
+    kept: list[DiagramError] = []
+    comments: list[tuple[int, int]] = []
+    for error in sorted([*lexer_errors, *_hash_words(source, stream)], key=_position):
+        at = offsets[error.line - 1] + error.col - 1
+        if spans and at < spans[-1][1]:
+            continue
+        end = _foreign_comment_end(source, at)
+        if end is None:
+            kept.append(error)
+            continue
+        spans.append((at, end))
+        if not comments or comments[-1][0] != error.line:
+            kept.append(error)
+            comments.append(_position(error))
+    if spans:
+        span = iter(spans)
+        start, end = next(span)
+        for token in stream.tokens:
+            while token.start >= end:
+                start, end = next(span, (len(source) + 1, len(source) + 1))
+            if start <= token.start:
+                token.channel = Token.HIDDEN_CHANNEL
+        stream.seek(0)
+    return kept, comments
+
+
 def one_per_statement(
-    lexer_errors: list[DiagramError], parser_errors: list[DiagramError], stream
+    lexer_errors: list[DiagramError],
+    parser_errors: list[DiagramError],
+    stream,
+    comments: list[tuple[int, int]] = (),
 ) -> list[DiagramError]:
-    """One error per statement, in source order: its first lexer error, since
-    the parser trips over what the lexer dropped, else its first parser error."""
+    """One error per statement or foreign comment, in source order: its first
+    lexer error, since the parser trips over what the lexer dropped, else its
+    first parser error."""
     starts = [
         (token.line, token.column + 1)
         for token in stream.tokens
         if token.type != Token.EOF and token.channel == Token.DEFAULT_CHANNEL and _starts_statement(stream, token)
     ]
+    starts = sorted([*starts, *comments])
     kept: dict[int, DiagramError] = {}
     for errors in (lexer_errors, parser_errors):
         for error in sorted(errors, key=_position):
-            kept.setdefault(sum(1 for start in starts if start <= _position(error)), error)
+            kept.setdefault(bisect_right(starts, _position(error)), error)
     return sorted(kept.values(), key=_position)
 
 

@@ -83,6 +83,29 @@ def test_a_bad_body_is_a_400(client, body):
     assert response.json()["errors"][0]["line"] == 0
 
 
+def test_a_lone_surrogate_in_the_source_still_gets_a_drawing(client):
+    body = b'{"source": "person a \\"\\ud800\\""}'
+
+    response = client.post("/compile", content=body, headers={"content-type": "application/json"})
+
+    assert response.status_code == 200
+    assert "<svg" in response.json()["svg"]
+
+
+def test_a_source_over_200_kb_is_a_413_with_one_error(client):
+    response = client.post("/compile", json={"source": "x" * (200 * 1024 + 1)})
+
+    assert response.status_code == 413
+    [error] = response.json()["errors"]
+    assert (error["message"], error["line"], error["col"]) == ("the source is over 200 KB", 0, 0)
+
+
+def test_a_source_of_200_kb_is_compiled(client):
+    response = client.post("/compile", json={"source": "x" * (200 * 1024)})
+
+    assert response.status_code == 422
+
+
 def test_language_lists_the_container_shape(client):
     language = client.get("/language").json()
 

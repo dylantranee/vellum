@@ -15,6 +15,7 @@ import {
   type SourceWarning,
 } from "./api.ts";
 import { errorSpan } from "../core/columns.ts";
+import { problemPosition } from "../core/problems.ts";
 import { problemLines } from "../core/suggestion.ts";
 import { moveCursor } from "./editor.ts";
 
@@ -66,18 +67,22 @@ export function createCompileLoop({
         li.className = "problem problem-error";
         const button = document.createElement("button");
         button.type = "button";
-        const pos = document.createElement("span");
-        pos.className = "problem-pos";
-        pos.textContent = `${e.line}:${e.col}`;
+        const position = problemPosition(e.line, e.col);
+        if (position) {
+          const pos = document.createElement("span");
+          pos.className = "problem-pos";
+          pos.textContent = position;
+          button.append(pos, " ");
+        }
         const [message, hint] = problemLines(e.message, e.suggestion, e.suggestion_line, e.hint);
-        button.append(pos, " ", message);
+        button.append(message);
         if (hint) {
           const span = document.createElement("span");
           span.className = "problem-hint";
           span.textContent = hint;
           button.append(span);
         }
-        button.addEventListener("click", () => moveCursor(view, e.line, e.col));
+        if (position) button.addEventListener("click", () => moveCursor(view, e.line, e.col));
         li.append(button);
         return li;
       }),

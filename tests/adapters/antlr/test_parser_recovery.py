@@ -75,7 +75,7 @@ def test_a_broken_last_line_is_reported_with_the_ones_before_it():
     )
 
     assert _errors(source) == [
-        (2, 1, "expected an element id after 'right-of'"),
+        (1, 22, "expected an element id after 'right-of'"),
         (3, 7, "expected a description in quotes"),
     ]
 
@@ -117,4 +117,34 @@ def test_statements_after_an_unclosed_system_add_no_errors_of_their_own():
         'person q "Q"\n'
     )
 
-    assert _errors(source) == [(3, 1, "only containers can go inside a system")]
+    # '  container a "A"' is 17 characters: the '}' is missing at column 18.
+    assert _errors(source) == [(2, 18, "missing '}' to close system 's'")]
+
+
+def test_a_system_left_open_before_the_next_system_is_missing_its_brace():
+    source = (
+        'system s "S" {\n'
+        '  container a "A"\n'
+        'person p "P"\n'
+        'system t "T" {\n'
+        "}\n"
+    )
+
+    assert _errors(source) == [(2, 18, "missing '}' to close system 's'")]
+
+
+@pytest.mark.parametrize(
+    "broken, col, message",
+    [
+        ('person a "A" desc=', 19, "expected a value after 'desc='"),
+        ('person a "A" x:', 16, "expected a number or a placement after 'x:'"),
+        ('person a "A" right-of', 22, "expected an element id after 'right-of'"),
+        ('person a "A" right-of b gap', 28, "missing '=' after 'gap'"),
+        ("a ->", 5, "expected an element id after '->'"),
+        ("a", 2, "expected '->' after 'a'"),
+    ],
+)
+def test_a_token_missing_at_the_end_of_a_line_is_reported_just_after_the_token_before_it(
+    broken, col, message
+):
+    assert _errors(f'{broken}\nperson b "B"\n') == [(1, col, message)]

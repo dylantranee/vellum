@@ -17,7 +17,8 @@ JSON:
   ``{"svg", "warnings": [{"message", "line", "col", "length", "snippet"}],
   "summary": {"people", "systems", "containers", "relationships"}}``, 422 ``{"errors": [{"message", "line", "col", "length",
   "snippet", "suggestion", "suggestion_line", "hint"}], "notes": [{"message", "line", "col", "length"}]}``,
-  or 400 with one such error for a bad body.
+  400 with one such error for a bad body, or 413 with one for a source over
+  ``MAX_SOURCE_KB``. A lone surrogate in the source is read as U+FFFD.
 
 Slow inputs (the landing examples' drawings, the rendered docs) are computed
 once here, in ``create_app``. The use case, sources and settings are injected;
@@ -50,16 +51,22 @@ LANDING_EXAMPLES = (("mangahub", "MangaHub"), ("shop", "Shop"), ("blog", "Blog")
 # The example whose compile error the landing page shows, by stem.
 LANDING_MISTAKE = "bad"
 
-_BAD_BODY = {
-    "message": 'expected a JSON body {"source": "..."}',
-    "line": 0,
-    "col": 0,
-    "length": None,
-    "snippet": "",
-    "suggestion": None,
-    "suggestion_line": None,
-    "hint": None,
-}
+# Far above any real diagram: examples/mangahub.c4 is about 3 KB.
+MAX_SOURCE_KB = 200
+
+
+def _unplaced_error(message: str) -> dict:
+    return asdict(DiagramError(message, 0, 0))
+
+
+_BAD_BODY = _unplaced_error('expected a JSON body {"source": "..."}')
+_TOO_LARGE = _unplaced_error(f"the source is over {MAX_SOURCE_KB} KB")
+
+
+def _well_formed(source: str) -> str:
+    """``source`` with each lone surrogate, which JSON can carry but UTF-8
+    cannot, replaced by U+FFFD."""
+    return source.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
 
 
 def _drawing(compile_diagram: CompileDiagram, source: str) -> Markup:
@@ -180,7 +187,10 @@ def create_app(
             body = None
         if not isinstance(body, dict) or not isinstance(body.get("source"), str):
             return JSONResponse({"errors": [_BAD_BODY]}, status_code=400)
-        result = await run_in_threadpool(compile_diagram.execute, body["source"])
+        source = _well_formed(body["source"])
+        if len(source.encode("utf-8")) > MAX_SOURCE_KB * 1024:
+            return JSONResponse({"errors": [_TOO_LARGE]}, status_code=413)
+        result = await run_in_threadpool(compile_diagram.execute, source)
         if result.errors:
             return JSONResponse(
                 {

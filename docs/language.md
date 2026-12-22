@@ -140,16 +140,23 @@ The grammar accepts more than the language does. Syntax errors come from the
 parser, one per broken statement: after an error the parser skips to the next
 line that starts a statement (a keyword, `}` or an id not followed by `=`), so
 every broken line is reported and the lines after it add no errors of their
-own. Every rule above that the grammar cannot express (unique and declared
+own. A `#` comment at the start of a line or a `/* */` comment is one error,
+at its first character, and the parser reads past it. A statement other than
+a container inside a system is `only containers can go inside a system` when a
+later `}` closes the system, and `missing '}' to close system 's'` when none
+does. Every rule above that the grammar cannot express (unique and declared
 ids, attribute names and values, placement targets and cycles, relationship
 endpoints, the `gap` limit) is checked once the syntax is clean and reported at
-the token it concerns, one error per token. A declaration with an error still declares
-its id: its own placements are skipped and references to it add no errors.
+the token it concerns, one error per token, so both unknown ends of an arrow
+are reported, and a bad side with them. A declaration with an error still
+declares its id: its own placements are skipped and references to it add no
+errors.
 Overlaps are found last, after layout. Errors are listed in source order. Every
 error has a line and column, counted in characters, the source line with carets
 under the problem and, for a near miss, a "did you mean" suggestion; a suggested
 element names the line it is declared on: `did you mean 'catalog' (line 21)?`.
-A missing token is reported just after the token before it.
+A missing token is reported just after the token before it, also when it is
+missing at the end of a line.
 
 A misspelt declaration is blamed instead of its references. When two or more
 references use a name declared nowhere, a single declared id is its near miss,
@@ -176,10 +183,11 @@ Some examples:
 | `gap 20` | `missing '=' after 'gap'` |
 | `desc= right-of b` | `expected a value after 'desc='` |
 | `system s "S" {` with no `}` | `missing '}' to close system 's'` |
-| `person p "P"` inside a system | `only containers can go inside a system` |
+| `person p "P"` inside a system closed later | `only containers can go inside a system` |
 | `person 1a "A"` | `an id must start with a letter or '_'` |
 | `rigt-of b` | `unknown keyword 'rigt-of'`, did you mean `right-of` |
 | `# note` | `unexpected character '#'`, did you mean `//` |
+| `/* note */` | `unexpected '/*'; comments start with '//'` |
 | `person a "A"` twice | `'a' is already declared on line 1` |
 | `a -> s` for a system `s` | `relate to a container of 's', not the system` |
 | `person a "A" tech="x"` | `a person has no 'tech'; expected desc or color` |

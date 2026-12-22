@@ -10,7 +10,7 @@ from vellum.adapters.antlr.diagnostics import either, snippet, suggest
 from vellum.adapters.antlr.errors import CollectingErrorListener
 from vellum.adapters.antlr.generated.VellumLexer import VellumLexer
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
-from vellum.adapters.antlr.recovery import StatementRecovery, one_per_statement
+from vellum.adapters.antlr.recovery import StatementRecovery, hide_foreign_comments, one_per_statement
 from vellum.adapters.antlr.misspelt import UnknownReference, blame_declarations
 from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES
 from vellum.application.dto import ParsedDiagram, SourceError, SourceSpan, DiagramError
@@ -91,6 +91,11 @@ def _axis_placement(relation) -> AxisPlacement:
         length = float(gap.NUMBER().getText()) if gap is not None else DEFAULT_GAP
         return Directional(Direction(relation.direction().getText()), target, Length(length))
     return Aligned(Alignment(relation.alignment().getText()), target)
+
+
+def _ensure_kind(kind: str) -> None:
+    if kind not in {k.value for k in ElementKind}:
+        raise UnknownTheme(kind)
 
 
 class _Translator:
@@ -271,23 +276,28 @@ class _Translator:
     def theme(self, decl) -> None:
         if not self.valid_attributes(decl):
             return
+        kind = decl.kind.text
         color = _attributes(decl).get("color")
         if color is not None:
             self.run(
-                lambda: self.model.define_theme(decl.kind.text, Color(color)),
+                lambda: self.model.define_theme(kind, Color(color)),
                 decl.kind,
                 lambda error: _value_tokens(decl)["color"] if isinstance(error, InvalidColor) else None,
             )
+        else:
+            self.run(lambda: _ensure_kind(kind), decl.kind)
 
     def relate(self, decl) -> None:
-        if not (self.valid_attributes(decl) and self.valid_choices(decl)):
-            return
-        attrs = _attributes(decl)
         source, target = decl.source, decl.target
         self.references.update((source.text, target.text))
-        if source.text in self.failed_ids:
-            self.run(lambda: self.model.element(ElementId(target.text)), target)
+        known = [
+            self.run(lambda end=end: self.model.element(ElementId(end.text)), end)
+            for end in (source, target)
+        ]
+        valid = self.valid_attributes(decl) and self.valid_choices(decl)
+        if not (all(known) and valid):
             return
+        attrs = _attributes(decl)
         related = self.run(
             lambda: self.model.relate(
                 ElementId(source.text),
@@ -372,10 +382,11 @@ class AntlrModelSourceParser:
         parser = VellumParser(stream)
         parser.removeErrorListeners()
         parser.addErrorListener(listener)
-        parser._errHandler = StatementRecovery(lexer_listener.errors)
+        lexer_errors, comments = hide_foreign_comments(source, lexer_listener.errors, stream)
+        parser._errHandler = StatementRecovery(lexer_errors)
         tree = parser.diagram()
-        if lexer_listener.errors or listener.errors:
-            raise SourceError(tuple(one_per_statement(lexer_listener.errors, listener.errors, stream)))
+        if lexer_errors or listener.errors:
+            raise SourceError(tuple(one_per_statement(lexer_errors, listener.errors, stream, comments)))
 
         translator = _Translator(source)
         for statement in tree.statement():

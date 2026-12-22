@@ -195,7 +195,9 @@ reading detail means pinching in.)
 States:
 
 - Error: the name is underlined, its line number turns red, and the problem
-  list shows the line, column and a suggestion; hovering the underline shows
+  list shows the line, column and a suggestion (a problem with no place in
+  the source, such as a source over 200 KB, shows no position and its row
+  moves no cursor); hovering the underline shows
   the row's own lines, the message and then the suggestion. A note (the
   references to a misspelt declaration, or the declaration a misspelt
   reference is close to) gets the same red wavy underline as an error
