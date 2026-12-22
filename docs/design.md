@@ -97,8 +97,8 @@ dependency is MIT, BSD-3-Clause, PSF-2.0 or SIL OFL 1.1. The licence text is in
 Hero: centred headline "Describe your architecture. Vellum draws the
 diagram.", with "architecture" cycling through "containers" and "systems";
 the subhead "Say what each element is and where it sits. Vellum sizes the
-boxes, draws the system boundary and routes the arrows into a C4 container
-diagram."; "Open the playground" (primary) and "Read the
+boxes and routes the arrows into C4 context, container and component
+diagrams." (LC1); "Open the playground" (primary) and "Read the
 docs" (secondary). The cycling word sits in a pill that resizes to each
 word: its width eases to the incoming word's width while the words cross-fade.
 The hero drawing does not follow the word; it keeps its own 14 s loop. Below it, one panel with the source and its drawing side by
@@ -123,9 +123,15 @@ Sections, in order:
    dims; zoom and fit; the toolbar's Download opens its menu of Source (.c4),
    SVG, PNG, Copy as PNG and Copy as SVG). The clips mirror the playground:
    no Export pill, and only the zoom clip shows the zoom pill.
-4. Examples: MangaHub, Shop and Blog, each real compiler output.
-5. How Vellum differs: "Other diagram-as-code tools draw C4 too. Vellum does
-   one diagram type and places each element where you say.", then a two-row
+4. One model, every level (LP2): "Declare each element once. Each view
+   statement draws it at one level: context, containers or components.", then
+   the code beside one large drawing of MangaHub, under the playground's tabs:
+   Context, Containers and Components. On a phone the code stacks above the
+   drawing.
+5. Examples: MangaHub (its containers view), Shop and Blog, each real compiler
+   output.
+6. How Vellum differs: "Other diagram-as-code tools draw C4 too. Vellum
+   places each element where you say." (LC2), then a two-row
    table, checked against each tool's documentation on 21 December 2026:
 
    | | Layout | What it draws |
@@ -134,10 +140,10 @@ Sections, in order:
    | Structurizr DSL | Automatic, or arranged by hand in its diagram editor | Context, container, component and deployment views from one model |
    | C4-PlantUML | Graphviz decides; layout macros nudge it | C4 macros for PlantUML, which also draws UML |
    | Mermaid C4 | Statement order, wrapped into a set number per row | C4 among many diagram types |
-6. Mistakes in plain words: the compiler's error for examples/bad.c4, with the misspelt name underlined in its source line and "did you mean".
-7. Run it on your machine: the venv and Docker commands.
-8. Closing call to action on a soft glow panel, with Vel.
-9. Footer: version and licence, Docs, source link.
+7. Mistakes in plain words: the compiler's error for examples/bad.c4, with the misspelt name underlined in its source line and "did you mean".
+8. Run it on your machine: the venv and Docker commands.
+9. Closing call to action on a soft glow panel, with Vel.
+10. Footer: version and licence, Docs, source link.
 
 Motion, CSS with a little JS (landing/motion.ts) for what enters the screen:
 
@@ -227,13 +233,32 @@ are not on the desktop playground: the wordmark leads home and the Syntax
 panel's "Read the full docs" leads to Docs (option N0; mocked and not chosen:
 both in the top-left pill, a separate pill at the top right, a More menu).
 
+Tabs (W1, WM3, picked 22 December 2026): a file with several views gets a white
+pill of tabs centred over the drawing area, 16 px from the top, the open tab
+filled with `--primary` like the Code / Drawing toggle. With one drawing there
+are no tabs.
+
+- Labels are "Context", "Containers" and "Landscape". When two would be equal
+  the scope's name is added, as in "Containers - Shop".
+- Component diagrams share one tab, the last. With several it has a chevron and
+  opens a menu of the container names; it reads "Components" while none is open
+  and the container's name alone ("Backend", never "Components: Backend") while
+  one is. With exactly one it is a plain "Components" tab with no menu.
+- Tabs that still don't fit scroll sideways inside the pill, with a fade at the
+  edge that has more, and the open tab is scrolled into view.
+- The tabs are a real tablist with arrow keys. The chosen tab stays open across
+  edits; when its view is deleted, the first opens. Switching fits the drawing.
+
 Phone: a top pill with the wordmark, "?" and a More menu (Open; Source (.c4),
 SVG, PNG, Copy as PNG, Copy as SVG; MangaHub, Shop, Blog; Docs, Vellum on
 GitHub; separators between the groups, no headings, no icons). At the bottom, a
 Code / Drawing toggle on the left and, in the Drawing view, Fit on the right. Code lines wrap. The drawing opens
-fitted to the screen, upright or sideways; pinch zooms. (MangaHub fits at
+fitted to the screen, upright or sideways; pinch zooms. (MangaHub's containers view fits at
 about 22 % upright and 29 % sideways, too small to read descriptions, so
-reading detail means pinching in.)
+reading detail means pinching in.) With several drawings the tabs are a
+full-width row under the top pill, in the Drawing view only, and the zoom level
+sits beside Fit instead of at the top centre (WP1). With one drawing nothing
+changes.
 
 States:
 
@@ -288,7 +313,9 @@ save `.c4`, autosave in the browser, and the syntax panel built from
 Download (X5, replacing Save and the Export pill): a menu of "Source (.c4)"
 (the file under the tab's name), a separator, "SVG", "PNG", a separator, "Copy
 as PNG" and "Copy as SVG". Without a drawing SVG, PNG and the copies are
-disabled; without a clipboard the copies are.
+disabled; without a clipboard the copies are. With several views the SVG, the PNG
+and the copies are of the open tab, and the files are named as the CLI names
+them, as in `mangahub-context-mangahub.svg`.
 
 Examples (R2, replacing "Reset to example"): a menu of the landing examples,
 MangaHub, Shop and Blog, from `GET /example?name=<stem>`. Choosing one replaces
@@ -371,8 +398,9 @@ checked.
 New: a shareable link. A quiet "Share" button with a share icon (a box with
 an arrow) sits at the right end of the editor's file tab strip (H4), on phones
 too. It copies a URL with the
-source compressed into it; opening the link loads that source, with no server
-storage. After a click the button reads "✓ Copied" in green (`#1B6B3A`,
+source compressed into it, and with several views the open tab (`&v=` and the
+drawing's key); opening the link loads that source, with no server storage. Links
+without a tab open the first. After a click the button reads "✓ Copied" in green (`#1B6B3A`,
 6.54:1 on white) for two seconds, announced through a polite live region. On a
 phone, it stays in the tab strip of the Code view. Mocked and not chosen: Share in the top
 pill, "Copy link" in the Export menu, an icon-only button; for the feedback, a
