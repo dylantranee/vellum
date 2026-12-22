@@ -114,9 +114,16 @@ and bundled by esbuild; there is no UI framework. Pages are Jinja2 templates in
 `web/src/`:
 
 ```sh
-make web-build   # npm ci, tsc --noEmit and esbuild, into vellum/adapters/web/static/dist/ (needs Node)
+make web-build   # npm ci, tsc --noEmit and esbuild (web/scripts/build.ts), into vellum/adapters/web/static/dist/ (needs Node)
 make web-test    # unit tests in web/test/ (needs Node 24 for type stripping)
 ```
+
+The build names each file by a hash of its content and writes
+`dist/manifest.json`, mapping `landing/main.js` and the like to those names. Templates
+link the bundles through `{{ asset('landing/main.js') }}`, never a `/static/dist/` path.
+The server re-reads the manifest when a rebuild changes it, sends hashed files
+`Cache-Control: public, max-age=31536000, immutable` and pages and other static
+files `no-cache`, so a plain reload picks up a rebuild.
 
 `web/src/shared/api.ts` types the JSON of `/example`, `/language` and `/compile`; keep it
 in step with the FastAPI adapter.
