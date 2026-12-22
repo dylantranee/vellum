@@ -94,4 +94,4 @@ def test_a_forced_route_that_cannot_avoid_its_target_warns_naming_it():
     # 10 px apart: the 20 px stub out of a's right side lands inside b.
     routes = _route(Side.RIGHT, Side.RIGHT, b=Rect(110, 0, 100, 50))
 
-    assert [w.message for w in routes.warnings] == ["arrow a -> b crosses b"]
+    assert [w.message for w in routes.warnings] == ["arrow a -> b crosses 'b'"]

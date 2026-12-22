@@ -31,7 +31,7 @@ def test_three_references_to_a_misspelt_declaration_blame_the_declaration(compil
 def test_the_references_to_a_misspelt_declaration_become_notes(compile_diagram):
     result = compile_diagram.execute(_catalo())
 
-    note = "uses 'catalog'; declared as 'catalo' on line 21"
+    note = "declared as 'catalo' on line 21"
     assert [(n.line, n.col, n.length, n.message) for n in result.notes] == [
         (27, 46, 7, note),
         (37, 12, 7, note),
@@ -59,7 +59,7 @@ def test_a_single_reference_keeps_its_error_and_notes_the_declaration(compile_di
     assert (error.suggestion, error.suggestion_line, error.hint) == ("reader", 1, None)
     # 'person ' is 7 characters: 'reader' is declared at column 8.
     assert [(n.line, n.col, n.length, n.message) for n in result.notes] == [
-        (1, 8, 6, "1 reference uses 'redaer'"),
+        (1, 8, 6, "used as 'redaer' on line 2"),
     ]
 
 
@@ -97,5 +97,5 @@ def test_a_well_used_declaration_is_not_blamed(compile_diagram):
         (5, "unknown element 'redaer'"),
     ]
     assert [(n.line, n.col, n.message) for n in result.notes] == [
-        (1, 8, "2 references use 'redaer'"),
+        (1, 8, "used as 'redaer' on lines 4 and 5"),
     ]

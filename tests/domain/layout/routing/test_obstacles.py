@@ -33,7 +33,7 @@ def test_a_hinted_route_that_crosses_a_node_keeps_its_sides_and_warns():
     routes = OrthogonalRouter(no_wrap).route(placed, [edge])
 
     assert routes.routes[0].points == (Point(100, 25), Point(350, 25), Point(350, 200))
-    assert [(w.message, w.edge) for w in routes.warnings] == [("arrow a -> b crosses obstacle", 0)]
+    assert [(w.message, w.edge) for w in routes.warnings] == [("arrow a -> b crosses 'obstacle'", 0)]
 
 
 def test_when_both_l_routes_cross_a_node_route_a_z_through_the_vertical_midline():
@@ -68,4 +68,4 @@ def test_when_every_route_crosses_a_node_keep_the_first_l_and_warn():
     routes = OrthogonalRouter(no_wrap).route(placed, [LayoutEdge("a", "b")])
 
     assert routes.routes[0].points == (Point(100, 25), Point(350, 25), Point(350, 200))
-    assert [(w.message, w.edge) for w in routes.warnings] == [("arrow a -> b crosses n1", 0)]
+    assert [(w.message, w.edge) for w in routes.warnings] == [("arrow a -> b crosses 'n1'", 0)]

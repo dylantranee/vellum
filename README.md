@@ -59,7 +59,7 @@ bad.c4:2:28: error: unknown element 'redaer'
 person admin "Admin" below redaer
                            ^^^^^^
   did you mean 'reader' (line 1)?
-bad.c4:1:8: note: 1 reference uses 'redaer'
+bad.c4:1:8: note: used as 'redaer' on line 2
 ```
 
 Notes follow the errors as `file:line:col: note: message`: the place an error

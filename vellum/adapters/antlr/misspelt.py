@@ -23,6 +23,13 @@ class UnknownReference:
     error: DiagramError
 
 
+def _on_lines(errors: list[DiagramError]) -> str:
+    lines = sorted({e.line for e in errors})
+    if len(lines) == 1:
+        return f"on line {lines[0]}"
+    return f"on lines {', '.join(map(str, lines[:-1]))} and {lines[-1]}"
+
+
 def _uses(count: int, name: str) -> str:
     return f"1 reference uses '{name}'" if count == 1 else f"{count} references use '{name}'"
 
@@ -49,7 +56,8 @@ def blame_declarations(
         span = spans[declared]
         col = span.col + 1
         if len(reported) < 2 or references[declared] >= len(reported):
-            notes.append(DiagramNote(_uses(len(reported), name), span.line, col, span.length))
+            note = f"used as '{name}' {_on_lines(reported)}"
+            notes.append(DiagramNote(note, span.line, col, span.length))
             continue
         blamed = {id(e) for e in reported}
         errors = [e for e in errors if id(e) not in blamed]
@@ -64,7 +72,7 @@ def blame_declarations(
                 hint=f"rename it '{name}'",
             )
         )
-        note = f"uses '{name}'; declared as '{declared}' on line {span.line}"
+        note = f"declared as '{declared}' on line {span.line}"
         notes.extend(DiagramNote(note, e.line, e.col, e.length) for e in reported)
     return errors, notes
 

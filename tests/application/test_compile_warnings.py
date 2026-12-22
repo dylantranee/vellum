@@ -31,8 +31,8 @@ def test_a_warning_is_placed_on_the_relationship_it_concerns(compile_diagram):
 
     # 'a -> c' is 6 characters, from column 1 of line 4.
     assert _warnings(result) == [
-        (4, 1, 6, "arrow a -> c crosses b"),
-        (4, 1, 6, "label of a -> c overlaps an element or label"),
+        (4, 1, 6, "arrow a -> c crosses 'b'"),
+        (4, 1, 6, "label of a -> c overlaps 'b'"),
     ]
     assert result.warnings[0].snippet == (
         'a -> c "goes through b with a long description label"\n^^^^^^'
@@ -43,12 +43,12 @@ def test_each_warning_finds_its_own_relationship(compile_diagram):
     result = compile_diagram.execute(CROWDED)
 
     assert _warnings(result) == [
-        (3, 1, 6, "label of a -> b overlaps an element or label"),
-        (4, 1, 6, "label of b -> a overlaps an element or label"),
+        (3, 1, 6, "label of a -> b overlaps 'a' and 'b'"),
+        (4, 1, 6, "label of b -> a overlaps 'a' and 'b'"),
     ]
 
 
 def test_check_reports_the_same_warnings():
     check_diagram = CheckDiagram(AntlrModelSourceParser(), FixedWidthTextLayout())
 
-    assert _warnings(check_diagram.execute(THROUGH_B))[0] == (4, 1, 6, "arrow a -> c crosses b")
+    assert _warnings(check_diagram.execute(THROUGH_B))[0] == (4, 1, 6, "arrow a -> c crosses 'b'")

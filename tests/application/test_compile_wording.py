@@ -15,7 +15,6 @@ def _errors(result):
     return [(e.line, e.col, e.length, e.message, e.hint) for e in result.errors]
 
 
-@pytest.mark.xfail(strict=True)
 @pytest.mark.parametrize(
     "source, expected",
     [
@@ -35,7 +34,6 @@ def test_model_errors_name_what_they_concern(compile_diagram, source, expected):
     assert _errors(compile_diagram.execute(source)) == [expected]
 
 
-@pytest.mark.xfail(strict=True)
 def test_a_near_miss_note_names_the_line_of_the_misspelt_reference(compile_diagram):
     result = compile_diagram.execute('person reader "R"\nperson b "B"\nb -> redaer "x"\n')
 
@@ -44,7 +42,6 @@ def test_a_near_miss_note_names_the_line_of_the_misspelt_reference(compile_diagr
     ]
 
 
-@pytest.mark.xfail(strict=True)
 def test_a_reference_to_a_misspelt_declaration_notes_only_where_it_is_declared(compile_diagram):
     result = compile_diagram.execute(
         'container catalo "C"\nperson a "A" below catalog\nperson b "B" right-of catalog\n'
@@ -56,7 +53,6 @@ def test_a_reference_to_a_misspelt_declaration_notes_only_where_it_is_declared(c
     ]
 
 
-@pytest.mark.xfail(strict=True)
 def test_warnings_quote_the_element_in_the_way(compile_diagram):
     result = compile_diagram.execute(THROUGH_B)
 

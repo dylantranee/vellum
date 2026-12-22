@@ -175,9 +175,10 @@ references use a name declared nowhere, a single declared id is its near miss,
 and that id has fewer references of its own, the one error is at the
 declaration, `3 references use 'catalog', not 'catalo'` with the hint
 `rename it 'catalog'`, and each reference gets a note,
-`uses 'catalog'; declared as 'catalo' on line 21`. Otherwise (one reference, or
-a well-used declaration) each reference keeps its error and the near miss's
-declaration gets a note, `1 reference uses 'redaer'`. When two declared ids are
+`declared as 'catalo' on line 21`. Otherwise (one reference, or a well-used
+declaration) each reference keeps its error and the near miss's declaration
+gets a note, `used as 'redaer' on line 3`. An unknown element with no near miss
+has the hint `declare it with person, container or system`. When two declared ids are
 equally near, or one id is the near miss of two names, there are no notes.
 Notes are not errors: they are not counted, and the CLI prints them after the
 errors as `file:line:col: note: message`.
@@ -214,6 +215,9 @@ Some examples:
 | `# note` | `unexpected character '#'`, did you mean `//` |
 | `/* note */` | `unexpected '/*'; comments start with '//'` |
 | `person a "A"` twice | `'a' is already declared on line 1` |
+| `desc="x" desc="y"` | `'desc' is already set` |
+| `person a "A" below a` | `'a' cannot be placed against itself` |
+| `below a above a` | `'b' is already placed on the y axis`, at `above` |
 | `a -> s` for a system `s` | `relate to a container of 's', not the system` |
 | `person a "A" below s` for a system `s` with no containers | `'s' has no containers to place against` |
 | `person a "A" tech="x"` | `a person has no 'tech'; expected desc or color` |
@@ -235,6 +239,7 @@ container.
 
 Warnings do not stop the drawing. `no room for the arrow a -> b` is reported
 at a `gap=0` between two elements an arrow joins. Every other warning names the
-arrow it concerns and is reported at that relationship: `arrow a -> c crosses b` when every route has to
-cross an element, and `label of a -> c overlaps an element or label` when no
-clear place for the label is left.
+arrow it concerns and is reported at that relationship: `arrow a -> c crosses 'b'`
+when every route has to cross an element, and, when no clear place for the
+label is left, `label of a -> c overlaps 'b'`, or `no clear spot for the label
+of a -> c` when it meets only other labels or a boundary line.

@@ -29,6 +29,7 @@ from vellum.application.dto import (
 )
 from vellum.domain.model.c4model import C4Model
 from vellum.domain.model.errors import (
+    ConflictingPlacement,
     DuplicateElement,
     InvalidColor,
     ModelError,
@@ -151,6 +152,8 @@ class _Translator:
             if isinstance(error, DuplicateElement):
                 message = f"{message} on line {self.spans[error.element_id].line}"
             reported = self.error(message, token, suggestion, suggestion_line)
+            if isinstance(error, UnknownElement) and suggestion is None:
+                reported = replace(reported, hint="declare it with person, container or system")
             self.errors.append(reported)
             if isinstance(error, UnknownElement):
                 self.unknown.append(UnknownReference(error.element_id.value, reported))
@@ -176,7 +179,7 @@ class _Translator:
                 ok = False
             elif name in seen:
                 self.errors.append(
-                    self.error(f"duplicate attribute '{name}'", attribute.ID().getSymbol())
+                    self.error(f"'{name}' is already set", attribute.ID().getSymbol())
                 )
                 ok = False
             elif not self.valid_quoting(name, attribute.value()):
@@ -357,9 +360,11 @@ class _Translator:
                     )
                 )
                 continue
+            keyword = (relation.direction() or relation.alignment()).start
             placed = self.run(
                 lambda: self.model.place(element_id, axis_placement),
                 relation.ID().getSymbol(),
+                lambda error: keyword if isinstance(error, ConflictingPlacement) else None,
             )
             if placed and gap is not None and float(gap.NUMBER().getText()) == 0:
                 self.zero_gaps.append((element_id, axis_placement.target, gap.NUMBER().getSymbol()))
