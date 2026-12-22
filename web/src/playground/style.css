@@ -873,7 +873,7 @@ body[data-presenting] .sheet .render-mark { top: calc(var(--edge) + 50px); }
 
   #zoom-out,
   #zoom-in,
-  .present-pill { display: none; }
+  #present { display: none; }
 
   .pill .primary { padding: 9px 14px; }
 

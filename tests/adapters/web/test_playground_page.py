@@ -146,16 +146,8 @@ def test_zoom_has_out_fit_and_in_and_no_level(page):
     [pill] = page.find_all(lambda e: e.has_class("zoom-pill"))
 
     buttons = [e for e in pill.iter() if e.tag == "button"]
-    assert [b.attrs["aria-label"] for b in buttons] == ["Zoom out", "Fit to screen", "Zoom in"]
+    assert [b.attrs["aria-label"] for b in buttons] == ["Zoom out", "Fit to screen", "Zoom in", "Present"]
     assert "%" not in pill.text
-
-
-def test_present_sits_in_its_own_pill_after_the_zoom_pill(page):
-    [tools] = page.find_all(lambda e: e.has_class("tools"))
-    [zoom, present] = tools.find_all(lambda e: e.has_class("pill"))
-
-    assert zoom.has_class("zoom-pill")
-    assert [e.attrs["aria-label"] for e in present.iter() if e.tag == "button"] == ["Present"]
 
 
 def test_the_view_tabs_wait_hidden_before_the_drawing_for_a_file_with_several(page):
