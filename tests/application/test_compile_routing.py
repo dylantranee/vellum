@@ -120,7 +120,6 @@ def _runs_through(points, box) -> bool:
     )
 
 
-@pytest.mark.xfail(strict=True, reason="forced sides run through the boxes")
 def test_forced_sides_facing_away_route_around_both_boxes(compile_diagram):
     result = compile_diagram.execute(
         'person a "A"\nperson b "B" right-of a\na -> b "x" from=left to=right\n'

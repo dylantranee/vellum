@@ -109,7 +109,10 @@ itself. Routing is automatic:
   L-shapes would cross a node. If every option crosses a node, Vellum keeps the
   first L and prints a warning.
 - `from=` and `to=` force the sides. Perpendicular sides give an L, opposite
-  sides a Z, and the same side a U that runs 20 px outside it.
+  sides a Z, and the same side a U that runs 20 px outside it. When that shape
+  would run through either box, the arrow leaves its side, goes around the
+  boxes 20 px clear of them and enters the target side from outside; if it
+  still has to cross one of them, Vellum prints a warning.
 - When several arrows use the same side of a box, their attachment points are
   spread evenly over its middle two thirds, symmetric about its centre (two
   arrows sit at 1/6 and 5/6, three at 1/6, 1/2 and 5/6), ordered by where the

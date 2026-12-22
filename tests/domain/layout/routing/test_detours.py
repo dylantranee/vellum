@@ -59,27 +59,8 @@ def _route(from_side: Side, to_side: Side, b: Rect = B):
     return OrthogonalRouter(no_wrap).route({"a": A, "b": b}, [edge])
 
 
-_ALREADY_CLEAR = {
-    (Side.TOP, Side.TOP),
-    (Side.BOTTOM, Side.BOTTOM),
-    (Side.RIGHT, Side.LEFT),
-}
-
-
-@pytest.mark.parametrize(
-    ("from_side", "to_side"),
-    [
-        pytest.param(
-            f,
-            t,
-            marks=()
-            if (f, t) in _ALREADY_CLEAR
-            else pytest.mark.xfail(strict=True, reason="forced sides run through the boxes"),
-        )
-        for f in Side
-        for t in Side
-    ],
-)
+@pytest.mark.parametrize("to_side", list(Side))
+@pytest.mark.parametrize("from_side", list(Side))
 def test_forced_sides_leave_and_enter_from_outside_without_crossing_either_box(
     from_side, to_side
 ):
@@ -96,7 +77,6 @@ def test_forced_sides_leave_and_enter_from_outside_without_crossing_either_box(
     assert routes.warnings == ()
 
 
-@pytest.mark.xfail(strict=True, reason="forced sides run through the boxes")
 def test_left_to_right_goes_over_the_top_20px_clear_of_both_boxes():
     routes = _route(Side.LEFT, Side.RIGHT)
 
@@ -110,7 +90,6 @@ def test_left_to_right_goes_over_the_top_20px_clear_of_both_boxes():
     )
 
 
-@pytest.mark.xfail(strict=True, reason="own endpoints are skipped in the crossing check")
 def test_a_forced_route_that_cannot_avoid_its_target_warns_naming_it():
     # 10 px apart: the 20 px stub out of a's right side lands inside b.
     routes = _route(Side.RIGHT, Side.RIGHT, b=Rect(110, 0, 100, 50))
