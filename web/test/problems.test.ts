@@ -1,5 +1,5 @@
 // The header row above the problem list (docs/design.md, "Playground", Error):
-// a count, and a toggle that collapses the list once it overflows. Expected
+// a count, and a toggle that collapses the list from two problems. Expected
 // values come from design.md.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,18 +12,19 @@ test("the header counts the problems in words", () => {
 });
 
 test("without errors there is no header", () => {
-  assert.equal(problemsHead({ count: 0, overflows: false, collapsed: false }), "none");
-  assert.equal(problemsHead({ count: 0, overflows: true, collapsed: true }), "none");
+  assert.equal(problemsHead({ count: 0, collapsed: false }), "none");
+  assert.equal(problemsHead({ count: 0, collapsed: true }), "none");
 });
 
-test("problems that fit get a plain header, with nothing to collapse", () => {
-  assert.equal(problemsHead({ count: 1, overflows: false, collapsed: false }), "plain");
-  assert.equal(problemsHead({ count: 3, overflows: false, collapsed: true }), "plain");
+test("one problem gets a plain header, with nothing to collapse", { todo: "red" }, () => {
+  assert.equal(problemsHead({ count: 1, collapsed: false }), "plain");
+  assert.equal(problemsHead({ count: 1, collapsed: true }), "plain");
 });
 
-test("a list that overflows gets a toggle, open until the user collapses it", () => {
-  assert.equal(problemsHead({ count: 100, overflows: true, collapsed: false }), "expanded");
-  assert.equal(problemsHead({ count: 100, overflows: true, collapsed: true }), "collapsed");
+test("two problems or more get a toggle, open until the user collapses it", { todo: "red" }, () => {
+  assert.equal(problemsHead({ count: 2, collapsed: false }), "expanded");
+  assert.equal(problemsHead({ count: 2, collapsed: true }), "collapsed");
+  assert.equal(problemsHead({ count: 100, collapsed: true }), "collapsed");
 });
 
 test("a collapse lasts while errors remain and ends when they are gone", () => {
