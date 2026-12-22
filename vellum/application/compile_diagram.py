@@ -13,7 +13,6 @@ from vellum.application.dto import (
     DiagramSummary,
     DiagramWarning,
     Drawing,
-    ParsedDiagram,
     SourceError,
 )
 from vellum.application.ports import ModelSourceParser, SceneRenderer, TextLayout

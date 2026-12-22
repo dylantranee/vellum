@@ -304,7 +304,7 @@ def _meant(recognizer, offending, e):
     keyword = _keyword_as_id(recognizer, offending, previous, following)
     if keyword is not None:
         return f"'{keyword.text}' is a keyword", keyword, None
-    in_view = _in_view(recognizer, offending, previous, following)
+    in_view = _in_view(recognizer, offending, previous)
     if in_view is not None:
         return in_view
     if same_line:
@@ -421,7 +421,7 @@ def _view_as_scope(recognizer, offending):
     return scope if kind.text in _SCOPED_VIEWS else None
 
 
-def _in_view(recognizer, offending, previous, following):
+def _in_view(recognizer, offending, previous):
     """``_meant`` for a line of a view."""
     stream = recognizer.getTokenStream()
     blocks = _open_blocks(recognizer)
