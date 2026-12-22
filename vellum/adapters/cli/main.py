@@ -59,6 +59,9 @@ def _read(source: Path, err: TextIO) -> str | None:
     except OSError as e:
         print(f"vellum: cannot read {source}: {e.strerror}", file=err)
         return None
+    except UnicodeDecodeError:
+        print(f"vellum: cannot read {source}: not UTF-8 text", file=err)
+        return None
 
 
 def _report(source: Path, errors, warnings, err: TextIO, notes=()) -> None:

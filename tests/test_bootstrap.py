@@ -159,7 +159,6 @@ def test_the_readme_shows_the_real_error_for_bad_c4(monkeypatch, capsys):
     assert capsys.readouterr().err == shown
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 @pytest.mark.parametrize("command", ["check", "build"])
 def test_vd_reports_a_file_that_is_not_utf8_in_one_line_and_exits_2(command, tmp_path, capsys):
     source = tmp_path / "latin1.c4"
