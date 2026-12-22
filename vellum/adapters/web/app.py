@@ -142,7 +142,9 @@ def create_app(
             ),
         },
     }
-    docs_page = render_docs(docs_markdown, repo_url)
+    docs_page = render_docs(
+        docs_markdown, repo_url, lambda source: _drawing(compile_diagram, source)
+    )
 
     def page(request: Request, template: str, name: str, status_code: int = 200, **context) -> HTMLResponse:
         return templates.TemplateResponse(

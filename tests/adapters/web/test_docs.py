@@ -39,15 +39,11 @@ def test_the_markdown_title_is_dropped():
     assert "<p>Intro.</p>" in page.html
 
 
-def test_relative_links_go_to_the_playground_or_the_repository():
-    markdown = (
-        "See [`examples/mangahub.c4`](../examples/mangahub.c4) and\n"
-        "[the grammar](../vellum/adapters/antlr/Vellum.g4).\n"
-    )
+def test_relative_links_go_to_the_repository():
+    markdown = "See [the grammar](../vellum/adapters/antlr/Vellum.g4).\n"
 
     html = render_docs(markdown, REPO).html
 
-    assert '<a href="/playground"><code>examples/mangahub.c4</code></a>' in html
     assert '<a href="https://example.test/vellum/blob/main/vellum/adapters/antlr/Vellum.g4">the grammar</a>' in html
 
 
@@ -82,7 +78,7 @@ def test_every_link_on_the_docs_page_is_absolute_or_an_anchor_that_exists(client
         if href.startswith("#"):
             assert href[1:] in ids, href
         else:
-            assert href == "/playground" or href.startswith(f"{REPO_URL}/blob/main/"), href
+            assert href.startswith(f"{REPO_URL}/blob/main/"), href
 
 
 def test_the_docs_contents_start_with_the_first_diagram(client):
@@ -92,3 +88,15 @@ def test_the_docs_contents_start_with_the_first_diagram(client):
     first = re.search(r'href="#([^"]+)"[^>]*>([^<]+)<', contents)
     assert first is not None
     assert (first.group(1), first.group(2).strip()) == ("first-diagram", "First diagram")
+
+
+def test_the_first_example_is_followed_by_its_drawing(client):
+    html = client.get("/docs").text
+    first = re.search(r"^```\n(.*?)^```", LANGUAGE_MD, re.S | re.M).group(1)
+    [drawing] = client.post("/compile", json={"source": first}).json()["drawings"]
+
+    assert html.count('class="docs-drawing"') == 1
+    example, rest = html.split("</pre>", 1)
+    assert "First diagram" in example
+    label = 'tabindex="0" role="img" aria-label="The drawing of this example"'
+    assert rest.lstrip().startswith(f'<div class="docs-drawing" {label}>{drawing["svg"]}</div>')

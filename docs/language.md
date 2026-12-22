@@ -1,6 +1,10 @@
 # Vellum language reference
 
-A `.c4` file lists people, systems and the arrows between them. Vellum draws it.
+A `.c4` file lists people, systems and the arrows between them. Type it in the
+playground and the drawing appears beside it. Download saves it as SVG or PNG.
+
+On the command line, `vellum check shop.c4` looks for errors and
+`vellum build shop.c4 -o shop.svg` draws it.
 
 ## First diagram
 
@@ -24,8 +28,8 @@ api -> db "Reads and writes" tech="SQL"
 - A component is a part inside a container.
 
 Each element has an id (`web`), which the rest of the file uses, and a name
-(`"Web app"`), which the drawing shows.
-[`examples/mangahub.c4`](../examples/mangahub.c4) is a longer example.
+(`"Web app"`), which the drawing shows. For a longer example, open Examples in the
+playground and choose MangaHub.
 
 ## Elements and arrows
 
@@ -71,7 +75,8 @@ Write attributes after the name or description, and before any `{`.
 | `from` | arrow | the side it leaves: `top`, `bottom`, `left` or `right` |
 | `to` | arrow | the side it enters: `top`, `bottom`, `left` or `right` |
 
-Arrows find their own way around boxes. Use `from` and `to` to choose the sides.
+Arrows go around boxes where they can. If a warning says an arrow crosses a box,
+move one of the boxes. Use `from` and `to` to choose the sides.
 
 A theme colors every element of one kind: `person`, `system`, `container` or
 `component`. A `color` on an element wins over its theme. Without either, people
@@ -79,8 +84,12 @@ are green and the rest is blue.
 
 ## Views
 
-Without a view, the file is one drawing of its people and containers. Place them
-where you declare them, and draw arrows to containers, not to systems.
+Use views to draw the same system at several levels of detail.
+
+Without a view, the file is one drawing of its people and containers. Place each
+one on the line that declares it, as in
+`container api "API" tech="Go" right-of web gap=150`, and draw arrows to
+containers, not to systems.
 
 With views, each view is a drawing. Placement, `from` and `to` go inside the view,
 and arrows can also join systems. Add these to the first diagram for two drawings:
@@ -119,10 +128,13 @@ color.
 A line can only name what the view shows. A file has at most 50 views, and at most
 5000 arrows over all of them.
 
-### Groups
+On the command line, give a directory to get one file per view:
+`vellum build shop.c4 -o drawings`.
 
-A group puts a dotted box around the people and systems that belong together, such
-as those of one company. Only a `landscape` view shows it.
+## Groups
+
+To draw a company's systems in one picture, use `view landscape`. A group puts a dotted box around the people and systems that belong together, such
+as those of one company, and only that view shows it.
 
 ```
 person buyer "Buyer"
@@ -159,9 +171,10 @@ Place an element against another one, or at a coordinate.
   the two boxes, in px. It is 100 if you leave it out, and at most 10000.
 - Use `x:` and `y:` to place an element on both axes:
   `db x: right-of web gap=190 y: below web gap=80`.
-- Place against a person, a container or another box, not against the outline of
-  the system in view. That outline fits itself around what it holds, 80 px away,
-  so leave more than 80 px between a box inside it and one outside.
+- Place boxes against boxes, not against a system drawn as an outline:
+  `web right-of customer`, not `shop right-of customer`. The outline sits 80 px
+  outside its boxes, so leave more than 80 px between a box inside it and one
+  outside.
 - Boxes cannot overlap, and two elements cannot each be placed against the other.
 - With nothing placed, Vellum arranges the boxes. Once you place one, others may
   move, so place every box in that drawing.

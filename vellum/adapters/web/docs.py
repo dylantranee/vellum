@@ -1,18 +1,17 @@
 """The markdown's ``#`` heading is dropped, since the template has its own.
-``../examples/mangahub.c4`` links to ``/playground`` and any other ``../path`` to the
-repository. Each table is wrapped in a focusable element, so it can scroll sideways on a
+A ``../path`` links to the repository, and the first code block is followed by its
+drawing. Each table is wrapped in a focusable element, so it can scroll sideways on a
 phone and be scrolled by keyboard.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from markdown_it import MarkdownIt
 from markupsafe import Markup
-
-PLAYGROUND_EXAMPLE = "../examples/mangahub.c4"
 
 
 @dataclass(frozen=True)
@@ -26,14 +25,14 @@ def _slug(title: str) -> str:
 
 
 def _link(href: str, repo_url: str) -> str:
-    if href == PLAYGROUND_EXAMPLE:
-        return "/playground"
     if href.startswith("../"):
         return f"{repo_url}/blob/main/{href.removeprefix('../')}"
     return href
 
 
-def render_docs(markdown: str, repo_url: str) -> DocsPage:
+def render_docs(
+    markdown: str, repo_url: str, draw: Callable[[str], str] | None = None
+) -> DocsPage:
     md = MarkdownIt("commonmark").enable("table")
     tokens = md.parse(markdown)
     contents: list[tuple[str, str]] = []
@@ -63,4 +62,9 @@ def render_docs(markdown: str, repo_url: str) -> DocsPage:
     html = md.renderer.render(kept, md.options, {})
     html = html.replace("<table>", '<div class="table-scroll" tabindex="0">\n<table>')
     html = html.replace("</table>", "</table>\n</div>")
+    example = next((t.content for t in kept if t.type == "fence"), None)
+    if draw is not None and example is not None:
+        label = 'tabindex="0" role="img" aria-label="The drawing of this example"'
+        drawing = f'<div class="docs-drawing" {label}>{draw(example)}</div>'
+        html = html.replace("</pre>\n", f"</pre>\n{drawing}\n", 1)
     return DocsPage(html=Markup(html), contents=contents)

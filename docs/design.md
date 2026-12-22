@@ -209,7 +209,8 @@ with the current section filled in. A table of two columns fits the screen; one
 of three keeps its desktop columns and scrolls sideways (WCAG 1.4.10 exempts
 data tables).
 
-The page is a reference that starts with a whole example. The rules of layout,
+The page is a reference that starts with a whole example and its drawing, which
+the server draws from that example. The rules of layout,
 routing and error reporting are in docs/internals.md, not on the page.
 
 ## 404 and 500
