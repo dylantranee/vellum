@@ -109,6 +109,7 @@ pre, code { font-variant-ligatures: none; }
 }
 
 .nav-link:hover, .nav-github:hover { background: color-mix(in srgb, var(--white) 70%, transparent); }
+.is-scrolled :is(.nav-link, .nav-github):hover { background: var(--hover); }
 
 .nav-cta { padding: 11px 18px; font-size: 14px; line-height: 18px; }
 .nav-cta .short { display: none; }
