@@ -99,7 +99,7 @@ def test_the_example_ships_inside_the_package_so_a_non_editable_install_serves_i
         (("docs", "language.md"), ("docs", "language.md")),
         (("examples", "hero.c4"), ("examples", "hero.c4")),
         (("examples", "shop.c4"), ("examples", "shop.c4")),
-        (("examples", "blog.c4"), ("examples", "blog.c4")),
+        (("examples", "newsletter.c4"), ("examples", "newsletter.c4")),
         (("examples", "bad.c4"), ("examples", "bad.c4")),
     ],
 )

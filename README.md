@@ -43,8 +43,8 @@ make gen         # regenerate the Python parser and the JS lexer from Vellum.g4 
 ## CLI
 
 ```sh
-vellum build examples/shop.c4 -o shop.svg      # write an SVG file
-vellum build examples/shop.c4 > shop.svg       # or write to stdout
+vellum build examples/hero.c4 -o hero.svg      # write an SVG file
+vellum build examples/hero.c4 > hero.svg       # or write to stdout
 vellum build examples/mangahub.c4 -o diagrams  # several views: one file each, in a directory
 vellum build examples/mangahub.c4 --view context-mangahub -o context.svg  # or pick one
 vellum check examples/mangahub.c4              # validate without writing SVG
@@ -178,7 +178,7 @@ view containers mangahub {
 ```
 
 A file with one drawing needs no view: placement then goes on the declarations, as
-in [`examples/shop.c4`](examples/shop.c4).
+in [`examples/hero.c4`](examples/hero.c4).
 
 The full language is described in [`docs/language.md`](docs/language.md), and
 the grammar is [`vellum/adapters/antlr/Vellum.g4`](vellum/adapters/antlr/Vellum.g4).

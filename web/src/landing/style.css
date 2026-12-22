@@ -729,7 +729,7 @@ pre, code { font-variant-ligatures: none; }
 
 .examples {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(300px, 40%), 1fr));
   gap: 20px;
   margin-top: 36px;
 }
@@ -752,7 +752,7 @@ pre, code { font-variant-ligatures: none; }
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 220px;
+  height: 330px;
   padding: 12px;
   border-radius: 16px;
   background: var(--white);
@@ -911,6 +911,7 @@ pre, code { font-variant-ligatures: none; }
 }
 
 @media (max-width: 600px) {
+  .example-drawing { height: 220px; }
   html { scroll-padding-top: 72px; }
   .wrap { padding: 0 16px; }
   .header-nav { gap: 4px; padding-top: 12px; padding-bottom: 12px; }

@@ -50,12 +50,15 @@ HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
 TEMPLATES = HERE / "templates"
 
-# The landing page's examples, in the order it shows them: (stem, title, key of
+# The examples by stem, in the order of the playground's menu.
+EXAMPLES = {"mangahub": "MangaHub", "shop": "Online shop", "newsletter": "Newsletter"}
+# The landing page's example cards, one per kind of diagram: (stem, kind, key of
 # the drawing it shows).
-LANDING_EXAMPLES = (
-    ("mangahub", "MangaHub", "containers-mangahub"),
-    ("shop", "Shop", "diagram"),
-    ("blog", "Blog", "diagram"),
+LANDING_CARDS = (
+    ("shop", "Landscape", "landscape"),
+    ("newsletter", "Context", "context-news"),
+    ("shop", "Containers", "containers-shop"),
+    ("mangahub", "Components", "components-backend"),
 )
 # "One model, every level": the example whose views it shows, and each view's tab
 # and drawing key.
@@ -148,13 +151,13 @@ def create_app(
         "examples": [
             {
                 "stem": stem,
-                "title": title,
-                "source": examples[stem],
+                "title": f"{EXAMPLES[stem]} - {kind}",
                 "svg": _drawing(compile_diagram, examples[stem], key),
-                "view": key if key != "diagram" else None,
+                "view": key,
             }
-            for stem, title, key in LANDING_EXAMPLES
+            for stem, kind, key in LANDING_CARDS
         ],
+        "example_sources": {stem: examples[stem] for stem in EXAMPLES},
         "levels": {
             "source": examples[LANDING_LEVELS],
             "drawings": [
@@ -187,7 +190,7 @@ def create_app(
     def landing_page(request: Request) -> HTMLResponse:
         return page(request, "landing.html.j2", "landing", **landing)
 
-    playground_examples = [{"stem": stem, "title": title} for stem, title, _ in LANDING_EXAMPLES]
+    playground_examples = [{"stem": stem, "title": title} for stem, title in EXAMPLES.items()]
 
     @app.get("/playground", response_class=HTMLResponse)
     def playground_page(request: Request) -> HTMLResponse:
@@ -201,7 +204,7 @@ def create_app(
     def example(name: str | None = None) -> Response:
         if name is None:
             return JSONResponse({"source": example_source})
-        if name not in [stem for stem, _, _ in LANDING_EXAMPLES]:
+        if name not in EXAMPLES:
             return JSONResponse({"message": f"no example named {name!r}"}, status_code=404)
         return JSONResponse({"source": examples[name]})
 

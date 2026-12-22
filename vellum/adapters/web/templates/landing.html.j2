@@ -1,5 +1,5 @@
-{#- Context: hero {source, svg}, examples [{stem, title, source, svg}] for
-    mangahub, shop and blog, levels {source, drawings: [{label, svg}]}, mistake {name, source, error: DiagramError, line: (before, span, after)},
+{#- Context: hero {source, svg}, examples [{stem, title, svg, view}], one
+    card per kind of diagram, example_sources {stem: source}, levels {source, drawings: [{label, svg}]}, mistake {name, source, error: DiagramError, line: (before, span, after)},
     blocks: the language's block braces {open, close}.
 
     Every drawing is the compiler's own SVG. Each inline copy gets its own arrow
@@ -194,13 +194,15 @@
   <h2>Examples</h2>
   <div class="examples">
     {%- for example in examples %}
-    <a class="example" href="/playground" data-carry="{{ example.stem }}"{% if example.view %} data-view="{{ example.view }}"{% endif %}>
-      <span class="example-drawing" aria-hidden="true">{{ drawing(example.svg, example.stem) }}</span>
+    <a class="example" href="/playground" data-carry="{{ example.stem }}" data-view="{{ example.view }}">
+      <span class="example-drawing" aria-hidden="true">{{ drawing(example.svg, example.stem ~ "-" ~ example.view) }}</span>
       <span class="example-title">{{ example.title }}</span>
     </a>
-    <template id="source-{{ example.stem }}">{{ example.source }}</template>
     {%- endfor %}
   </div>
+  {%- for stem, source in example_sources.items() %}
+  <template id="source-{{ stem }}">{{ source }}</template>
+  {%- endfor %}
 </section>
 
 <section id="differs" class="section">

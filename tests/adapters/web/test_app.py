@@ -159,7 +159,7 @@ def test_the_playground_tests_use_the_language_reference_as_served(client):
     assert json.loads(fixture.read_text(encoding="utf-8")) == client.get("/language").json()
 
 
-@pytest.mark.parametrize("name", ["mangahub", "shop", "blog"])
+@pytest.mark.parametrize("name", ["mangahub", "shop", "newsletter"])
 def test_example_by_name_returns_that_landing_example(client, name):
     source = (Path(__file__).parents[3] / "examples" / f"{name}.c4").read_text(encoding="utf-8")
 

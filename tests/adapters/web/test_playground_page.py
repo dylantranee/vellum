@@ -203,8 +203,8 @@ def test_examples_opens_a_menu_of_the_landing_examples(page):
     assert examples.attrs["aria-controls"] == "examples-menu"
 
     items = page.by_id("examples-menu").find_all(lambda e: e.attrs.get("role") == "menuitem")
-    assert [i.text for i in items] == ["MangaHub", "Shop", "Blog"]
-    assert [i.attrs["data-example"] for i in items] == ["mangahub", "shop", "blog"]
+    assert [i.text for i in items] == ["MangaHub", "Online shop", "Newsletter"]
+    assert [i.attrs["data-example"] for i in items] == ["mangahub", "shop", "newsletter"]
 
 
 def test_phones_switch_between_code_and_drawing(page, body):
@@ -326,14 +326,14 @@ def test_the_more_menu_lists_open_the_downloads_the_examples_docs_and_github(pag
     assert rows == [
         "Open…", "|",
         "Source (.c4)", "SVG", "PNG", "Copy as PNG", "Copy as SVG", "|",
-        "MangaHub", "Shop", "Blog", "|",
+        "MangaHub", "Online shop", "Newsletter", "|",
         "Docs", "Vellum on GitHub",
     ]
     items = menu.find_all(lambda e: e.attrs.get("role") == "menuitem")
     assert [i.attrs.get("data-action") for i in items[:6]] == [
         "open", "save", "download-svg", "download-png", "copy-png", "copy-svg",
     ]
-    assert [i.attrs.get("data-example") for i in items[6:9]] == ["mangahub", "shop", "blog"]
+    assert [i.attrs.get("data-example") for i in items[6:9]] == ["mangahub", "shop", "newsletter"]
     assert "share" not in [i.attrs.get("data-action") for i in items]
     assert items[9].attrs["href"] == "/docs"
     assert items[10].attrs["href"] == REPO_URL

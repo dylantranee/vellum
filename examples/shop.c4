@@ -1,15 +1,40 @@
-// Shop: one person and three containers in a row, then down.
-person customer "Customer" desc="Browses and orders."
+// Online shop: every system in the landscape, then the shop itself.
+person customer "Customer" desc="Orders shoes online."
+person agent "Support agent" desc="Answers customer questions."
 
-system shop "Shop" {
-  container web "Web app" tech="TypeScript" shape=browser
-      desc="Shows products and the cart." right-of customer gap=180
-  container api "API" tech="Python"
-      desc="Takes and tracks orders." right-of web gap=180
-  container db "Orders" tech="PostgreSQL" shape=database
-      desc="Stores orders." below api gap=80
+system shop "Online shop" desc="Shows shoes and takes orders." {
+  container web "Storefront" tech="Next.js" shape=browser desc="Shows the catalogue and the cart."
+  container orders "Order API" tech="Python, FastAPI" desc="Prices carts and tracks orders."
+  container db "Order database" tech="PostgreSQL" shape=database desc="Stores orders and customers."
 }
+system warehouse "Warehouse" desc="Tracks stock and packs orders."
+system desk "Support desk" desc="Collects questions and refunds."
+system stripe "Stripe" desc="Takes card payments."
+system courier "DHL" desc="Delivers parcels."
 
-customer -> web "Shops in"
-web      -> api "Calls" tech="HTTPS"
-api      -> db  "Reads and writes" tech="SQL"
+customer -> web "Orders shoes using"
+web -> orders "Places orders with" tech="HTTPS"
+orders -> db "Reads and writes" tech="SQL"
+orders -> stripe "Charges cards with" tech="HTTPS"
+orders -> warehouse "Sends paid orders to" tech="Kafka"
+agent -> desk "Answers questions in"
+desk -> orders "Looks up orders in" tech="HTTPS"
+warehouse -> courier "Books parcels with" tech="HTTPS"
+
+view landscape {
+  shop right-of customer gap=230
+  stripe right-of shop gap=230
+  agent below customer gap=80
+  desk x: align-center shop  y: align-middle agent
+  warehouse x: align-center stripe  y: align-middle agent
+  courier right-of warehouse gap=190
+}
+view context shop
+view containers shop {
+  web right-of customer gap=230
+  orders right-of web gap=210
+  db below orders gap=90
+  stripe right-of orders gap=310
+  warehouse x: align-center stripe  y: align-middle db
+  hide desk
+}

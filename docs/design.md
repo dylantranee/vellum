@@ -131,8 +131,10 @@ Sections, in order:
    the real example, in a panel that scrolls, and it draws exactly the three
    drawings (this replaced LP2c's smaller file). On a phone the code stacks
    above the drawing.
-5. Examples: MangaHub (its containers view), Shop and Blog, each real compiler
-   output. A card opens the playground on the drawing it shows.
+5. Examples (SP1 with EX2): four cards, two by two, one for each kind of diagram:
+   Online shop - Landscape, Newsletter - Context, Online shop - Containers and
+   MangaHub - Components, each real compiler output. A card opens the playground
+   on the drawing it shows. Not chosen: a "Four kinds of diagram" section (SP2).
 6. How Vellum differs: "Other diagram-as-code tools draw C4 too. Vellum
    places each element where you say." (LC2), then a two-row
    table, checked against each tool's documentation on 21 December 2026:
@@ -263,7 +265,7 @@ pan. Without a drawing the button is disabled. Phones don't have it. Mocked and
 not chosen: ways to hide only the editor (FV1-FV4, FV6-FV8).
 
 Phone: a top pill with the wordmark, "?" and a More menu (Open; Source (.c4),
-SVG, PNG, Copy as PNG, Copy as SVG; MangaHub, Shop, Blog; Docs, Vellum on
+SVG, PNG, Copy as PNG, Copy as SVG; MangaHub, Online shop, Newsletter; Docs, Vellum on
 GitHub; separators between the groups, no headings, no icons). At the bottom, a
 Code / Drawing toggle on the left and, in the Drawing view, Fit on the right. Code lines wrap. The drawing opens
 fitted to the screen, upright or sideways; pinch zooms. (MangaHub's containers view fits at
@@ -330,7 +332,7 @@ and the copies are of the open tab, and the files are named as the CLI names
 them, as in `mangahub-context-mangahub.svg`.
 
 Examples (R2, replacing "Reset to example"): a menu of the landing examples,
-MangaHub, Shop and Blog, from `GET /example?name=<stem>`. Choosing one replaces
+MangaHub, Online shop and Newsletter, from `GET /example?name=<stem>`. Choosing one replaces
 the source and the file name (shop.c4) as one undoable change: Ctrl+Z brings
 back both.
 
