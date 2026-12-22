@@ -1,4 +1,4 @@
-{#- Context: hero {source, svg}, examples [{stem, title, svg, view}], one
+{#- Context: hero {source, svg}, examples [{stem, title, text, svg, view}], one
     card per kind of diagram, example_sources {stem: source}, levels {source, drawings: [{label, svg}]}, mistake {name, source, error: DiagramError, line: (before, span, after)},
     blocks: the language's block braces {open, close}.
 
@@ -191,12 +191,13 @@
 </section>
 
 <section id="examples" class="section">
-  <h2>Examples</h2>
+  <h2>Four kinds of diagram</h2>
   <div class="examples">
     {%- for example in examples %}
     <a class="example" href="/playground" data-carry="{{ example.stem }}" data-view="{{ example.view }}">
       <span class="example-drawing" aria-hidden="true">{{ drawing(example.svg, example.stem ~ "-" ~ example.view) }}</span>
       <span class="example-title">{{ example.title }}</span>
+      <span class="example-text">{{ example.text }}</span>
     </a>
     {%- endfor %}
   </div>

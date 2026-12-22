@@ -131,10 +131,11 @@ Sections, in order:
    the real example, in a panel that scrolls, and it draws exactly the three
    drawings (this replaced LP2c's smaller file). On a phone the code stacks
    above the drawing.
-5. Examples (SP1 with EX2): four cards, two by two, one for each kind of diagram:
-   Online shop - Landscape, Newsletter - Context, Online shop - Containers and
-   MangaHub - Components, each real compiler output. A card opens the playground
-   on the drawing it shows. Not chosen: a "Four kinds of diagram" section (SP2).
+5. Four kinds of diagram (EX2): four cards, two by two, titled Landscape, Context,
+   Containers and Components, with a line on what each shows. The drawings are
+   Online shop, Newsletter, Online shop and MangaHub, each real compiler output. A card opens the playground
+   on the drawing it shows. Not chosen: the same four as a list beside one drawing
+   (SP2).
 6. How Vellum differs: "Other diagram-as-code tools draw C4 too. Vellum
    places each element where you say." (LC2), then a two-row
    table, checked against each tool's documentation on 21 December 2026:

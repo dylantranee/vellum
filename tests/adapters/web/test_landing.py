@@ -197,7 +197,7 @@ def test_the_sections_come_in_the_design_order(page):
         "How it works",
         "What the playground does for you",
         "One model, every level",
-        "Examples",
+        "Four kinds of diagram",
         "How Vellum differs",
         "Mistakes in plain words",
         "Run it on your machine",
@@ -318,11 +318,16 @@ def test_the_comparison_lead_says_what_sets_vellum_apart(page):
     )
 
 
-def test_the_examples_show_every_kind_of_diagram(page):
-    cards = page.find("section", id="examples").find_all(cls="example")
+def test_the_cards_show_every_kind_of_diagram_and_say_what_it_is_for(page):
+    section = page.find("section", id="examples")
+    cards = section.find_all(cls="example")
 
-    assert [card.find(cls="example-title").words() for card in cards] == [
-        "Online shop - Landscape", "Newsletter - Context", "Online shop - Containers", "MangaHub - Components",
+    assert section.find("h2").words() == "Four kinds of diagram"
+    assert [(c.find(cls="example-title").words(), c.find(cls="example-text").words()) for c in cards] == [
+        ("Landscape", "Every person and system, and how they connect."),
+        ("Context", "One system, the people who use it and the systems it talks to."),
+        ("Containers", "The apps, services and databases inside one system."),
+        ("Components", "The parts inside one container."),
     ]
     for card in cards:
         svg = card.find("svg", cls="vellum-diagram")

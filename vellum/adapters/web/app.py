@@ -52,13 +52,18 @@ TEMPLATES = HERE / "templates"
 
 # The examples by stem, in the order of the playground's menu.
 EXAMPLES = {"mangahub": "MangaHub", "shop": "Online shop", "newsletter": "Newsletter"}
-# The landing page's example cards, one per kind of diagram: (stem, kind, key of
-# the drawing it shows).
+# The landing page's cards, one per kind of diagram: (stem, kind, what it shows, key
+# of the drawing).
 LANDING_CARDS = (
-    ("shop", "Landscape", "landscape"),
-    ("newsletter", "Context", "context-news"),
-    ("shop", "Containers", "containers-shop"),
-    ("mangahub", "Components", "components-backend"),
+    ("shop", "Landscape", "Every person and system, and how they connect.", "landscape"),
+    (
+        "newsletter",
+        "Context",
+        "One system, the people who use it and the systems it talks to.",
+        "context-news",
+    ),
+    ("shop", "Containers", "The apps, services and databases inside one system.", "containers-shop"),
+    ("mangahub", "Components", "The parts inside one container.", "components-backend"),
 )
 # "One model, every level": the example whose views it shows, and each view's tab
 # and drawing key.
@@ -151,11 +156,12 @@ def create_app(
         "examples": [
             {
                 "stem": stem,
-                "title": f"{EXAMPLES[stem]} - {kind}",
+                "title": kind,
+                "text": text,
                 "svg": _drawing(compile_diagram, examples[stem], key),
                 "view": key,
             }
-            for stem, kind, key in LANDING_CARDS
+            for stem, kind, text, key in LANDING_CARDS
         ],
         "example_sources": {stem: examples[stem] for stem in EXAMPLES},
         "levels": {
