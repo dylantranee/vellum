@@ -268,13 +268,22 @@ def test_with_views_placement_and_sides_go_inside_them(drawn):
         drawn.relate(eid("reader"), eid("tui"), Description("Uses"), to_side=Side.LEFT)
 
 
-def test_a_model_already_placed_or_sided_takes_no_views(model):
+def test_a_model_already_placed_takes_no_views(model):
     model.place(eid("tui"), right_of("reader"))
 
     with pytest.raises(OutsideView) as caught:
         model.use_views()
 
     assert caught.value.element_ids == (eid("tui"),)
+
+
+def test_a_model_with_a_sided_arrow_takes_no_views(model):
+    model.relate(eid("reader"), eid("tui"), Description("Uses"), to_side=Side.LEFT)
+
+    with pytest.raises(OutsideView) as caught:
+        model.use_views()
+
+    assert caught.value.element_ids == (eid("reader"), eid("tui"))
 
 
 def test_a_model_that_uses_views_follows_their_rules_before_the_first_is_added(model):

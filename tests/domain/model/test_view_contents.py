@@ -256,6 +256,31 @@ def test_with_no_view_component_arrows_are_lifted_to_the_containers():
     )
 
 
+def test_with_no_view_a_written_arrow_replaces_the_lifted_ones():
+    model = C4Model()
+    model.add_container(eid("web"), Name("Web"))
+    model.add_container(eid("api"), Name("API"))
+    model.add_component(eid("orders"), Name("Orders"), container=eid("api"))
+    relate(model, "web orders Orders", "web api Calls")
+
+    assert arrows(model.project()) == ["web api Calls"]
+
+
+def test_an_arrow_or_a_view_added_after_a_projection_is_in_the_next_one(model):
+    relate(model, "web bank")
+    assert boxes(show(model, CONTAINERS)) == ["web", "api", "bank"]
+
+    relate(model, "buyer web")
+    assert boxes(model.project(CONTAINERS)) == ["buyer", "web", "api", "bank"]
+
+    model.add_system(eid("tax"), Name("Tax"))
+    relate(model, "ledger post", "web tax")
+    before = [b.external for b in model.project(CONTAINERS).boxes if b.external is not None]
+    model.add_view("context", eid("bank"))
+    after = [b.external for b in model.project(CONTAINERS).boxes if b.external is not None]
+    assert (before, after) == ([0, 1], [0, 3])
+
+
 def test_a_view_line_names_only_what_its_view_draws(model):
     relate(model, "buyer web Uses", "web stock Checks")
     model.add_view("containers", eid("shop"))

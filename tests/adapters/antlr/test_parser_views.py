@@ -300,3 +300,14 @@ def test_references_inside_views_keep_a_well_used_declaration_from_being_blamed(
         (3, 6, "unknown element 'shp'"),
         (4, 6, "unknown element 'shp'"),
     ]
+
+
+def test_placements_outside_a_view_keep_their_target_from_being_blamed():
+    source = (
+        'system shop "S"\n'
+        'person p "P" right-of shop\nperson q "Q" below shop\n'
+        'p -> shp "a"\nq -> shp "b"\n'
+        "view landscape\n"
+    )
+
+    assert "unknown element 'shp'" in [e[2] for e in _errors(source)]
