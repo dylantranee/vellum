@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from vellum.domain.model.c4model import C4Model
 from vellum.domain.model.entities import Component, Container, Person, SoftwareSystem
 from vellum.domain.model.projection import Projection
-from vellum.domain.model.values import ElementId
+from vellum.domain.model.values import ElementId, ViewId
 
 
 @dataclass(frozen=True)
@@ -52,14 +52,32 @@ class DiagramWarning:
 
 
 @dataclass(frozen=True)
+class ViewSpans:
+    """Where the parts of one written view are.
+
+    ``scope`` is the scope's id after ``view KIND``, or the kind when there is
+    none. ``placed`` maps each placed element to its id on its first placement
+    line. ``sides`` maps the (source, target) of each side line to its
+    ``a -> b``. ``references`` is every id the view's lines name (placed
+    elements, their targets, hidden elements, arrow ends), in source order."""
+
+    scope: SourceSpan
+    placed: dict[ElementId, SourceSpan] = field(default_factory=dict)
+    sides: dict[tuple[ElementId, ElementId], SourceSpan] = field(default_factory=dict)
+    references: tuple[tuple[ElementId, SourceSpan], ...] = ()
+
+
+@dataclass(frozen=True)
 class ParsedDiagram:
-    """``relationship_spans`` follows ``model.relationships``."""
+    """``relationship_spans`` follows ``model.relationships``; ``view_spans`` has
+    every written view."""
 
     model: C4Model
     spans: dict[ElementId, SourceSpan] = field(default_factory=dict)
     source: str = ""
     relationship_spans: tuple[SourceSpan, ...] = ()
     warnings: tuple[DiagramWarning, ...] = ()
+    view_spans: dict[ViewId, ViewSpans] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
