@@ -59,7 +59,11 @@ bad.c4:2:28: error: unknown element 'redaer'
 person admin "Admin" below redaer
                            ^^^^^^
   did you mean 'reader' (line 1)?
+bad.c4:1:8: note: 1 reference uses 'redaer'
 ```
+
+Notes follow the errors as `file:line:col: note: message`: the place an error
+concerns, such as the declaration a misspelt name is close to.
 
 Warnings (for example, an arrow that has to cross an element) are printed as
 `file:line:col: warning: message` at the relationship they concern, with its

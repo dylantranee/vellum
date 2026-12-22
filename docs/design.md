@@ -196,7 +196,11 @@ States:
 
 - Error: the name is underlined, its line number turns red, and the problem
   list shows the line, column and a suggestion; hovering the underline shows
-  the row's own lines, the message and then the suggestion. A warning row
+  the row's own lines, the message and then the suggestion. A note (the
+  references to a misspelt declaration, or the declaration a misspelt
+  reference is close to) gets a dotted wavy underline in the accent colour
+  and a tooltip on hover, and nothing else: no row, no count, no
+  announcement, no red line number (option D2). A warning row
   moves the cursor to its relationship. The last good drawing stays,
   dimmed. On a phone the list sits above the bottom bar and Code gets a red
   dot. A header row tops the list: a red dot and "1 problem" or "N

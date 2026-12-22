@@ -137,6 +137,18 @@ under the problem and, for a near miss, a "did you mean" suggestion; a suggested
 element names the line it is declared on: `did you mean 'catalog' (line 21)?`.
 A missing token is reported just after the token before it.
 
+A misspelt declaration is blamed instead of its references. When two or more
+references use a name declared nowhere, a single declared id is its near miss,
+and that id has fewer references of its own, the one error is at the
+declaration, `3 references use 'catalog', not 'catalo'` with the hint
+`rename it 'catalog'`, and each reference gets a note,
+`uses 'catalog'; declared as 'catalo' on line 21`. Otherwise (one reference, or
+a well-used declaration) each reference keeps its error and the near miss's
+declaration gets a note, `1 reference uses 'redaer'`. When two declared ids are
+equally near, or one id is the near miss of two names, there are no notes.
+Notes are not errors: they are not counted, and the CLI prints them after the
+errors as `file:line:col: note: message`.
+
 Messages use the language's own words (element, kind, side, arrow), never the
 parser's token names, and follow one pattern: what is wrong, then what was
 expected, as in `unknown side 'lft'; expected top, bottom, left or right`.
