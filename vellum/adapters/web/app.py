@@ -57,6 +57,14 @@ LANDING_EXAMPLES = (
     ("shop", "Shop", "diagram"),
     ("blog", "Blog", "diagram"),
 )
+# "One model, every level": the example whose views it shows, and each view's tab
+# and drawing key.
+LANDING_LEVELS = "levels"
+LANDING_LEVEL_TABS = (
+    ("Context", "context-mangahub"),
+    ("Containers", "containers-mangahub"),
+    ("Components", "components-backend"),
+)
 # The example whose compile error the landing page shows, by stem.
 LANDING_MISTAKE = "bad"
 
@@ -146,6 +154,13 @@ def create_app(
             }
             for stem, title, key in LANDING_EXAMPLES
         ],
+        "levels": {
+            "source": examples[LANDING_LEVELS],
+            "drawings": [
+                {"label": label, "svg": _drawing(compile_diagram, examples[LANDING_LEVELS], key)}
+                for label, key in LANDING_LEVEL_TABS
+            ],
+        },
         "mistake": {
             "name": f"{LANDING_MISTAKE}.c4",
             "source": examples[LANDING_MISTAKE],

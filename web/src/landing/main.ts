@@ -1,13 +1,15 @@
 import "../shared/base.css";
 import "../shared/code.css";
 import "../shared/editor.css";
+import "../shared/tabs.css";
 import "./style.css";
 import { tokenSpans } from "../shared/highlight.ts";
-import { byId } from "../shared/dom.ts";
+import { byId, required } from "../shared/dom.ts";
 import { typingSchedule } from "./typing.ts";
 import { carrySources } from "./carry.ts";
 import { dressSheet } from "./sheet.ts";
 import { startMotion } from "./motion.ts";
+import { moveWithKeys, selectTab } from "../shared/tablist.ts";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const WORD_MS = 2500;
@@ -189,9 +191,27 @@ function hero(): void {
   });
 }
 
+function levels(): void {
+  const code = byId("levels-source");
+  highlight([code], code.textContent ?? "");
+  const tablist = required(byId("levels"), '[role="tablist"]');
+  const open = (tab: HTMLElement): void => {
+    selectTab(tablist, tab);
+    for (const other of tablist.children) {
+      byId(other.getAttribute("aria-controls") ?? "").hidden = other !== tab;
+    }
+  };
+  for (const panel of document.querySelectorAll<HTMLElement>(".level")) panel.tabIndex = 0;
+  moveWithKeys(tablist, open);
+  for (const tab of tablist.querySelectorAll<HTMLElement>('[role="tab"]')) tab.addEventListener("click", () => open(tab));
+  open(required(tablist, '[aria-selected="true"]'));
+  tablist.hidden = false;
+}
+
 startMotion(reducedMotion.matches);
 watchScroll(document.querySelector<HTMLElement>(".site-header") ?? document.body);
 const pill = document.querySelector<HTMLElement>(".word-pill");
 if (pill) cycleWords(pill);
 for (const sheet of document.querySelectorAll<HTMLElement>(".code-sheet")) dressSheet(sheet);
 hero();
+levels();

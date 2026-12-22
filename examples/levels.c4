@@ -1,0 +1,18 @@
+person reader "Reader"
+system mangahub "MangaHub" {
+  container tui "TUI client" shape=browser
+  container backend "Backend" {
+    component library "library"
+  }
+}
+reader -> tui     "Uses the terminal UI"
+tui    -> library "Updates progress using"
+
+view context mangahub
+view containers mangahub {
+  tui right-of reader gap=230
+  backend right-of tui gap=230
+}
+view components backend {
+  library right-of tui gap=300
+}
