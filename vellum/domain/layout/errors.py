@@ -37,7 +37,7 @@ class SystemOverlap(LayoutError):
 class NodeOverlap(LayoutError):
     """Two nodes were placed so that they intersect; ``node`` is the later one."""
 
-    def __init__(self, node: str, other: str) -> None:
-        super().__init__(f"'{node}' overlaps '{other}'", (node, other), node)
+    def __init__(self, node: str, other: str, at: str | None = None) -> None:
+        super().__init__(f"'{node}' overlaps '{other}'", (node, other), at or node)
         self.node = node
         self.other = other

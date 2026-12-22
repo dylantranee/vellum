@@ -94,7 +94,9 @@ class PlacementSolver:
         for j, later in enumerate(ids):
             for earlier in ids[:j]:
                 if _overlaps(nodes[later], nodes[earlier]):
-                    raise NodeOverlap(later, earlier)
+                    n, e = placed[later], placed[earlier]
+                    at = earlier if not (n.x or n.y) and (e.x or e.y) else later
+                    raise NodeOverlap(later, earlier, at)
         boundaries = {
             b.id: _enclose([nodes[m] for m in b.members])
             for b in problem.boundaries

@@ -53,7 +53,6 @@ def test_a_boundary_overlap_caused_by_a_member_placement_is_reported_at_that_mem
     assert (error.line, error.col) == (3, 13)
 
 
-@pytest.mark.xfail(strict=True, reason="blamed on the later node in kind order")
 def test_a_node_overlap_is_reported_at_the_placed_node_not_the_unplaced_one(
     compile_diagram,
 ):
