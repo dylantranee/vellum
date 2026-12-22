@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from vellum.domain.layout.errors import BoundaryOverlap, NodeOverlap, SystemOverlap
 from vellum.domain.layout.geometry import Rect
+from vellum.domain.layout.metrics import BOUNDARY_LABEL_INSET
 from vellum.domain.layout.problem import (
     AbsoluteConstraint,
     AlignedConstraint,
@@ -37,12 +38,19 @@ class _Solver:
     def __init__(self, problem: LayoutProblem) -> None:
         self._nodes = {n.id: n for n in problem.nodes}
         self._resolved: dict[tuple[str, Axis], float] = {}
+        self.empty: dict[str, Rect] = {}
         x = 0.0
         for n in problem.nodes:
             if n.x is None and n.y is None:
                 self._resolved[(n.id, Axis.X)] = x
                 self._resolved[(n.id, Axis.Y)] = 0.0
                 x += n.size.w + ROOT_GAP
+        for b in problem.boundaries:
+            if not b.members:
+                w = b.text.size.w + 2 * BOUNDARY_LABEL_INSET
+                h = b.text.size.h + 2 * BOUNDARY_LABEL_INSET
+                self.empty[b.id] = Rect(x, 0.0, w, h)
+                x += w + ROOT_GAP
 
     def rect(self, id: str) -> Rect:
         node = self._nodes[id]
@@ -98,9 +106,8 @@ class PlacementSolver:
                     at = earlier if not (n.x or n.y) and (e.x or e.y) else later
                     raise NodeOverlap(later, earlier, at)
         boundaries = {
-            b.id: _enclose([nodes[m] for m in b.members])
+            b.id: _enclose([nodes[m] for m in b.members]) if b.members else solver.empty[b.id]
             for b in problem.boundaries
-            if b.members
         }
 
         def moved(members: tuple[str, ...], area: Rect) -> str | None:
@@ -111,7 +118,7 @@ class PlacementSolver:
                     return m
             return None
 
-        laid = [b for b in problem.boundaries if b.id in boundaries]
+        laid = problem.boundaries
         for j, boundary in enumerate(laid):
             area = boundaries[boundary.id]
             for id, rect in nodes.items():

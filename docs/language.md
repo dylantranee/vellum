@@ -64,6 +64,8 @@ dark grey (`#444444`) text on a white background.
 
 Persons and containers are placed relative to each other. Systems are not
 placed: a boundary is the bounding box of its containers plus 80 px of padding.
+A system with no containers is an empty boundary just big enough for its label,
+20 px around it, laid out after the unconstrained elements in their row.
 
 | Form | Axis | Meaning |
 |---|---|---|

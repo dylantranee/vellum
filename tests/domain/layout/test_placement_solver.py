@@ -166,7 +166,6 @@ def test_a_boundary_that_grows_onto_an_unplaced_node_is_blamed_on_the_member_pla
     assert caught.value.at == "a"
 
 
-@pytest.mark.xfail(strict=True, reason="a system with no members is not laid out")
 def test_a_system_with_no_members_fits_its_label_and_joins_the_row():
     from vellum.domain.layout.geometry import Size
     from vellum.domain.layout.problem import LayoutBoundary, TextBlock
@@ -184,7 +183,6 @@ def test_a_system_with_no_members_fits_its_label_and_joins_the_row():
     assert boundaries["s"] == Rect(180, 0, 130, 83)
 
 
-@pytest.mark.xfail(strict=True, reason="a system with no members is not laid out")
 def test_a_node_placed_onto_a_system_with_no_members_is_a_boundary_overlap():
     from vellum.domain.layout.errors import BoundaryOverlap
     from vellum.domain.layout.geometry import Size
