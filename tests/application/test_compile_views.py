@@ -51,9 +51,9 @@ def test_a_context_view_draws_the_system_as_a_box_among_people_and_external_syst
         "buyer": ("person", "person", ["[Person]"]),
         "clerk": ("person", "person", ["[Person]"]),
         "shop": ("system", "box", ["[Software System]"]),
-        "bank": ("system", "box", ["[Software System, External]"]),
-        "post": ("system", "box", ["[Software System, External]"]),
-        "tax": ("system", "box", ["[Software System, External]"]),
+        "bank": ("system", "box", ["[Software System]"]),
+        "post": ("system", "box", ["[Software System]"]),
+        "tax": ("system", "box", ["[Software System]"]),
     }
     assert doc.node("shop").lines("desc") == ["Sells things."]
     assert doc.boundaries() == []

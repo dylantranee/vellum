@@ -86,7 +86,7 @@ def test_the_context_has_two_people_the_system_and_an_external_one(context):
         "Reader": "[Person]",
         "Admin": "[Person]",
         "MangaHub": "[Software System]",
-        "AniList API": "[Software System, External]",
+        "AniList API": "[Software System]",
     }
     assert context.boundaries() == []
     assert " ".join(context.node("mangahub").lines("desc")) == (

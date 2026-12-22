@@ -11,11 +11,10 @@ white fill, with its stroke and text in its color. Relationships are dark grey
 (`#444444`) dashed lines with an open chevron, and labels are dark grey text on a
 white background.
 
-A system drawn as a box is external, with the type line
-`[Software System, External]`, except the scope of a `context` view and every
+A system drawn as a box is external, except the scope of a `context` view and every
 system in a `landscape`. External means outside the scope, not owned by someone else,
-so a system in the scope's group is external too. Each one external in some view has its own color, the
-same in all of them, in the order they are declared: orange `#b35900`, red
+so a system in the scope's group is external too. The drawing does not say so, but
+each system external in some view has its own color, the same in all of them, in the order they are declared: orange `#b35900`, red
 `#b8152f`, purple `#7a3e9d`, teal `#0b7285`, magenta `#b0247a`, brown `#7a5230`,
 then orange again. An inline `color=` wins and does not shift the others; `theme
 system` does not apply to them.

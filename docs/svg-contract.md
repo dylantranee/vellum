@@ -36,7 +36,7 @@ origin top-left, written as plain numbers.
 - `data-shape`: `person` | `box` | `terminal` | `browser` | `database` | `component`.
   A system is a `box`; a component is always shape `component`, a box with two
   small bars across its left edge that `data-x` and `data-w` do not count.
-- The type line is `[Person]`, `[Software System]`, `[Software System, External]`,
+- The type line is `[Person]`, `[Software System]`,
   `[Container]`, `[Container: tech]`, `[Component]` or `[Component: tech]`.
 - `data-x`, `data-y`, `data-w`, `data-h`: the node's bounding rect (for a
   person this includes the head).

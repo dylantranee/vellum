@@ -188,10 +188,10 @@ def _node(box: ShownBox, text: TextLayout, person_floor: float) -> LayoutNode:
     if isinstance(element, Component):
         meta = _type_line("Component", element.technology)
         return _box_node(box, text, "component", "component", meta, COMPONENT_COLOR)
-    if box.external is None:
-        return _box_node(box, text, "system", "box", "[Software System]", SYSTEM_COLOR)
-    color = EXTERNAL_COLORS[box.external % len(EXTERNAL_COLORS)]
-    return _box_node(box, text, "system", "box", "[Software System, External]", color)
+    color = SYSTEM_COLOR
+    if box.external is not None:
+        color = EXTERNAL_COLORS[box.external % len(EXTERNAL_COLORS)]
+    return _box_node(box, text, "system", "box", "[Software System]", color)
 
 
 def _column(box: ShownBox, view: values.ViewId | None) -> int | None:

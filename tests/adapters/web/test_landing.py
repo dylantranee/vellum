@@ -253,7 +253,7 @@ def test_every_level_shows_the_mangahub_example_whole(page):
 def test_every_level_shows_an_external_system_a_database_and_the_components(page):
     context, containers, components = page.find("section", id="levels").find_all(role="tabpanel")
 
-    assert "[Software System, External]" in context.text()
+    assert "[Software System]" in context.text()
     assert "backend.db" in containers.text()
     shapes = [g.attrs["data-shape"] for g in components.find_all("g") if "data-shape" in g.attrs]
     assert shapes.count("component") == 6

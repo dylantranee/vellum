@@ -122,9 +122,8 @@ shows. In `view context shop`, for example, `customer -> web` is drawn from
 Customer to Shop, because Shop is the box that holds `web`. If you also write
 `customer -> shop "Shops at"`, that arrow is drawn there instead.
 
-Every system other than the one in view is marked external, which means outside that
-system, even if the same company owns both. Each one gets its own color so that you
-can tell them apart.
+Every system other than the one in view gets its own color, so that you can tell them
+apart.
 
 | Line in a view | Meaning |
 |---|---|
