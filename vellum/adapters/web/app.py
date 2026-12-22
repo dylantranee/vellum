@@ -57,10 +57,10 @@ EXAMPLES = {"mangahub": "MangaHub", "shop": "Online shop", "clinic": "Clinic"}
 LANDING_CARDS = (
     ("shop", "System Landscape Diagram", "Every person and system, and how they connect.", "landscape"),
     (
-        "clinic",
+        "shop",
         "System Context Diagram",
         "One system, the people who use it and the systems it talks to.",
-        "context-booking",
+        "context-shop",
     ),
     ("shop", "Container Diagram", "The apps, services and databases inside one system.", "containers-shop"),
     ("shop", "Component Diagram", "The parts inside one container.", "components-orders"),
