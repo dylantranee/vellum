@@ -24,6 +24,11 @@ class VellumVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by VellumParser#themeKind.
+    def visitThemeKind(self, ctx:VellumParser.ThemeKindContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by VellumParser#personDecl.
     def visitPersonDecl(self, ctx:VellumParser.PersonDeclContext):
         return self.visitChildren(ctx)

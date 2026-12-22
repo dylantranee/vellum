@@ -11,7 +11,10 @@ statement     : themeDecl
               | relationshipDecl
               ;
 
-themeDecl     : 'theme' kind=( 'person' | 'container' | 'system' | ID ) attribute* ;
+themeDecl     : keyword='theme' themeKind[$keyword.line] attribute* ;
+
+// The one place a newline matters: a kind on the next line starts a statement.
+themeKind[int line] : {$start.line == $line}? kind=( 'person' | 'container' | 'system' | ID ) ;
 
 personDecl    : 'person' ID STRING property* ;
 

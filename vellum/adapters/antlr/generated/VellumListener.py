@@ -35,6 +35,15 @@ class VellumListener(ParseTreeListener):
         pass
 
 
+    # Enter a parse tree produced by VellumParser#themeKind.
+    def enterThemeKind(self, ctx:VellumParser.ThemeKindContext):
+        pass
+
+    # Exit a parse tree produced by VellumParser#themeKind.
+    def exitThemeKind(self, ctx:VellumParser.ThemeKindContext):
+        pass
+
+
     # Enter a parse tree produced by VellumParser#personDecl.
     def enterPersonDecl(self, ctx:VellumParser.PersonDeclContext):
         pass

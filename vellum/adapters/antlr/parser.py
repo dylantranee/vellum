@@ -276,16 +276,16 @@ class _Translator:
     def theme(self, decl) -> None:
         if not self.valid_attributes(decl):
             return
-        kind = decl.kind.text
+        kind = decl.themeKind().kind
         color = _attributes(decl).get("color")
         if color is not None:
             self.run(
-                lambda: self.model.define_theme(kind, Color(color)),
-                decl.kind,
+                lambda: self.model.define_theme(kind.text, Color(color)),
+                kind,
                 lambda error: _value_tokens(decl)["color"] if isinstance(error, InvalidColor) else None,
             )
         else:
-            self.run(lambda: _ensure_kind(kind), decl.kind)
+            self.run(lambda: _ensure_kind(kind.text), kind)
 
     def relate(self, decl) -> None:
         source, target = decl.source, decl.target

@@ -8,7 +8,7 @@ import re
 
 from antlr4 import Token
 from antlr4.error.ErrorListener import ErrorListener
-from antlr4.error.Errors import NoViableAltException
+from antlr4.error.Errors import FailedPredicateException, NoViableAltException
 
 from vellum.adapters.antlr.diagnostics import either, snippet, suggest
 from vellum.application.snippets import source_lines
@@ -82,6 +82,8 @@ def _misspelled_keyword(recognizer, offending, e):
     """An ID token that is close to a keyword that fits where it stands, with
     that keyword: ``offending`` itself, or the id a statement started with."""
     if offending is None or not hasattr(recognizer, "getTokenStream"):
+        return None
+    if isinstance(e, FailedPredicateException):
         return None
     expected = _expected(recognizer, e)
     if offending.type == VellumParser.ID:
@@ -195,7 +197,7 @@ def _plain(recognizer, offending, e) -> str:
         if after in _ATTRIBUTE_NAMES and (at_end or offending.type in _VALUE_TOKENS):
             return f"missing '=' after '{after}'"
         return f"expected '->' after '{after}'"
-    if isinstance(recognizer._ctx, VellumParser.ThemeDeclContext):
+    if isinstance(recognizer._ctx, VellumParser.ThemeKindContext):
         kinds = [k for k, _ in ATTRIBUTES.values() if k not in (RELATIONSHIP, "theme")]
         return f"expected {either(kinds)} after 'theme'"
     if isinstance(recognizer._ctx, VellumParser.DiagramContext) or not expected:

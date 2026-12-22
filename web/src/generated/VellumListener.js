@@ -32,6 +32,15 @@ export default class VellumListener extends antlr4.tree.ParseTreeListener {
 	}
 
 
+	// Enter a parse tree produced by VellumParser#themeKind.
+	enterThemeKind(ctx) {
+	}
+
+	// Exit a parse tree produced by VellumParser#themeKind.
+	exitThemeKind(ctx) {
+	}
+
+
 	// Enter a parse tree produced by VellumParser#personDecl.
 	enterPersonDecl(ctx) {
 	}

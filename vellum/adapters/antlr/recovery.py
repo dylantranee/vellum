@@ -9,6 +9,7 @@ from bisect import bisect_right
 from antlr4 import Token
 from antlr4.atn.ATNState import ATNState
 from antlr4.error.ErrorStrategy import DefaultErrorStrategy
+from antlr4.error.Errors import FailedPredicateException
 
 from vellum.adapters.antlr.errors import previous_default
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
@@ -57,8 +58,10 @@ class StatementRecovery(DefaultErrorStrategy):
 
     def recover(self, recognizer, e) -> None:
         stream = recognizer.getTokenStream()
-        # A rule that failed on its first token would be tried on it again.
-        if stream.LT(1).tokenIndex == recognizer._ctx.start.tokenIndex:
+        # A rule that failed on its first token would be tried on it again,
+        # unless a predicate left that token to the next statement.
+        failed_on_start = stream.LT(1).tokenIndex == recognizer._ctx.start.tokenIndex
+        if failed_on_start and not isinstance(e, FailedPredicateException):
             recognizer.consume()
         self._skip(recognizer)
         if stream.LA(1) != Token.EOF:
