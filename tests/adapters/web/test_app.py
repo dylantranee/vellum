@@ -83,7 +83,6 @@ def test_a_bad_body_is_a_400(client, body):
     assert response.json()["errors"][0]["line"] == 0
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_lone_surrogate_in_the_source_still_gets_a_drawing(client):
     body = b'{"source": "person a \\"\\ud800\\""}'
 
@@ -93,7 +92,6 @@ def test_a_lone_surrogate_in_the_source_still_gets_a_drawing(client):
     assert "<svg" in response.json()["svg"]
 
 
-@pytest.mark.xfail(strict=True, reason="red")
 def test_a_source_over_200_kb_is_a_413_with_one_error(client):
     response = client.post("/compile", json={"source": "x" * (200 * 1024 + 1)})
 
