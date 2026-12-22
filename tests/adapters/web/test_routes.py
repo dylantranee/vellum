@@ -38,6 +38,13 @@ def test_each_route_serves_its_page_with_its_tab_title(client, path, title, page
     assert _data_page(response.text) == page
 
 
+def test_healthz_answers_ok(client):
+    response = client.get("/healthz")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
 def test_a_wrong_method_on_the_api_stays_json(client):
     response = client.get("/compile")
 

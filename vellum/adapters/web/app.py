@@ -11,11 +11,12 @@ imports ``vellum.bootstrap`` or another adapter.
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict
 from pathlib import Path
 
+from anyio import CapacityLimiter, to_thread
 from fastapi import FastAPI, Request
-from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
@@ -56,7 +57,11 @@ LANDING_LEVEL_TABS = (
 LANDING_MISTAKE = "bad"
 
 # Far above any real diagram: examples/mangahub.c4 is about 5 KB.
-MAX_SOURCE_KB = 200
+MAX_SOURCE_KB = 50
+# JSON can escape one byte of source as six, such as \u0078; the rest is the envelope.
+MAX_BODY_BYTES = 6 * MAX_SOURCE_KB * 1024 + 1024
+# Compiling is CPU-bound, so more at once would only starve the pages.
+MAX_COMPILES = 2
 
 
 def _unplaced_error(message: str) -> dict:
@@ -70,6 +75,16 @@ _TOO_LARGE = _unplaced_error(f"the source is over {MAX_SOURCE_KB} KB")
 def _well_formed(source: str) -> str:
     """JSON can carry a lone surrogate, UTF-8 cannot."""
     return source.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+
+
+async def _read_body(request: Request) -> bytes | None:
+    """None when it is over ``MAX_BODY_BYTES``; the rest is then left unread."""
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > MAX_BODY_BYTES:
+            return None
+    return bytes(body)
 
 
 def _drawing(compile_diagram: CompileDiagram, source: str, key: str = "diagram") -> Markup:
@@ -181,10 +196,19 @@ def create_app(
     def describe_language() -> dict:
         return language_json
 
+    @app.get("/healthz")
+    async def healthz() -> dict:
+        return {"status": "ok"}
+
+    compiles = CapacityLimiter(MAX_COMPILES)
+
     @app.post("/compile")
     async def compile_source(request: Request) -> JSONResponse:
+        raw = await _read_body(request)
+        if raw is None:
+            return JSONResponse({"errors": [_TOO_LARGE]}, status_code=413)
         try:
-            body = await request.json()
+            body = json.loads(raw)
         except ValueError:
             body = None
         if not isinstance(body, dict) or not isinstance(body.get("source"), str):
@@ -192,7 +216,7 @@ def create_app(
         source = _well_formed(body["source"])
         if len(source.encode("utf-8")) > MAX_SOURCE_KB * 1024:
             return JSONResponse({"errors": [_TOO_LARGE]}, status_code=413)
-        result = await run_in_threadpool(compile_diagram.execute, source)
+        result = await to_thread.run_sync(compile_diagram.execute, source, limiter=compiles)
         if result.errors:
             return JSONResponse(
                 {

@@ -1,7 +1,13 @@
 import json
+import threading
+import time
 from pathlib import Path
 
+import anyio
+import httpx2
 import pytest
+
+from vellum.bootstrap import build_compile_diagram
 
 EXAMPLE = (Path(__file__).parents[3] / "examples" / "mangahub.c4").read_text(encoding="utf-8")
 SOURCE = (Path(__file__).parents[2] / "fixtures" / "mangahub-no-views.c4").read_text(
@@ -109,18 +115,109 @@ def test_a_lone_surrogate_in_the_source_still_gets_a_drawing(client):
     assert "<svg" in response.json()["drawings"][0]["svg"]
 
 
-def test_a_source_over_200_kb_is_a_413_with_one_error(client):
-    response = client.post("/compile", json={"source": "x" * (200 * 1024 + 1)})
+def test_a_source_over_50_kb_is_a_413_with_one_error(client):
+    response = client.post("/compile", json={"source": "x" * (50 * 1024 + 1)})
 
     assert response.status_code == 413
     [error] = response.json()["errors"]
-    assert (error["message"], error["line"], error["col"]) == ("the source is over 200 KB", 0, 0)
+    assert (error["message"], error["line"], error["col"]) == ("the source is over 50 KB", 0, 0)
 
 
-def test_a_source_of_200_kb_is_compiled(client):
-    response = client.post("/compile", json={"source": "x" * (200 * 1024)})
+def test_a_source_of_50_kb_is_compiled(client):
+    response = client.post("/compile", json={"source": "x" * (50 * 1024)})
 
     assert response.status_code == 422
+
+
+def test_a_source_of_50_kb_is_compiled_however_json_escapes_it(client):
+    body = b'{"source": "' + b"\\u0078" * (50 * 1024) + b'"}'
+
+    response = client.post("/compile", content=body)
+
+    assert response.status_code == 422
+
+
+def test_an_oversized_body_is_refused_before_it_is_all_read(client):
+    sent = 0
+
+    def body():
+        nonlocal sent
+        for _ in range(100):
+            sent += 1
+            yield b"x" * 64 * 1024
+
+    async def post():
+        chunks = body()
+
+        async def receive():
+            return {"type": "http.request", "body": next(chunks), "more_body": True}
+
+        messages = []
+
+        async def send(message):
+            messages.append(message)
+
+        scope = {
+            "type": "http",
+            "method": "POST",
+            "path": "/compile",
+            "raw_path": b"/compile",
+            "query_string": b"",
+            "root_path": "",
+            "headers": [],
+        }
+        await client.app(scope, receive, send)
+        return messages
+
+    messages = anyio.run(post)
+
+    assert messages[0]["status"] == 413
+    assert sent < 10
+
+
+class _SlowCompiler:
+    """Records how many compiles run at once."""
+
+    def __init__(self):
+        self._real = build_compile_diagram()
+        self._lock = threading.Lock()
+        self._running = 0
+        self.slow = False
+        self.peak = 0
+
+    def execute(self, source):
+        if self.slow:
+            with self._lock:
+                self._running += 1
+                self.peak = max(self.peak, self._running)
+            time.sleep(0.05)
+            with self._lock:
+                self._running -= 1
+        return self._real.execute(source)
+
+
+def test_two_compiles_run_at_once_and_the_others_wait(make_app):
+    compiler = _SlowCompiler()
+    app = make_app(compile_diagram=compiler)
+    compiler.slow = True
+    statuses = []
+
+    async def post_all():
+        transport = httpx2.ASGITransport(app=app)
+        async with httpx2.AsyncClient(transport=transport, base_url="http://test") as client:
+
+            async def post():
+                response = await client.post("/compile", json={"source": 'person a "A"'})
+                statuses.append(response.status_code)
+
+            async with anyio.create_task_group() as tasks:
+                for _ in range(8):
+                    tasks.start_soon(post)
+
+    anyio.run(post_all)
+
+    assert statuses == [200] * 8
+    assert compiler.peak == 2
 
 
 def test_language_lists_the_container_shape(client):
