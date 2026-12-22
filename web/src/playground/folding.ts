@@ -1,5 +1,5 @@
 // The playground editor's structure aids: folding of `{ ... }` blocks with a drawn
-// chevron in its own gutter, an indent guide inside each block, the active line
+// chevron in its own gutter, indent guides every two spaces, the active line
 // tint and CodeMirror's fold keymap. Blocks come from the lexer (core/blocks.ts),
 // so braces in strings and comments never fold.
 import { RangeSetBuilder, StateField, type EditorState, type Extension } from "@codemirror/state";
@@ -15,6 +15,7 @@ import {
 } from "@codemirror/view";
 import { codeFolding, foldGutter, foldKeymap, foldService } from "@codemirror/language";
 import { blocks, type Block } from "../core/blocks.ts";
+import { guideCounts } from "../core/guides.ts";
 import { lexTokens } from "../shared/tokens.ts";
 import type { LanguageReference } from "../shared/api.ts";
 
@@ -43,26 +44,21 @@ function chevron(open: boolean): HTMLElement {
   return marker;
 }
 
-/** Each line inside a block gets a guide at the left edge of the block's first character. */
-function guides(state: EditorState, found: readonly Block[]): DecorationSet {
-  const columns = new Map<number, number>();
-  for (const { open, close } of found) {
-    const first = state.doc.lineAt(open);
-    const last = state.doc.lineAt(close);
-    const indent = /^[ \t]*/.exec(first.text)![0].length;
-    for (let n = first.number + 1; n < last.number; n += 1) {
-      if (!columns.has(n)) columns.set(n, indent);
-    }
-  }
+/** Lines get an indent guide every two spaces of their indentation. */
+function guides(state: EditorState): DecorationSet {
+  const lines: string[] = [];
+  for (let n = 1; n <= state.doc.lines; n += 1) lines.push(state.doc.line(n).text);
+  const counts = guideCounts(lines, state.tabSize);
   const builder = new RangeSetBuilder<Decoration>();
-  for (const n of [...columns.keys()].sort((a, b) => a - b)) {
-    const line = state.doc.line(n);
+  counts.forEach((count, i) => {
+    if (count === 0) return;
+    const line = state.doc.line(i + 1);
     builder.add(
       line.from,
       line.from,
-      Decoration.line({ class: "cm-indent-guide", attributes: { style: `--guide-col: ${columns.get(n)!}` } }),
+      Decoration.line({ class: "cm-indent-guide", attributes: { style: `--guides: ${count}` } }),
     );
-  }
+  });
   return builder.finish();
 }
 
@@ -77,10 +73,10 @@ export function structure(braces: Braces): Extension {
     class {
       decorations: DecorationSet;
       constructor(view: EditorView) {
-        this.decorations = guides(view.state, view.state.field(blockField));
+        this.decorations = guides(view.state);
       }
       update(update: ViewUpdate): void {
-        if (update.docChanged) this.decorations = guides(update.state, update.state.field(blockField));
+        if (update.docChanged) this.decorations = guides(update.state);
       }
     },
     { decorations: (plugin) => plugin.decorations },

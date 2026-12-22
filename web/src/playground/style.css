@@ -334,13 +334,12 @@ button {
   color: var(--ink-secondary);
 }
 
-/* The indent guide inside a block, at the left edge of its first character. */
-.editor .cm-editor { --guide-base: 6px; }
+/* Indent guides at the left edge of every second column of the indentation. */
 .editor .cm-editor .cm-indent-guide {
-  background-image: linear-gradient(var(--divider), var(--divider));
+  background-image: repeating-linear-gradient(to right, var(--divider) 0 1px, transparent 1px 2ch);
   background-repeat: no-repeat;
-  background-size: 1px 100%;
-  background-position: calc(var(--guide-base) + var(--guide-col) * 1ch) 0;
+  background-size: calc(var(--guides) * 2ch) 100%;
+  background-position: 6px 0;
 }
 
 .editor .cm-editor .cm-matchingBracket { background-color: var(--subtle); border-radius: 2px; }
