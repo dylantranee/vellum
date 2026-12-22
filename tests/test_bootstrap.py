@@ -157,3 +157,15 @@ def test_the_readme_shows_the_real_error_for_bad_c4(monkeypatch, capsys):
     main(["check", "bad.c4"])
 
     assert capsys.readouterr().err == shown
+
+
+@pytest.mark.xfail(strict=True, reason="red")
+@pytest.mark.parametrize("command", ["check", "build"])
+def test_vd_reports_a_file_that_is_not_utf8_in_one_line_and_exits_2(command, tmp_path, capsys):
+    source = tmp_path / "latin1.c4"
+    source.write_bytes(b'person a "\xff"\n')
+
+    status = main([command, str(source)])
+
+    assert status == 2
+    assert capsys.readouterr().err == f"vellum: cannot read {source}: not UTF-8 text\n"
