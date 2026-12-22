@@ -166,7 +166,8 @@ class _Solver:
 
     def _lay_columns(self) -> None:
         """Each column's unplaced boxes stacked around the line y = 0. One whose
-        spot is taken moves down, and so does what is placed against it."""
+        spot is taken moves down, and so does what is placed against it. A box
+        placed only by its height keeps its column."""
         columns: dict[int, list[LayoutNode]] = {}
         for n in self._nodes.values():
             if n.column is not None:
@@ -176,8 +177,9 @@ class _Solver:
         for column, nodes in sorted(columns.items()):
             width = max(n.size.w for n in nodes)
             stacks[column] = [n for n in nodes if n.x is None and n.y is None]
-            for n in stacks[column]:
-                self._resolved[(n.id, Axis.X)] = x + (width - n.size.w) / 2
+            for n in nodes:
+                if _effective(n, Axis.X) is None:
+                    self._resolved[(n.id, Axis.X)] = x + (width - n.size.w) / 2
             x += width + COLUMN_GAP
 
         taken = Grid()

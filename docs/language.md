@@ -189,7 +189,8 @@ Elements with no constraint at all go here:
   scope in the middle, everything else on the right. Each column is stacked 80 px
   apart and centred on the same line. An unplaced box keeps its column when others
   are placed. If its spot is taken, it moves down in that column until it is clear,
-  with the unplaced boxes after it below it.
+  with the unplaced boxes after it below it. A box placed only by its height
+  (`y: 400`, `align-top`, `align-middle` or `align-bottom`) also keeps its column.
 - In any other view, left to right in one row that keeps the members of a
   boundary together. Once a box is placed, an unplaced one that nothing is placed
   against goes below everything placed, inside its own boundary.

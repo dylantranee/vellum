@@ -4,6 +4,8 @@ from vellum.domain.layout.geometry import Rect, Size
 from vellum.domain.layout.placement import PlacementSolver
 from vellum.domain.layout.problem import (
     AbsoluteConstraint,
+    AlignedConstraint,
+    Alignment,
     Axis,
     Direction,
     DirectionalConstraint,
@@ -138,3 +140,20 @@ def test_an_unplaced_box_moves_below_a_box_at_a_fixed_position():
     assert placed["mail"] == Rect(340, -10, 100, 50)
     assert placed["shop"] == Rect(330, 120, 100, 50)
     assert placed["reader"].center.y == 0
+
+
+@pytest.mark.parametrize(
+    "height",
+    [AbsoluteConstraint(Axis.Y, 400), AlignedConstraint(Alignment.MIDDLE, "admin")],
+)
+def test_a_box_placed_only_by_its_height_keeps_its_column(height):
+    placed = solve(
+        node("reader", 0, w=180, h=200),
+        node("admin", 0, w=180, h=200),
+        node("shop", 1),
+        node("mail", 2, w=140),
+        node("bank", 2, y=height),
+    )
+
+    assert placed["bank"].center.x == placed["mail"].center.x
+    assert placed["bank"].y == (400 if height == AbsoluteConstraint(Axis.Y, 400) else placed["admin"].center.y - 25)

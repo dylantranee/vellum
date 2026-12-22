@@ -487,8 +487,7 @@ or were decisions for the student.
   reports overlaps but doesn't resolve them. Only a context view has a layout of
   its own. In every other drawing unconstrained elements are laid out left to
   right, so a containers, components or landscape view needs placement to read
-  well: without it, arrows cross boxes and labels, with warnings. In a context
-  view, a line that sets only the y axis takes its box out of its column.
+  well: without it, arrows cross boxes and labels, with warnings.
 - **Four kinds of view.** Context, landscape, container and component diagrams
   exist. There are no deployment, dynamic or code diagrams, no nested systems,
   and no titles, notes or legends in a drawing.
