@@ -69,3 +69,60 @@ def test_a_row_in_any_order_has_no_overlap(order):
     jobs = LayoutBoundary("jobs", members=(), parent="shop", kind="container", text=LABEL)
 
     solve([node(id) for id in order], [shop("web"), crm, api("a", "b"), jobs])
+
+
+def test_unplaced_boxes_that_nothing_is_placed_against_go_below_everything_placed():
+    placed = solve(
+        [node("new"), node("reader"), node("web", x=right_of("reader", 200)), node("newer")],
+        [shop("web")],
+    )
+
+    assert placed.nodes["reader"] == Rect(0, 0, 100, 50)
+    # shop ends at 50 + 80, and the row starts 80 below it.
+    assert placed.nodes["new"] == Rect(0, 210, 100, 50)
+    assert placed.nodes["newer"] == Rect(180, 210, 100, 50)
+
+
+def test_a_new_member_goes_below_the_placed_boxes_inside_its_own_boundary():
+    placed = solve(
+        [
+            node("reader"),
+            node("a", x=right_of("reader", 300)),
+            node("new"),
+            node("web"),
+            node("admin"),
+        ],
+        [shop("web"), api("a", "new")],
+    )
+
+    assert placed.nodes["new"] == Rect(400, 130, 100, 50)
+    # api now ends at 180 + 80, and shop's own new box goes below that.
+    assert placed.boundaries["api"].bottom == 260
+    assert placed.nodes["web"] == Rect(320, 340, 100, 50)
+    assert placed.boundaries["shop"].bottom == 470
+    assert placed.nodes["admin"] == Rect(0, 550, 100, 50)
+
+
+def test_a_new_boundary_below_the_placed_boxes_clears_them_with_its_own_padding():
+    placed = solve([node("a"), node("b", x=right_of("a", 80)), node("c")], [shop(), api("c")])
+
+    assert placed.nodes["c"].y == 50 + 80 + 2 * 80
+    assert placed.boundaries["shop"].top == 130
+
+
+def test_an_empty_nested_boundary_goes_below_the_placed_boxes_of_its_parent():
+    placed = solve(
+        [node("reader"), node("web", x=right_of("reader", 200))], [shop("web"), api()]
+    )
+
+    assert placed.boundaries["api"] == Rect(300, 130, 100, 50)
+    assert placed.boundaries["shop"] == Rect(220, -80, 260, 340)
+
+
+def test_a_new_boundary_does_not_widen_the_one_around_it_to_the_left():
+    placed = solve(
+        [node("web"), node("cart", x=right_of("web", 80)), node("c")],
+        [shop("web", "cart"), api("c")],
+    )
+
+    assert placed.boundaries["shop"].left == -80

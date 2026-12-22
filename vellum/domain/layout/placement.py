@@ -115,10 +115,42 @@ class _Solver:
         self.empty: dict[str, Rect] = {}
         row = [n.id for n in problem.nodes if n.x is None and n.y is None]
         row.extend(self._empty_sizes)
-        if problem.grouped:
-            self._lay_row(nesting.grouped(row), line_gap=BOUNDARY_PADDING)
-        else:
+        if not problem.grouped:
             self._lay_row(row)
+            return
+        targets = {
+            getattr(constraint, "target", None) for n in problem.nodes for constraint in (n.x, n.y)
+        }
+        placed = any(n.x or n.y for n in problem.nodes)
+        new = [id for id in row if id not in targets] if placed else []
+        self._lay_row(
+            nesting.grouped([id for id in row if id not in new]), line_gap=BOUNDARY_PADDING
+        )
+        self._lay_below(new)
+
+    def _lay_below(self, new: list[str]) -> None:
+        """Rows below everything placed, one for each boundary that already has
+        contents, inside it, from the innermost out."""
+        laid_later = set(new)
+        rects = {id: self.rect(id) for id in self._nodes if id not in laid_later}
+        areas = self._nesting.enclose(rects)
+        rows: dict[tuple[str, ...], list[str]] = {}
+        for id in new:
+            home = tuple(b for b in self._nesting.around(id) if b in areas)
+            rows.setdefault(home, []).append(id)
+        for home in sorted(rows, key=len, reverse=True):
+            row = self._nesting.grouped(rows[home])
+            lines = [len(self._nesting.around(id)) - len(home) for id in row]
+            others = [*rects.values(), *(areas[b] for b in areas if b not in home)]
+            left = areas[home[-1]].left + BOUNDARY_PADDING if home else min(r.left for r in others)
+            self._lay_row(
+                row,
+                x=left + lines[0] * BOUNDARY_PADDING,
+                y=max(r.bottom for r in others) + ROOT_GAP + max(lines) * BOUNDARY_PADDING,
+                line_gap=BOUNDARY_PADDING,
+            )
+            rects.update((id, self.empty.get(id) or self.rect(id)) for id in row)
+            areas = self._nesting.enclose(rects)
 
     def _lay_row(
         self, ids: list[str], x: float = 0.0, y: float = 0.0, line_gap: float = 0.0
