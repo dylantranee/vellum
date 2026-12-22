@@ -3,7 +3,8 @@ the source."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
+from dataclasses import replace
 
 from vellum.application.dto import DiagramError, DiagramWarning, ParsedDiagram, SourceSpan
 from vellum.application.snippets import snippet
@@ -25,6 +26,24 @@ def layout_error(error: LayoutError, view: ViewId | None, parsed: ParsedDiagram)
         if span is not None:
             return _error(str(error), span, parsed)
     return DiagramError(str(error), 1, 1)
+
+
+def too_many_arrows(
+    projections: Sequence[Projection], limit: int, parsed: ParsedDiagram
+) -> DiagramError:
+    """At the scope of the view that passes ``limit``. With no view, at the arrow that does."""
+    left = limit
+    for projection in projections:
+        if len(projection.arrows) > left:
+            break
+        left -= len(projection.arrows)
+    if projection.view is None:
+        span = parsed.relationship_spans[projection.arrows[left].relationship]
+    else:
+        span = parsed.view_spans[projection.view].scope
+    drawn = sum(len(p.arrows) for p in projections)
+    message = f"this file draws {drawn} arrows; the limit is {limit}"
+    return replace(_error(message, span, parsed), hint="split it into smaller files")
 
 
 def view_mistake(mistake: NotInView | NoSuchArrow, parsed: ParsedDiagram) -> DiagramError:

@@ -494,8 +494,9 @@ or were decisions for the student.
 - **Views are all or nothing.** Once a file has a view, placement and sides go
   inside views only. A file with no view keeps the rules of a single container
   diagram, where a system is only a boundary and cannot be an arrow's end.
-- **Many dense views are slow.** A file has at most 50 views, but nothing limits
-  the arrows in them. Fifty views that each draw 1,770 arrows took 13 seconds.
+- **Size is limited.** A file has at most 50 views and draws at most 5,000 arrows
+  over all of them, about 240 times the MangaHub example. Routing time grows with
+  the arrows drawn, and a compile that has started cannot be stopped.
 - **One syntax error per statement.** The parser reports only the first error
   of each broken statement. Model errors are collected across the whole file,
   but only after the syntax is valid.

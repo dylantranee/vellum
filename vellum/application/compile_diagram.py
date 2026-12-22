@@ -35,6 +35,8 @@ from vellum.domain.model.projection import Projection
 from vellum.domain.model.values import ViewId, ViewKind
 
 MARGIN = 40.0
+# Routing takes most of a compile's time and nothing can stop it once it runs.
+MAX_ARROWS = 5000
 
 
 class CompileDiagram:
@@ -95,22 +97,32 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
     warnings = [*parsed.warnings, *locate.undrawn_component_warnings(parsed)]
     errors: list[DiagramError] = []
     labels = _labels(parsed.model)
+    projections: list[Projection] = []
     for view in parsed.model.views:
         mistakes = parsed.model.check_view(view.id) if view.id is not None else ()
         if mistakes:
             errors.extend(locate.view_mistake(m, parsed) for m in mistakes)
-            continue
-        projection = parsed.model.project(view.id)
+        else:
+            projections.append(parsed.model.project(view.id))
+    if sum(len(p.arrows) for p in projections) > MAX_ARROWS:
+        errors.append(locate.too_many_arrows(projections, MAX_ARROWS, parsed))
+        projections = []
+    for projection in projections:
         try:
             scene, route_warnings = _lay_out_view(projection, text)
         except LayoutError as error:
-            errors.append(locate.layout_error(error, view.id, parsed))
+            errors.append(locate.layout_error(error, projection.view, parsed))
             continue
         warnings.extend(locate.empty_view_warnings(projection, parsed))
         warnings.extend(locate.gap_warnings(projection, parsed))
         warnings.extend(locate.route_warning(w, projection, parsed) for w in route_warnings)
         views.append(
-            LaidOutView(drawing_key(view.id), labels[view.id], scene, DiagramSummary.of(projection))
+            LaidOutView(
+                drawing_key(projection.view),
+                labels[projection.view],
+                scene,
+                DiagramSummary.of(projection),
+            )
         )
     if errors:
         return LayoutOutcome(errors=tuple(sorted(errors, key=lambda e: (e.line, e.col))))

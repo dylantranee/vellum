@@ -113,7 +113,8 @@ view components backend { library right-of tui gap=300 }
 | `components` | a container | its components, and what an arrow joins them to |
 
 The block is optional, and a view may stand before the elements it shows. The
-same kind and scope is written once, and a file has at most 50 views.
+same kind and scope is written once, and a file has at most 50 views. A file draws
+at most 5000 arrows, counted over all its views.
 
 The scope of a `containers` or `components` view is a boundary, and a container
 in a system has its boundary inside the system's. Every other system is one box.
