@@ -51,3 +51,18 @@ def test_a_boundary_overlap_caused_by_a_member_placement_is_reported_at_that_mem
     [error] = result.errors
     assert error.message == "'p' overlaps system 's'"
     assert (error.line, error.col) == (3, 13)
+
+
+@pytest.mark.xfail(strict=True, reason="blamed on the later node in kind order")
+def test_a_node_overlap_is_reported_at_the_placed_node_not_the_unplaced_one(
+    compile_diagram,
+):
+    result = compile_diagram.execute(
+        'system s "S" {\n'
+        '  container a "A"\n'
+        '}\n'
+        'person p "P" x: 0\n'
+    )
+
+    [error] = result.errors
+    assert (error.line, error.col) == (4, 8)
