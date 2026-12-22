@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 from vellum.domain.layout.geometry import Point, Rect, Side
+from vellum.domain.layout.grid import Grid, crosses, overlaps
 from vellum.domain.layout.metrics import LABEL_PADDING
 from vellum.domain.layout.problem import LabelWrapper, LayoutEdge, TextBlock
 from vellum.domain.layout.scene import PlacedLabel, Route, Routes, RouteWarning
@@ -174,24 +175,10 @@ def _detour(
     return best[1]
 
 
-def _crosses(p: Point, q: Point, rect: Rect) -> bool:
-    """Whether the axis-aligned segment ``p``-``q`` enters ``rect``'s interior."""
-    return (
-        min(p.x, q.x) < rect.right
-        and max(p.x, q.x) > rect.left
-        and min(p.y, q.y) < rect.bottom
-        and max(p.y, q.y) > rect.top
-    )
-
-
 def _quoted(ids: Sequence[str]) -> str:
     """``ids`` as "'a'", "'a' and 'b'" or "'a', 'b' and 'c'"."""
     words = [f"'{id}'" for id in ids]
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
-
-
-def _overlaps(r: Rect, s: Rect) -> bool:
-    return r.left < s.right and s.left < r.right and r.top < s.bottom and s.top < r.bottom
 
 
 def _straddles(rect: Rect, area: Rect) -> bool:
@@ -202,7 +189,7 @@ def _straddles(rect: Rect, area: Rect) -> bool:
         and area.top <= rect.top
         and rect.bottom <= area.bottom
     )
-    return _overlaps(rect, area) and not inside
+    return overlaps(rect, area) and not inside
 
 
 def _pieces(p: Point, q: Point, boundaries: Sequence[Rect]) -> list[tuple[Point, Point]]:
@@ -226,7 +213,7 @@ def _pieces(p: Point, q: Point, boundaries: Sequence[Rect]) -> list[tuple[Point,
 
 def _path_crosses(points: Sequence[Point], obstacles: Sequence[Rect]) -> bool:
     return any(
-        _crosses(p, q, r) for p, q in zip(points, points[1:]) for r in obstacles
+        crosses(p, q, r) for p, q in zip(points, points[1:]) for r in obstacles
     )
 
 
@@ -242,11 +229,15 @@ class OrthogonalRouter:
     ) -> Routes:
         """Route ``edges`` between the ``placed`` node rects (also the obstacles).
         Labels never straddle a ``boundaries`` outline."""
-        plans = [self._plan(placed, edge) for edge in edges]
+        nodes = Grid()
+        taken = Grid()
+        for id, rect in placed.items():
+            nodes.add(id, rect)
+            taken.add(id, rect)
+        plans = [self._plan(placed, edge, nodes) for edge in edges]
         ports = _spread_ports(placed, edges, plans)
         routes = []
         warnings: list[RouteWarning] = []
-        label_rects: list[Rect] = []
         for i, (edge, (straight, source_side, target_side)) in enumerate(
             zip(edges, plans)
         ):
@@ -279,7 +270,7 @@ class OrthogonalRouter:
                     points = _detour(
                         a, b, source_side, target_side, exit_coord, entry_coord, others
                     )
-            crossed = [k for k, r in placed.items() if _path_crosses(points, [r])]
+            crossed = nodes.crossed(points)
             if crossed:
                 warnings.append(
                     RouteWarning(
@@ -288,13 +279,11 @@ class OrthogonalRouter:
                 )
             label = None
             if edge.label:
-                label, clear = self._place_label(
-                    edge, points, [*placed.values(), *label_rects], boundaries
-                )
-                label_rects.append(label.rect)
+                label, clear = self._place_label(edge, points, taken, boundaries)
+                taken.add(edge.label, label.rect)
                 if not clear:
                     arrow = f"{edge.source} -> {edge.target}"
-                    covered = [k for k, r in placed.items() if _overlaps(label.rect, r)]
+                    covered = [k for k, r in placed.items() if overlaps(label.rect, r)]
                     message = (
                         f"label of {arrow} overlaps {_quoted(covered)}"
                         if covered
@@ -308,10 +297,10 @@ class OrthogonalRouter:
         self,
         edge: LayoutEdge,
         points: Sequence[Point],
-        nodes: Sequence[Rect],
+        taken: Grid,
         boundaries: Sequence[Rect] = (),
     ) -> tuple[PlacedLabel, bool]:
-        """The label and whether it found a slot clear of every obstacle
+        """The label and whether it found a slot clear of what is ``taken``
         (nodes and labels placed before it) that straddles no boundary line."""
         _, p, q = max(
             ((abs(q.x - p.x) + abs(q.y - p.y), p, q) for p, q in zip(points, points[1:])),
@@ -323,7 +312,7 @@ class OrthogonalRouter:
         for a, b in pieces:
             block, candidates = self._label_slots(edge, a, b)
             for rect in candidates:
-                if not any(_overlaps(rect, n) for n in nodes) and not any(
+                if not taken.hits(rect) and not any(
                     _straddles(rect, area) for area in boundaries
                 ):
                     return PlacedLabel(rect, block), True
@@ -357,7 +346,7 @@ class OrthogonalRouter:
             Rect(mid.x - w / 2, mid.y + LABEL_GAP, w, h),
         )
 
-    def _plan(self, placed: Mapping[str, Rect], edge: LayoutEdge) -> _Plan:
+    def _plan(self, placed: Mapping[str, Rect], edge: LayoutEdge, nodes: Grid) -> _Plan:
         """Decide whether ``edge`` is straight, and the sides it attaches to."""
         a, b = placed[edge.source], placed[edge.target]
         if edge.from_side or edge.to_side:
@@ -370,7 +359,6 @@ class OrthogonalRouter:
         if max(a.top, b.top) < min(a.bottom, b.bottom):
             right = b.center.x > a.center.x
             return (True, *((Side.RIGHT, Side.LEFT) if right else (Side.LEFT, Side.RIGHT)))
-        obstacles = [r for k, r in placed.items() if k not in (edge.source, edge.target)]
         horizontal = _facing(a, b, "x")
         vertical = _facing(a, b, "y")
         # L routes first (one bend), then Z routes through the midline (two).
@@ -381,7 +369,7 @@ class OrthogonalRouter:
             (vertical, _opposite(vertical)),
         )
         for sides in candidates:
-            if not _path_crosses(_path(a, b, *sides), obstacles):
+            if not set(nodes.crossed(_path(a, b, *sides))) - {edge.source, edge.target}:
                 return (False, *sides)
         return (False, *candidates[0])
 

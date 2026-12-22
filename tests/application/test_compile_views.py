@@ -216,3 +216,16 @@ def test_a_large_model_with_as_many_views_as_a_file_can_have_compiles_quickly(co
     assert result.errors == ()
     assert len(result.drawings) == 50
     assert time.perf_counter() - start < 5
+
+
+def test_views_in_which_every_pair_of_systems_is_joined_compile_quickly(compile_diagram):
+    systems = range(60)
+    source = "".join(f'system s{s} "S{s}"\n' for s in systems)
+    source += "".join(f's{a} -> s{b} "calls"\n' for a in systems for b in range(a + 1, 60))
+    source += "".join(f"view context s{s}\n" for s in range(10))
+
+    start = time.perf_counter()
+    result = compile_diagram.execute(source)
+
+    assert [d.summary.relationships for d in result.drawings] == [1770] * 10
+    assert time.perf_counter() - start < 5
