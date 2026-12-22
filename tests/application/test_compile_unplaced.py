@@ -10,7 +10,7 @@ from vellum.domain.layout.metrics import person_body_top
 SHOP = (
     'person buyer "Buyer" desc="Buys shoes."\nperson clerk "Clerk"\n'
     'system shop "Shop" {\n  container web "Web" desc="one two three four five six seven eight"\n  container api "API"\n}\n'
-    'buyer -> web "Orders"\nclerk -> api "Reads"\nweb -> api "Calls"\n'
+    'buyer -> web "Orders"\nclerk -> api "Reads"\nweb -> api "Asks"\n'
 )
 
 
@@ -124,3 +124,33 @@ def test_two_systems_stand_beside_each_other_without_overlapping():
     assert b.right + 80 <= z.x
     x, _, w, _ = label_rect(doc.labels()["x->y"])
     assert a.right <= x and x + w <= b.x
+
+
+def arrow_left_visible(doc, key):
+    x, y, w, h = label_rect(doc.labels()[key])
+    [edge] = [e for e in doc.edges() if f"{e.source}->{e.target}" == key]
+    (x1, y1), (x2, y2) = edge.points
+    if not (y < y1 < y + h):
+        return abs(x2 - x1)
+    return min(x - min(x1, x2), max(x1, x2) - (x + w))
+
+
+@pytest.mark.parametrize("group", ["", "g"])
+def test_the_space_between_two_systems_grows_when_the_label_would_hide_the_arrow(group):
+    systems = 'system a "A"\nsystem b "B"\n'
+    declared = f'group "{group}" {{\n{systems}}}\n' if group else systems
+    doc = draw(declared + 'a -> b "Reads from"\nview landscape\n')
+
+    assert len(tspan_lines(doc.labels()["a->b"])) == 1
+    assert arrow_left_visible(doc, "a->b") >= 16
+
+
+def test_a_label_that_would_hide_the_arrow_of_a_written_gap_stands_beside_it():
+    source = 'system a "A"\nsystem b "B"\na -> b "Reads from"\nview landscape { b right-of a gap=80 }\n'
+    doc = draw(source)
+
+    assert doc.node("b").x - doc.node("a").right == pytest.approx(80)
+    _, y, _, h = label_rect(doc.labels()["a->b"])
+    [edge] = doc.edges()
+    assert not y <= edge.points[0][1] <= y + h
+    assert clear_of_boxes(doc, "a->b")

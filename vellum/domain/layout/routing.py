@@ -14,7 +14,8 @@ MAX_LABEL_WIDTH = 180.0
 MIN_LABEL_WIDTH = 60.0
 LABEL_GAP = 8.0
 U_OFFSET = 20.0
-ARROW_CLEARANCE = 16.0  # the 12 px arrowhead plus a 4 px visible stub
+ARROWHEAD = 12.0
+ARROW_CLEARANCE = ARROWHEAD + 4.0  # a visible stub
 ROOM_STEP = 10.0  # by which a gap too small for a label is tried larger
 LINE_CLEARANCE = 6.0  # where a boundary line ends the part a label is on
 # Between two columns an arrow bends this far from the inner one, so that its long
@@ -206,6 +207,10 @@ def _length(p: Point, q: Point) -> float:
     return abs(q.x - p.x) + abs(q.y - p.y)
 
 
+def _is_on(rect: Rect, p: Point, q: Point) -> bool:
+    return rect.top < p.y < rect.bottom if p.y == q.y else rect.left < p.x < rect.right
+
+
 def _holds(area: Rect, piece: tuple[Point, Point]) -> bool:
     """``piece`` crosses no boundary line, so its middle decides."""
     (p, q) = piece
@@ -338,7 +343,8 @@ class OrthogonalRouter:
                     label, clear = self._place_label(edge, points, taken, boundaries, part)
                     if {edge.source, edge.target} <= unplaced and len(points) == 2:
                         alone = _lone_lines(label.text) > self._fewest_lone_lines(edge)
-                        push = None if clear and not alone else self._push_apart(edge, i, a, b, boundaries, points)
+                        fits = clear and not alone and _is_on(label.rect, *points)
+                        push = None if fits else self._push_apart(edge, i, a, b, boundaries, points)
                         if push is not None:
                             pushes.append(push)
                 taken.add(edge.label, label.rect)
@@ -536,13 +542,19 @@ class OrthogonalRouter:
         block = self._wrap_label(edge.label, round(width, 6))
         w, h = block.size.w, block.size.h
         mid = Point((p.x + q.x) / 2, (p.y + q.y) / 2)
-        return block, (
-            Rect(mid.x - w / 2, mid.y - h / 2, w, h),
+        on_line = Rect(mid.x - w / 2, mid.y - h / 2, w, h)
+        sideways = (
             Rect(mid.x - w - LABEL_GAP, mid.y - h / 2, w, h),
             Rect(mid.x + LABEL_GAP, mid.y - h / 2, w, h),
+        )
+        across = (
             Rect(mid.x - w / 2, mid.y - h - LABEL_GAP, w, h),
             Rect(mid.x - w / 2, mid.y + LABEL_GAP, w, h),
         )
+        if not cut and (w if horizontal else h) > length - 2 * (LABEL_PADDING + ARROWHEAD):
+            # On the line it would hide the arrowhead.
+            return block, (*across, on_line) if horizontal else (*sideways, on_line)
+        return block, (on_line, *sideways, *across)
 
     def _plan(
         self,
