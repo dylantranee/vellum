@@ -30,7 +30,8 @@ from vellum.domain.layout.problem import (
     TextLine,
 )
 from vellum.domain.model import values
-from vellum.domain.model.c4model import C4Model
+from vellum.domain.model.entities import Container, Person, SoftwareSystem
+from vellum.domain.model.projection import Projection, ShownArrow, ShownBoundary, ShownBox
 
 NAME_SIZE = 20.0
 META_SIZE = 13.0
@@ -96,81 +97,83 @@ def _constraint(placement: values.AxisPlacement | None) -> AxisConstraint | None
     return None
 
 
-def _constraints(m: C4Model, id: values.ElementId) -> dict[str, AxisConstraint | None]:
-    placement = m.placement_of(id)
+def _constraints(placement: values.Placement) -> dict[str, AxisConstraint | None]:
     return {"x": _constraint(placement.x), "y": _constraint(placement.y)}
 
 
-def _color(model: C4Model, id: values.ElementId, default: str) -> str:
-    color = model.color_of(id)
+def _color(color: values.Color | None, default: str) -> str:
     return color.value if color is not None else default
 
 
-def to_layout_problem(model: C4Model, text: TextLayout) -> LayoutProblem:
-    nodes: list[LayoutNode] = []
-    for person in model.persons:
-        description = person.description.value if person.description else None
-        width, block = _person_size(text, person.name.value, description)
-        height = person_height(width)
-        nodes.append(
-            LayoutNode(
-                id=person.id.value,
-                kind="person",
-                size=Size(width, height),
-                shape="person",
-                color=_color(model, person.id, PERSON_COLOR),
-                text=block,
-                **_constraints(model, person.id),
-            )
-        )
-    for container in model.containers:
-        description = container.description.value if container.description else None
-        meta = (
-            f"[Container: {container.technology.value}]"
-            if container.technology
-            else "[Container]"
-        )
-        shape = container.shape.value
-        block, widest = _text_block(text, container.name.value, meta, description)
-        width = max(MIN_NODE_WIDTH, widest + 2 * NODE_PADDING)
-        height = body_top(shape) + block.size.h + 2 * NODE_PADDING
-        nodes.append(
-            LayoutNode(
-                id=container.id.value,
-                kind="container",
-                size=Size(width, height),
-                shape=shape,
-                color=_color(model, container.id, CONTAINER_COLOR),
-                text=block,
-                **_constraints(model, container.id),
-            )
-        )
-    boundaries = []
-    for system in model.systems:
-        members = tuple(
-            c.id.value for c in model.containers if c.system == system.id
-        )
-        block, _ = _text_block(text, system.name.value, "[Software System]", None)
-        boundaries.append(
-            LayoutBoundary(
-                id=system.id.value,
-                members=members,
-                color=_color(model, system.id, SYSTEM_COLOR),
-                text=block,
-            )
-        )
-    edges = tuple(
-        LayoutEdge(
-            source=r.source.value,
-            target=r.target.value,
-            label=(r.description.value,)
-            + ((f"[{r.technology.value}]",) if r.technology else ()),
-            from_side=Side(r.from_side.value) if r.from_side else None,
-            to_side=Side(r.to_side.value) if r.to_side else None,
-        )
-        for r in model.relationships
+def _person_node(box: ShownBox, person: Person, text: TextLayout) -> LayoutNode:
+    description = person.description.value if person.description else None
+    width, block = _person_size(text, person.name.value, description)
+    return LayoutNode(
+        id=person.id.value,
+        kind="person",
+        size=Size(width, person_height(width)),
+        shape="person",
+        color=_color(box.color, PERSON_COLOR),
+        text=block,
+        **_constraints(box.placement),
     )
-    return LayoutProblem(nodes=tuple(nodes), boundaries=tuple(boundaries), edges=edges)
+
+
+def _container_node(box: ShownBox, container: Container, text: TextLayout) -> LayoutNode:
+    description = container.description.value if container.description else None
+    meta = f"[Container: {container.technology.value}]" if container.technology else "[Container]"
+    shape = container.shape.value
+    block, widest = _text_block(text, container.name.value, meta, description)
+    width = max(MIN_NODE_WIDTH, widest + 2 * NODE_PADDING)
+    height = body_top(shape) + block.size.h + 2 * NODE_PADDING
+    return LayoutNode(
+        id=container.id.value,
+        kind="container",
+        size=Size(width, height),
+        shape=shape,
+        color=_color(box.color, CONTAINER_COLOR),
+        text=block,
+        **_constraints(box.placement),
+    )
+
+
+def _node(box: ShownBox, text: TextLayout) -> LayoutNode:
+    if isinstance(box.element, Person):
+        return _person_node(box, box.element, text)
+    if isinstance(box.element, Container):
+        return _container_node(box, box.element, text)
+    raise NotImplementedError(f"no box is drawn yet for '{box.element.id}'")
+
+
+def _boundary(boundary: ShownBoundary, text: TextLayout) -> LayoutBoundary:
+    if not isinstance(boundary.element, SoftwareSystem):
+        raise NotImplementedError(f"no boundary is drawn yet for '{boundary.element.id}'")
+    block, _ = _text_block(text, boundary.element.name.value, "[Software System]", None)
+    return LayoutBoundary(
+        id=boundary.element.id.value,
+        members=tuple(m.value for m in boundary.members),
+        color=_color(boundary.color, SYSTEM_COLOR),
+        text=block,
+    )
+
+
+def _edge(arrow: ShownArrow) -> LayoutEdge:
+    return LayoutEdge(
+        source=arrow.source.value,
+        target=arrow.target.value,
+        label=(arrow.description.value,)
+        + ((f"[{arrow.technology.value}]",) if arrow.technology else ()),
+        from_side=Side(arrow.from_side.value) if arrow.from_side else None,
+        to_side=Side(arrow.to_side.value) if arrow.to_side else None,
+    )
+
+
+def to_layout_problem(projection: Projection, text: TextLayout) -> LayoutProblem:
+    return LayoutProblem(
+        nodes=tuple(_node(box, text) for box in projection.boxes),
+        boundaries=tuple(_boundary(b, text) for b in projection.boundaries),
+        edges=tuple(_edge(arrow) for arrow in projection.arrows),
+    )
 
 
 def label_wrapper(text: TextLayout) -> LabelWrapper:

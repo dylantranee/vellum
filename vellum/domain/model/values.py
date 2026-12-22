@@ -59,6 +59,34 @@ class ElementKind(Enum):
     CONTAINER = "container"
 
 
+class ViewKind(Enum):
+    LANDSCAPE = "landscape"
+    CONTEXT = "context"
+    CONTAINERS = "containers"
+    COMPONENTS = "components"
+
+    @property
+    def scope_kind(self) -> ElementKind | None:
+        """The kind of element the view is about; None when it takes no scope."""
+        return {
+            ViewKind.LANDSCAPE: None,
+            ViewKind.CONTEXT: ElementKind.SYSTEM,
+            ViewKind.CONTAINERS: ElementKind.SYSTEM,
+            ViewKind.COMPONENTS: ElementKind.CONTAINER,
+        }[self]
+
+
+@dataclass(frozen=True)
+class ViewId:
+    """A view's identity: its kind and the element it is about."""
+
+    kind: ViewKind
+    scope: ElementId | None = None
+
+    def __str__(self) -> str:
+        return self.kind.value if self.scope is None else f"{self.kind.value} {self.scope}"
+
+
 class ContainerShape(Enum):
     BOX = "box"
     TERMINAL = "terminal"
