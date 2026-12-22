@@ -131,8 +131,9 @@ Sections, in order:
    the real example, in a panel that scrolls, and it draws exactly the three
    drawings (this replaced LP2c's smaller file). On a phone the code stacks
    above the drawing.
-5. A diagram for every question (EX2): four cards, two by two, titled Landscape, Context,
-   Containers and Components, with a line on what each shows. The drawings are
+5. A diagram for every question (EX2): four cards, two by two, titled System
+   Landscape Diagram, System Context Diagram, Container Diagram and Component Diagram,
+   with a line on what each shows. The tabs keep the short names. The drawings are
    Online shop, Newsletter, Online shop and MangaHub, each real compiler output. A card opens the playground
    on the drawing it shows. Not chosen: the same four as a list beside one drawing
    (SP2).

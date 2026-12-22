@@ -324,10 +324,10 @@ def test_the_cards_show_every_kind_of_diagram_and_say_what_it_is_for(page):
 
     assert section.find("h2").words() == "A diagram for every question"
     assert [(c.find(cls="example-title").words(), c.find(cls="example-text").words()) for c in cards] == [
-        ("Landscape", "Every person and system, and how they connect."),
-        ("Context", "One system, the people who use it and the systems it talks to."),
-        ("Containers", "The apps, services and databases inside one system."),
-        ("Components", "The parts inside one container."),
+        ("System Landscape Diagram", "Every person and system, and how they connect."),
+        ("System Context Diagram", "One system, the people who use it and the systems it talks to."),
+        ("Container Diagram", "The apps, services and databases inside one system."),
+        ("Component Diagram", "The parts inside one container."),
     ]
     for card in cards:
         svg = card.find("svg", cls="vellum-diagram")
