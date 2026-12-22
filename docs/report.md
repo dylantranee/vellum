@@ -206,18 +206,20 @@ than by convention:
 - **Aggregate root `C4Model`.** Its commands are `add_person`, `add_system`,
   `add_container`, `add_component`, `relate`, `define_theme`, `add_view`, `place`,
   `hide` and `route_sides`. Every rule in
-  [`docs/language.md`](language.md) that does not need geometry is enforced
-  here.
+  [`docs/language.md`](language.md) that is not syntax and does not need
+  geometry is enforced here.
 - **Entities:** `Person`, `SoftwareSystem`, `Container`, `Component`,
   `Relationship`, and `View`, identified by its kind and scope and changed only
   through the root. A file with no view has one implicit view.
 - **Value objects:** `ElementId`, `Name`, `Description`, `Technology`, `Color`,
   `Length`, `Theme`, `Placement` (per axis, one of `Directional`, `Aligned` or
   `Absolute`), `Side`, `ContainerShape`, `ViewKind`, `ArrowSides`, and
-  `Projection`, what one view shows.
+  `Projection`, what one view shows. `Name` and `Description` refuse empty text,
+  and `Length` anything outside 0 to 10000.
 - **Errors:** `DuplicateElement`, `UnknownElement`, `SystemReference`,
   `SelfRelationship`, `PlacementCycle`, `ConflictingPlacement`, `UnknownTheme`,
-  `InvalidColor`, and for views, among others, `WrongScope`, `DuplicateView`,
+  `DuplicateTheme`, `DuplicateRelationship`, `InvalidColor`, `EmptyText`,
+  `LengthOutOfRange`, and for views, among others, `WrongScope`, `DuplicateView`,
   `NotInView` and `NoSuchArrow`. The layout context adds `NodeOverlap`,
   `BoundaryOverlap` and `BoundariesOverlap`.
 
