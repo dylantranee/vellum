@@ -227,8 +227,7 @@ class C4Model:
                 for id in (element, target):
                     if id in self._components:
                         raise NotInView(id, None)
-            else:
-                self._ensure_box(element, element, "place", view)
+            self._ensure_box(element, element, "place", view)
             changed._place(element, placement)
 
     def hide(self, element: ElementId, view: ViewId) -> None:
