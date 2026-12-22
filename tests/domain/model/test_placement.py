@@ -1,7 +1,12 @@
 import pytest
 
 from vellum.domain.model.c4model import C4Model
-from vellum.domain.model.errors import ConflictingPlacement, PlacementCycle, UnknownElement
+from vellum.domain.model.errors import (
+    ConflictingPlacement,
+    PlacementCycle,
+    SelfPlacement,
+    UnknownElement,
+)
 from vellum.domain.model.values import (
     Absolute,
     Axis,
@@ -92,11 +97,11 @@ def test_placing_relative_to_an_undeclared_target_is_an_unknown_reference(model)
     assert model.placement_of(eid("tui")) == Placement()
 
 
-def test_placing_an_element_relative_to_itself_is_a_cycle(model):
-    with pytest.raises(PlacementCycle) as caught:
+def test_placing_an_element_relative_to_itself_is_refused(model):
+    with pytest.raises(SelfPlacement) as caught:
         model.place(eid("tui"), Directional(Direction.RIGHT_OF, eid("tui"), Length(10)))
 
-    assert caught.value.path == (eid("tui"), eid("tui"))
+    assert caught.value.element_id == eid("tui")
     assert model.placement_of(eid("tui")) == Placement()
 
 

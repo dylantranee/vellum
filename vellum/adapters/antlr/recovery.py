@@ -11,7 +11,7 @@ from antlr4.atn.ATNState import ATNState
 from antlr4.error.ErrorStrategy import DefaultErrorStrategy
 from antlr4.error.Errors import FailedPredicateException
 
-from vellum.adapters.antlr.errors import previous_default
+from vellum.adapters.antlr.errors import next_default, previous_default
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
 from vellum.application.dto import DiagramError
 from vellum.application.snippets import line_offsets, snippet
@@ -35,15 +35,8 @@ def _starts_statement(stream, token) -> bool:
         return True
     if token.type != VellumParser.ID:
         return False
-    after = _next_default(stream, token)
+    after = next_default(stream, token)
     return after is None or after.type != _LITERAL["="]
-
-
-def _next_default(stream, token):
-    for following in stream.tokens[token.tokenIndex + 1 :]:
-        if following.channel == Token.DEFAULT_CHANNEL:
-            return None if following.type == Token.EOF else following
-    return None
 
 
 def mark_relationship_sources(stream) -> None:

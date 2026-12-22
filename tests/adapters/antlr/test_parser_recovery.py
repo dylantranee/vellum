@@ -91,7 +91,7 @@ def test_a_broken_container_does_not_lose_the_rest_of_its_system():
     )
 
     assert _errors(source) == [
-        (2, 19, "unexpected 'gap'"),
+        (2, 19, "'gap' must follow right-of, left-of, above or below"),
         (4, 3, "unknown keyword 'contaner'"),
         (6, 19, "expected '->' after 'bogus'"),
     ]
@@ -106,7 +106,7 @@ def test_a_broken_system_line_does_not_report_its_closing_brace():
     )
 
     # 'system s ' is 9 characters: the bare name is at column 10.
-    assert _errors(source) == [(1, 10, 'expected a name in quotes, e.g. "Reader"')]
+    assert _errors(source) == [(1, 10, 'expected a name in quotes, e.g. "S"')]
 
 
 def test_statements_after_an_unclosed_system_add_no_errors_of_their_own():

@@ -47,7 +47,7 @@ def test_vd_check_names_the_line_of_a_suggested_element(tmp_path, capsys):
         'person admin "A" below redaer',
         " " * 23 + "^^^^^^",
         "  did you mean 'reader' (line 1)?",
-        f"{source}:1:8: note: 1 reference uses 'redaer'",
+        f"{source}:1:8: note: used as 'redaer' on line 2",
         "",
     ]
 
@@ -62,7 +62,7 @@ def test_vd_check_blames_a_misspelt_declaration_and_notes_its_references(tmp_pat
     status = main(["check", str(source)])
 
     assert status == 1
-    note = "note: uses 'catalog'; declared as 'catalo' on line 21"
+    note = "note: declared as 'catalo' on line 21"
     assert capsys.readouterr().err.split("\n") == [
         f"{source}:21:13: error: 3 references use 'catalog', not 'catalo'",
         '  container catalo "Catalog service" tech="Go, gRPC" shape=terminal',
@@ -139,10 +139,10 @@ def test_vd_check_prints_a_warning_at_its_relationship(tmp_path, capsys):
 
     assert main(["check", str(source)]) == 0
     assert capsys.readouterr().err.split("\n") == [
-        f"{source}:4:1: warning: arrow a -> c crosses b",
+        f"{source}:4:1: warning: arrow a -> c crosses 'b'",
         'a -> c "x"',
         "^^^^^^",
-        f"{source}:4:1: warning: label of a -> c overlaps an element or label",
+        f"{source}:4:1: warning: label of a -> c overlaps 'b'",
         'a -> c "x"',
         "^^^^^^",
         "",

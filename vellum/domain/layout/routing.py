@@ -184,6 +184,12 @@ def _crosses(p: Point, q: Point, rect: Rect) -> bool:
     )
 
 
+def _quoted(ids: Sequence[str]) -> str:
+    """``ids`` as "'a'", "'a' and 'b'" or "'a', 'b' and 'c'"."""
+    words = [f"'{id}'" for id in ids]
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
+
+
 def _overlaps(r: Rect, s: Rect) -> bool:
     return r.left < s.right and s.left < r.right and r.top < s.bottom and s.top < r.bottom
 
@@ -277,7 +283,7 @@ class OrthogonalRouter:
             if crossed:
                 warnings.append(
                     RouteWarning(
-                        f"arrow {edge.source} -> {edge.target} crosses {', '.join(crossed)}", i
+                        f"arrow {edge.source} -> {edge.target} crosses {_quoted(crossed)}", i
                     )
                 )
             label = None
@@ -287,12 +293,14 @@ class OrthogonalRouter:
                 )
                 label_rects.append(label.rect)
                 if not clear:
-                    warnings.append(
-                        RouteWarning(
-                            f"label of {edge.source} -> {edge.target} overlaps an element or label",
-                            i,
-                        )
+                    arrow = f"{edge.source} -> {edge.target}"
+                    covered = [k for k, r in placed.items() if _overlaps(label.rect, r)]
+                    message = (
+                        f"label of {arrow} overlaps {_quoted(covered)}"
+                        if covered
+                        else f"no clear spot for the label of {arrow}"
                     )
+                    warnings.append(RouteWarning(message, i))
             routes.append(Route(edge.source, edge.target, points, label))
         return Routes(routes=tuple(routes), warnings=tuple(warnings))
 

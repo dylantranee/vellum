@@ -160,7 +160,7 @@ def test_label_stays_centred_with_a_warning_when_every_slot_hits_a_node():
 
     assert routes.routes[0].label.rect == Rect(220, 20, 60, 40)
     assert [(w.message, w.edge) for w in routes.warnings if w.message.startswith("label")] == [
-        ("label of a -> b overlaps an element or label", 0)
+        ("label of a -> b overlaps 'n'", 0)
     ]
 
 
@@ -239,3 +239,14 @@ def test_a_label_sits_on_the_source_side_of_a_boundary_line_it_would_straddle():
     assert wrapper.calls == [(LABEL, 120)]
     assert routes.routes[0].label.rect == Rect(150, 20, 60, 40)
     assert routes.warnings == ()
+
+
+def test_a_label_that_only_meets_other_labels_warns_that_it_has_no_clear_spot():
+    placed = {"a": Rect(0, 0, 100, 40), "b": Rect(1000, 0, 100, 40)}
+    edges = [LayoutEdge("a", "b", ("label",)) for _ in range(3)]
+
+    routes = OrthogonalRouter(FixedLabelWrapper()).route(placed, edges)
+
+    assert [(w.message, w.edge) for w in routes.warnings] == [
+        ("no clear spot for the label of a -> b", 2)
+    ]

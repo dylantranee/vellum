@@ -5,6 +5,7 @@ keyword, a suggestion."""
 from __future__ import annotations
 
 import re
+import unicodedata
 
 from antlr4 import Token
 from antlr4.error.ErrorListener import ErrorListener
@@ -27,8 +28,6 @@ _LEXER_ERROR = "token recognition error at: "
 
 _LITERAL = {name.strip("'"): i for i, name in enumerate(VellumParser.literalNames)}
 
-NAME_IN_QUOTES = 'expected a name in quotes, e.g. "Reader"'
-
 _ATTRIBUTE_NAMES = {name for _, names in ATTRIBUTES.values() for name in names}
 _VALUE_TOKENS = {VellumParser.STRING, VellumParser.HEX, VellumParser.NUMBER, VellumParser.ID}
 _STATEMENT_STARTS = {
@@ -37,15 +36,20 @@ _STATEMENT_STARTS = {
     VellumParser.SOURCE,
 }
 _STATEMENT_KEYWORDS = [kind for kind, _ in ATTRIBUTES.values() if kind != RELATIONSHIP]
+_KINDS = [kind for kind in _STATEMENT_KEYWORDS if kind != "theme"]
 _PLACEMENT_KEYWORDS = [d.value for d in Direction] + [a.value for a in Alignment]
 _HYPHENATED = [k for k in KEYWORDS if "-" in k]
 _TOKEN_WORDS = {
-    VellumParser.STRING: "a string in quotes",
-    VellumParser.ID: "an id",
+    VellumParser.STRING: "a name in quotes",
+    VellumParser.ID: "an element id",
     VellumParser.NUMBER: "a number",
     VellumParser.HEX: "a color",
-    VellumParser.AXIS: "'x:' or 'y:'",
+    VellumParser.AXIS: "x: or y:",
 }
+_KEYWORD_TYPES = {_LITERAL[k] for k in KEYWORDS}
+_DIRECTIONS = [Direction.RIGHT_OF, Direction.LEFT_OF, Direction.ABOVE, Direction.BELOW]
+_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_CURLY_QUOTES = "\u201c\u201d\u201e\u201f"
 
 
 def previous_default(stream, token):
@@ -57,6 +61,14 @@ def previous_default(stream, token):
         if previous.channel == Token.DEFAULT_CHANNEL:
             return previous
         index -= 1
+    return None
+
+
+def next_default(stream, token):
+    """The nearest token after ``token`` on the default channel, or None."""
+    for following in stream.tokens[token.tokenIndex + 1 :]:
+        if following.channel == Token.DEFAULT_CHANNEL:
+            return None if following.type == Token.EOF else following
     return None
 
 
@@ -150,10 +162,18 @@ def _closed_later(stream, token) -> bool:
     return False
 
 
-def _token_word(token_type: int) -> str:
+def _token_word(token_type: int, relationship: bool) -> str:
+    if token_type == VellumParser.STRING and relationship:
+        return "a description in quotes"
     if token_type in _TOKEN_WORDS:
         return _TOKEN_WORDS[token_type]
-    return VellumParser.literalNames[token_type]
+    literal = VellumParser.literalNames[token_type]
+    return literal.strip("'") if token_type in _KEYWORD_TYPES else literal
+
+
+def expected_words(token_types: set[int], relationship: bool = False) -> str:
+    """What the parser expected, in the words the other messages use."""
+    return either(sorted(_token_word(t, relationship) for t in token_types))
 
 
 def _shown(token) -> str:
@@ -180,10 +200,11 @@ def _plain(recognizer, offending, e) -> str:
                 return f"missing '}}' to close system '{system.ID().getText()}'"
             return "only containers can go inside a system"
         return f"unexpected {_shown(offending)}"
+    relationship = _enclosing(recognizer, VellumParser.RelationshipDeclContext) is not None
     if expected == {VellumParser.STRING}:
-        if _enclosing(recognizer, VellumParser.RelationshipDeclContext) is not None:
+        if relationship:
             return "expected a description in quotes"
-        return NAME_IN_QUOTES
+        return f'expected a name in quotes, e.g. "{after[:1].upper()}{after[1:]}"'
     if expected == {VellumParser.ID}:
         if offending.type == VellumParser.NUMBER:
             return "an id must start with a letter or '_'"
@@ -200,14 +221,61 @@ def _plain(recognizer, offending, e) -> str:
             return f"missing '=' after '{after}'"
         return f"expected '->' after '{after}'"
     if isinstance(recognizer._ctx, VellumParser.ThemeKindContext):
-        kinds = [k for k, _ in ATTRIBUTES.values() if k not in (RELATIONSHIP, "theme")]
-        return f"expected {either(kinds)} after 'theme'"
+        return f"expected {either(_KINDS)} after 'theme'"
     if isinstance(recognizer._ctx, VellumParser.DiagramContext) or not expected:
         return f"unexpected {_shown(offending)}"
-    words = either(sorted(_token_word(t) for t in expected))
+    words = expected_words(expected, relationship)
     if at_end:
         return f"expected {words} after '{after}'"
     return f"unexpected {_shown(offending)}; expected {words}"
+
+
+def _meant(recognizer, offending, e):
+    """For a syntax error whose likely cause is known, the message, the token
+    to report it at and a hint; else None."""
+    if offending is None or offending.type == Token.EOF or not hasattr(recognizer, "getTokenStream"):
+        return None
+    stream = recognizer.getTokenStream()
+    expected = _expected(recognizer, e)
+    previous = previous_default(stream, offending)
+    same_line = previous is not None and previous.line == offending.line
+    if expected == {VellumParser.ID} and same_line:
+        following = next_default(stream, offending)
+        named = following is not None and following.type == VellumParser.STRING
+        if offending.type in _KEYWORD_TYPES and (named or offending.text in _KINDS):
+            return f"'{offending.text}' is a keyword", offending, None
+        if offending.type == VellumParser.STRING and _IDENTIFIER.fullmatch(offending.text[1:-1]):
+            hint = f"write {offending.text[1:-1]} without quotes"
+            return _plain(recognizer, offending, e), offending, hint
+    statement = recognizer._ctx
+    if isinstance(statement, VellumParser.RelationshipDeclContext) and expected == {_LITERAL["->"]}:
+        source = statement.start
+        attribute = source.text in _ATTRIBUTE_NAMES
+        if offending.type == VellumParser.STRING and previous is source and not attribute:
+            return f"expected {either(_KINDS)} before '{source.text}'", source, None
+        system = _system_closed_before(recognizer, source)
+        if offending.type == _LITERAL["="] and system is not None:
+            return f"attributes of system '{system}' go before '{{'", source, None
+    if offending.type == _LITERAL["="] and _LITERAL["="] not in expected:
+        return "expected an attribute name before '='", offending, None
+    after_placement = previous is not None and previous.text in _PLACEMENT_KEYWORDS
+    if offending.type == _LITERAL["gap"] and _LITERAL["gap"] not in expected and not after_placement:
+        directions = either(d.value for d in _DIRECTIONS)
+        return f"'gap' must follow {directions}", offending, None
+    return None
+
+
+def _system_closed_before(recognizer, token) -> str | None:
+    """The id of the system whose '}' is the token just before ``token``."""
+    previous = previous_default(recognizer.getTokenStream(), token)
+    if previous is None or previous.type != _LITERAL["}"]:
+        return None
+    diagram = _enclosing(recognizer, VellumParser.DiagramContext)
+    statements = diagram.statement() if diagram is not None else []
+    system = statements[-2].systemDecl() if len(statements) >= 2 else None
+    if system is None or system.stop is None or system.stop.tokenIndex != previous.tokenIndex:
+        return None
+    return system.ID().getText()
 
 
 def _lexer_message(
@@ -215,15 +283,16 @@ def _lexer_message(
 ) -> tuple[str, str | None, int, int]:
     """The message, suggestion, column and length for a character the lexer
     cannot start a token with."""
-    char = msg[len(_LEXER_ERROR) + 1 : -1][:1]
     lines = source_lines(source)
     text = lines[line - 1] if line <= len(lines) else ""
+    char = text[column] if column < len(text) else msg[len(_LEXER_ERROR) + 1 : -1][:1]
     if char == '"':
         return "missing closing '\"'", None, column, max(len(text) - column, 1)
     if char == "#" and not text[:column].strip():
         return "unexpected character '#'", "//", column, 1
     if text.startswith("/*", column):
         return "unexpected '/*'; comments start with '//'", None, column, 2
+    following = text[column + 1 : column + 2]
     if char == "-":
         # A hyphenated keyword lexes as an id, then a stray '-'.
         left = re.search(r"[A-Za-z_][A-Za-z0-9_]*$", text[:column])
@@ -233,6 +302,18 @@ def _lexer_message(
             keyword = suggest(word, _HYPHENATED)
             if keyword is not None:
                 return f"unknown keyword '{word}'", keyword, left.start(), len(word)
+        if following.isdigit():
+            return "numbers can't be negative", None, column, 1
+    if char == "'" and re.search(r"\b(person|container|system)\s+[A-Za-z_]\w*\s*$", text[:column]):
+        return "names use double quotes", None, column, 1
+    if char == "\ufeff":
+        return "unexpected byte-order mark", None, column, 1
+    if char != " " and unicodedata.category(char)[0] in "CZ":
+        return f"unexpected character U+{ord(char):04X}", None, column, 1
+    if char == ">" or (char == "-" and not following.strip()):
+        return f"unexpected character '{char}'", "->", column, 1
+    if char in _CURLY_QUOTES or char == "'":
+        return f"unexpected character '{char}'", '"', column, 1
     return f"unexpected character '{char}'", None, column, 1
 
 
@@ -244,22 +325,35 @@ class CollectingErrorListener(ErrorListener):
     def syntaxError(self, recognizer, offendingSymbol, line, column, msg, e) -> None:  # noqa: N802
         length = len(offendingSymbol.text) if offendingSymbol is not None else 1
         suggestion = None
+        hint = None
+        meant = None
         if offendingSymbol is None and msg.startswith(_LEXER_ERROR):
             msg, suggestion, column, length = _lexer_message(self.source, line, column, msg)
         else:
+            meant = _meant(recognizer, offendingSymbol, e)
             msg = _plain(recognizer, offendingSymbol, e)
-        previous = _before_eof(recognizer, offendingSymbol)
-        if previous is None:
-            previous = _missing_before(recognizer, offendingSymbol, msg)
-        if previous is not None:
-            line, column, length = previous.line, previous.column + len(previous.text), 1
+        if meant is not None:
+            msg, token, hint = meant
+            line, column, length = token.line, token.column, len(token.text)
+        else:
+            previous = _before_eof(recognizer, offendingSymbol)
+            if previous is None:
+                previous = _missing_before(recognizer, offendingSymbol, msg)
+            if previous is not None:
+                line, column, length = previous.line, previous.column + len(previous.text), 1
         typo = _misspelled_keyword(recognizer, offendingSymbol, e)
         if typo is not None:
             token, suggestion = typo
             line, column, length = token.line, token.column, len(token.text)
-            msg = f"unknown keyword '{token.text}'"
+            msg, hint = f"unknown keyword '{token.text}'", None
         self.errors.append(
             DiagramError(
-                msg, line, column + 1, snippet(self.source, line, column + 1, length), suggestion, length
+                msg,
+                line,
+                column + 1,
+                snippet(self.source, line, column + 1, length),
+                suggestion,
+                length,
+                hint=hint,
             )
         )

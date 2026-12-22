@@ -42,7 +42,7 @@ def test_model_and_layout_errors_read_plainly(compile_diagram, source, message):
     "source, message",
     [
         ('person a "A" color=#12\n', "invalid color '#12'; expected #rgb or #rrggbb"),
-        ('person a "A" desc="x" desc="y"\n', "duplicate attribute 'desc'"),
+        ('person a "A" desc="x" desc="y"\n', "'desc' is already set"),
         (f"{PRELUDE}person c \"C\" right-of a gap=20000\n", "gap must be at most 10000"),
         ('person a "A" x: 0 y: 0\nperson b "B" x: 10 y: 10\n', "'b' overlaps 'a'"),
         ('person reader "R"\nperson b "B" below redaer\n', "unknown element 'redaer'"),

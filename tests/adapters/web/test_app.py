@@ -36,7 +36,7 @@ def test_a_warning_carries_the_position_of_its_relationship(client):
     warning = client.post("/compile", json={"source": source}).json()["warnings"][0]
 
     assert warning == {
-        "message": "arrow a -> c crosses b",
+        "message": "arrow a -> c crosses 'b'",
         "line": 4,
         "col": 1,
         "length": 6,
@@ -67,7 +67,7 @@ def test_a_misspelt_declaration_is_one_error_with_its_references_as_notes(client
     assert (error["line"], error["col"], error["length"]) == (21, 13, 6)
     assert error["message"] == "3 references use 'catalog', not 'catalo'"
     assert (error["suggestion"], error["hint"]) == ("catalog", "rename it 'catalog'")
-    note = "uses 'catalog'; declared as 'catalo' on line 21"
+    note = "declared as 'catalo' on line 21"
     assert body["notes"] == [
         {"message": note, "line": 27, "col": 46, "length": 7},
         {"message": note, "line": 37, "col": 12, "length": 7},

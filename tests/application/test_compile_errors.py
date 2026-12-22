@@ -57,8 +57,8 @@ def test_second_constraint_on_one_axis_is_reported_as_a_conflict(compile_diagram
     assert len(result.errors) == 1
     error = result.errors[0]
     assert "x axis" in error.message
-    # 'person c "C" right-of a left-of ' is 32 characters: column 33.
-    assert (error.line, error.col) == (3, 33)
+    # 'person c "C" right-of a ' is 24 characters: 'left-of' is at column 25.
+    assert (error.line, error.col, error.length) == (3, 25, 7)
 
 
 def test_person_overlapping_a_boundary_is_reported_at_its_declaration(compile_diagram):

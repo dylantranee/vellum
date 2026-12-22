@@ -28,6 +28,7 @@ from vellum.domain.model.errors import (
     DuplicateElement,
     InvalidColor,
     PlacementCycle,
+    SelfPlacement,
     SelfRelationship,
     SystemReference,
     UnknownElement,
@@ -140,6 +141,8 @@ class C4Model:
         target = _target_of(placement)
         if target is not None:
             self._ensure_node(target, referenced_by=element, use="place against")
+            if target == element:
+                raise SelfPlacement(element)
             path = self._placement_path(target, element)
             if path is not None:
                 raise PlacementCycle((element, *path))

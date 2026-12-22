@@ -90,9 +90,10 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
         boundaries=[b.rect for b in scene.boundaries],
     )
     scene = _fit_labels(replace(scene, edges=routes.routes))
+    warnings = (*parsed.warnings, *(_place_warning(w, parsed) for w in routes.warnings))
     return LayoutOutcome(
         scene,
-        tuple(_place_warning(w, parsed) for w in routes.warnings),
+        tuple(sorted(warnings, key=lambda w: (w.line, w.col))),
         summary=DiagramSummary.of(parsed.model),
     )
 

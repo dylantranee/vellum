@@ -57,6 +57,12 @@ class PlacementCycle(ModelError):
         self.path = path
 
 
+class SelfPlacement(ModelError):
+    def __init__(self, element_id: ElementId) -> None:
+        super().__init__(f"'{element_id}' cannot be placed against itself", (element_id,))
+        self.element_id = element_id
+
+
 class ConflictingPlacement(ModelError):
     def __init__(self, element_id: ElementId, axis: Axis) -> None:
         super().__init__(
