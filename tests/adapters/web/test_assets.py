@@ -9,8 +9,6 @@ from fastapi.testclient import TestClient
 
 from vellum.adapters.web.app import STATIC
 
-pytestmark = pytest.mark.xfail(strict=True, reason="content-hashed names are not built yet")
-
 IMMUTABLE = "public, max-age=31536000, immutable"
 
 MANIFEST = {
@@ -48,7 +46,7 @@ def built(make_app, tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def unbuilt(make_app, tmp_path_factory):
-    return TestClient(make_app(dist=tmp_path_factory.mktemp("empty")))
+    return TestClient(make_app(dist=tmp_path_factory.mktemp("unbuilt") / "dist"))
 
 
 @pytest.mark.parametrize(("path", "logical"), PAGE_ASSETS)
@@ -59,6 +57,13 @@ def test_pages_link_the_hashed_names_from_the_manifest(built, path, logical):
 @pytest.mark.parametrize(("path", "logical"), PAGE_ASSETS)
 def test_without_a_manifest_pages_link_the_logical_names(unbuilt, path, logical):
     assert sorted(_dist_links(unbuilt.get(path).text)) == sorted(logical)
+
+
+def test_without_a_build_a_bundle_gets_the_404_page(unbuilt):
+    response = unbuilt.get("/static/dist/playground/main.js")
+
+    assert response.status_code == 404
+    assert 'data-page="not-found"' in response.text
 
 
 @pytest.mark.parametrize("name", [*MANIFEST.values(), "chunks/chunk-CHUNK001.js"])

@@ -6,6 +6,8 @@ import { manifest } from "../scripts/manifest.ts";
 
 const OUT = "../vellum/adapters/web/static/dist";
 
+const ENTRIES = ["src/landing/main.ts", "src/docs/main.ts"];
+
 const METAFILE = {
   outputs: {
     [`${OUT}/landing/main-AAAA1111.js`]: {
@@ -14,21 +16,25 @@ const METAFILE = {
     },
     [`${OUT}/landing/main-BBBB2222.css`]: {},
     [`${OUT}/docs/main-CCCC3333.js`]: { entryPoint: "src/docs/main.ts" },
+    [`${OUT}/chunks/editor-FFFF6666.js`]: {
+      entryPoint: "src/shared/editor.ts",
+      cssBundle: `${OUT}/chunks/editor-GGGG7777.css`,
+    },
     [`${OUT}/chunks/chunk-DDDD4444.js`]: {},
     [`${OUT}/assets/onest-EEEE5555.woff2`]: {},
   },
 };
 
 test("each entry's script and stylesheet map to their hashed files", () => {
-  assert.deepEqual(manifest(METAFILE, OUT, "src"), {
+  assert.deepEqual(manifest(METAFILE, ENTRIES, OUT, "src"), {
     "landing/main.js": "landing/main-AAAA1111.js",
     "landing/main.css": "landing/main-BBBB2222.css",
     "docs/main.js": "docs/main-CCCC3333.js",
   });
 });
 
-test("chunks and fonts are left out, since only bundles link them", () => {
-  const names = Object.keys(manifest(METAFILE, OUT, "src"));
+test("lazily imported modules, chunks and fonts are left out, since only bundles link them", () => {
+  const names = Object.keys(manifest(METAFILE, ENTRIES, OUT, "src"));
 
   assert.ok(names.every((name) => !name.startsWith("chunks/") && !name.startsWith("assets/")));
 });

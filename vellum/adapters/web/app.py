@@ -7,6 +7,9 @@ Pages, rendered per request from ``templates/`` with Jinja2:
 - Any unknown path (including a missing ``/static/*`` file) gets the HTML 404
   page; an unhandled exception gets ``static/500.html``, a fully static file read
   once at start-up.
+- Pages link the built frontend through the ``asset("landing/main.js")`` template
+  helper, by the hashed names in ``static/dist/manifest.json``, read once at
+  start-up (see ``assets``). Pages and un-hashed files are sent ``no-cache``.
 
 JSON:
 
@@ -34,10 +37,15 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, Response
-from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
+from vellum.adapters.web.assets import (
+    REVALIDATE,
+    CachedStaticFiles,
+    asset_url,
+    load_manifest,
+)
 from vellum.adapters.web.docs import render_docs
 from vellum.application.compile_diagram import CompileDiagram
 from vellum.application.dto import DiagramError, LanguageReference
@@ -115,10 +123,13 @@ def create_app(
     docs_markdown: str,
     version: str,
     repo_url: str,
+    dist: Path = STATIC / "dist",
 ) -> FastAPI:
     app = FastAPI(title="Vellum", docs_url=None, redoc_url=None, openapi_url=None)
     language_json = asdict(language)
     templates = Jinja2Templates(directory=TEMPLATES)
+    manifest = load_manifest(dist)
+    templates.env.globals["asset"] = lambda name: asset_url(manifest, name)
     server_error_page = (STATIC / "500.html").read_bytes()
 
     mistake = _first_error(compile_diagram, examples[LANDING_MISTAKE])
@@ -152,6 +163,7 @@ def create_app(
             template,
             {"version": version, "repo_url": repo_url, "page": name, **context},
             status_code=status_code,
+            headers={"Cache-Control": REVALIDATE},
         )
 
     @app.get("/", response_class=HTMLResponse)
@@ -214,10 +226,17 @@ def create_app(
         return page(request, "404.html.j2", "not-found", status_code=404)
 
     async def server_error(_request: Request, _exc: Exception) -> Response:
-        return Response(server_error_page, status_code=500, media_type="text/html")
+        return Response(
+            server_error_page,
+            status_code=500,
+            media_type="text/html",
+            headers={"Cache-Control": REVALIDATE},
+        )
 
     app.add_exception_handler(404, not_found)
     app.add_exception_handler(Exception, server_error)
 
-    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+    if dist.is_dir():
+        app.mount("/static/dist", CachedStaticFiles(directory=dist, hashed=manifest is not None))
+    app.mount("/static", CachedStaticFiles(directory=STATIC, hashed=False), name="static")
     return app

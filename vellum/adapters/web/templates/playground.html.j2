@@ -8,7 +8,7 @@
 {%- endmacro %}
 {% block title %}Playground - Vellum{% endblock %}
 {% block assets %}
-<link rel="stylesheet" href="/static/dist/playground/main.css">
+<link rel="stylesheet" href="{{ asset('playground/main.css') }}">
 <style>
   /* Only for the notice, which must work when the bundle (and its CSS) is missing. */
   .build-notice { display: none; }
@@ -16,7 +16,7 @@
   .unbuilt .build-notice { display: block; max-width: 36em; margin: 48px 24px; font: 15px/1.5 system-ui, sans-serif; }
   .build-notice code { font-family: ui-monospace, monospace; }
 </style>
-<script type="module" src="/static/dist/playground/main.js"
+<script type="module" src="{{ asset('playground/main.js') }}"
         onerror="document.documentElement.classList.add('unbuilt')"></script>
 {% endblock %}
 {% block body_attrs %} data-view="drawing" data-layout="code"{% endblock %}

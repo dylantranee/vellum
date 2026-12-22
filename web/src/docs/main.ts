@@ -1,4 +1,4 @@
-// Entry point of the docs bundle (/static/dist/docs/main.js), whose CSS also styles
+// Entry point of the docs bundle ("docs/main.js" in the build manifest), whose CSS also styles
 // the 404 page. Fills in the current section in the contents: the last ## heading that has
 // scrolled past the top of the window, or the first one above it. On a phone the row scrolls sideways to
 // keep that chip in view.

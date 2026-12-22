@@ -39,8 +39,8 @@
 
 {% block title %}Vellum{% endblock %}
 {% block assets %}
-<link rel="stylesheet" href="/static/dist/landing/main.css">
-<script type="module" src="/static/dist/landing/main.js"></script>
+<link rel="stylesheet" href="{{ asset('landing/main.css') }}">
+<script type="module" src="{{ asset('landing/main.js') }}"></script>
 {% endblock %}
 
 {% block nav %}

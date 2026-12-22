@@ -4,8 +4,8 @@
 {% extends "base.html.j2" %}
 {% block title %}Docs - Vellum{% endblock %}
 {% block assets %}
-<link rel="stylesheet" href="/static/dist/docs/main.css">
-<script type="module" src="/static/dist/docs/main.js"></script>
+<link rel="stylesheet" href="{{ asset('docs/main.css') }}">
+<script type="module" src="{{ asset('docs/main.js') }}"></script>
 {% endblock %}
 {% block main %}
 <div class="docs">
