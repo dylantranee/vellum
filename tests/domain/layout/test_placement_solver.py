@@ -200,3 +200,16 @@ def test_a_node_placed_onto_a_system_with_no_members_is_a_boundary_overlap():
         PlacementSolver().solve(problem)
 
     assert (caught.value.node, caught.value.boundary, caught.value.at) == ("p", "s", "p")
+
+
+@pytest.mark.xfail(strict=True, reason="the solver recurses once per link")
+def test_a_long_chain_declared_back_to_front_is_solved():
+    n = 5000
+    chain = [
+        node(f"n{i}", 10, 10, x=DirectionalConstraint(Direction.RIGHT_OF, f"n{i + 1}", 0))
+        for i in range(n - 1)
+    ]
+
+    placed = solve(*chain, node(f"n{n - 1}", 10, 10))
+
+    assert placed["n0"] == Rect((n - 1) * 10, 0, 10, 10)
