@@ -12,9 +12,8 @@ function indentWidth(line: string, tabSize: number): number {
   return width;
 }
 
-/** How many indent guides each line gets: lines inside a block get one every two
- *  columns before their text; a blank one gets the fewer of its neighbours', where
- *  the brace closing the block counts one level deeper than its own indentation. */
+/** A blank line gets the fewer of its neighbours' guides, where the brace closing the
+ *  block counts one level deeper than its own indentation. */
 export function guideCounts(
   lines: readonly string[],
   tabSize = 4,
@@ -43,9 +42,9 @@ export function guideCounts(
 }
 
 export interface BlockLines {
-  /** The line lies between a block's opening and closing lines. */
+  /** Between a block's opening and closing lines. */
   inside: boolean[];
-  /** A block that closes on a later line opens on this one: it folds. */
+  /** Only a block that closes on a later line counts. */
   opens: boolean[];
 }
 

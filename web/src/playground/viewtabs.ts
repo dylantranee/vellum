@@ -11,7 +11,7 @@ const MENU_OUTDENT = 9;
 const MENU_EDGE = 12;
 
 export interface ViewTabs {
-  /** Show `tabs` with the drawing `open` selected; no tabs hides the pill. */
+  /** No tabs hides the pill. */
   show(tabs: readonly ViewTab[], open: string): void;
   readonly selected: HTMLElement | null;
 }
@@ -39,7 +39,6 @@ export function createViewTabs(root: HTMLElement, panel: HTMLElement, onChoose: 
     showEdges();
   }
 
-  /** Under its tab, and inside the window. */
   function placeMenu(): void {
     if (menu.hidden) return;
     const { left } = shared.getBoundingClientRect();

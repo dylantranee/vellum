@@ -51,7 +51,6 @@ function expandTemplate(vocabulary: Vocabulary) {
   };
 }
 
-/** `container backend "Backend"`, coloured as in the editor, then "line 15". */
 function declarationDOM({ text, line }: Declaration, lineWord: string): HTMLElement {
   const dom = document.createElement("div");
   dom.className = "cm-declaration";

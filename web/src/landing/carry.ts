@@ -9,11 +9,7 @@ export async function playgroundHref(source: string, view: string | null = null)
   return `/playground${await shareHash(source, view)}`;
 }
 
-/**
- * Make every a[data-carry] open the playground with the source `sourceFor` gives
- * it, or follow its href as usual when that is null. Clicks that open a new tab
- * or window keep their default.
- */
+/** A link follows its href as usual when `sourceFor` gives null. */
 export function carrySources(root: ParentNode, sourceFor: (key: string) => string | null): void {
   for (const link of root.querySelectorAll<HTMLAnchorElement>("a[data-carry]")) {
     link.addEventListener("click", (event) => {

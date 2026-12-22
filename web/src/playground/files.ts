@@ -21,18 +21,17 @@ export interface FilesOptions {
 
 export interface Files {
   readonly name: string;
-  /** Save the source on every change, so closing the tab loses nothing. */
   autosave(text: string): void;
-  /** Restore the autosaved source, or load the example on a first visit. */
+  /** Loads the example on a first visit. */
   restore(): Promise<void>;
   open(): void;
   save(): void;
   resetToExample(): Promise<void>;
-  /** Load a landing example by stem ("shop") under its file name, as one undoable change. */
+  /** One undoable change; `stem` is a landing example's ("shop"). */
   loadExample(stem: string): Promise<void>;
-  /** Replace the source and its name as one undoable change, as Open does. */
+  /** One undoable change, as Open is. */
   replace(text: string, name: string): void;
-  /** Rename the file without touching the source; undo leaves the name alone. */
+  /** Undo leaves the name alone. */
   rename(name: string): void;
 }
 

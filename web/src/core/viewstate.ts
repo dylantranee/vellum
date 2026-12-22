@@ -3,7 +3,7 @@
 
 export type ViewName = "drawing" | "error" | "offline" | "empty";
 
-/** What one compile ended in, reduced to what the view needs, or another drawing opened. */
+/** "switched" is another drawing opened; the others are how a compile ended. */
 export type Outcome =
   | { kind: "drawing"; drawn: boolean }
   | { kind: "switched"; drawn: boolean }
@@ -16,11 +16,11 @@ export interface ViewState {
   /** A drawing with something in it is on the sheet (the last good one). */
   hasDrawing: boolean;
   exportEnabled: boolean;
-  /** The red dot on Code (phones), and why it is there. */
+  /** The red dot on Code (phones). */
   codeDot: "error" | "offline" | null;
   drawingDimmed: boolean;
   errorCount: number;
-  /** The new error count when it changed, for the live region; otherwise null. */
+  /** The new error count when it changed; otherwise null. */
   announce: number | null;
 }
 
@@ -34,7 +34,6 @@ export const INITIAL_VIEW: ViewState = {
   announce: null,
 };
 
-/** Not the empty state: the drawing has a person, system, container or component. */
 export function isDrawn(summary: Readonly<Record<string, number>>): boolean {
   return ["people", "systems", "containers", "components"].some((key) => (summary[key] ?? 0) > 0);
 }

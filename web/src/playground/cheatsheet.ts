@@ -7,7 +7,6 @@
 import { fetchLanguage, type AttributeReference, type LanguageReference } from "../shared/api.ts";
 import { required } from "../shared/dom.ts";
 
-/** A value in the reference: a word, a list of alternatives, or a group of either. */
 type Value = string | number | boolean | readonly Value[];
 
 const el = <K extends keyof HTMLElementTagNameMap>(
@@ -21,7 +20,6 @@ const el = <K extends keyof HTMLElementTagNameMap>(
   return node;
 };
 
-/** A JSON key as a sentence-case label: "some_key" reads "Some key". */
 const label = (key: string): string => {
   const words = key.replaceAll("_", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);

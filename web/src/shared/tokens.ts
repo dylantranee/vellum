@@ -18,7 +18,7 @@ function kindOf(type: number): TokenKind | null {
   return KINDS[VellumLexer.symbolicNames[type] ?? ""] ?? null;
 }
 
-/** Every token, comments included; text the lexer cannot read is left out. */
+/** Comments included; text the lexer cannot read is left out. */
 export function lexTokens(text: string): Token[] {
   // decodeToUnicodeCodePoints = false keeps offsets in UTF-16 units, as CodeMirror counts.
   const lexer = new VellumLexer(new InputStream(text, false));

@@ -6,7 +6,6 @@ const KEY = "vellum.editor-width";
 const MIN = 320;
 const DEFAULT = 470;
 const KEY_STEP = 16;
-/** The drawing keeps at least this much of the window. */
 const DRAWING_MIN = 360;
 
 export interface SplitOptions {

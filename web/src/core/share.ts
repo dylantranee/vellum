@@ -25,18 +25,16 @@ function fromBase64url(text: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }
 
-/** The fragment that carries `source`, "#s=" and its payload, and the key of the open drawing. */
 export async function shareHash(source: string, view: string | null = null): Promise<string> {
   const packed = await through(new TextEncoder().encode(source), new CompressionStream("deflate-raw"));
   return `#${PARAM}=${toBase64url(packed)}${view ? `&${VIEW_PARAM}=${encodeURIComponent(view)}` : ""}`;
 }
 
-/** The key of the drawing a location.hash opens, or null when it names none. */
 export function viewFromHash(hash: string): string | null {
   return new URLSearchParams(hash.replace(/^#/, "")).get(VIEW_PARAM) || null;
 }
 
-/** The source a location.hash carries, or null when it has none or it is malformed. */
+/** Null when there is none or it is malformed. */
 export async function sourceFromHash(hash: string): Promise<string | null> {
   const payload = new URLSearchParams(hash.replace(/^#/, "")).get(PARAM);
   if (!payload || !BASE64URL.test(payload)) return null;

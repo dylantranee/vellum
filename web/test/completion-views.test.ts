@@ -25,7 +25,7 @@ const IDS = ["anilist", "backend", "library", "mangahub", "reader", "tui"];
 const DIRECTIONS = ["left-of", "right-of", "above", "below"];
 const PLACEMENT = [...DIRECTIONS, "align-left", "align-right", "align-center", "align-top", "align-bottom", "align-middle"];
 
-/** What is offered when asked for (Ctrl+Space) at "|" after the model. */
+/** `explicit` is Ctrl+Space. */
 function words(marked: string, explicit = true): string[] | null {
   const text = MODEL + marked.replace("|", "");
   const pos = MODEL.length + marked.indexOf("|");

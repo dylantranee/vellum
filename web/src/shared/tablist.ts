@@ -10,7 +10,6 @@ export function selectTab(tablist: HTMLElement, selected: HTMLElement): void {
   }
 }
 
-/** `onMove` gets the tab a key moved the focus to. */
 export function moveWithKeys(tablist: HTMLElement, onMove: (tab: HTMLElement) => void): void {
   tablist.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;

@@ -7,7 +7,6 @@ export interface Present {
 }
 
 export interface PresentOptions {
-  /** Whether there is a drawing to present. */
   ready: () => boolean;
   onChange: () => void;
 }

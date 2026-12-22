@@ -29,7 +29,7 @@ const ARROWS: Readonly<Record<string, readonly [-1 | 0 | 1, -1 | 0 | 1]>> = {
   ArrowDown: [0, 1],
 };
 
-/** The platform for navigator.platform (or userAgentData.platform). */
+/** `name` is navigator.platform or userAgentData.platform. */
 export function platformOf(name: string): Platform {
   return /^(mac|iphone|ipad|ipod)/i.test(name) ? "mac" : "other";
 }

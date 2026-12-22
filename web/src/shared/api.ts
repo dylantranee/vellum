@@ -2,16 +2,15 @@
 // POST /compile. These mirror the FastAPI adapter's responses; the language words
 // themselves arrive as data and never appear here.
 
-/** GET /example */
 export interface ExampleResponse {
   source: string;
 }
 
-/** One attribute and its allowed values; `choices` is null when any value goes. */
+/** `choices` is null when any value goes. */
 export interface AttributeReference {
   name: string;
   choices: string[] | null;
-  /** For a free-form attribute, an example value as written in source. */
+  /** For a free-form attribute, as written in source. */
   example: string | null;
 }
 
@@ -21,20 +20,20 @@ export interface PlacementReference {
   gap: string;
   axes: string[];
   gap_example: string | null;
-  /** One example relation per axis, in the order of axes. */
+  /** One per axis, in the order of axes. */
   axis_examples: string[] | null;
   /** The statement keywords that take placement. */
   statements: string[];
 }
 
-/** The statements that hold others between `open` and `close`, keyed to the keywords allowed inside. */
+/** `holds` maps a statement to the keywords allowed inside. */
 export interface BlockReference {
   open: string;
   close: string;
   holds: Record<string, string[]>;
 }
 
-/** How a view is written: its kinds, each with the keyword of the scope it takes. */
+/** `kinds` maps each view kind to the keyword of the scope it takes. */
 export interface ViewReference {
   keyword: string;
   kinds: Record<string, string | null>;
@@ -43,10 +42,9 @@ export interface ViewReference {
   sides: AttributeReference[];
 }
 
-/** GET /language: asdict(LanguageReference), built from the parser's own tables. */
 export interface LanguageReference {
   statements: string[];
-  /** Attribute lists keyed by statement keyword, plus one for the arrow. */
+  /** By statement keyword, plus one for the arrow. */
   attributes: Record<string, AttributeReference[]>;
   placement: PlacementReference;
   relationship_arrow: string;
@@ -57,7 +55,7 @@ export interface LanguageReference {
   views: ViewReference;
 }
 
-/** One compile error; line and col are 1-based, and 0 when there is no position. */
+/** `line` and `col` are 1-based, and 0 when there is no position. */
 export interface SourceError {
   message: string;
   line: number;
@@ -70,7 +68,7 @@ export interface SourceError {
   hint?: string | null;
 }
 
-/** Context for an error, at a token it concerns: an underline and a tooltip, never a problem row. */
+/** An underline and a tooltip, never a problem row. */
 export interface SourceNote {
   message: string;
   line: number;
@@ -78,7 +76,7 @@ export interface SourceNote {
   length?: number | null;
 }
 
-/** One warning, at the relationship it concerns; line and col are 0 when there is none. */
+/** `line` and `col` are 0 when there is no position. */
 export interface SourceWarning {
   message: string;
   line: number;
@@ -87,7 +85,7 @@ export interface SourceWarning {
   snippet: string;
 }
 
-/** Counts of the compiled model, keyed by what they count. */
+/** Keyed by what they count. */
 export type DiagramSummary = Record<string, number>;
 
 export interface Drawing {
@@ -97,13 +95,13 @@ export interface Drawing {
   summary: DiagramSummary;
 }
 
-/** POST /compile, 200: a drawing per view, or the only one, in the order of the source. */
+/** 200: one drawing per view, in the order of the source. */
 export interface CompileSuccess {
   drawings: Drawing[];
   warnings: SourceWarning[];
 }
 
-/** POST /compile, 422 (the source does not compile) or 400 (the request is malformed). */
+/** 422 (the source does not compile) or 400 (the request is malformed). */
 export interface CompileFailure {
   errors: SourceError[];
   notes?: SourceNote[];
@@ -113,7 +111,7 @@ export type CompileResponse = CompileSuccess | CompileFailure;
 
 let language: Promise<LanguageReference> | null = null;
 
-/** GET /language, fetched once and shared; a failed fetch is tried again on the next call. */
+/** Fetched once and shared; a failed fetch is tried again on the next call. */
 export function fetchLanguage(): Promise<LanguageReference> {
   language ??= fetchJson<LanguageReference>("/language").catch((error: unknown) => {
     language = null;

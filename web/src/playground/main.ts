@@ -59,7 +59,7 @@ const layout = createLayout(body, toggle, () => {
   if (preview.svg) requestAnimationFrame(() => preview.fit());
 });
 
-/** On phones the drawing fills the screen and Fit keeps it between the two bars. */
+/** On phones Fit keeps the drawing between the two bars. */
 function fitInsets(): Insets {
   if (!layout.phone.matches) return DESKTOP_INSETS;
   const area = viewport.getBoundingClientRect();
@@ -154,7 +154,6 @@ function showDrawings(next: Drawing[]): void {
   if (key !== null) openDrawing(key);
 }
 
-/** Exports are named as `vellum build` names them: mangahub-context-mangahub.svg, or shop.svg. */
 const baseName = (): string => exportName(files?.name ?? "", open?.key ?? "", drawings.length);
 
 createSplit(body, byId("divider"));
@@ -280,11 +279,7 @@ function clearCopied(): void {
   copiedItem = null;
 }
 
-/**
- * "Copied" for two seconds in the polite live region and on the control that was
- * clicked: the Share button, or a menu item (which kept its menu open for it).
- * A shortcut has no control, so only the live region speaks.
- */
+/** A shortcut has no control, so only the live region speaks. */
 function showCopied(control: HTMLElement | null): void {
   window.clearTimeout(copiedTimer);
   clearCopied();

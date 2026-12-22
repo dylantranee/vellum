@@ -8,22 +8,21 @@ import { fitView, zoomAt, pinchView, type Insets, type Point, type Size, type Vi
 const STEP = 1.25;
 
 export interface PreviewOptions {
-  /** The chrome over the viewport's edges, which Fit keeps the drawing clear of. */
+  /** The chrome over the viewport's edges. */
   insets: () => Insets;
 }
 
 export interface Preview {
-  /** Put a freshly compiled drawing on the sheet; the first one with anything drawn is fitted. */
+  /** The first one with anything drawn is fitted. */
   show(markup: string, drawn: boolean): void;
-  /** Fit the next drawing to the sheet, as after opening another file. */
   fitNext(): void;
   zoomIn(): void;
   zoomOut(): void;
   actualSize(): void;
   fit(): void;
-  /** Move the drawing by (dx, dy) screen pixels. */
+  /** In screen pixels. */
   panBy(dx: number, dy: number): void;
-  /** The SVG markup of the last good drawing, or null before the first one. */
+  /** The last good drawing's markup, or null before the first one. */
   readonly svg: string | null;
 }
 

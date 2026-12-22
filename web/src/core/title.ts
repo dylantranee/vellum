@@ -3,7 +3,6 @@
 
 export const PLAYGROUND_TITLE = "Playground - Vellum";
 
-/** "mangahub.c4 - Playground - Vellum", or the page's own title without a file. */
 export function playgroundTitle(fileName: string | null): string {
   return fileName ? `${fileName} - ${PLAYGROUND_TITLE}` : PLAYGROUND_TITLE;
 }

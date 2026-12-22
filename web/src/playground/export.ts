@@ -42,16 +42,15 @@ export async function downloadPng(markup: string, base: string): Promise<void> {
 }
 
 /**
- * What this page can put on the clipboard. Plain HTTP on a LAN address (the
- * Docker image opened from another machine) is not a secure context, so there
- * is no navigator.clipboard and no ClipboardItem at all.
+ * Plain HTTP on a LAN address is not a secure context, so there is no
+ * navigator.clipboard and no ClipboardItem at all.
  */
 export const canCopyText = (): boolean => typeof navigator.clipboard !== "undefined";
 export const canCopyImage = (): boolean => canCopyText() && typeof ClipboardItem !== "undefined";
 
 const textBlob = (text: string): Blob => new Blob([text], { type: "text/plain" });
 
-/** Copy text that may still be being made (the share link is compressed first). */
+/** The text may still be being made: the share link is compressed first. */
 export function copyText(text: Promise<string>): Promise<void> {
   if (typeof ClipboardItem === "undefined") return text.then((t) => navigator.clipboard.writeText(t));
   return navigator.clipboard.write([new ClipboardItem({ "text/plain": text.then(textBlob) })]);
@@ -61,10 +60,7 @@ export function copyPng(markup: string): Promise<void> {
   return navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob(markup) })]);
 }
 
-/**
- * Copy the SVG markup as text, plus image/svg+xml where the browser can put it on
- * the clipboard (Chrome only today); office apps may still paste it as text.
- */
+/** Only Chrome takes image/svg+xml today; office apps may still paste it as text. */
 export function copySvg(markup: string): Promise<void> {
   if (typeof ClipboardItem === "undefined") return navigator.clipboard.writeText(markup);
   const types: Record<string, Blob> = { "text/plain": textBlob(markup) };

@@ -3,7 +3,6 @@
 // attributes, values and placement words all come from the reference.
 import type { Token } from "./tokens.ts";
 
-/** The parts of GET /language that completion reads. */
 export interface Vocabulary {
   statements: string[];
   attributes: Record<string, { name: string; choices: string[] | null }[]>;
@@ -11,20 +10,17 @@ export interface Vocabulary {
   relationship_arrow: string;
   theme_targets: string[];
   blocks: { open: string; close: string; holds: Record<string, string[]> };
-  /** The statements that only stand inside a block. */
   nested: string[];
-  /** Each view kind with the keyword of the scope it takes, and the attributes of an arrow in a view. */
   views: { keyword: string; kinds: Record<string, string | null>; hide: string; sides: { name: string; choices: string[] | null }[] };
 }
 
 export interface Completion {
-  /** Where the typed prefix starts; accepting a word replaces from here to the cursor. */
+  /** Where the typed prefix starts. */
   from: number;
   words: string[];
 }
 
 export interface Declaration {
-  /** The declaration as written: `container backend "Backend"`. */
   text: string;
   /** 1-based. */
   line: number;
@@ -40,7 +36,6 @@ export interface Template {
 const WORD = /[A-Za-z0-9_-]/;
 const WORD_START = /^[A-Za-z_]/;
 
-/** The words that start with `prefix`, ignoring case, in their given order. */
 export function matching(words: readonly string[], prefix: string): string[] {
   const lower = prefix.toLowerCase();
   return [...new Set(words)].filter((w) => w.toLowerCase().startsWith(lower));
@@ -89,7 +84,7 @@ const idsOfKind = (tokens: readonly Token[], v: Vocabulary, kind: string): strin
     .map(([id]) => id)
     .sort();
 
-/** Where the typed word starts, or null inside a string or a comment. */
+/** Null inside a string or a comment. */
 function wordStart(text: string, tokens: readonly Token[], pos: number): number | null {
   let end = 0;
   for (const t of tokens) {
@@ -107,13 +102,13 @@ function wordStart(text: string, tokens: readonly Token[], pos: number): number 
 interface Context {
   /** Code tokens before the typed word. */
   before: Token[];
-  /** Index in `before` where the current statement starts (before.length when none). */
+  /** Index in `before`; before.length when there is no current statement. */
   start: number;
-  /** The statement whose block the cursor is in, up to its brace, if any. */
+  /** The statement whose block the cursor is in, up to its brace. */
   block: Token[] | null;
 }
 
-/** Index of the last view line's first token: an element or `hide` that is not part of the line before. */
+/** The line starts at an element or `hide` that is not part of the line before. */
 function viewLineStart(line: readonly Token[], v: Vocabulary): number {
   const { hide } = v.views;
   const takesNext = [...placementWords(v), v.relationship_arrow, hide, "="];
@@ -161,13 +156,13 @@ function contextOf(tokens: readonly Token[], from: number, v: Vocabulary): Conte
   return { before, start, block };
 }
 
-/** The declaration kind a statement's tokens make: a keyword, or the relationship. */
+/** The one kind that is not a statement is the relationship. */
 function kindOf(statement: readonly Token[], v: Vocabulary): string {
   if (statement[0].kind === "literal") return statement[0].text;
   return Object.keys(v.attributes).find((k) => !v.statements.includes(k)) ?? "";
 }
 
-/** Whether the statement has its fixed head (keyword id "Name", or a -> b "label"). */
+/** The fixed head is keyword id "Name", or a -> b "label". */
 function headDone(statement: readonly Token[], kind: string, v: Vocabulary): boolean {
   if (!v.statements.includes(kind)) return statement.length >= 4 && statement[3].kind === "string";
   if (!v.theme_targets.includes(kind)) return statement.length >= 2;
@@ -177,7 +172,6 @@ function headDone(statement: readonly Token[], kind: string, v: Vocabulary): boo
 const usedAttributes = (statement: readonly Token[]): Set<string> =>
   new Set(statement.filter((_, i) => statement[i + 1]?.text === "=").map((t) => t.text));
 
-/** The placement words, and gap right after a direction's target. */
 function morePlacement(statement: readonly Token[], v: Vocabulary): string[] {
   const afterDirection = isLiteral(statement.at(-2), v.placement.directions) && statement.at(-1)?.kind === "id";
   return [...placementWords(v), ...(afterDirection ? [v.placement.gap] : [])];
@@ -200,14 +194,12 @@ function propertyWords(statement: readonly Token[], kind: string, v: Vocabulary,
   return [...attributes, ...morePlacement(statement, v)];
 }
 
-/** After `view`: a kind, then an element of the kind of scope it takes. */
 function viewHeadWords(statement: readonly Token[], tokens: readonly Token[], v: Vocabulary): string[] | null {
   if (statement.length === 1) return Object.keys(v.views.kinds);
   const scope = statement.length === 2 ? v.views.kinds[statement[1].text] : null;
   return scope ? idsOfKind(tokens, v, scope) : null;
 }
 
-/** The next word of a line inside a view that shows `scope`: placement, `hide` or an arrow's sides. */
 function viewLineWords(line: readonly Token[], scope: string | undefined, tokens: readonly Token[], v: Vocabulary): string[] | null {
   const { hide, sides } = v.views;
   const last = line.at(-1)!;
@@ -273,7 +265,6 @@ export function completeAt(
   return offer(propertyWords(statement, kind, v, tokens.some((t) => isLiteral(t, [v.views.keyword]))));
 }
 
-/** The declaration of the id under `pos`, or null when it is not a declared id. */
 export function declarationAt(text: string, tokens: readonly Token[], pos: number, v: Vocabulary): Declaration | null {
   const code = tokens.filter((t) => t.kind !== "comment");
   const i = code.findIndex((t) => t.kind === "id" && t.from <= pos && pos <= t.to);
@@ -291,11 +282,8 @@ export function declarationAt(text: string, tokens: readonly Token[], pos: numbe
 }
 
 /**
- * The template for an element keyword just typed at the start of a line:
- * `container ${id} "${Name}" shape=${box}`, with the first enum attribute and its
- * first value, and an empty block for a statement that holds others and is not
- * held by another element. A statement that holds others without being an element
- * itself has a name and no id: `group "${Name}" { }`.
+ * `container ${id} "${Name}" shape=${box}` for an element, with its first enum attribute;
+ * `group "${Name}" { }` for a statement that holds others without being an element.
  */
 export function templateAt(text: string, tokens: readonly Token[], pos: number, v: Vocabulary): Template | null {
   const from = wordStart(text, tokens, pos);

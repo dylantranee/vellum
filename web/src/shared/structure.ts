@@ -22,7 +22,6 @@ import type { LanguageReference } from "./api.ts";
 
 type Braces = Pick<LanguageReference["blocks"], "open" | "close">;
 
-/** Lines inside a block get an indent guide every two spaces of their indentation. */
 function guides(state: EditorState, found: readonly Block[]): DecorationSet {
   const source = state.doc.toString();
   const counts = guideCounts(source.split("\n"), state.tabSize, blockLines(source, found).inside);
