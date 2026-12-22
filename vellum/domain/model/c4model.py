@@ -1,6 +1,7 @@
 """Invariants (enforced here, tested at this seam):
 - ids are unique
 - relationship and boundary references exist; no element relates to itself
+- no two relationships share both ends and their description
 - each container belongs to at most one system, each component to one container
 - group names are unique, and each person and system is in at most one group
 - no relationship joins an element and one that contains it
@@ -30,6 +31,7 @@ from vellum.domain.model.errors import (
     ContainedRelationship,
     DuplicateElement,
     DuplicateGroup,
+    DuplicateRelationship,
     DuplicateTheme,
     DuplicateView,
     HiddenScope,
@@ -83,6 +85,7 @@ class C4Model:
         self._containers: dict[ElementId, Container] = {}
         self._components: dict[ElementId, Component] = {}
         self._relationships: list[Relationship] = []
+        self._drawn: set[tuple[ElementId, ElementId, Description]] = set()
         self._themes: dict[ElementKind, Theme] = {}
         self._implicit: View | None = View(None)
         self._views: dict[ViewId, View] = {}
@@ -173,6 +176,9 @@ class C4Model:
         self._ensure_arrow(source, target, None)
         if self._implicit is None and (from_side or to_side):
             raise OutsideView("sides", (source, target))
+        if (source, target, description) in self._drawn:
+            raise DuplicateRelationship(source, target, description)
+        self._drawn.add((source, target, description))
         relationship = Relationship(source, target, description, technology, from_side, to_side)
         self._relationships.append(relationship)
         self._forget_projections()

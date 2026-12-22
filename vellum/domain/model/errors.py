@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from vellum.domain.model.values import Axis, Color, ElementId, ElementKind, Name, ViewId, ViewKind
+from vellum.domain.model.values import (
+    Axis,
+    Color,
+    Description,
+    ElementId,
+    ElementKind,
+    Name,
+    ViewId,
+    ViewKind,
+)
 
 
 def _either(words: Iterable[str]) -> str:
@@ -58,6 +67,16 @@ class SystemReference(ModelError):
         self.referenced_by = referenced_by
         self.use = use
         self.kind = kind
+
+
+class DuplicateRelationship(ModelError):
+    def __init__(self, source: ElementId, target: ElementId, description: Description) -> None:
+        super().__init__(
+            f'{source} -> {target} "{description}" is already drawn', (source, target)
+        )
+        self.source = source
+        self.target = target
+        self.description = description
 
 
 class SelfRelationship(ModelError):

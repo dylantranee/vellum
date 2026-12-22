@@ -35,6 +35,7 @@ from vellum.domain.model.errors import (
     ConflictingSides,
     DuplicateElement,
     DuplicateGroup,
+    DuplicateRelationship,
     DuplicateTheme,
     DuplicateView,
     InvalidColor,
@@ -133,6 +134,8 @@ def _arrow_span(decl) -> SourceSpan:
 
 
 def _end_of(decl, error: ModelError):
+    if isinstance(error, DuplicateRelationship):
+        return decl.source
     id = getattr(getattr(error, "element_id", None), "value", None)
     return {decl.source.text: decl.source, decl.target.text: decl.target}.get(id)
 
@@ -166,7 +169,7 @@ class _Translator:
         self.failed: set[int] = set()
         self.failed_ids: set[str] = set()
         self.themed: dict[ElementKind, int] = {}
-        self.drawn: dict[tuple[str, str, str], int] = {}
+        self.drawn: dict[tuple[ElementId, ElementId, Description], tuple[str, int]] = {}
         self.zero_gaps: dict[ViewId | None, tuple[ZeroGap, ...]] = {}
         self.reported: set[tuple[int, int, str]] = set()
 
@@ -197,6 +200,9 @@ class _Translator:
                 message = f"{message} on line {self.spans[error.element_id].line}"
             elif isinstance(error, DuplicateGroup):
                 message = f"{message} on line {self.group_spans[error.name].line}"
+            elif isinstance(error, DuplicateRelationship):
+                text, line = self.drawn[error.source, error.target, error.description]
+                message = f"{error.source} -> {error.target} {text} is already drawn on line {line}"
             elif isinstance(error, DuplicateTheme):
                 message = f"{message} on line {self.themed[error.kind]}"
             elif isinstance(error, DuplicateView):
@@ -583,24 +589,17 @@ class _Translator:
         valid = self.valid_attributes(decl) and self.valid_choices(decl) and valid
         if not (all(known) and valid):
             return
-        drawn = (source.text, target.text, _unquote(description.text))
-        if drawn in self.drawn:
-            self.errors.append(
-                self.error(
-                    f"{source.text} -> {target.text} {description.text}"
-                    f" is already drawn on line {self.drawn[drawn]}",
-                    source,
-                )
-            )
-            return
+        drawn = (
+            ElementId(source.text),
+            ElementId(target.text),
+            Description(_unquote(description.text)),
+        )
         attrs = _attributes(decl)
         if self.has_views:
             attrs = {name: value for name, value in attrs.items() if name not in VIEW_SIDES}
         related = self.run(
             lambda: self.model.relate(
-                ElementId(source.text),
-                ElementId(target.text),
-                Description(_unquote(decl.STRING().getText())),
+                *drawn,
                 technology=_opt(Technology, attrs.get("tech")),
                 from_side=_opt(Side, attrs.get("from")),
                 to_side=_opt(Side, attrs.get("to")),
@@ -610,7 +609,7 @@ class _Translator:
             lambda error: _end_of(decl, error),
         )
         if related:
-            self.drawn[drawn] = source.line
+            self.drawn[drawn] = (description.text, source.line)
             self.relationship_spans.append(_arrow_span(decl))
 
     def _named(self, decl) -> tuple[ElementId, Name, dict[str, str]]:
