@@ -104,3 +104,27 @@ def test_a_non_member_just_outside_the_padding_is_fine():
     placed = PlacementSolver().solve(problem)
 
     assert placed.nodes["p"].x == 180
+
+
+@pytest.mark.xfail(strict=True, reason="systems are not checked against each other")
+def test_two_overlapping_systems_are_a_system_overlap_at_the_member_that_moved():
+    from vellum.domain.layout.errors import SystemOverlap
+    from vellum.domain.layout.problem import LayoutBoundary
+
+    problem = LayoutProblem(
+        nodes=(
+            node("a", 100, 50),
+            # s1 spans x -80..180; b at 200 makes s2 span 120..380.
+            node("b", 100, 50, x=DirectionalConstraint(Direction.RIGHT_OF, "a", 100)),
+        ),
+        boundaries=(
+            LayoutBoundary("s1", members=("a",)),
+            LayoutBoundary("s2", members=("b",)),
+        ),
+    )
+
+    with pytest.raises(SystemOverlap) as caught:
+        PlacementSolver().solve(problem)
+
+    assert (caught.value.system, caught.value.other) == ("s2", "s1")
+    assert caught.value.at == "b"
