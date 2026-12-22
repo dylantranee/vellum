@@ -139,36 +139,47 @@ Sections, in order:
 8. Closing call to action on a soft glow panel, with Vel.
 9. Footer: version and licence, Docs, source link.
 
-Motion, all CSS:
+Motion, CSS with a little JS (landing/motion.ts) for what enters the screen:
 
 - Hero, on a 14 s loop: the source types in line by line, each box appears as
   its statement finishes, then the arrows fade in and their dashes march.
 - The headline word changes every 2.5 s; a soft glow drifts behind the hero;
   Vel floats and blinks.
-- Sections rise into view on scroll (scroll-driven CSS, so browsers without
-  support show them finished). The header gains a white ground once the page
-  scrolls.
+- The header gains a white ground once the page scrolls.
 - Under `prefers-reduced-motion: reduce` nothing moves: the finished hero
-  shows and only the first headline word appears.
+  shows, only the first headline word appears, and everything below it is in
+  place. Without JS everything below the hero is in place too.
 
-Motion below the hero, between pages and while loading (picked 22 December
-2026; not built yet):
+Motion below the hero, between pages and while loading (picked and built
+22 December 2026):
 
-- S1: the hero panel settles into place as the page scrolls on.
-- S3: each example drawing plays when it enters the screen, not at page load.
-- S5: on phones, rows that scroll sideways (comparison table, examples) fade
-  at the edge that has more.
-- E1: sections fade and rise once as they enter, over a short distance,
-  instead of following the scroll.
-- E3: the How it works steps and the example cards appear one after another,
-  each step quick.
-- E4: the example drawings scale up slightly as they enter; text does not.
+- S1: the hero panel settles from 96 % to full size over the first 420 px of
+  scroll (97 % over 280 px on phones), with no tilt. Scroll-driven CSS, so
+  browsers without support show it settled.
+- S3: each example drawing plays once when 40 % of it is on screen: the
+  boundary, then the boxes 70 ms apart, then the arrows with their labels.
+  Until then its parts are hidden, so it never shows finished first.
+- S5: rows that scroll sideways (the comparison table when it scrolls, code
+  blocks that overflow) fade at the edge that has more to scroll. This stays
+  under reduced motion, since it is a cue, not movement.
+- E1: sections fade and rise 20 px once as they enter (560 ms), instead of
+  following the scroll.
+- E3: items that enter together (the How it works heading and steps, the
+  Examples heading and cards) appear 70 ms apart.
+- E4: the example drawings scale from 92 % to full size as they enter; text
+  does not.
 - Pages load plainly, with no fade between them (T2 was tried in a demo and
   dropped on 22 December 2026 as feeling slow).
 - L2: the playground shows its frame and editor at once and the drawing
   appears when ready, without a fade (as today).
-- L5 with L7: while a new drawing renders the old one stays; an indicator
-  shows only when a render is slow.
+- L5 with L7: while a new drawing renders the old one stays. If the render
+  is still running after 400 ms, a 32 px white pill with a turning ring shows
+  at the drawing's top right until it ends; fast renders never show it. In
+  the playground it is a status region that says "Drawing" only while it
+  shows. The landing hero's live editor shows the same pill (it compiles
+  through the same loop and server), without the announcement, since that
+  drawing is a single image to screen readers. Under reduced motion the ring
+  does not turn.
 - Skipped: parallax, pinned scrollytelling, blur-in, text wipes, slide-in,
   a page with no motion, a cross-document fade, a client router, a top
   progress bar, a blank page until ready, a centred spinner, skeletons and a
