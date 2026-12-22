@@ -7,6 +7,7 @@ import { byId } from "../shared/dom.ts";
 import { typingSchedule } from "./typing.ts";
 import { carrySources } from "./carry.ts";
 import { dressSheet } from "./sheet.ts";
+import { startMotion } from "./motion.ts";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const WORD_MS = 2500;
@@ -118,9 +119,10 @@ async function goLive(
   source: string,
   at: { x: number; y: number } | null,
 ): Promise<() => string> {
-  const [{ createEditor }, { createCompileLoop }] = await Promise.all([
+  const [{ createEditor }, { createCompileLoop }, { createRenderMark }] = await Promise.all([
     import("../shared/editor.ts"),
     import("../shared/compile.ts"),
+    import("../shared/rendermark.ts"),
   ]);
   panel.classList.remove("is-typing");
   // Take focus only if the visitor is still on the source: a Tab that went past it
@@ -142,8 +144,10 @@ async function goLive(
     problems: byId("hero-problems"),
     sheet: drawing,
     onDrawing: (svg) => {
-      drawing.innerHTML = svg;
+      drawing.querySelector(":scope > svg")?.remove();
+      drawing.insertAdjacentHTML("afterbegin", svg);
     },
+    onSlow: createRenderMark(drawing),
   });
   const anchor = (at && view.posAtCoords(at)) ?? source.trimEnd().length;
   view.dispatch({ selection: { anchor } });
@@ -182,6 +186,7 @@ function hero(): void {
   });
 }
 
+startMotion(reducedMotion.matches);
 watchScroll(document.querySelector<HTMLElement>(".site-header") ?? document.body);
 const pill = document.querySelector<HTMLElement>(".word-pill");
 if (pill) cycleWords(pill);

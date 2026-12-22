@@ -17,6 +17,7 @@ import {
 import { errorSpan } from "../core/columns.ts";
 import { problemPosition } from "../core/problems.ts";
 import { problemLines } from "../core/suggestion.ts";
+import { createSlowMark } from "../core/slowmark.ts";
 import { moveCursor } from "./editor.ts";
 
 const DELAY_MS = 300;
@@ -41,6 +42,8 @@ export interface CompileLoopOptions {
   onDrawing: (svg: string, summary: DiagramSummary | null) => void;
   /** Runs after every compile that was not overtaken by a newer one. */
   onOutcome?: (outcome: CompileOutcome) => void;
+  /** Turns the slow-render mark on and off (core/slowmark.ts). */
+  onSlow?: (on: boolean) => void;
 }
 
 export interface CompileLoop {
@@ -56,9 +59,11 @@ export function createCompileLoop({
   sheet,
   onDrawing,
   onOutcome = () => {},
+  onSlow = () => {},
 }: CompileLoopOptions): CompileLoop {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let seq = 0;
+  const slow = createSlowMark(onSlow);
 
   function listErrors(errors: SourceError[]): void {
     problems.replaceChildren(
@@ -140,6 +145,15 @@ export function createCompileLoop({
   }
 
   async function run(): Promise<void> {
+    const mark = slow.start();
+    try {
+      await compile();
+    } finally {
+      slow.finish(mark);
+    }
+  }
+
+  async function compile(): Promise<void> {
     const mine = ++seq;
     const source = view.state.doc.toString();
     let data: CompileResponse;

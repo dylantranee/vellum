@@ -125,3 +125,31 @@
   .vellum-editor.cm-editor .cm-lineWrapping .cm-line,
   .code-sheet .text { padding-left: calc(2ch + 2px); text-indent: -2ch; }
 }
+
+/* The slow-render mark (shared/rendermark.ts): the old drawing stays while a new
+   one renders, and this shows only when a render runs past 400 ms. Each page
+   places it at its drawing's top right. */
+.render-mark {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  box-shadow: var(--shadow-pill);
+  opacity: 0;
+  transform: scale(.9);
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
+  pointer-events: none;
+}
+.render-mark.is-on { opacity: 1; transform: none; }
+.render-mark svg { display: block; }
+.render-mark-arc { transform-origin: 50% 50%; animation: render-spin 900ms linear infinite; }
+@keyframes render-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .render-mark { transition: none; transform: none; }
+  .render-mark-arc { animation: none; }
+}

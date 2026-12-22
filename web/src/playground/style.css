@@ -411,6 +411,8 @@ body[data-view="offline"] .offline-line { display: flex; }
   border-radius: 6px;
 }
 
+.sheet .render-mark { top: var(--edge); right: var(--edge); }
+
 .is-stale .sheet-canvas {
   opacity: 0.45;
   filter: grayscale(0.6);
@@ -761,6 +763,7 @@ body[data-code-dot] .code-dot { display: inline-block; }
 
 
   .sheet { inset: 0; }
+  .sheet .render-mark { top: 70px; }
 
   body[data-layout="code"] .sheet { visibility: hidden; }
   body[data-layout="drawing"] .source { display: none; }

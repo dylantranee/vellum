@@ -4,6 +4,7 @@ import { Compartment } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { createEditor } from "../shared/editor.ts";
 import { createCompileLoop, type CompileLoop } from "../shared/compile.ts";
+import { createRenderMark } from "../shared/rendermark.ts";
 import { createPreview } from "./preview.ts";
 import { canCopyImage, canCopyText, copyPng, copySvg, copyText, downloadPng, downloadSvg } from "./export.ts";
 import { createSplit } from "./split.ts";
@@ -165,6 +166,7 @@ const compileLoop = createCompileLoop({
   problems: byId("problems"),
   sheet,
   onDrawing: (svg, summary) => preview.show(svg, isDrawn(summary)),
+  onSlow: createRenderMark(sheet, sheet.dataset.busy),
   onOutcome: (outcome) =>
     show(
       outcome.kind === "drawing"
