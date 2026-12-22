@@ -342,7 +342,7 @@ def test_an_example_opens_in_the_playground_on_the_drawing_its_card_shows(page, 
         ("shop", "landscape"),
         ("clinic", "context-booking"),
         ("shop", "containers-shop"),
-        ("mangahub", "components-backend"),
+        ("shop", "components-orders"),
     ]
     for card in cards:
         source = client.get("/example", params={"name": card.attrs["data-carry"]}).json()["source"]

@@ -134,7 +134,7 @@ Sections, in order:
 5. A diagram for each scope (FK2): a row for each kind, titled System
    Landscape Diagram, System Context Diagram, Container Diagram and Component Diagram,
    with a line on what each shows. The tabs keep the short names. The drawings are
-   Online shop, Clinic, Online shop and MangaHub, each real compiler output. The words and the drawing
+   Clinic for the context diagram and Online shop for the other three, each real compiler output. The words and the drawing
    trade sides from row to row, and stack on a phone. A row opens the playground
    on the drawing it shows. Not chosen: the same four as a list beside one drawing
    (SP2, FK1), four cards (EX2), close-ups (FK3) and cards of different sizes (FK4).

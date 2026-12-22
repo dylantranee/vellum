@@ -63,7 +63,7 @@ LANDING_CARDS = (
         "context-booking",
     ),
     ("shop", "Container Diagram", "The apps, services and databases inside one system.", "containers-shop"),
-    ("mangahub", "Component Diagram", "The parts inside one container.", "components-backend"),
+    ("shop", "Component Diagram", "The parts inside one container.", "components-orders"),
 )
 # "One model, every level": the example whose views it shows, and each view's tab
 # and drawing key.
