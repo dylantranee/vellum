@@ -58,6 +58,7 @@ PLACEMENT_STARTS = {VellumParser.AXIS, *(_LITERAL[k] for k in _PLACEMENT_KEYWORD
 _DIRECTIONS = [Direction.RIGHT_OF, Direction.LEFT_OF, Direction.ABOVE, Direction.BELOW]
 _IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _DECLARED_ID = re.compile(rf"\b({'|'.join(_KINDS)})\s+[A-Za-z_]\w*\s*$")
+_SCOPED_VIEWS = {kind.value for kind in ViewKind if kind.scope_kind is not None}
 _CURLY_QUOTES = "\u201c\u201d\u201e\u201f"
 
 
@@ -290,6 +291,9 @@ def _plain(recognizer, offending, e) -> str:
 def _meant(recognizer, offending, e):
     """For a syntax error whose likely cause is known, the message, the token
     to report it at and a hint; else None."""
+    scope = _view_as_scope(recognizer, offending)
+    if scope is not None:
+        return "'view' is a keyword", scope, None
     if offending is None or offending.type == Token.EOF or not hasattr(recognizer, "getTokenStream"):
         return None
     stream = recognizer.getTokenStream()
@@ -379,7 +383,8 @@ def lacks_opening_brace(recognizer, token) -> bool:
 
 
 def _keyword_as_id(recognizer, offending, previous, following):
-    """The keyword that stands where an element id starts a line, or None."""
+    """The keyword that stands where an element id starts a line, or a line of a
+    block written on one line, or None."""
     stream = recognizer.getTokenStream()
     lines_of_ids = {_LITERAL["->"], *PLACEMENT_STARTS}
     blocks = _open_blocks(recognizer)
@@ -394,12 +399,26 @@ def _keyword_as_id(recognizer, offending, previous, following):
             and token.type in _KEYWORD_TYPES
             and after.type in continues
             and token.line == after.line
-            and first_on_line(stream, token)
+            and (first_on_line(stream, token) or (in_view and token.text in _LINE_KEYWORDS))
             and (in_view or token.text in _LINE_KEYWORDS)
             and token.type not in PLACEMENT_STARTS
         ):
             return token
     return None
+
+
+def _view_as_scope(recognizer, offending):
+    """The second 'view' of ``view KIND view``, which reads as a statement without
+    a kind, or None."""
+    if offending is None or not isinstance(getattr(recognizer, "_ctx", None), VellumParser.ViewKindContext):
+        return None
+    stream = recognizer.getTokenStream()
+    scope = previous_default(stream, offending)
+    kind = previous_default(stream, scope)
+    first = previous_default(stream, kind) if kind is not None else None
+    if first is None or first.type != _LITERAL["view"] or first.line != scope.line:
+        return None
+    return scope if kind.text in _SCOPED_VIEWS else None
 
 
 def _in_view(recognizer, offending, previous, following):

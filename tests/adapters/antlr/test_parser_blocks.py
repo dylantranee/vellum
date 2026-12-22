@@ -220,6 +220,19 @@ def test_a_keyword_used_as_an_id_in_a_view_is_called_a_keyword(word, line, col):
     assert _errors(source) == [(3, col, f"'{word}' is a keyword")]
 
 
+@pytest.mark.parametrize("word", ["view", "component", "hide"])
+@pytest.mark.parametrize("line", ["{} right-of p", "{} -> p from=left"])
+def test_a_keyword_as_an_element_id_in_a_view_on_one_line_says_so(line, word):
+    assert _errors(f"{P}view landscape {{ {line.format(word)} }}\n") == [
+        (2, 18, f"'{word}' is a keyword")
+    ]
+
+
+@pytest.mark.parametrize("rest", ["\n", " {\n}\n", '\nperson z "Z"\n'], ids=["end", "block", "statement"])
+def test_view_as_the_scope_of_a_view_says_it_is_a_keyword(rest):
+    assert _errors(f"{P}view context view{rest}") == [(2, 14, "'view' is a keyword")]
+
+
 @pytest.mark.parametrize(
     "source, expected",
     [
