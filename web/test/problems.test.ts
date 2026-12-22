@@ -3,7 +3,7 @@
 // values come from design.md.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { problemsHead, problemsLabel, stillCollapsed } from "../src/core/problems.ts";
+import { problemPosition, problemsHead, problemsLabel, stillCollapsed } from "../src/core/problems.ts";
 
 test("the header counts the problems in words", () => {
   assert.equal(problemsLabel(1), "1 problem");
@@ -32,4 +32,14 @@ test("a collapse lasts while errors remain and ends when they are gone", () => {
   assert.equal(stillCollapsed(true, 4), true);
   assert.equal(stillCollapsed(true, 0), false);
   assert.equal(stillCollapsed(false, 100), false);
+});
+
+// A problem with no place in the source (a bad request, a source over the size
+// limit) has line 0 and shows no position.
+test("a problem row shows its line and column", { todo: "red" }, () => {
+  assert.equal(problemPosition(12, 18), "12:18");
+});
+
+test("a problem without a place in the source shows no position", { todo: "red" }, () => {
+  assert.equal(problemPosition(0, 0), "");
 });

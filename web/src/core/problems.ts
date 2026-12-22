@@ -13,3 +13,7 @@ export function problemsHead(state: { count: number; collapsed: boolean }): Prob
 export function stillCollapsed(collapsed: boolean, count: number): boolean {
   return collapsed && count > 0;
 }
+
+export function problemPosition(_line: number, _col: number): string {
+  throw new Error("not implemented");
+}
