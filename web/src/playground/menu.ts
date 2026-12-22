@@ -1,7 +1,9 @@
 // A menu button (WAI-ARIA menu pattern): the button opens its menu and focuses the
-// first item; arrow keys, Home and End move between items; Esc closes the menu and
+// first item, or the checked one; arrow keys, Home and End move between items; Esc closes the menu and
 // returns focus to the button; Tab, a click outside or choosing an item closes it,
 // unless `keepOpen` says the item stays (the copies, which show "Copied" in place).
+
+const ITEM = '[role="menuitem"], [role="menuitemradio"]';
 
 export interface Menu {
   readonly isOpen: boolean;
@@ -15,7 +17,7 @@ export function createMenu(
   keepOpen: (item: HTMLElement) => boolean = () => false,
 ): Menu {
   const items = (): HTMLElement[] =>
-    [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')].filter((el) => !el.hidden);
+    [...menu.querySelectorAll<HTMLElement>(ITEM)].filter((el) => !el.hidden);
 
   function setOpen(open: boolean): void {
     menu.hidden = !open;
@@ -27,13 +29,15 @@ export function createMenu(
     if (list.length) list[(index + list.length) % list.length]?.focus();
   }
 
+  const focusFirst = (): void => focusItem(Math.max(0, items().findIndex((el) => el.ariaChecked === "true")));
+
   const menuApi: Menu = {
     get isOpen() {
       return !menu.hidden;
     },
     open() {
       setOpen(true);
-      focusItem(0);
+      focusFirst();
     },
     close() {
       setOpen(false);
@@ -51,7 +55,8 @@ export function createMenu(
     if (button.getAttribute("aria-disabled") === "true") return;
     event.preventDefault();
     setOpen(true);
-    focusItem(event.key === "ArrowDown" ? 0 : -1);
+    if (event.key === "ArrowDown") focusFirst();
+    else focusItem(-1);
   });
   menu.addEventListener("keydown", (event) => {
     const list = items();
@@ -76,7 +81,7 @@ export function createMenu(
     }
   });
   menu.addEventListener("click", (event) => {
-    const item = (event.target as Element).closest<HTMLElement>('[role="menuitem"]');
+    const item = (event.target as Element).closest<HTMLElement>(ITEM);
     if (item && !keepOpen(item)) menuApi.close();
   });
   document.addEventListener("pointerdown", (event) => {

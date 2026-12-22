@@ -146,7 +146,7 @@ async function goLive(
     view,
     problems: byId("hero-problems"),
     sheet: drawing,
-    onDrawing: (svg) => {
+    onDrawings: ([{ svg }]) => {
       drawing.querySelector(":scope > svg")?.remove();
       drawing.insertAdjacentHTML("afterbegin", svg);
     },

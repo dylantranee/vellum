@@ -56,7 +56,7 @@ button {
 }
 
 .pill button,
-.menu [role="menuitem"] {
+.menu [role^="menuitem"] {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -143,7 +143,7 @@ button {
 
 .menu[hidden] { display: none; }
 
-.menu [role="menuitem"] {
+.menu [role^="menuitem"] {
   justify-content: flex-start;
   min-height: 38px;
   padding: 10px 12px;
@@ -152,7 +152,8 @@ button {
   text-decoration: none;
 }
 
-.menu [role="menuitem"]:hover { background: var(--hover); }
+.menu [role^="menuitem"]:hover,
+.menu [aria-checked="true"] { background: var(--hover); }
 .menu [role="menuitem"][hidden] { display: none; }
 
 .menu-rule {
@@ -416,6 +417,62 @@ body[data-view="offline"] .offline-line { display: flex; }
 .is-stale .sheet-canvas {
   opacity: 0.45;
   filter: grayscale(0.6);
+}
+
+/* The view tabs, centred over the drawing at the top. In a narrow window they keep
+   clear of the top pill, whose right edge is at 432 px. */
+.views {
+  --area: calc(var(--editor-width) + 2 * var(--edge));
+  position: fixed;
+  z-index: 3;
+  left: var(--area);
+  right: 0;
+  top: var(--edge);
+  display: grid;
+  grid-template-columns: minmax(max(var(--edge), 440px - var(--area)), 1fr) minmax(0, auto) minmax(var(--edge), 1fr);
+  pointer-events: none;
+}
+
+.views > * { pointer-events: auto; }
+.views:has([aria-expanded="true"]) { z-index: 4; }
+body[data-views] .sheet .render-mark { top: calc(var(--edge) + 50px); }
+
+/* Tabs that don't fit scroll sideways and fade at the edge that has more. */
+.views .view-tabs {
+  --fade: min(56px, 25%);
+  grid-column: 2;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding-inline: var(--fade);
+}
+
+.view-tabs[data-more-start] { --from: var(--fade); }
+.view-tabs[data-more-end] { --to: var(--fade); }
+.view-tabs:is([data-more-start], [data-more-end]) {
+  mask-image: linear-gradient(to right, transparent, var(--ink) var(--from, 0px), var(--ink) calc(100% - var(--to, 0px)), transparent);
+}
+
+.views .tab-label {
+  max-width: 200px;
+  overflow: hidden;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+
+.views-menu {
+  position: fixed;
+  width: max-content;
+  min-width: 160px;
+  max-width: calc(100vw - 24px);
+  overflow-y: auto;
+}
+
+.menu [role="menuitemradio"] {
+  flex: none;
+  min-height: 35px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 13px;
 }
 
 /* Zoom, bottom right */
@@ -764,9 +821,19 @@ body[data-code-dot] .code-dot { display: inline-block; }
 
   .sheet { inset: 0; }
   .sheet .render-mark { top: 70px; }
+  body[data-views] .sheet .render-mark { top: 116px; }
 
   body[data-layout="code"] .sheet { visibility: hidden; }
   body[data-layout="drawing"] .source { display: none; }
+
+  /* The tabs are a full-width row under the top pill, in the Drawing view only. */
+  .views {
+    left: 0;
+    top: 66px;
+    grid-template-columns: var(--edge) minmax(0, 1fr) var(--edge);
+  }
+  .views .view-tabs { justify-content: space-between; }
+  body[data-layout="code"] .views { display: none; }
 
   .view-toggle {
     position: fixed;
@@ -809,6 +876,14 @@ body[data-code-dot] .code-dot { display: inline-block; }
     box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent);
     font-size: 12px;
     font-weight: 600;
+  }
+
+  /* The tabs take its place, so it sits beside Fit. */
+  body[data-views] .pill .zoom-level {
+    position: static;
+    transform: none;
+    background: none;
+    box-shadow: none;
   }
 
   /* With Export in the Download menu, the bottom right holds only Fit, which the Code view does not need. */
@@ -854,6 +929,7 @@ body[data-code-dot] .code-dot { display: inline-block; }
   .view-toggle,
   .tools { bottom: 10px; }
   .pill .zoom-level { top: 62px; }
+  .views { top: 58px; }
   .source { top: 58px; bottom: 62px; }
   .cheatsheet { top: 58px; height: auto; }
   body[data-panel="syntax"] .source { visibility: hidden; }

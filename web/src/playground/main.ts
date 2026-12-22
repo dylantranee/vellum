@@ -1,4 +1,5 @@
 import "../shared/base.css";
+import "../shared/tabs.css";
 import "./style.css";
 import { Compartment } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
@@ -16,11 +17,14 @@ import { byId, required } from "../shared/dom.ts";
 import { playgroundTitle } from "../core/title.ts";
 import { percent, type Insets } from "../core/zoom.ts";
 import { INITIAL_VIEW, isDrawn, nextView, type Outcome, type ViewState } from "../core/viewstate.ts";
-import { shareHash, sourceFromHash } from "../core/share.ts";
+import { shareHash, sourceFromHash, viewFromHash } from "../core/share.ts";
 import { platformOf, shortcutFor, type Shortcut } from "../core/shortcuts.ts";
 import { keepsMenuOpen } from "../core/menuitems.ts";
 import { problemsLabel } from "../core/problems.ts";
+import { exportName, openKey, viewTabs } from "../core/views.ts";
 import { createProblemsHeader } from "./problems.ts";
+import { createViewTabs } from "./viewtabs.ts";
+import type { Drawing } from "../shared/api.ts";
 import { createFileTab } from "./filetab.ts";
 import { cursorLabel } from "../core/cursor.ts";
 
@@ -46,13 +50,11 @@ const onClick = (el: HTMLElement, fn: () => unknown): void => el.addEventListene
 let files: Files | undefined;
 let loop: CompileLoop | undefined;
 
-/** Exports are named after the file: mangahub.c4 gives mangahub.svg. */
-const baseName = (): string => (files?.name ?? "").replace(/\.[^.]*$/, "") || "diagram";
-
 const sheet = byId("sheet");
 const viewport = required(sheet, ".sheet-viewport");
 const topPill = required(document, ".top-pill");
 const toggle = byId("view-toggle");
+const tabsBar = byId("views");
 
 const layout = createLayout(body, toggle, () => {
   if (preview.svg) requestAnimationFrame(() => preview.fit());
@@ -62,8 +64,9 @@ const layout = createLayout(body, toggle, () => {
 function fitInsets(): Insets {
   if (!layout.phone.matches) return DESKTOP_INSETS;
   const area = viewport.getBoundingClientRect();
+  const above = tabsBar.hidden ? topPill : tabsBar;
   return {
-    top: topPill.getBoundingClientRect().bottom - area.top + PHONE_GAP,
+    top: above.getBoundingClientRect().bottom - area.top + PHONE_GAP,
     right: PHONE_SIDE,
     bottom: area.bottom - toggle.getBoundingClientRect().top + PHONE_GAP,
     left: PHONE_SIDE,
@@ -120,14 +123,55 @@ function show(outcome: Outcome): void {
 }
 for (const item of drawingItems) item.setAttribute("aria-disabled", "true");
 
+// The drawings of the last good compile, and the open one (core/views.ts).
+let drawings: Drawing[] = [];
+let open: Drawing | undefined;
+
+function openDrawing(key: string): void {
+  const next = drawings.find((drawing) => drawing.key === key);
+  if (!next) return;
+  if (next.key !== open?.key) preview.fitNext();
+  open = next;
+  const tabs = viewTabs(drawings, tabsBar.dataset.components ?? "");
+  body.toggleAttribute("data-views", tabs.length > 0);
+  viewTabsBar.show(tabs, key);
+  viewport.setAttribute("role", tabs.length ? "tabpanel" : "group");
+  if (viewTabsBar.selected && tabs.length) viewport.setAttribute("aria-labelledby", viewTabsBar.selected.id);
+  else viewport.removeAttribute("aria-labelledby");
+  preview.show(next.svg, isDrawn(next.summary));
+}
+
+const viewTabsBar = createViewTabs(tabsBar, viewport, (key) => {
+  if (key === open?.key) return;
+  openDrawing(key);
+  show({ kind: "switched", drawn: open !== undefined && isDrawn(open.summary) });
+});
+
+/** The drawing a shared link asked for, until its source compiles. */
+let linked: string | null | undefined;
+
+function showDrawings(next: Drawing[]): void {
+  const chosen = linked === undefined ? (open?.key ?? null) : linked;
+  linked = undefined;
+  drawings = next;
+  const key = openKey(next, chosen);
+  if (key !== null) openDrawing(key);
+}
+
+/** Exports are named as `vellum build` names them: mangahub-context-mangahub.svg, or shop.svg. */
+const baseName = (): string => exportName(files?.name ?? "", open?.key ?? "", drawings.length);
+
 createSplit(body, byId("divider"));
 
-// The bars a phone's syntax sheet covers leave the tab order while it is open.
+// The bars a phone's syntax sheet covers leave the tab order while it is open; it
+// reaches up to the tabs only when the phone is held sideways.
+const SHORT_QUERY = "(max-height: 499px)";
 const covered = [toggle, required(document, ".tools")];
 const cheatSheet = createCheatSheet(byId("cheatsheet"), byId("syntax"), (open) => {
   if (open) body.dataset.panel = "syntax";
   else delete body.dataset.panel;
   for (const el of covered) el.inert = open && layout.phone.matches;
+  tabsBar.inert = open && window.matchMedia(SHORT_QUERY).matches;
 });
 
 // Code lines wrap on phones; the compartment switches it when the window changes.
@@ -165,12 +209,12 @@ const compileLoop = createCompileLoop({
   view: editor,
   problems: byId("problems"),
   sheet,
-  onDrawing: (svg, summary) => preview.show(svg, isDrawn(summary)),
+  onDrawings: showDrawings,
   onSlow: createRenderMark(sheet, sheet.dataset.busy),
   onOutcome: (outcome) =>
     show(
       outcome.kind === "drawing"
-        ? { kind: "drawing", drawn: isDrawn(outcome.summary) }
+        ? { kind: "drawing", drawn: open !== undefined && isDrawn(open.summary) }
         : outcome.kind === "error"
           ? { kind: "error", count: outcome.errors.length }
           : outcome,
@@ -256,7 +300,7 @@ function showCopied(control: HTMLElement | null): void {
 }
 
 const shareUrl = async (): Promise<string> =>
-  `${location.origin}${location.pathname}${await shareHash(editor.state.doc.toString())}`;
+  `${location.origin}${location.pathname}${await shareHash(editor.state.doc.toString(), drawings.length > 1 ? open?.key : null)}`;
 
 const copiers = {
   share: { enabled: canCopyText, copy: () => copyText(shareUrl()) },
@@ -363,9 +407,11 @@ onClick(byId("retry"), compileLoop.now);
 // change, then leaves the address, so a reload keeps the edits made after it.
 async function openSharedLink(): Promise<boolean> {
   if (!new URLSearchParams(location.hash.slice(1)).has("s")) return false;
+  const view = viewFromHash(location.hash);
   const shared = await sourceFromHash(location.hash);
   history.replaceState(history.state, "", location.pathname + location.search);
   if (shared === null) return false;
+  linked = view;
   sourceFiles.replace(shared, SHARED_NAME);
   return true;
 }

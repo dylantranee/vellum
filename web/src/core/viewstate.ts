@@ -3,9 +3,10 @@
 
 export type ViewName = "drawing" | "error" | "offline" | "empty";
 
-/** What one compile ended in, reduced to what the view needs. */
+/** What one compile ended in, reduced to what the view needs, or another drawing opened. */
 export type Outcome =
   | { kind: "drawing"; drawn: boolean }
+  | { kind: "switched"; drawn: boolean }
   | { kind: "error"; count: number }
   | { kind: "offline" };
 
@@ -34,13 +35,24 @@ export const INITIAL_VIEW: ViewState = {
   announce: null,
 };
 
-/** The empty state: the drawing has no people, systems or containers. */
-export function isDrawn(summary: Readonly<Record<string, number>> | null): boolean {
-  if (!summary) return true;
-  return ["people", "systems", "containers"].some((key) => (summary[key] ?? 0) > 0);
+/** Not the empty state: the drawing has a person, system, container or component. */
+export function isDrawn(summary: Readonly<Record<string, number>>): boolean {
+  return ["people", "systems", "containers", "components"].some((key) => (summary[key] ?? 0) > 0);
 }
 
 export function nextView(state: ViewState, outcome: Outcome): ViewState {
+  if (outcome.kind === "switched") {
+    const { drawn } = outcome;
+    const stale = state.codeDot !== null;
+    return {
+      ...state,
+      view: stale ? state.view : drawn ? "drawing" : "empty",
+      hasDrawing: drawn,
+      exportEnabled: drawn,
+      drawingDimmed: stale && drawn,
+      announce: null,
+    };
+  }
   const errorCount = outcome.kind === "error" ? outcome.count : outcome.kind === "drawing" ? 0 : state.errorCount;
   const announce = errorCount !== state.errorCount ? errorCount : null;
   if (outcome.kind === "drawing") {

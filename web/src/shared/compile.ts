@@ -9,7 +9,7 @@ import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import {
   fetchJson,
   type CompileResponse,
-  type DiagramSummary,
+  type Drawing,
   type SourceError,
   type SourceNote,
   type SourceWarning,
@@ -30,7 +30,7 @@ function diagnosticRange(state: EditorState, e: SourceError | SourceNote): { fro
 
 /** What one compile ended in; the page maps it to its own state. */
 export type CompileOutcome =
-  | { kind: "drawing"; svg: string; summary: DiagramSummary | null; warnings: SourceWarning[] }
+  | { kind: "drawing"; drawings: Drawing[]; warnings: SourceWarning[] }
   | { kind: "error"; errors: SourceError[] }
   | { kind: "offline" };
 
@@ -39,7 +39,7 @@ export interface CompileLoopOptions {
   problems: HTMLElement;
   /** Gets the class "is-stale" while the drawing is out of date. */
   sheet: HTMLElement;
-  onDrawing: (svg: string, summary: DiagramSummary | null) => void;
+  onDrawings: (drawings: Drawing[]) => void;
   /** Runs after every compile that was not overtaken by a newer one. */
   onOutcome?: (outcome: CompileOutcome) => void;
   /** Turns the slow-render mark on and off (core/slowmark.ts). */
@@ -57,7 +57,7 @@ export function createCompileLoop({
   view,
   problems,
   sheet,
-  onDrawing,
+  onDrawings,
   onOutcome = () => {},
   onSlow = () => {},
 }: CompileLoopOptions): CompileLoop {
@@ -178,8 +178,8 @@ export function createCompileLoop({
     view.dispatch(setDiagnostics(view.state, []));
     listWarnings(data.warnings ?? []);
     sheet.classList.remove("is-stale");
-    onDrawing(data.svg, data.summary ?? null);
-    onOutcome({ kind: "drawing", svg: data.svg, summary: data.summary ?? null, warnings: data.warnings ?? [] });
+    onDrawings(data.drawings);
+    onOutcome({ kind: "drawing", drawings: data.drawings, warnings: data.warnings ?? [] });
   }
 
   return {
