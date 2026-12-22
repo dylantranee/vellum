@@ -148,3 +148,14 @@ def test_a_token_missing_at_the_end_of_a_line_is_reported_just_after_the_token_b
     broken, col, message
 ):
     assert _errors(f'{broken}\nperson b "B"\n') == [(1, col, message)]
+
+
+@pytest.mark.xfail(strict=True)
+@pytest.mark.parametrize(
+    "next_line",
+    ['person b "B"', 'container c "C"', 'system s "S"', 'a -> b "uses"'],
+)
+def test_a_theme_takes_its_kind_from_its_own_line_only(next_line):
+    assert _errors(f"theme\n{next_line}\n") == [
+        (1, 6, "expected person, container or system after 'theme'")
+    ]
