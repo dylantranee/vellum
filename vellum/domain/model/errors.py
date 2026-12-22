@@ -6,8 +6,6 @@ from vellum.domain.model.values import Axis, Color, ElementId
 
 
 class ModelError(Exception):
-    """Base class for C4 model invariant violations."""
-
     def __init__(self, message: str, element_ids: tuple[ElementId, ...]) -> None:
         super().__init__(message)
         self.element_ids = element_ids
@@ -15,7 +13,7 @@ class ModelError(Exception):
 
 class DuplicateElement(ModelError):
     def __init__(self, element_id: ElementId) -> None:
-        super().__init__(f"duplicate element id '{element_id}'", (element_id,))
+        super().__init__(f"'{element_id}' is already declared", (element_id,))
         self.element_id = element_id
 
 
@@ -30,12 +28,16 @@ class UnknownElement(ModelError):
 
 
 class SystemReference(ModelError):
-    """A system is a boundary, not a node: it cannot be related or placed against."""
+    """A system is a boundary, not a node: it cannot be related or placed against.
+    ``use`` says how it was referenced: "relate to", "relate from" or "place against"."""
 
-    def __init__(self, system_id: ElementId, referenced_by: ElementId) -> None:
+    def __init__(
+        self, system_id: ElementId, referenced_by: ElementId, use: str, has_containers: bool
+    ) -> None:
         super().__init__(
-            f"'{system_id}' is a system boundary; only persons and containers"
-            " can be related or used as a placement target",
+            f"{use} a container of '{system_id}', not the system"
+            if has_containers
+            else f"'{system_id}' has no containers to {use}",
             (referenced_by, system_id),
         )
         self.element_id = system_id
@@ -44,13 +46,13 @@ class SystemReference(ModelError):
 
 class SelfRelationship(ModelError):
     def __init__(self, element_id: ElementId) -> None:
-        super().__init__(f"element '{element_id}' cannot relate to itself", (element_id,))
+        super().__init__(f"'{element_id}' cannot relate to itself", (element_id,))
         self.element_id = element_id
 
 
 class PlacementCycle(ModelError):
     def __init__(self, path: tuple[ElementId, ...]) -> None:
-        joined = " -> ".join(str(p) for p in path)
+        joined = ", ".join(str(p) for p in path)
         super().__init__(f"placement cycle: {joined}", path)
         self.path = path
 
@@ -58,7 +60,7 @@ class PlacementCycle(ModelError):
 class ConflictingPlacement(ModelError):
     def __init__(self, element_id: ElementId, axis: Axis) -> None:
         super().__init__(
-            f"element '{element_id}' already has a placement on the {axis.value} axis",
+            f"'{element_id}' is already placed on the {axis.value} axis",
             (element_id,),
         )
         self.element_id = element_id
@@ -69,7 +71,7 @@ class UnknownTheme(ModelError):
     """A theme names an element kind that does not exist."""
 
     def __init__(self, kind: str) -> None:
-        super().__init__(f"unknown theme kind '{kind}'", ())
+        super().__init__(f"unknown kind '{kind}'; expected person, container or system", ())
         self.kind = kind
 
 

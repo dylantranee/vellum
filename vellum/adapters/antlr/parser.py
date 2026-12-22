@@ -2,16 +2,31 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 from antlr4 import CommonTokenStream, InputStream
 
-from vellum.adapters.antlr.diagnostics import snippet, suggest
+from vellum.adapters.antlr.diagnostics import either, snippet, suggest
 from vellum.adapters.antlr.errors import CollectingErrorListener
 from vellum.adapters.antlr.generated.VellumLexer import VellumLexer
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
+from vellum.adapters.antlr.recovery import (
+    StatementRecovery,
+    hide_foreign_comments,
+    mark_relationship_sources,
+    one_per_statement,
+)
+from vellum.adapters.antlr.misspelt import UnknownReference, blame_declarations
 from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES
 from vellum.application.dto import ParsedDiagram, SourceError, SourceSpan, DiagramError
 from vellum.domain.model.c4model import C4Model
-from vellum.domain.model.errors import InvalidColor, ModelError, UnknownElement
+from vellum.domain.model.errors import (
+    DuplicateElement,
+    InvalidColor,
+    ModelError,
+    UnknownElement,
+    UnknownTheme,
+)
 from vellum.domain.model.values import (
     Absolute,
     Aligned,
@@ -24,11 +39,15 @@ from vellum.domain.model.values import (
     Direction,
     Directional,
     ElementId,
+    ElementKind,
     Length,
     Name,
     Side,
     Technology,
 )
+
+# What the language calls an enum's values, where that differs from the attribute name.
+_CHOICE_WORDS = {Side: "side"}
 
 DEFAULT_GAP = 100.0
 MAX_GAP = 10000.0
@@ -79,6 +98,11 @@ def _axis_placement(relation) -> AxisPlacement:
     return Aligned(Alignment(relation.alignment().getText()), target)
 
 
+def _ensure_kind(kind: str) -> None:
+    if kind not in {k.value for k in ElementKind}:
+        raise UnknownTheme(kind)
+
+
 class _Translator:
     """Language -> Model: walks the parse tree and builds the aggregate."""
 
@@ -86,7 +110,12 @@ class _Translator:
         self.source = source
         self.model = C4Model()
         self.spans: dict[ElementId, SourceSpan] = {}
+        self.relationship_spans: list[SourceSpan] = []
         self.errors: list[DiagramError] = []
+        self.unknown: list[UnknownReference] = []
+        self.references: Counter[str] = Counter()
+        self.failed: set[int] = set()
+        self.failed_ids: set[str] = set()
 
     def run(self, step, token, locate=None) -> bool:
         """Apply one translation step. A model error is reported at the token
@@ -94,12 +123,24 @@ class _Translator:
         try:
             step()
         except ModelError as error:
+            if isinstance(error, UnknownElement) and error.element_id.value in self.failed_ids:
+                return False
             if locate is not None:
                 token = locate(error) or token
-            suggestion = None
+            suggestion = suggestion_line = None
             if isinstance(error, UnknownElement):
                 suggestion = suggest(error.element_id.value, self._declared_ids())
-            self.errors.append(self.error(str(error), token, suggestion))
+                if suggestion is not None:
+                    suggestion_line = self.spans[ElementId(suggestion)].line
+            elif isinstance(error, UnknownTheme):
+                suggestion = suggest(error.kind, [k.value for k in ElementKind])
+            message = str(error)
+            if isinstance(error, DuplicateElement):
+                message = f"{message} on line {self.spans[error.element_id].line}"
+            reported = self.error(message, token, suggestion, suggestion_line)
+            self.errors.append(reported)
+            if isinstance(error, UnknownElement):
+                self.unknown.append(UnknownReference(error.element_id.value, reported))
             return False
         return True
 
@@ -111,22 +152,21 @@ class _Translator:
         seen: set[str] = set()
         for attribute in _attribute_contexts(decl):
             name = attribute.ID().getText()
-            if name in seen:
-                self.errors.append(
-                    self.error(f"duplicate attribute '{name}'", attribute.ID().getSymbol())
-                )
-                ok = False
-            seen.add(name)
             if name not in allowed:
                 self.errors.append(
                     self.error(
-                        f"unknown attribute '{name}' for a {kind};"
-                        f" expected one of {', '.join(allowed)}",
+                        f"a {kind} has no '{name}'; expected {either(allowed)}",
                         attribute.ID().getSymbol(),
                         suggest(name, allowed),
                     )
                 )
                 ok = False
+            elif name in seen:
+                self.errors.append(
+                    self.error(f"duplicate attribute '{name}'", attribute.ID().getSymbol())
+                )
+                ok = False
+            seen.add(name)
         return ok
 
     def valid_choices(self, decl) -> bool:
@@ -141,8 +181,8 @@ class _Translator:
                 token = attribute.value().start
                 self.errors.append(
                     self.error(
-                        f"unknown {attribute.ID().getText()} '{value}';"
-                        f" expected one of {', '.join(allowed)}",
+                        f"unknown {_CHOICE_WORDS.get(enum, attribute.ID().getText())} '{value}';"
+                        f" expected {either(allowed)}",
                         token,
                         suggest(value, allowed),
                     )
@@ -150,10 +190,19 @@ class _Translator:
                 ok = False
         return ok
 
-    def error(self, message: str, token, suggestion: str | None = None) -> DiagramError:
+    def error(
+        self, message: str, token, suggestion: str | None = None, suggestion_line: int | None = None
+    ) -> DiagramError:
         line, col = token.line, token.column + 1
+        length = len(token.text)
         return DiagramError(
-            message, line, col, snippet(self.source, line, col, len(token.text)), suggestion
+            message,
+            line,
+            col,
+            snippet(self.source, line, col, length),
+            suggestion,
+            length,
+            suggestion_line,
         )
 
     def _declared_ids(self) -> list[str]:
@@ -169,6 +218,7 @@ class _Translator:
         else:
             step = lambda: self._container(decl, system)  # noqa: E731
         if not (self.valid_attributes(decl) and self.valid_choices(decl)):
+            self._failed(decl)
             return
         values = _value_tokens(decl)
 
@@ -179,9 +229,16 @@ class _Translator:
             self.spans[ElementId(token.text)] = SourceSpan(
                 token.line, token.column, len(token.text)
             )
+        else:
+            self._failed(decl)
+
+    def _failed(self, decl) -> None:
+        self.failed.add(id(decl))
+        if decl.ID().getText() not in self._declared_ids():
+            self.failed_ids.add(decl.ID().getText())
 
     def place(self, decl) -> None:
-        if isinstance(decl, VellumParser.SystemDeclContext):
+        if isinstance(decl, VellumParser.SystemDeclContext) or id(decl) in self.failed:
             return
         element_id = ElementId(decl.ID().getText())
         for prop in decl.property_():
@@ -197,6 +254,7 @@ class _Translator:
                 )
                 continue
             relation = placement.relation()
+            self.references[relation.ID().getText()] += 1
             axis_placement = _axis_placement(relation)
             gap = relation.gap()
             if gap is not None and float(gap.NUMBER().getText()) > MAX_GAP:
@@ -209,8 +267,8 @@ class _Translator:
                 keyword = (relation.direction() or relation.alignment()).getText()
                 self.errors.append(
                     self.error(
-                        f"'{keyword}' places on the {axis_placement.axis.value} axis,"
-                        f" not after '{prefix.getText()}'",
+                        f"'{keyword}' places on the {axis_placement.axis.value} axis;"
+                        f" use '{axis_placement.axis.value}:'",
                         prefix.getSymbol(),
                     )
                 )
@@ -223,16 +281,29 @@ class _Translator:
     def theme(self, decl) -> None:
         if not self.valid_attributes(decl):
             return
+        kind = decl.themeKind().kind
         color = _attributes(decl).get("color")
         if color is not None:
-            self.run(lambda: self.model.define_theme(decl.kind.text, Color(color)), decl.kind)
+            self.run(
+                lambda: self.model.define_theme(kind.text, Color(color)),
+                kind,
+                lambda error: _value_tokens(decl)["color"] if isinstance(error, InvalidColor) else None,
+            )
+        else:
+            self.run(lambda: _ensure_kind(kind.text), kind)
 
     def relate(self, decl) -> None:
-        if not (self.valid_attributes(decl) and self.valid_choices(decl)):
+        source, target = decl.source, decl.target
+        self.references.update((source.text, target.text))
+        known = [
+            self.run(lambda end=end: self.model.element(ElementId(end.text)), end)
+            for end in (source, target)
+        ]
+        valid = self.valid_attributes(decl) and self.valid_choices(decl)
+        if not (all(known) and valid):
             return
         attrs = _attributes(decl)
-        source, target = decl.source, decl.target
-        self.run(
+        related = self.run(
             lambda: self.model.relate(
                 ElementId(source.text),
                 ElementId(target.text),
@@ -247,6 +318,10 @@ class _Translator:
                 getattr(getattr(error, "element_id", None), "value", None)
             ),
         )
+        if related:
+            end = target.column + len(target.text) if target.line == source.line else None
+            length = end - source.column if end is not None else len(source.text)
+            self.relationship_spans.append(SourceSpan(source.line, source.column, length))
 
     def _named(self, decl) -> tuple[ElementId, Name, dict[str, str]]:
         return (
@@ -302,16 +377,22 @@ def _declarations(tree) -> list[tuple[object, ElementId | None]]:
 
 class AntlrModelSourceParser:
     def parse(self, source: str) -> ParsedDiagram:
+        lexer_listener = CollectingErrorListener(source)
         listener = CollectingErrorListener(source)
         lexer = VellumLexer(InputStream(source))
         lexer.removeErrorListeners()
-        lexer.addErrorListener(listener)
-        parser = VellumParser(CommonTokenStream(lexer))
+        lexer.addErrorListener(lexer_listener)
+        stream = CommonTokenStream(lexer)
+        stream.fill()
+        parser = VellumParser(stream)
         parser.removeErrorListeners()
         parser.addErrorListener(listener)
+        lexer_errors, comments = hide_foreign_comments(source, lexer_listener.errors, stream)
+        mark_relationship_sources(stream)
+        parser._errHandler = StatementRecovery(lexer_errors)
         tree = parser.diagram()
-        if listener.errors:
-            raise SourceError(tuple(listener.errors[:1]))  # later ones cascade
+        if lexer_errors or listener.errors:
+            raise SourceError(tuple(one_per_statement(lexer_errors, listener.errors, stream, comments)))
 
         translator = _Translator(source)
         for statement in tree.statement():
@@ -326,5 +407,14 @@ class AntlrModelSourceParser:
             if statement.relationshipDecl() is not None:
                 translator.relate(statement.relationshipDecl())
         if translator.errors:
-            raise SourceError(tuple(translator.errors))
-        return ParsedDiagram(translator.model, translator.spans, source)
+            errors, notes = blame_declarations(
+                translator.errors,
+                translator.unknown,
+                {id.value: span for id, span in translator.spans.items()},
+                translator.references,
+                source,
+            )
+            raise SourceError(tuple(errors), tuple(notes))
+        return ParsedDiagram(
+            translator.model, translator.spans, source, tuple(translator.relationship_spans)
+        )

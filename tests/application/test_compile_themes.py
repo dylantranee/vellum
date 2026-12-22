@@ -58,10 +58,11 @@ def test_unknown_theme_kind_is_an_error_at_the_kind(compile_diagram):
     assert "database" in error.message
 
 
-def test_invalid_theme_color_is_an_error(compile_diagram):
+def test_invalid_theme_color_is_an_error_at_the_colour(compile_diagram):
     result = compile_diagram.execute("theme person color=#12345\n")
 
     assert result.svg is None
     [error] = result.errors
-    assert error.line == 1
+    # 'theme person color=' is 19 characters: the colour starts at column 20.
+    assert (error.line, error.col) == (1, 20)
     assert "#12345" in error.message

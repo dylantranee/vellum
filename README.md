@@ -8,8 +8,8 @@ orthogonal dashed arrows with labels.
 
 It is written in Python with an ANTLR 4 grammar, following Domain-Driven Design
 with a ports-and-adapters (hexagonal) architecture, and was built test-first.
-There are two front ends: a CLI that writes `.svg` files, and a FastAPI playground
-with a live preview.
+There are two front ends: a CLI that writes `.svg` files, and a FastAPI site
+with a landing page, docs and a playground with a live preview.
 
 ![MangaHub reference](docs/reference/mangahub.png)
 
@@ -23,15 +23,19 @@ because the generated code is committed.
 ```sh
 python -m venv .venv
 .venv/bin/pip install -e '.[dev]'
+.venv/bin/vellum serve
 ```
 
-This installs the `vellum` command into `.venv/bin`.
+This installs the `vellum` command into `.venv/bin` and serves the site at
+http://localhost:5050, with the playground at http://localhost:5050/playground.
 
 Development tasks:
 
 ```sh
 make test        # pytest
 make lint-arch   # import-linter: layer and independence contracts
+make web-build   # bundle the frontend (see "Web development")
+make web-test    # node --test on the pure TypeScript modules in web/src/core/
 make gen         # regenerate the Python parser and the JS lexer from Vellum.g4 (needs Java)
 ```
 
@@ -41,7 +45,7 @@ make gen         # regenerate the Python parser and the JS lexer from Vellum.g4 
 vellum build examples/mangahub.c4 -o mangahub.svg   # write an SVG file
 vellum build examples/mangahub.c4 > mangahub.svg    # or write to stdout
 vellum check examples/mangahub.c4                   # validate without writing SVG
-vellum serve --port 5050 --host 127.0.0.1           # start the playground
+vellum serve --port 5050 --host 127.0.0.1           # serve the site
 ```
 
 `python -m vellum ...` works the same way.
@@ -54,24 +58,39 @@ suggestion:
 bad.c4:2:28: error: unknown element 'redaer'
 person admin "Admin" below redaer
                            ^^^^^^
-  did you mean 'reader'?
+  did you mean 'reader' (line 1)?
+bad.c4:1:8: note: 1 reference uses 'redaer'
 ```
 
-Warnings (for example, a route that has to cross a node) are printed as
-`file: warning: ...` and do not stop the build.
+Notes follow the errors as `file:line:col: note: message`: the place an error
+concerns, such as the declaration a misspelt name is close to.
+
+Warnings (for example, an arrow that has to cross an element) are printed as
+`file:line:col: warning: message` at the relationship they concern, with its
+source line, and do not stop the build.
 
 Exit codes: `0` success (warnings allowed), `1` errors in the source, `2` the
 file could not be read.
 
-## Playground
+## Web
 
-`vellum serve` starts a local web page with an editor on the left and the rendered
-diagram on the right. It is preloaded with the MangaHub example. The preview
-updates 300 ms after you stop typing. Errors and warnings are listed under the
-editor with their snippets and suggestions, and clicking an error moves the
-cursor to its line and column.
+`vellum serve` serves these pages:
 
-The page talks to these endpoints, which you can also call directly:
+| Route | Page |
+|---|---|
+| `/` | landing page |
+| `/playground` | editor beside the live drawing, preloaded with MangaHub |
+| `/docs` | the language reference, rendered from [`docs/language.md`](docs/language.md) |
+| any other path | 404 page; an unhandled error serves a static 500 page |
+
+In the playground the drawing updates 300 ms after you stop typing. Errors are
+underlined in the editor and listed with their suggestions; clicking one moves
+the cursor to it. Share copies a link with the source compressed into its
+`#s=` fragment, so nothing is stored on the server. How every page looks and
+behaves, including the keyboard shortcuts, is in
+[`docs/design.md`](docs/design.md).
+
+The pages talk to these endpoints, which you can also call directly:
 
 ```
 GET  /example  200 {"source": "..."}
@@ -81,23 +100,35 @@ POST /compile  {"source": "..."}
      "summary": {"people", "systems", "containers", "relationships"}}
 422 {"errors": [{"message", "line", "col", "snippet", "suggestion"}]}
 400 for a body without a "source" string
+413 for a source over 200 KB
 ```
 
-## Playground development
+## Web development
 
-The playground's frontend lives in `web/`: TypeScript modules (`strict`), CodeMirror 6
-and a stylesheet, type-checked by `tsc` and bundled by esbuild. The bundle is not
-committed. Build it once after checking out, and again after changing anything in
+The frontend lives in `web/src/`: one entry per page (`landing/`, `playground/`,
+`docs/`), modules shared by the landing hero and the playground (`shared/`),
+pure modules without DOM (`core/`), and `tokens.css`, the only place colours
+are defined. It is TypeScript (`strict`) with CodeMirror 6, type-checked by `tsc`
+and bundled by esbuild; there is no UI framework. Pages are Jinja2 templates in
+`vellum/adapters/web/templates/`. The bundle is not committed. Build it once after checking out, and again after changing anything in
 `web/src/`:
 
 ```sh
-make web-build   # npm ci, tsc --noEmit and esbuild, into vellum/adapters/web/static/dist/ (needs Node)
+make web-build   # npm ci, tsc --noEmit and esbuild (web/scripts/build.ts), into vellum/adapters/web/static/dist/ (needs Node)
+make web-test    # unit tests in web/test/ (needs Node 24 for type stripping)
 ```
 
-`web/src/api.ts` types the JSON of `/example`, `/language` and `/compile`; keep it
+The build names each file by a hash of its content and writes
+`dist/manifest.json`, mapping `landing/main.js` and the like to those names. Templates
+link the bundles through `{{ asset('landing/main.js') }}`, never a `/static/dist/` path.
+The server re-reads the manifest when a rebuild changes it, sends hashed files
+`Cache-Control: public, max-age=31536000, immutable` and pages and other static
+files `no-cache`, so a plain reload picks up a rebuild.
+
+`web/src/shared/api.ts` types the JSON of `/example`, `/language` and `/compile`; keep it
 in step with the FastAPI adapter.
 
-Without the bundle, the page tells you to run `make web-build`. The highlighter
+Without the bundle, the playground tells you to run `make web-build`. The highlighter
 uses the JavaScript lexer that `make gen` writes to `web/src/generated/` (typed by
 `web/src/generated.d.ts`), so a grammar change reaches the editor after `make gen`
 and `make web-build`.
@@ -132,7 +163,7 @@ vellum build examples/mangahub.c4 -o mangahub.svg
 
 ## Docker
 
-The image builds the playground frontend and serves it on port 5050:
+The image builds the frontend and serves the site on port 5050:
 
 ```sh
 docker build -t vellum .
@@ -152,7 +183,7 @@ vellum/adapters/antlr   grammar, generated parser, Language -> Model translator,
 vellum/adapters/svg     SVG renderer (frozen contract: docs/svg-contract.md)
 vellum/adapters/text    estimated text measurement
 vellum/adapters/cli     vellum build / check / serve
-vellum/adapters/web     FastAPI playground
+vellum/adapters/web     FastAPI pages (Jinja2 templates) and JSON API
 vellum/bootstrap.py     composition root
 ```
 

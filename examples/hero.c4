@@ -1,0 +1,14 @@
+person reader "Reader"
+
+system mangahub "MangaHub" {
+  container tui "TUI client"
+      shape=browser right-of reader gap=200
+  container backend "Backend"
+      shape=terminal right-of tui gap=200
+  container db "backend.db"
+      shape=database below backend gap=80
+}
+
+reader  -> tui     "Uses"
+tui     -> backend "Calls the API"
+backend -> db      "Reads and writes"

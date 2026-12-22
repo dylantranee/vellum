@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-page="server-error">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server error - Vellum</title>
+<meta name="description" content="Write C4 container diagrams as text. Vellum sizes the boxes and routes the arrows.">
+<meta property="og:title" content="Server error - Vellum">
+<meta property="og:description" content="Write C4 container diagrams as text. Vellum sizes the boxes and routes the arrows.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='40 26 160 188'%3E%3Cpath d='M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z' fill='%23FFFFFF' stroke='%2310263D' stroke-width='12' stroke-linejoin='round'/%3E%3Cpath d='M150 36 V60 Q150 70 160 70 H184' fill='%23CFE4FB' stroke='%2310263D' stroke-width='12' stroke-linejoin='round'/%3E%3Ccircle cx='102' cy='118' r='15' fill='%2310263D'/%3E%3Ccircle cx='140' cy='118' r='15' fill='%2310263D'/%3E%3C/svg%3E">
+<style>
+  /* Fully static on purpose: inline CSS and SVG, system fonts, no requests, so it renders
+     while the server is failing. Colours are copies of web/src/tokens.css. */
+  :root {
+    --ground: #E2EDF8; --panel: #FFFFFFEB; --white: #FFFFFF; --hover: #E6EAEE;
+    --ink: #10263D; --ink-secondary: #2A4058; --muted: #4B6580; --primary: #1F2933;
+    --glow-blue: #CFE4FB; --glow-violet: #E4DDF8;
+    --shadow-pill: 0 1px 2px #0A2A4A1F, 0 4px 16px #0A2A4A14;
+    --font-ui: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 400 15px/1.6 var(--font-ui); }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+  .site-nav { position: absolute; top: 16px; left: 16px; display: flex; align-items: center; gap: 2px; padding: 4px; background: var(--panel); border-radius: 999px; box-shadow: var(--shadow-pill); }
+  .site-nav a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 999px; color: var(--ink); font-size: 13px; font-weight: 500; text-decoration: none; }
+  .site-nav a:hover { background: var(--hover); }
+  .site-nav .wordmark { gap: 7px; margin: 0 6px; padding: 0 6px; font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+  .site-nav .github { justify-content: center; width: 34px; padding: 0; }
+
+  .vel-sheet { fill: var(--white); stroke: var(--ink); stroke-linejoin: round; }
+  .vel-corner { fill: var(--glow-blue); stroke: var(--ink); stroke-linejoin: round; }
+  .oops-vel .vel-corner { fill: var(--glow-violet); }
+  .vel-eye { fill: var(--ink); }
+  .vel-glint { fill: var(--white); }
+  .vel-shadow { fill: var(--ink); opacity: 0.12; }
+  .vel-line { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+
+  .oops { display: flex; align-items: center; justify-content: center; gap: 64px; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding: 90px 24px; }
+  .oops-vel { flex: none; overflow: visible; animation: vel-float 3.6s ease-in-out infinite alternate; }
+  .vel-eyes { transform-box: fill-box; transform-origin: center; animation: vel-blink 5s infinite; }
+  .oops-code { margin: 0; color: var(--muted); font: 600 15px/1.6 var(--font-mono); }
+  h1 { margin: 10px 0 0; font-size: 44px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap; }
+  .oops-text > p:not(.oops-code) { max-width: 46ch; margin: 14px 0 0; color: var(--ink-secondary); font-size: 17px; line-height: 1.6; }
+  button { display: inline-flex; align-items: center; justify-content: center; margin-top: 28px; padding: 11px 18px; border: 0; border-radius: 999px; background: var(--primary); color: var(--white); font: 500 14px/18px var(--font-ui); cursor: pointer; }
+
+  @keyframes vel-float { to { transform: translateY(-10px) rotate(2deg); } }
+  @keyframes vel-blink { 0%, 92%, 100% { transform: none; } 95% { transform: scaleY(0.1); } }
+  @media (prefers-reduced-motion: reduce) { .oops-vel, .vel-eyes { animation: none; } }
+
+  @media (max-width: 1000px) { .oops { gap: 32px; } .oops-vel { width: 220px; height: 220px; } h1 { font-size: 36px; } }
+  @media (max-width: 599px) {
+    .site-nav { top: 12px; left: 12px; }
+    .oops { flex-direction: column; gap: 20px; padding: 96px 24px 40px; text-align: center; }
+    .oops-vel { width: 200px; height: 200px; }
+    .oops-text { width: 100%; }
+    h1 { font-size: 30px; white-space: normal; }
+    .oops-text > p:not(.oops-code) { margin-inline: auto; font-size: 16px; }
+    button { display: flex; width: 100%; padding: 14px 18px; font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site">
+  <a class="wordmark" href="/" aria-label="Vellum home"><svg viewBox="40 30 160 180" width="20" height="20" aria-hidden="true" focusable="false"><path class="vel-sheet" d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" stroke-width="12"/><path class="vel-corner" d="M150 36 V60 Q150 70 160 70 H184" stroke-width="12"/><circle class="vel-eye" cx="102" cy="118" r="15"/><circle class="vel-eye" cx="140" cy="118" r="15"/></svg><span>Vellum</span></a>
+  <a href="/playground">Playground</a>
+  <a href="/docs">Docs</a>
+  <a class="github" href="https://github.com/dylantranee/vellum" aria-label="Vellum on GitHub" title="Vellum on GitHub"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+</nav>
+<main class="oops">
+  <svg class="oops-vel" viewBox="0 0 240 240" width="300" height="300" role="img" aria-label="Vel, the Vellum mascot, torn across the middle and worried"><ellipse class="vel-shadow" cx="122" cy="222" rx="62" ry="8"/><path class="vel-sheet" d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" stroke-width="4"/><path class="vel-corner" d="M150 36 V60 Q150 70 160 70 H184" stroke-width="4"/><path class="vel-line" d="M60 160 L80 150 L96 166 L114 150 L132 166 L150 150 L168 164 L184 156" stroke-width="4"/><g class="vel-eyes"><circle class="vel-eye" cx="102" cy="112" r="8"/><circle class="vel-eye" cx="140" cy="112" r="8"/><circle class="vel-glint" cx="104.5" cy="109.5" r="2.6"/><circle class="vel-glint" cx="142.5" cy="109.5" r="2.6"/></g><path class="vel-line" d="M90 92 Q98 98 110 98" stroke-width="3.5"/><path class="vel-line" d="M132 98 Q144 98 152 92" stroke-width="3.5"/><path class="vel-line" d="M110 138 Q121 130 132 138" stroke-width="4"/></svg>
+  <div class="oops-text">
+    <p class="oops-code">500</p>
+    <h1>The server hit an error</h1>
+    <p>Your source is saved in this browser. Reload to try again.</p>
+    <button type="button" onclick="location.reload()">Reload</button>
+  </div>
+</main>
+</body>
+</html>

@@ -1,5 +1,3 @@
-"""Data transfer objects crossing the application boundary."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -24,19 +22,45 @@ class DiagramError:
     col: int
     snippet: str = ""
     suggestion: str | None = None
+    length: int | None = None
+    suggestion_line: int | None = None
+    hint: str | None = None
+    """Shown instead of "did you mean", when the fix is not a near miss."""
+
+
+@dataclass(frozen=True)
+class DiagramNote:
+    """Context for an error, at a token it concerns: not a problem of its own."""
+
+    message: str
+    line: int
+    col: int
+    length: int | None = None
+
+
+@dataclass(frozen=True)
+class DiagramWarning:
+    """A problem that does not stop the drawing, at the relationship it concerns."""
+
+    message: str
+    line: int
+    col: int
+    length: int | None = None
+    snippet: str = ""
 
 
 @dataclass(frozen=True)
 class ParsedDiagram:
+    """``relationship_spans`` follows ``model.relationships``."""
+
     model: C4Model
     spans: dict[ElementId, SourceSpan] = field(default_factory=dict)
     source: str = ""
+    relationship_spans: tuple[SourceSpan, ...] = ()
 
 
 @dataclass(frozen=True)
 class DiagramSummary:
-    """How many of each model element a compiled diagram holds."""
-
     people: int
     systems: int
     containers: int
@@ -57,9 +81,10 @@ class CompileResult:
     """``svg`` and ``summary`` are None when ``errors`` is non-empty."""
 
     svg: str | None
-    warnings: tuple[str, ...] = ()
+    warnings: tuple[DiagramWarning, ...] = ()
     errors: tuple[DiagramError, ...] = ()
     summary: DiagramSummary | None = None
+    notes: tuple[DiagramNote, ...] = ()
 
     @property
     def ok(self) -> bool:
@@ -70,15 +95,19 @@ class SourceError(Exception):
     """Raised by ``ModelSourceParser.parse`` for syntax or model errors, already
     mapped to source positions."""
 
-    def __init__(self, errors: tuple[DiagramError, ...]) -> None:
+    def __init__(
+        self, errors: tuple[DiagramError, ...], notes: tuple[DiagramNote, ...] = ()
+    ) -> None:
         super().__init__("; ".join(f"{e.line}:{e.col} {e.message}" for e in errors))
         self.errors = errors
+        self.notes = notes
 
 
 @dataclass(frozen=True)
 class CheckResult:
-    warnings: tuple[str, ...] = ()
+    warnings: tuple[DiagramWarning, ...] = ()
     errors: tuple[DiagramError, ...] = ()
+    notes: tuple[DiagramNote, ...] = ()
 
     @property
     def ok(self) -> bool:
@@ -87,10 +116,12 @@ class CheckResult:
 
 @dataclass(frozen=True)
 class AttributeReference:
-    """An attribute name and, for an enum-valued one, its allowed values."""
+    """An attribute name and, for an enum-valued one, its allowed values; for a
+    free-form one, an example value as it is written in source."""
 
     name: str
     choices: tuple[str, ...] | None = None
+    example: str | None = None
 
 
 @dataclass(frozen=True)
@@ -99,6 +130,20 @@ class PlacementReference:
     alignments: tuple[str, ...]
     gap: str
     axes: tuple[str, ...]
+    gap_example: str | None = None
+    axis_examples: tuple[str, ...] | None = None
+    statements: tuple[str, ...] = ()
+    """The statement keywords that take placement."""
+
+
+@dataclass(frozen=True)
+class BlockReference:
+    """The statements that hold others between ``open`` and ``close``, mapped
+    to the statement keywords allowed inside."""
+
+    open: str
+    close: str
+    holds: dict[str, tuple[str, ...]]
 
 
 @dataclass(frozen=True)
@@ -114,3 +159,4 @@ class LanguageReference:
     placement: PlacementReference
     relationship_arrow: str
     theme_targets: tuple[str, ...]
+    blocks: BlockReference | None = None

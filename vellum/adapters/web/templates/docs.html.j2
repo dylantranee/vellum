@@ -1,0 +1,22 @@
+{#- Context: docs, a DocsPage(html, contents: [(id, title)]) rendered once from
+    docs/language.md by vellum/adapters/web/docs.py. docs/main.ts fills in the
+    current section. -#}
+{% extends "base.html.j2" %}
+{% block title %}Docs - Vellum{% endblock %}
+{% block assets %}
+<link rel="stylesheet" href="{{ asset('docs/main.css') }}">
+<script type="module" src="{{ asset('docs/main.js') }}"></script>
+{% endblock %}
+{% block main %}
+<div class="docs">
+  <nav class="contents" aria-label="Contents">
+    {%- for id, title in docs.contents %}
+    <a href="#{{ id }}">{{ title }}</a>
+    {%- endfor %}
+  </nav>
+  <main class="reference">
+    <h1>Language reference</h1>
+    {{ docs.html }}
+  </main>
+</div>
+{% endblock %}

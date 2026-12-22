@@ -1,5 +1,3 @@
-"""Entities of the C4 model."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

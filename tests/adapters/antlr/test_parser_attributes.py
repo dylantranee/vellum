@@ -18,7 +18,7 @@ def test_misspelled_attribute_is_reported_at_its_name_with_a_suggestion():
 
     # 'person a "A" ' is 13 characters, so 'dsc' starts at column 14.
     assert (error.line, error.col) == (1, 14)
-    assert "unknown attribute 'dsc'" in error.message
+    assert error.message == "a person has no 'dsc'; expected desc or color"
     assert error.suggestion == "desc"
     assert error.snippet == 'person a "A" dsc="hello"\n' + " " * 13 + "^^^"
 
@@ -29,3 +29,14 @@ def test_repeated_attribute_is_reported_at_its_second_name():
     # 'person a "A" desc="a" ' is 22 characters: the second 'desc' is at column 23.
     assert (error.line, error.col) == (1, 23)
     assert "duplicate attribute 'desc'" in error.message
+
+
+def test_a_repeated_unknown_attribute_gets_one_error_per_name_not_two():
+    with pytest.raises(SourceError) as caught:
+        AntlrModelSourceParser().parse('person a "A" colr=#fff colr=#000\n')
+
+    # 'person a "A" ' is 13 characters and 'person a "A" colr=#fff ' is 23.
+    assert [(e.line, e.col, e.message.split(";")[0]) for e in caught.value.errors] == [
+        (1, 14, "a person has no 'colr'"),
+        (1, 24, "a person has no 'colr'"),
+    ]

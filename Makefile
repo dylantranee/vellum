@@ -3,7 +3,7 @@ ANTLR_VERSION := 4.13.2
 GRAMMAR_DIR := vellum/adapters/antlr
 WEB_GENERATED := $(CURDIR)/web/src/generated
 
-.PHONY: gen test lint-arch web-build
+.PHONY: gen test lint-arch web-build web-test
 
 # Python parser for the compiler, JavaScript lexer for the playground's highlighter.
 gen:
@@ -17,6 +17,12 @@ test:
 lint-arch:
 	$(VENV)/lint-imports
 
-# Bundle the playground frontend (CodeMirror, fonts, styles) into the web adapter's static/dist/.
+# Bundle the frontend (landing, playground and docs entries, CodeMirror, fonts, styles)
+# into the web adapter's static/dist/.
 web-build:
 	cd web && npm ci && npm run build
+
+# Unit tests of the pure TypeScript modules (Node's type stripping).
+# The glob is quoted for node, since a bare directory argument fails on Node 24.
+web-test:
+	cd web && node --test 'test/**/*.test.ts'

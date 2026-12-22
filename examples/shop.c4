@@ -1,0 +1,15 @@
+// Shop: one person and three containers in a row, then down.
+person customer "Customer" desc="Browses and orders."
+
+system shop "Shop" {
+  container web "Web app" tech="TypeScript" shape=browser
+      desc="Shows products and the cart." right-of customer gap=180
+  container api "API" tech="Python"
+      desc="Takes and tracks orders." right-of web gap=180
+  container db "Orders" tech="PostgreSQL" shape=database
+      desc="Stores orders." below api gap=80
+}
+
+customer -> web "Shops in"
+web      -> api "Calls" tech="HTTPS"
+api      -> db  "Reads and writes" tech="SQL"

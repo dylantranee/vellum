@@ -1,0 +1,19 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node"
+    ],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ]
+  },
+  "include": [
+    "./**/*.ts",
+    "../src/core/**/*.ts",
+    "../scripts/**/*.ts",
+    "../src/generated.d.ts"
+  ]
+}

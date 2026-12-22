@@ -48,3 +48,6 @@ def body_top(shape: str) -> float:
 
 # An edge label's white background extends this far around its text block.
 LABEL_PADDING = 4.0
+
+# A system's label sits this far inside its boundary's bottom-left corner.
+BOUNDARY_LABEL_INSET = 20.0

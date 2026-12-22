@@ -67,3 +67,20 @@ def test_every_syntax_error_carries_a_snippet():
     error = _error('person reader "Reader"\nperson admin Admin\n')
 
     assert error.snippet == "person admin Admin\n" + " " * 13 + "^^^^^"
+
+
+@pytest.mark.parametrize(
+    "source, length",
+    [
+        ('person a "A" colr=#fff\n', len("colr")),
+        ('person a "A" color=#zzzz\n', len("#zzzz")),
+        ('container c "C" shape=terminl\n', len("terminl")),
+        ('person reader "Reader"\nperson admin "Admin" below reder\n', len("reder")),
+        ('persn admin "Admin"\n', len("persn")),
+        ('person reader "Reader"\nperson admin Admin\n', len("Admin")),
+        ("person a\nperson b \"B\"\n", 1),
+        ("person a", 1),
+    ],
+)
+def test_every_error_carries_the_length_of_the_token_it_concerns(source, length):
+    assert _error(source).length == length

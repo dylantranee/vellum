@@ -1,25 +1,16 @@
-"""Smoke test of the FastAPI playground with the real use case wired in."""
+"""Smoke test of the FastAPI JSON API with the real use case wired in
+(``client`` comes from conftest.py)."""
 
+import json
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
-
-from vellum.adapters.antlr.catalog import AntlrLanguageCatalog
-from vellum.adapters.web.app import create_app
-from vellum.bootstrap import build_compile_diagram
 
 SOURCE = (Path(__file__).parents[3] / "examples" / "mangahub.c4").read_text(encoding="utf-8")
 
 
-@pytest.fixture(scope="module")
-def client():
-    app = create_app(build_compile_diagram(), SOURCE, AntlrLanguageCatalog().describe())
-    return TestClient(app)
-
-
-def test_index_is_html(client):
-    response = client.get("/")
+def test_the_playground_is_html(client):
+    response = client.get("/playground")
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
@@ -39,14 +30,49 @@ def test_mangahub_compiles_to_svg_with_a_summary(client):
     assert body["summary"] == {"people": 2, "systems": 1, "containers": 7, "relationships": 8}
 
 
+def test_a_warning_carries_the_position_of_its_relationship(client):
+    source = 'person a "A" x: 0 y: 0\nperson b "B" x: 300 y: 0\nperson c "C" x: 600 y: 0\na -> c "x"\n'
+
+    warning = client.post("/compile", json={"source": source}).json()["warnings"][0]
+
+    assert warning == {
+        "message": "arrow a -> c crosses b",
+        "line": 4,
+        "col": 1,
+        "length": 6,
+        "snippet": 'a -> c "x"\n^^^^^^',
+    }
+
+
 def test_unknown_element_is_a_422_with_its_position(client):
     response = client.post("/compile", json={"source": 'person a "A"\na -> b "uses"\n'})
 
     assert response.status_code == 422
     [error] = response.json()["errors"]
-    assert set(error) == {"message", "line", "col", "snippet", "suggestion"}
-    assert (error["line"], error["col"]) == (2, 6)
+    assert set(error) == {
+        "message", "line", "col", "length", "snippet", "suggestion", "suggestion_line", "hint"
+    }
+    assert (error["line"], error["col"], error["length"]) == (2, 6, 1)
     assert error["message"] == "unknown element 'b'"
+
+
+def test_a_misspelt_declaration_is_one_error_with_its_references_as_notes(client):
+    source = SOURCE.replace('container catalog "', 'container catalo "')
+
+    response = client.post("/compile", json={"source": source})
+
+    assert response.status_code == 422
+    body = response.json()
+    [error] = body["errors"]
+    assert (error["line"], error["col"], error["length"]) == (21, 13, 6)
+    assert error["message"] == "3 references use 'catalog', not 'catalo'"
+    assert (error["suggestion"], error["hint"]) == ("catalog", "rename it 'catalog'")
+    note = "uses 'catalog'; declared as 'catalo' on line 21"
+    assert body["notes"] == [
+        {"message": note, "line": 27, "col": 46, "length": 7},
+        {"message": note, "line": 37, "col": 12, "length": 7},
+        {"message": note, "line": 39, "col": 1, "length": 7},
+    ]
 
 
 @pytest.mark.parametrize("body", [b"not json", b'{"src": "x"}', b"[]"])
@@ -57,9 +83,84 @@ def test_a_bad_body_is_a_400(client, body):
     assert response.json()["errors"][0]["line"] == 0
 
 
+def test_a_lone_surrogate_in_the_source_still_gets_a_drawing(client):
+    body = b'{"source": "person a \\"\\ud800\\""}'
+
+    response = client.post("/compile", content=body, headers={"content-type": "application/json"})
+
+    assert response.status_code == 200
+    assert "<svg" in response.json()["svg"]
+
+
+def test_a_source_over_200_kb_is_a_413_with_one_error(client):
+    response = client.post("/compile", json={"source": "x" * (200 * 1024 + 1)})
+
+    assert response.status_code == 413
+    [error] = response.json()["errors"]
+    assert (error["message"], error["line"], error["col"]) == ("the source is over 200 KB", 0, 0)
+
+
+def test_a_source_of_200_kb_is_compiled(client):
+    response = client.post("/compile", json={"source": "x" * (200 * 1024)})
+
+    assert response.status_code == 422
+
+
 def test_language_lists_the_container_shape(client):
     language = client.get("/language").json()
 
     assert "container" in language["statements"]
     shape = next(a for a in language["attributes"]["container"] if a["name"] == "shape")
     assert shape["choices"] == ["box", "terminal", "browser", "database"]
+
+
+def test_language_carries_the_examples(client):
+    language = client.get("/language").json()
+
+    tech = next(a for a in language["attributes"]["container"] if a["name"] == "tech")
+    shape = next(a for a in language["attributes"]["container"] if a["name"] == "shape")
+    assert tech == {"name": "tech", "choices": None, "example": '"Go, Gin"'}
+    assert shape["example"] is None
+    assert language["placement"]["gap_example"] == "230"
+    assert language["placement"]["axis_examples"] == ["right-of tui", "below tui"]
+
+
+def test_language_carries_blocks_and_placement_statements(client):
+    language = client.get("/language").json()
+
+    assert language["blocks"] == {"open": "{", "close": "}", "holds": {"system": ["container"]}}
+    assert language["placement"]["statements"] == ["person", "container"]
+
+
+def test_the_playground_tests_use_the_language_reference_as_served(client):
+    # web/test/completion.test.ts reads this copy; regenerate it when the reference changes.
+    fixture = Path(__file__).parents[3] / "web" / "test" / "language.json"
+
+    assert json.loads(fixture.read_text(encoding="utf-8")) == client.get("/language").json()
+
+
+@pytest.mark.parametrize("name", ["mangahub", "shop", "blog"])
+def test_example_by_name_returns_that_landing_example(client, name):
+    source = (Path(__file__).parents[3] / "examples" / f"{name}.c4").read_text(encoding="utf-8")
+
+    assert client.get("/example", params={"name": name}).json() == {"source": source}
+
+
+@pytest.mark.parametrize("name", ["bad", "hero", "nope"])
+def test_example_by_another_name_is_not_found(client, name):
+    assert client.get("/example", params={"name": name}).status_code == 404
+
+
+def test_each_broken_statement_is_its_own_error(client):
+    source = SOURCE.replace("container catalog ", "contaner catalog ").replace(
+        "admin   -> release", "admin   - release"
+    )
+
+    response = client.post("/compile", json={"source": source})
+
+    assert response.status_code == 422
+    errors = response.json()["errors"]
+    assert [(e["line"], e["col"], e["message"]) for e in errors] == [
+        (21, 3, "unknown keyword 'contaner'"),
+        (31, 9, "unexpected character '-'"),
+    ]

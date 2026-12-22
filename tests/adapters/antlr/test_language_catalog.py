@@ -76,7 +76,7 @@ def test_an_attribute_the_catalog_does_not_list_is_rejected(kind):
     with pytest.raises(SourceError) as caught:
         AntlrModelSourceParser().parse(_source(kind, 'unlisted="x"'))
 
-    assert "unknown attribute 'unlisted'" in caught.value.errors[0].message
+    assert f"has no 'unlisted'; expected " in caught.value.errors[0].message
 
 
 def test_the_language_doc_mentions_every_word_in_the_reference():
@@ -97,3 +97,21 @@ def test_the_language_doc_mentions_every_word_in_the_reference():
 
     missing = sorted(w for w in words if not mentioned(w))
     assert missing == []
+
+
+# The playground's templates and completions need to know which statements hold
+# a block of others and which take placement; both come from the grammar.
+def test_blocks_say_which_statements_hold_others_and_in_which_braces():
+    assert REFERENCE.blocks.holds == {"system": ("container",)}
+    assert (REFERENCE.blocks.open, REFERENCE.blocks.close) == ("{", "}")
+
+
+def test_placement_lists_the_statements_that_take_it():
+    assert REFERENCE.placement.statements == ("person", "container")
+
+
+def test_a_listed_block_parses_with_its_braces():
+    blocks = REFERENCE.blocks
+    for outer, inner in blocks.holds.items():
+        source = f'{outer} s "S" {blocks.open}\n  {inner[0]} c "C"\n{blocks.close}\n'
+        AntlrModelSourceParser().parse(source)

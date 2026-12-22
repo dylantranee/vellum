@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,9 +7,13 @@ name = "vellum"
 version = "0.1.0"
 description = "A declarative C4 diagram DSL compiled to SVG"
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = [
     "antlr4-python3-runtime==4.13.2",
     "fastapi",
+    "jinja2",
+    "markdown-it-py",
     "uvicorn",
 ]
 
@@ -28,9 +32,9 @@ vellum = "vellum.bootstrap:main"
 include = ["vellum*"]
 
 [tool.setuptools.package-data]
-# examples/mangahub.c4 is linked in, so installs without the checkout serve it too.
-"vellum" = ["examples/*.c4"]
-"vellum.adapters.web" = ["static/**/*"]
+# examples/*.c4 and docs/language.md are linked in, so installs without the checkout serve them too.
+"vellum" = ["examples/*.c4", "docs/*.md"]
+"vellum.adapters.web" = ["static/**/*", "templates/**/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
@@ -54,7 +58,7 @@ layers = [
 name = "Domain is pure"
 type = "forbidden"
 source_modules = ["vellum.domain"]
-forbidden_modules = ["vellum.application", "vellum.adapters", "antlr4", "fastapi", "starlette", "uvicorn"]
+forbidden_modules = ["vellum.application", "vellum.adapters", "antlr4", "fastapi", "starlette", "uvicorn", "jinja2", "markdown_it"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]

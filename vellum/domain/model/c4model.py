@@ -12,6 +12,8 @@ Invariants (enforced here, tested at this seam):
 from __future__ import annotations
 
 import re
+from collections import deque
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 
 from vellum.domain.model.entities import (
@@ -59,8 +61,7 @@ class C4Model:
         self._relationships: list[Relationship] = []
         self._themes: dict[ElementKind, Theme] = {}
         self._placements: dict[ElementId, Placement] = {}
-
-    # --- commands -------------------------------------------------------
+        self._placed_against: dict[ElementId, list[ElementId]] = {}
 
     def add_person(
         self,
@@ -116,8 +117,8 @@ class C4Model:
         from_side: Side | None = None,
         to_side: Side | None = None,
     ) -> Relationship:
-        self._ensure_node(source, referenced_by=target)
-        self._ensure_node(target, referenced_by=source)
+        self._ensure_node(source, referenced_by=target, use="relate from")
+        self._ensure_node(target, referenced_by=source, use="relate to")
         if source == target:
             raise SelfRelationship(source)
         relationship = Relationship(source, target, description, technology, from_side, to_side)
@@ -138,7 +139,7 @@ class C4Model:
         self.element(element)
         target = _target_of(placement)
         if target is not None:
-            self._ensure_node(target, referenced_by=element)
+            self._ensure_node(target, referenced_by=element, use="place against")
             path = self._placement_path(target, element)
             if path is not None:
                 raise PlacementCycle((element, *path))
@@ -146,6 +147,8 @@ class C4Model:
         if getattr(current, placement.axis.value) is not None:
             raise ConflictingPlacement(element, placement.axis)
         self._placements[element] = replace(current, **{placement.axis.value: placement})
+        if target is not None:
+            self._placed_against.setdefault(target, []).append(element)
 
     def _ensure_new(self, id: ElementId) -> None:
         if id in self._persons or id in self._systems or id in self._containers:
@@ -155,11 +158,12 @@ class C4Model:
         if not self._is_declared(id):
             raise UnknownElement(id, referenced_by=referenced_by)
 
-    def _ensure_node(self, id: ElementId, referenced_by: ElementId) -> None:
+    def _ensure_node(self, id: ElementId, referenced_by: ElementId, use: str) -> None:
         """``id`` is a declared person or container (a system is a boundary)."""
         self._ensure_declared(id, referenced_by)
         if id in self._systems:
-            raise SystemReference(id, referenced_by)
+            has_containers = any(c.system == id for c in self._containers.values())
+            raise SystemReference(id, referenced_by, use, has_containers)
 
     def _is_declared(self, id: ElementId) -> bool:
         return id in self._persons or id in self._systems or id in self._containers
@@ -167,27 +171,62 @@ class C4Model:
     def _placement_path(
         self, start: ElementId, goal: ElementId
     ) -> tuple[ElementId, ...] | None:
-        """A path from ``start`` to ``goal`` following placement targets, if any."""
-        stack: list[tuple[ElementId, ...]] = [(start,)]
-        visited: set[ElementId] = set()
-        while stack:
-            path = stack.pop()
-            current = path[-1]
-            if current == goal:
-                return path
-            if current in visited:
-                continue
-            visited.add(current)
-            placement = self.placement_of(current)
-            for axis_placement in (placement.x, placement.y):
-                if axis_placement is None:
-                    continue
-                target = _target_of(axis_placement)
-                if target is not None:
-                    stack.append((*path, target))
+        """A path from ``start`` to ``goal`` following placement targets, if any.
+
+        Searches forwards from ``start`` and backwards from ``goal`` in turn and
+        stops when either side runs out, so a long chain costs only as much as
+        its shorter side."""
+        if start == goal:
+            return (start,)
+        forward: dict[ElementId, ElementId | None] = {start: None}
+        backward: dict[ElementId, ElementId | None] = {goal: None}
+        ahead, behind = deque([start]), deque([goal])
+        while ahead and behind:
+            meet = self._expand(ahead, forward, backward, self._targets_of)
+            if meet is None:
+                meet = self._expand(behind, backward, forward, self._placed_against_of)
+            if meet is not None:
+                head: list[ElementId] = []
+                node: ElementId | None = meet
+                while node is not None:
+                    head.append(node)
+                    node = forward[node]
+                tail: list[ElementId] = []
+                node = backward[meet]
+                while node is not None:
+                    tail.append(node)
+                    node = backward[node]
+                return (*reversed(head), *tail)
         return None
 
-    # --- queries --------------------------------------------------------
+    @staticmethod
+    def _expand(
+        queue: deque[ElementId],
+        seen: dict[ElementId, ElementId | None],
+        other: dict[ElementId, ElementId | None],
+        step: Callable[[ElementId], Iterable[ElementId]],
+    ) -> ElementId | None:
+        """Visit the next element of ``queue``; returns where it meets ``other``."""
+        current = queue.popleft()
+        for nxt in step(current):
+            if nxt in seen:
+                continue
+            seen[nxt] = current
+            if nxt in other:
+                return nxt
+            queue.append(nxt)
+        return None
+
+    def _targets_of(self, id: ElementId) -> list[ElementId]:
+        placement = self.placement_of(id)
+        return [
+            t
+            for t in (_target_of(p) for p in (placement.x, placement.y) if p is not None)
+            if t is not None
+        ]
+
+    def _placed_against_of(self, id: ElementId) -> list[ElementId]:
+        return self._placed_against.get(id, [])
 
     @property
     def persons(self) -> tuple[Person, ...]:

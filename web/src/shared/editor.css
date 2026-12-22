@@ -1,0 +1,155 @@
+/* The editor of the playground and the landing hero, and static code drawn to
+   look like it (.code-sheet, landing/sheet.ts). The line number of a line with
+   an error turns red; there is no gutter of lint dots. */
+.vellum-editor.cm-editor .cm-content { padding: 12px 0; }
+.vellum-editor.cm-editor .cm-lineNumbers .cm-error-line { color: var(--danger); font-weight: 600; }
+
+/* Gutters: line numbers, a 2 px divider about 12 px after them, then the fold
+   chevrons in a column of their own with clear space on both sides. No tint
+   behind the line numbers; the active line's tint starts after the divider. */
+.vellum-editor.cm-editor .cm-lineNumbers { border-right: 2px solid var(--divider); }
+.vellum-editor.cm-editor .cm-lineNumbers .cm-gutterElement,
+.code-sheet .ln { padding: 0 12px 0 14px; }
+.vellum-editor.cm-editor .cm-foldGutter .cm-gutterElement,
+.code-sheet .fold {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  color: var(--code-line-number);
+  cursor: pointer;
+}
+.vellum-editor.cm-editor .cm-fold-marker,
+.code-sheet .cm-fold-marker { display: flex; }
+.vellum-editor.cm-editor .cm-fold-closed svg { transform: rotate(-90deg); }
+.vellum-editor.cm-editor .cm-activeLineGutter { background: none; }
+.vellum-editor.cm-editor .cm-foldGutter .cm-activeLineGutter { background-color: var(--subtle); }
+/* Translucent, matching --subtle on white, so the selection drawn behind the text shows through. */
+.vellum-editor.cm-editor .cm-activeLine { background-color: color-mix(in srgb, var(--accent) 7%, transparent); }
+
+/* With a pointer that hovers, open-block chevrons show while it is over the
+   gutters (F3); on touch they always show (F1). A folded block always shows. */
+@media (hover: hover) {
+  .vellum-editor.cm-editor .cm-fold-open,
+  .code-sheet .cm-fold-open { visibility: hidden; }
+  .vellum-editor.cm-editor .cm-gutters:hover .cm-fold-open,
+  .code-sheet:has(.ln:hover, .fold:hover) .cm-fold-open { visibility: visible; }
+}
+
+.vellum-editor.cm-editor .cm-foldPlaceholder {
+  margin: 0 4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--hover);
+  color: var(--ink-secondary);
+}
+
+/* Indent guides inside a block, at the left edge of every second column of the indentation. */
+.vellum-editor.cm-editor .cm-indent-guide,
+.code-sheet .cm-indent-guide {
+  background-image: repeating-linear-gradient(to right, var(--divider) 0 1px, transparent 1px 2ch);
+  background-repeat: no-repeat;
+  background-size: calc(var(--guides) * 2ch) 100%;
+  background-position: 6px 0;
+}
+
+.vellum-editor.cm-editor .cm-matchingBracket { background-color: var(--subtle); border-radius: 2px; }
+
+/* Completion: plain words in the editor's font on a white popup, the chosen row tinted. */
+.vellum-editor .cm-tooltip.cm-words { padding: 6px; }
+.vellum-editor .cm-tooltip.cm-words > ul {
+  min-width: 150px;
+  max-width: min(320px, calc(100vw - 24px));
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.vellum-editor .cm-tooltip.cm-words > ul > li {
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.vellum-editor .cm-tooltip.cm-words > ul > li[aria-selected] { background: var(--hover); color: var(--ink); }
+.vellum-editor .cm-tooltip.cm-words .cm-completionMatchedText {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The declaration tooltip over an element id. */
+.vellum-editor.cm-editor .cm-hovered-id { background: var(--hover); border-radius: 3px; }
+.vellum-editor .cm-declaration { padding: 10px 14px; }
+.vellum-editor .cm-declaration code { font: 12.5px / 1.5 var(--font-mono); color: var(--code-ink); white-space: pre; }
+.vellum-editor .cm-declaration-line { margin-top: 2px; color: var(--muted); font-size: 12px; }
+
+/* Static code (landing/sheet.ts): rows of line number, fold column and text at
+   the editor's sizes, with the divider drawn down the whole sheet like the
+   editor's gutter. */
+.code-sheet {
+  --gutter: calc(var(--digits, 2) * 1ch + 26px);
+  margin: 0;
+  padding: 12px 0;
+  background: linear-gradient(var(--divider), var(--divider)) no-repeat var(--gutter) 0 / 2px 100%;
+  color: var(--code-ink);
+  font: 12.5px / 21px var(--font-mono);
+  font-variant-ligatures: none;
+  white-space: pre;
+}
+.code-sheet .line { display: flex; }
+.code-sheet .ln {
+  flex: none;
+  box-sizing: border-box;
+  width: var(--gutter);
+  margin-right: 2px;
+  color: var(--code-line-number);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  user-select: none;
+}
+.code-sheet .fold { flex: none; }
+.code-sheet .text { flex: 1; min-width: 0; padding: 0 2px 0 6px; }
+
+@media (max-width: 599px), (max-height: 499px) {
+  .vellum-editor.cm-editor .cm-scroller { font-size: 12px; line-height: 19px; }
+  .code-sheet {
+    --gutter: calc(var(--digits, 2) * 1ch + 22px);
+    font-size: 12px;
+    line-height: 19px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .vellum-editor.cm-editor .cm-lineNumbers .cm-gutterElement,
+  .code-sheet .ln { padding: 0 12px 0 10px; }
+  /* Wrapped lines hang under the first. */
+  .vellum-editor.cm-editor .cm-lineWrapping .cm-line,
+  .code-sheet .text { padding-left: calc(2ch + 2px); text-indent: -2ch; }
+}
+
+/* The slow-render mark (shared/rendermark.ts): the old drawing stays while a new
+   one renders, and this shows only when a render runs past 400 ms. Each page
+   places it at its drawing's top right. */
+.render-mark {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--panel);
+  box-shadow: var(--shadow-pill);
+  opacity: 0;
+  transform: scale(.9);
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
+  pointer-events: none;
+}
+.render-mark.is-on { opacity: 1; transform: none; }
+.render-mark svg { display: block; }
+.render-mark-arc { transform-origin: 50% 50%; animation: render-spin 900ms linear infinite; }
+@keyframes render-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .render-mark { transition: none; transform: none; }
+  .render-mark-arc { animation: none; }
+}

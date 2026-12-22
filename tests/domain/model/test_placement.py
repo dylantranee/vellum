@@ -118,4 +118,4 @@ def test_a_longer_cycle_reports_every_element_on_its_path(model):
         model.place(eid("reader"), Aligned(Alignment.TOP, eid("backend")))
 
     assert caught.value.path == (eid("reader"), eid("backend"), eid("tui"), eid("reader"))
-    assert "reader -> backend -> tui -> reader" in str(caught.value)
+    assert "reader, backend, tui, reader" in str(caught.value)

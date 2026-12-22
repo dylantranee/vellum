@@ -7,7 +7,7 @@ from collections.abc import Mapping, Sequence
 from vellum.domain.layout.geometry import Point, Rect, Side
 from vellum.domain.layout.metrics import LABEL_PADDING
 from vellum.domain.layout.problem import LabelWrapper, LayoutEdge, TextBlock
-from vellum.domain.layout.scene import PlacedLabel, Route, Routes
+from vellum.domain.layout.scene import PlacedLabel, Route, Routes, RouteWarning
 
 MAX_LABEL_WIDTH = 180.0
 MIN_LABEL_WIDTH = 60.0
@@ -96,6 +96,84 @@ def _path(
     return (p, Point(mid, p.y), Point(mid, q.y), q)
 
 
+def _step(point: Point, side: Side, distance: float) -> Point:
+    """``point`` moved ``distance`` outwards across ``side``."""
+    if side is Side.TOP:
+        return Point(point.x, point.y - distance)
+    if side is Side.BOTTOM:
+        return Point(point.x, point.y + distance)
+    if side is Side.LEFT:
+        return Point(point.x - distance, point.y)
+    return Point(point.x + distance, point.y)
+
+
+def _simplify(points: Sequence[Point]) -> tuple[Point, ...]:
+    """Drop repeated points and points in the middle of a straight run."""
+    out: list[Point] = []
+    for point in points:
+        if out and out[-1] == point:
+            continue
+        if len(out) >= 2:
+            o, m = out[-2], out[-1]
+            same_line = (o.x == m.x == point.x) or (o.y == m.y == point.y)
+            onward = min(o.x, point.x) <= m.x <= max(o.x, point.x) and min(
+                o.y, point.y
+            ) <= m.y <= max(o.y, point.y)
+            if same_line and onward:
+                out[-1] = point
+                continue
+        out.append(point)
+    return tuple(out)
+
+
+def _detour(
+    a: Rect,
+    b: Rect,
+    source_side: Side,
+    target_side: Side,
+    exit_coord: float | None,
+    entry_coord: float | None,
+    obstacles: Sequence[Rect],
+) -> tuple[Point, ...]:
+    """A path that leaves ``source_side`` of ``a``, goes around both boxes
+    ``U_OFFSET`` clear of them and enters ``target_side`` of ``b`` from outside:
+    the fewest crossings of the two boxes, then of ``obstacles``, then bends,
+    then length."""
+    if exit_coord is None:
+        exit_coord = _midpoint_coord(a, source_side)
+    if entry_coord is None:
+        entry_coord = _midpoint_coord(b, target_side)
+    p = _on_side(a, source_side, exit_coord)
+    q = _on_side(b, target_side, entry_coord)
+    s, t = _step(p, source_side, U_OFFSET), _step(q, target_side, U_OFFSET)
+    xs = [min(a.left, b.left) - U_OFFSET, max(a.right, b.right) + U_OFFSET, s.x, t.x]
+    ys = [min(a.top, b.top) - U_OFFSET, max(a.bottom, b.bottom) + U_OFFSET, s.y, t.y]
+    for lo, hi, coords in (
+        (min(a.right, b.right), max(a.left, b.left), xs),
+        (min(a.bottom, b.bottom), max(a.top, b.top), ys),
+    ):
+        if lo < hi:
+            coords.append((lo + hi) / 2)
+    middles: list[tuple[Point, ...]] = [(), (Point(s.x, t.y),), (Point(t.x, s.y),)]
+    middles += [(Point(x, s.y), Point(x, t.y)) for x in xs]
+    middles += [(Point(s.x, y), Point(t.x, y)) for y in ys]
+    best: tuple[tuple[int, int, int, float], tuple[Point, ...]] | None = None
+    for middle in middles:
+        points = _simplify((p, s, *middle, t, q))
+        if any(m.x != n.x and m.y != n.y for m, n in zip(points, points[1:])):
+            continue
+        score = (
+            sum(_path_crosses(points, [r]) for r in (a, b)),
+            sum(_path_crosses(points, [r]) for r in obstacles),
+            len(points) - 2,
+            sum(abs(n.x - m.x) + abs(n.y - m.y) for m, n in zip(points, points[1:])),
+        )
+        if best is None or score < best[0]:
+            best = (score, points)
+    assert best is not None
+    return best[1]
+
+
 def _crosses(p: Point, q: Point, rect: Rect) -> bool:
     """Whether the axis-aligned segment ``p``-``q`` enters ``rect``'s interior."""
     return (
@@ -161,7 +239,7 @@ class OrthogonalRouter:
         plans = [self._plan(placed, edge) for edge in edges]
         ports = _spread_ports(placed, edges, plans)
         routes = []
-        warnings: list[str] = []
+        warnings: list[RouteWarning] = []
         label_rects: list[Rect] = []
         for i, (edge, (straight, source_side, target_side)) in enumerate(
             zip(edges, plans)
@@ -185,22 +263,22 @@ class OrthogonalRouter:
                     _on_side(b, target_side, coord),
                 )
             else:
-                points = _path(
-                    a,
-                    b,
-                    source_side,
-                    target_side,
-                    ports.get((i, "source")),
-                    ports.get((i, "target")),
-                )
-            crossed = [
-                k
-                for k, r in placed.items()
-                if k not in (edge.source, edge.target) and _path_crosses(points, [r])
-            ]
+                exit_coord = ports.get((i, "source"))
+                entry_coord = ports.get((i, "target"))
+                points = _path(a, b, source_side, target_side, exit_coord, entry_coord)
+                if _path_crosses(points, [a, b]):
+                    others = [
+                        r for k, r in placed.items() if k not in (edge.source, edge.target)
+                    ]
+                    points = _detour(
+                        a, b, source_side, target_side, exit_coord, entry_coord, others
+                    )
+            crossed = [k for k, r in placed.items() if _path_crosses(points, [r])]
             if crossed:
                 warnings.append(
-                    f"route of {edge.source} -> {edge.target} crosses {', '.join(crossed)}"
+                    RouteWarning(
+                        f"arrow {edge.source} -> {edge.target} crosses {', '.join(crossed)}", i
+                    )
                 )
             label = None
             if edge.label:
@@ -210,7 +288,10 @@ class OrthogonalRouter:
                 label_rects.append(label.rect)
                 if not clear:
                     warnings.append(
-                        f"label of {edge.source} -> {edge.target} overlaps a node or label"
+                        RouteWarning(
+                            f"label of {edge.source} -> {edge.target} overlaps an element or label",
+                            i,
+                        )
                     )
             routes.append(Route(edge.source, edge.target, points, label))
         return Routes(routes=tuple(routes), warnings=tuple(warnings))

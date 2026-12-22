@@ -1,5 +1,9 @@
 grammar Vellum;
 
+// The lexer never makes SOURCE: the parser adapter retypes an ID that starts a
+// line and is followed by '->', so no statement before it can take it.
+tokens { SOURCE }
+
 // Newlines are insignificant. Comments start with // (# is for hex colors).
 
 diagram       : statement* EOF ;
@@ -11,7 +15,10 @@ statement     : themeDecl
               | relationshipDecl
               ;
 
-themeDecl     : 'theme' kind=( 'person' | 'container' | 'system' | ID ) attribute* ;
+themeDecl     : keyword='theme' themeKind[$keyword.line] attribute* ;
+
+// The one place a newline matters: a kind on the next line starts a statement.
+themeKind[int line] : {$start.line == $line}? kind=( 'person' | 'container' | 'system' | ID ) ;
 
 personDecl    : 'person' ID STRING property* ;
 
@@ -19,8 +26,7 @@ containerDecl : 'container' ID STRING property* ;
 
 systemDecl    : 'system' ID STRING attribute* ( '{' containerDecl* '}' )? ;
 
-// A relationship starts with ID '->', so it needs two tokens of lookahead.
-relationshipDecl : source=ID '->' target=ID STRING attribute* ;
+relationshipDecl : source=( SOURCE | ID ) '->' target=ID STRING attribute* ;
 
 property      : attribute
               | placement

@@ -1,0 +1,10 @@
+/* Code colours from tokens.css. Shared by every editor
+   and by static code on the landing page and Docs. */
+.tok-keyword { color: var(--code-keyword); font-weight: 600; }
+.tok-string { color: var(--code-string); }
+.tok-hex,
+.tok-number { color: var(--code-hex); }
+.tok-attribute,
+.tok-operator,
+.tok-axis { color: var(--code-attribute); }
+.tok-line-comment { color: var(--code-comment); font-style: italic; }

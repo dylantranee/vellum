@@ -1,0 +1,860 @@
+/* Desktop: floating pills and cards over the drawing on the ground. Phones (the
+   media query at the end, kept in step with layout.ts): Code or Drawing, never both.
+   Colours come only from tokens.css. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 13px / 1.4 var(--font-ui);
+  --editor-width: 470px;
+  --edge: 16px;
+}
+
+[hidden] { display: none !important; }
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--panel);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-pill);
+}
+
+.card {
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.pill button,
+.menu [role="menuitem"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  font: 500 13px / 1 var(--font-ui);
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pill button:hover { background: var(--hover); }
+
+.pill .icon-button {
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+.pill .primary,
+.pill .primary:hover,
+.pill [aria-expanded="true"].icon-button,
+.pill [aria-expanded="true"].icon-button:hover,
+.pill [aria-pressed="true"],
+.pill [aria-pressed="true"]:hover {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.pill [aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pill-rule {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--divider);
+}
+
+.top-pill {
+  position: fixed;
+  z-index: 4;
+  left: var(--edge);
+  top: var(--edge);
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  margin: 0 6px;
+  padding: 4px 6px;
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font: 600 16px / 1 var(--font-ui);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.wordmark svg { display: block; }
+
+.file-actions { display: flex; gap: 2px; }
+
+#more { display: none; }
+
+.menu {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: 230px;
+  padding: 6px;
+  background: var(--white);
+  border-radius: 14px;
+  box-shadow: var(--shadow-menu);
+}
+
+.menu[hidden] { display: none; }
+
+.menu [role="menuitem"] {
+  justify-content: flex-start;
+  min-height: 38px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.menu [role="menuitem"]:hover { background: var(--hover); }
+.menu [role="menuitem"][hidden] { display: none; }
+
+.menu-rule {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--rule-soft);
+}
+
+.more-menu {
+  top: calc(100% + 8px);
+  right: 0;
+}
+
+.menu-anchor { position: relative; }
+
+.download-menu,
+.examples-menu {
+  top: calc(100% + 10px);
+  left: 0;
+  width: 220px;
+}
+
+.examples-menu { width: 200px; }
+
+.file-actions .chevron { margin-right: -3px; color: var(--muted); }
+
+.source {
+  position: fixed;
+  z-index: 2;
+  left: var(--edge);
+  top: 72px;
+  bottom: var(--edge);
+  width: var(--editor-width);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.source.keyboard-focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.editor-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* On a desktop the status bar is the card's foot, below the problems (L1);
+   on a phone it stays in the editor card. */
+@media (min-width: 600px) and (min-height: 500px) {
+  .editor-pane { display: contents; }
+  .editor-status { order: 1; }
+}
+
+.editor {
+  flex: 1;
+  min-height: 0;
+}
+
+/* The file tab: a strip on top of the editor card with the open file's name. */
+.file-tabs {
+  flex: none;
+  display: flex;
+  padding: 8px 10px 0;
+  background: var(--subtle);
+  border-bottom: 1px solid var(--rule);
+}
+
+.file-tab {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-bottom: -1px;
+  padding: 4px 6px;
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-bottom-color: var(--white);
+  border-radius: 8px 8px 0 0;
+  font: 600 12.5px / 1 var(--font-mono);
+  color: var(--ink);
+}
+
+.file-name {
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+}
+
+.file-name:hover { background: var(--hover); }
+
+.file-rename {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 6px;
+}
+
+/* While renaming, only the stem is outlined; ".c4" stays outside in muted text. */
+.file-stem-input {
+  max-width: 24ch;
+  height: 22px;
+  margin-right: 3px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.file-rename .file-ext { color: var(--muted); }
+
+/* The status bar: the cursor position at the foot of the editor. */
+.editor-status {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 5px 16px;
+  border-top: 1px solid var(--rule-soft);
+  color: var(--muted);
+  font: 500 12px / 1.4 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.outline-button,
+.primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: 500 13px / 1 var(--font-ui);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.outline-button {
+  background: none;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+}
+
+.outline-button:hover { background: var(--hover); }
+
+.primary-button {
+  padding: 10px 16px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+
+/* Server unreachable: a line at the foot of the editor */
+.offline-line {
+  display: none;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--danger-rule);
+  background: var(--danger-tint);
+  color: var(--danger-text);
+}
+
+body[data-view="offline"] .offline-line { display: flex; }
+
+.dot,
+.code-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.offline-line .status { font-weight: 700; }
+.offline-line .outline-button { margin-left: auto; }
+
+/* The card's right edge resizes the editor; it shows only while in use. The
+   target is 24 px wide (WCAG 2.5.8) and starts at the card's edge, so it takes
+   nothing from the editor; the bar it shows straddles the edge. */
+.divider {
+  position: fixed;
+  z-index: 3;
+  left: calc(var(--edge) + var(--editor-width));
+  top: 88px;
+  bottom: 32px;
+  width: 24px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.divider::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -4px;
+  width: 8px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.divider:hover::before,
+.is-resizing .divider::before { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+
+.is-resizing { cursor: col-resize; user-select: none; }
+.is-resizing .sheet-viewport { pointer-events: none; }
+
+/* The drawing, on the ground to the right of the editor */
+.sheet {
+  position: fixed;
+  z-index: 1;
+  inset: 0 0 0 calc(var(--editor-width) + 2 * var(--edge));
+}
+
+.sheet-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.sheet-viewport:focus-visible { outline-offset: -4px; }
+.sheet-viewport.is-panning { cursor: grabbing; }
+
+.sheet-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  transition: opacity 180ms ease-out, filter 180ms ease-out;
+}
+
+.sheet-canvas svg {
+  display: block;
+  border-radius: 6px;
+}
+
+.sheet .render-mark { top: var(--edge); right: var(--edge); }
+
+.is-stale .sheet-canvas {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+
+/* Zoom, bottom right */
+.tools {
+  position: fixed;
+  z-index: 3;
+  right: var(--edge);
+  bottom: var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Share at the right end of the file tab strip, then "Copied" in green for two seconds. */
+#share {
+  display: inline-grid;
+  align-self: center;
+  min-height: 28px;
+  margin: 0 0 4px auto;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-secondary);
+  font: 500 13px / 1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+#share:hover { background: var(--hover); }
+#share[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+
+#share > * {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+#share > [hidden] { display: inline-flex !important; visibility: hidden; }
+
+#share .share-done { color: var(--success); }
+
+/* The copies in the menus read "Copied" the same way, in place: both labels share
+   one grid cell, so the item keeps the wider one's width and nothing moves. */
+.copy-label { display: inline-grid; }
+
+.copy-label > * {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.copy-done { color: var(--success); }
+[role="menuitem"]:not([data-copied]) .copy-done,
+[role="menuitem"][data-copied] .copy-idle { visibility: hidden; }
+
+.pill .zoom-level {
+  justify-content: center;
+  width: 48px;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Code / Drawing: phones only */
+.view-toggle { display: none; }
+
+.problems-panel {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--danger-rule);
+}
+
+.problems-panel:has(.problems:empty) { display: none; }
+
+.problems-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  margin: 0;
+  padding: 9px 14px;
+  border: 0;
+  background: var(--danger-tint);
+  color: var(--danger-text);
+  font: 600 13px / 1.4 var(--font-ui);
+  text-align: left;
+}
+
+#problems-toggle { cursor: pointer; }
+#problems-toggle:focus-visible { outline-offset: -2px; }
+#problems-toggle svg { margin-left: auto; }
+#problems-toggle[aria-expanded="false"] svg { transform: rotate(180deg); }
+
+.problems {
+  max-height: min(280px, 35vh); /* four and a half rows with hints, six and a half without */
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  font-size: 13px;
+}
+
+.problems-head:not([hidden]) ~ .problems { border-top: 1px solid var(--danger-rule); }
+
+.problem + .problem { border-top: 1px solid var(--rule-soft); }
+
+.problem button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: 1.45;
+  color: inherit;
+  text-align: left;
+}
+
+.problem button { cursor: pointer; }
+.problem button:hover { background: var(--hover); }
+.problem button:focus-visible { outline-offset: -2px; }
+
+.problem-pos {
+  flex: none;
+  min-width: 6ch;
+  font: 600 12.5px / 1.45 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.problem-error .problem-pos { color: var(--danger-text); }
+.problem-warning .problem-pos { color: var(--muted); }
+
+.problem-hint {
+  grid-column: 2;
+  color: var(--muted);
+}
+
+.status { margin: 0; }
+
+/* Nothing to draw yet: Vel and one button, centred on the drawing's ground */
+.empty-state {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  width: min(420px, calc(100% - 48px));
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+body[data-view="empty"] .empty-state { display: flex; }
+
+.empty-state h2 {
+  margin: 10px 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.empty-state p {
+  margin: 0 0 18px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.vel-shine { fill: var(--white); }
+.vel-cheek { fill: var(--blush); opacity: 0.75; }
+.vel-smile { fill: none; stroke: var(--ink); stroke-linecap: round; }
+
+/* The red dot on Code (phones): an error or an unreachable server */
+.code-dot { display: none; width: 7px; height: 7px; }
+body[data-code-dot] .code-dot { display: inline-block; }
+
+/* The syntax panel, beside the editor and over the drawing */
+.cheatsheet {
+  position: fixed;
+  z-index: 4;
+  left: calc(var(--editor-width) + 28px);
+  top: 72px;
+  bottom: var(--edge);
+  width: 370px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* Opaque: the drawing behind would show through a 92 % panel. */
+  background: var(--white);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.cheatsheet:not(.is-open) { display: none; }
+
+/* Clear of the zoom and Export pills when the window is narrow. */
+@media (max-width: 1179px) {
+  .cheatsheet { bottom: 72px; }
+}
+
+.sheet-handle { display: none; }
+
+.cs-head {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+}
+
+.cs-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cs-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  cursor: pointer;
+}
+
+.cs-close:hover { background: var(--hover); }
+
+.cs-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.cs-body:focus-visible { outline-offset: -2px; }
+
+.cs-group {
+  padding: 8px 16px;
+  border-top: 1px solid var(--ground);
+}
+
+.cs-group h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cs-group h3 .cs-value { font-weight: 600; color: var(--ink); }
+
+.cs-row {
+  display: flex;
+  gap: 8px;
+  padding: 1px 0;
+}
+
+.cs-row code { font: 12.5px / 1.5 var(--font-mono); }
+.cs-row .cs-name { color: var(--ink); font-weight: 600; }
+.cs-name:empty { display: none; }
+.cs-value { color: var(--muted); }
+
+.cs-error {
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--danger-text);
+}
+
+.cs-foot {
+  flex: none;
+  padding: 12px 16px;
+  border-top: 1px solid var(--ground);
+}
+
+.cs-foot .outline-button {
+  display: flex;
+  min-height: 38px;
+  padding: 10px 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-canvas { transition: none; }
+}
+
+/* Phones: narrow, or short when held sideways (layout.ts PHONE_QUERY). */
+@media (max-width: 599px), (max-height: 499px) {
+  body { --edge: 12px; }
+
+  .top-pill {
+    right: var(--edge);
+    padding: 3px;
+  }
+
+  .wordmark { margin: 0 4px; padding: 6px 8px; }
+
+  .file-actions,
+  .pill-rule,
+  .divider { display: none; }
+
+  #syntax { margin-left: auto; }
+  #more { display: inline-flex; }
+
+  /* The editor and the problem list are two cards on a phone. */
+  .source {
+    right: var(--edge);
+    top: 66px;
+    bottom: 76px;
+    width: auto;
+    gap: 12px;
+    overflow: visible;
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .editor-pane,
+  .problems-panel {
+    overflow: hidden;
+    background: var(--panel);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-panel);
+  }
+
+  .problems-panel { border-top: 0; }
+
+  /* About three and a half rows with hints, five and a third without: a row is always cut. */
+  .problems { max-height: min(232px, 30vh); }
+
+  /* The syntax sheet covers the lower part; the editor ends above it. */
+  body[data-panel="syntax"] .source { bottom: calc(100% - 250px + 12px); }
+
+  .source.keyboard-focus { outline: none; }
+  .source.keyboard-focus .editor-pane {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+
+  .sheet { inset: 0; }
+  .sheet .render-mark { top: 70px; }
+
+  body[data-layout="code"] .sheet { visibility: hidden; }
+  body[data-layout="drawing"] .source { display: none; }
+
+  .view-toggle {
+    position: fixed;
+    z-index: 3;
+    left: var(--edge);
+    bottom: 16px;
+    display: flex;
+    padding: 3px;
+  }
+
+  .view-toggle button { padding: 8px 7px; }
+
+  .tools {
+    right: var(--edge);
+    bottom: 16px;
+    gap: 2px;
+    padding: 3px;
+    background: var(--panel);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-pill);
+  }
+
+  .zoom-pill { display: contents; }
+
+  #zoom-out,
+  #zoom-in { display: none; }
+
+  .pill .primary { padding: 9px 14px; }
+
+  /* The zoom level becomes a chip at the top centre of the drawing. */
+  .pill .zoom-level {
+    position: fixed;
+    left: 50%;
+    top: 70px;
+    width: auto;
+    min-height: 24px;
+    padding: 6px 11px;
+    transform: translateX(-50%);
+    background: var(--panel);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* With Export in the Download menu, the bottom right holds only Fit, which the Code view does not need. */
+  body[data-layout="code"] .tools { display: none; }
+
+  body[data-layout="code"] #zoom-fit,
+  body[data-layout="code"] .zoom-level,
+  body[data-view="empty"] .zoom-level { display: none; }
+
+  .more-menu { top: calc(100% + 6px); }
+
+  .cheatsheet {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    height: calc(100% - 250px);
+    background: var(--white);
+    border-radius: 22px 22px 0 0;
+    box-shadow: var(--shadow-menu);
+  }
+
+  .sheet-handle {
+    display: block;
+    flex: none;
+    width: 40px;
+    height: 5px;
+    margin: 8px auto 0;
+    border-radius: 3px;
+    background: var(--divider);
+  }
+
+  .cs-head { padding: 6px 8px 6px 16px; }
+  .cs-close { display: inline-flex; }
+
+  .primary-button { align-self: stretch; padding: 13px 16px; font-size: 15px; }
+}
+
+/* Phones held sideways: the bars sit closer to the edges. */
+@media (max-height: 499px) {
+  .top-pill { top: 8px; }
+  .view-toggle,
+  .tools { bottom: 10px; }
+  .pill .zoom-level { top: 62px; }
+  .source { top: 58px; bottom: 62px; }
+  .cheatsheet { top: 58px; height: auto; }
+  body[data-panel="syntax"] .source { visibility: hidden; }
+}

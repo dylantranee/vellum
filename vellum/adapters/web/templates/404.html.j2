@@ -1,0 +1,18 @@
+{#- Styled by the docs bundle's CSS (web/src/docs/style.css), since the 404 has
+    no bundle of its own. -#}
+{% extends "base.html.j2" %}
+{% block title %}Page not found - Vellum{% endblock %}
+{% block assets %}
+<link rel="stylesheet" href="{{ asset('docs/main.css') }}">
+{% endblock %}
+{% block main %}
+<main class="oops">
+  <svg class="oops-vel" viewBox="0 0 240 240" width="300" height="300" role="img" aria-label="Vel, the Vellum mascot, looking around, lost"><ellipse class="vel-shadow" cx="122" cy="222" rx="62" ry="8"/><path class="vel-sheet" d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" stroke-width="4"/><path class="vel-corner" d="M150 36 V60 Q150 70 160 70 H184" stroke-width="4"/><g class="vel-eyes"><circle class="vel-eye" cx="100" cy="112" r="8"/><circle class="vel-eye" cx="138" cy="112" r="8"/><circle class="vel-glint" cx="97" cy="109.5" r="2.6"/><circle class="vel-glint" cx="135" cy="109.5" r="2.6"/></g><path class="vel-line" d="M90 96 Q100 90 110 95" stroke-width="3.5"/><path class="vel-line" d="M130 93 Q140 88 149 94" stroke-width="3.5"/><ellipse class="vel-line" cx="121" cy="140" rx="7" ry="8" stroke-width="4"/><text class="vel-question" x="196" y="44" font-weight="800" font-size="52">?</text></svg>
+  <div class="oops-text">
+    <p class="oops-code">404</p>
+    <h1>This page doesn't exist</h1>
+    <p>The link may be old, or the address has a typo.</p>
+    <a class="button primary" href="/playground">Go to the playground</a>
+  </div>
+</main>
+{% endblock %}

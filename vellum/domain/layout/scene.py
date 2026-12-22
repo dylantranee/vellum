@@ -38,11 +38,19 @@ class Route:
 
 
 @dataclass(frozen=True)
+class RouteWarning:
+    """A drawing problem with the route of the edge at index ``edge``."""
+
+    message: str
+    edge: int
+
+
+@dataclass(frozen=True)
 class Routes:
     """Result of ``OrthogonalRouter.route``; ``routes`` follows the edge order."""
 
     routes: tuple[Route, ...]
-    warnings: tuple[str, ...] = ()
+    warnings: tuple[RouteWarning, ...] = ()
 
 
 @dataclass(frozen=True)

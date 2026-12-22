@@ -21,5 +21,23 @@ CHOICES = {
     VellumParser.RelationshipDeclContext: {"from": Side, "to": Side},
 }
 
+# An example value for each free-form attribute, as written in source (from
+# examples/mangahub.c4), by declaration kind.
+EXAMPLES = {
+    VellumParser.PersonDeclContext: {"desc": '"Tracks manga and chats."', "color": "#3b7a1e"},
+    VellumParser.ContainerDeclContext: {
+        "desc": '"Serves the REST API."',
+        "tech": '"Go, Gin"',
+        "color": "#2f62b8",
+    },
+    VellumParser.SystemDeclContext: {"desc": '"Stores the manga catalog."', "color": "#2f62b8"},
+    VellumParser.ThemeDeclContext: {"color": "#2f62b8"},
+    VellumParser.RelationshipDeclContext: {"tech": '"HTTP"'},
+}
+
+# Example placement values: a gap, and one relation per axis in axis order.
+GAP_EXAMPLE = "230"
+AXIS_EXAMPLES = ("right-of tui", "below tui")
+
 # The declaration kind that is not a statement keyword.
 RELATIONSHIP = "relationship"
