@@ -103,6 +103,14 @@ class Side(Enum):
 
 
 @dataclass(frozen=True)
+class ArrowSides:
+    """The sides a view sets for the arrows from one element to another."""
+
+    from_side: Side | None = None
+    to_side: Side | None = None
+
+
+@dataclass(frozen=True)
 class Theme:
     """Styling applied to every element of one kind (inline color= overrides)."""
 

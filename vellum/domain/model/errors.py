@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-from vellum.domain.model.values import Axis, Color, ElementId, ElementKind, ViewId
+from vellum.domain.model.values import Axis, Color, ElementId, ElementKind, ViewId, ViewKind
 
 
 def _either(words: Iterable[str]) -> str:
@@ -39,20 +39,29 @@ class UnknownElement(ModelError):
 
 
 class SystemReference(ModelError):
-    """A system is a boundary, not a node: it cannot be related or placed against.
-    ``use`` says how it was referenced: "relate to", "relate from" or "place against"."""
+    """``element_id``, a system or a container, is a boundary where it is used,
+    not a box. ``use`` says how it was referenced: "relate to", "relate from",
+    "place against", "place" or "hide"."""
 
     def __init__(
-        self, system_id: ElementId, referenced_by: ElementId, use: str, has_containers: bool
+        self,
+        boundary_id: ElementId,
+        referenced_by: ElementId,
+        use: str,
+        has_members: bool,
+        kind: ElementKind = ElementKind.SYSTEM,
     ) -> None:
+        member = "container" if kind is ElementKind.SYSTEM else "component"
         super().__init__(
-            f"{use} a container of '{system_id}', not the system"
-            if has_containers
-            else f"'{system_id}' has no containers to {use}",
-            (referenced_by, system_id),
+            f"{use} a {member} of '{boundary_id}', not the {kind.value}"
+            if has_members
+            else f"'{boundary_id}' has no {member}s to {use}",
+            (referenced_by, boundary_id),
         )
-        self.element_id = system_id
+        self.element_id = boundary_id
         self.referenced_by = referenced_by
+        self.use = use
+        self.kind = kind
 
 
 class SelfRelationship(ModelError):
@@ -127,3 +136,101 @@ class NotInView(ModelError):
         )
         self.element_id = element_id
         self.view = view
+
+
+class NoSuchArrow(ModelError):
+    """A side line of ``view`` matches no arrow drawn there."""
+
+    def __init__(self, source: ElementId, target: ElementId, view: ViewId) -> None:
+        super().__init__(f"no arrow {source} -> {target} in this view", (source, target))
+        self.source = source
+        self.target = target
+        self.view = view
+
+
+class OutsideView(ModelError):
+    """Placement or sides given outside a view in a model that has views."""
+
+    def __init__(self, what: str, element_ids: tuple[ElementId, ...]) -> None:
+        super().__init__(f"{what} go inside a view", element_ids)
+
+
+class UnknownViewKind(ModelError):
+    """A view is of a kind that does not exist."""
+
+    def __init__(self, kind: str) -> None:
+        super().__init__(
+            f"unknown view '{kind}'; expected {_either(k.value for k in ViewKind)}", ()
+        )
+        self.kind = kind
+
+
+class WrongScope(ModelError):
+    """A view has no scope, one it does not take, or one of the wrong kind.
+    ``actual`` is the kind of ``scope``; both are None when it is missing."""
+
+    def __init__(
+        self, kind: ViewKind, scope: ElementId | None, actual: ElementKind | None
+    ) -> None:
+        expected = kind.scope_kind
+        if expected is None:
+            message = f"a {kind.value} view takes no scope"
+        elif scope is None:
+            message = f"expected a {expected.value} after 'view {kind.value}'"
+        else:
+            message = f"'{scope}' is a {actual.value}; a {kind.value} view takes a {expected.value}"
+        super().__init__(message, () if scope is None else (scope,))
+        self.kind = kind
+        self.scope = scope
+        self.actual = actual
+
+
+class DuplicateView(ModelError):
+    def __init__(self, view: ViewId) -> None:
+        super().__init__(f"view {view} is already declared", ())
+        self.view = view
+
+
+class TooManyViews(ModelError):
+    def __init__(self, view: ViewId, limit: int) -> None:
+        super().__init__(f"a file has at most {limit} views", ())
+        self.view = view
+        self.limit = limit
+
+
+class UnknownView(ModelError):
+    """The caller used a view it never added: a bug, not a mistake in the source."""
+
+    def __init__(self, view: ViewId | None) -> None:
+        super().__init__(f"unknown view {view}", ())
+        self.view = view
+
+
+class HiddenScope(ModelError):
+    def __init__(self, element_id: ElementId) -> None:
+        super().__init__(f"'{element_id}' is what the view shows; it cannot be hidden", (element_id,))
+        self.element_id = element_id
+
+
+class AlreadyHidden(ModelError):
+    def __init__(self, element_id: ElementId) -> None:
+        super().__init__(f"'{element_id}' is already hidden", (element_id,))
+        self.element_id = element_id
+
+
+class MissingSides(ModelError):
+    """A side line sets neither side."""
+
+    def __init__(self, source: ElementId, target: ElementId) -> None:
+        super().__init__(f"expected from= or to= for {source} -> {target}", (source, target))
+        self.source = source
+        self.target = target
+
+
+class ConflictingSides(ModelError):
+    """Two side lines of one view are for the same arrows."""
+
+    def __init__(self, source: ElementId, target: ElementId) -> None:
+        super().__init__(f"the sides of {source} -> {target} are already set", (source, target))
+        self.source = source
+        self.target = target

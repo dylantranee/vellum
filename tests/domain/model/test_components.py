@@ -111,8 +111,3 @@ def test_a_component_is_not_placed_outside_a_view(model):
             model.place(eid(element), placement)
         assert caught.value.element_id == eid("library")
         assert caught.value.view is None
-
-
-def test_a_file_with_components_and_no_view_is_not_drawn_without_them(model):
-    with pytest.raises(NotImplementedError):
-        model.project()

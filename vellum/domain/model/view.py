@@ -7,9 +7,16 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
 from types import MappingProxyType
 
-from vellum.domain.model.errors import ConflictingPlacement, PlacementCycle, SelfPlacement
+from vellum.domain.model.errors import (
+    AlreadyHidden,
+    ConflictingPlacement,
+    ConflictingSides,
+    PlacementCycle,
+    SelfPlacement,
+)
 from vellum.domain.model.values import (
     Aligned,
+    ArrowSides,
     AxisPlacement,
     Directional,
     ElementId,
@@ -25,10 +32,21 @@ class View:
         self.id = id
         self._placements: dict[ElementId, Placement] = {}
         self._placed_against: dict[ElementId, list[ElementId]] = {}
+        self._hidden: set[ElementId] = set()
+        self._sides: dict[tuple[ElementId, ElementId], ArrowSides] = {}
 
     @property
     def placements(self) -> Mapping[ElementId, Placement]:
         return MappingProxyType(self._placements)
+
+    @property
+    def hidden(self) -> frozenset[ElementId]:
+        return frozenset(self._hidden)
+
+    @property
+    def sides(self) -> Mapping[tuple[ElementId, ElementId], ArrowSides]:
+        """The sides of the arrows from one element to another, by (source, target)."""
+        return MappingProxyType(self._sides)
 
     def placement_of(self, id: ElementId) -> Placement:
         return self._placements.get(id, Placement())
@@ -47,6 +65,16 @@ class View:
         self._placements[element] = replace(current, **{placement.axis.value: placement})
         if target is not None:
             self._placed_against.setdefault(target, []).append(element)
+
+    def _hide(self, element: ElementId) -> None:
+        if element in self._hidden:
+            raise AlreadyHidden(element)
+        self._hidden.add(element)
+
+    def _route_sides(self, source: ElementId, target: ElementId, sides: ArrowSides) -> None:
+        if (source, target) in self._sides:
+            raise ConflictingSides(source, target)
+        self._sides[(source, target)] = sides
 
     def _placement_path(
         self, start: ElementId, goal: ElementId
