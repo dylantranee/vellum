@@ -254,3 +254,37 @@ def test_with_no_view_component_arrows_are_lifted_to_the_containers():
             0, eid("web"), eid("api"), Description("Orders"), Technology("HTTP"), Side.TOP, None
         ),
     )
+
+
+def test_a_view_line_names_only_what_its_view_draws(model):
+    relate(model, "buyer web Uses", "web stock Checks")
+    model.add_view("containers", eid("shop"))
+    model.place(eid("web"), Directional(Direction.RIGHT_OF, eid("post"), Length(10)), CONTAINERS)
+    model.place(eid("post"), Directional(Direction.BELOW, eid("buyer"), Length(10)), CONTAINERS)
+    model.hide(eid("clerk"), CONTAINERS)
+    model.hide(eid("buyer"), CONTAINERS)
+    sides = ArrowSides(Side.TOP)
+    model.route_sides(eid("web"), eid("api"), sides, CONTAINERS)
+    model.route_sides(eid("api"), eid("web"), sides, CONTAINERS)
+    model.route_sides(eid("web"), eid("proxy"), sides, CONTAINERS)
+
+    mistakes = model.check_view(CONTAINERS)
+
+    assert [str(m) for m in mistakes] == [
+        "'post' is not in this view",
+        "'buyer' is not in this view",
+        "'clerk' is not in this view",
+        "'proxy' is not in this view",
+        "no arrow api -> web in this view",
+    ]
+    assert {m.view for m in mistakes} == {CONTAINERS}
+
+
+def test_a_view_that_draws_all_it_names_has_no_mistakes(model):
+    relate(model, "buyer web Uses", "clerk web")
+    model.add_view("containers", eid("shop"))
+    model.place(eid("web"), Directional(Direction.RIGHT_OF, eid("buyer"), Length(10)), CONTAINERS)
+    model.hide(eid("clerk"), CONTAINERS)
+    model.route_sides(eid("buyer"), eid("web"), ArrowSides(Side.TOP), CONTAINERS)
+
+    assert model.check_view(CONTAINERS) == ()

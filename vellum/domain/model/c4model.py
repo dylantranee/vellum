@@ -365,7 +365,7 @@ class C4Model:
     def check_view(self, view: ViewId) -> tuple[NotInView | NoSuchArrow, ...]:
         """What the lines of ``view`` name that it does not draw: each element
         it does not show, once, then each side line that matches no arrow."""
-        raise NotImplementedError(f"view {view} is not checked yet")
+        return Projector(self, self.view(view)).mistakes()
 
     def project(self, view: ViewId | None = None) -> Projection:
         """What ``view`` shows; None is the implicit view."""

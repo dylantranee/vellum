@@ -196,3 +196,8 @@ class Placement:
 
     x: AxisPlacement | None = None
     y: AxisPlacement | None = None
+
+    @property
+    def targets(self) -> tuple[ElementId, ...]:
+        """What the element is placed against."""
+        return tuple(p.target for p in (self.x, self.y) if isinstance(p, Directional | Aligned))

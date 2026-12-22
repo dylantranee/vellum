@@ -126,12 +126,7 @@ class View:
         return None
 
     def _targets_of(self, id: ElementId) -> list[ElementId]:
-        placement = self.placement_of(id)
-        return [
-            t
-            for t in (target_of(p) for p in (placement.x, placement.y) if p is not None)
-            if t is not None
-        ]
+        return list(self.placement_of(id).targets)
 
     def _placed_against_of(self, id: ElementId) -> list[ElementId]:
         return self._placed_against.get(id, [])

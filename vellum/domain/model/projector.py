@@ -6,6 +6,7 @@ from collections.abc import Callable, Collection
 from typing import TYPE_CHECKING
 
 from vellum.domain.model.entities import Component, Container, Element, Person, SoftwareSystem
+from vellum.domain.model.errors import NoSuchArrow, NotInView
 from vellum.domain.model.projection import Projection, ShownArrow, ShownBoundary, ShownBox
 from vellum.domain.model.values import ArrowSides, ElementId, ViewKind
 from vellum.domain.model.view import View
@@ -140,6 +141,29 @@ class Projector:
                 )
             )
         return tuple(arrows)
+
+    def mistakes(self) -> tuple[NotInView | NoSuchArrow, ...]:
+        """See ``C4Model.check_view``."""
+        view = self._view
+        assert view.id is not None
+        named = [
+            id
+            for element, placement in view.placements.items()
+            for id in (element, *placement.targets)
+        ]
+        # A hidden element was in the view, so only its own line may name it.
+        named += [id for id in sorted(view.hidden) if id not in self.hidden]
+        named += [end for arrow in view.sides for end in arrow]
+        missing = dict.fromkeys(id for id in named if id not in self.shown)
+        drawn = {(a.source, a.target) for a in self.arrows()}
+        return (
+            *(NotInView(id, view.id) for id in missing),
+            *(
+                NoSuchArrow(source, target, view.id)
+                for source, target in view.sides
+                if not missing.keys() & {source, target} and (source, target) not in drawn
+            ),
+        )
 
 
 def _parent(element: Element) -> ElementId | None:
