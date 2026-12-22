@@ -19,8 +19,8 @@
   justify-content: center;
   width: 28px;
   color: var(--code-line-number);
-  cursor: pointer;
 }
+.vellum-editor.cm-editor .cm-foldGutter .cm-gutterElement:has(.cm-fold-marker) { cursor: pointer; }
 .vellum-editor.cm-editor .cm-fold-marker,
 .code-sheet .cm-fold-marker { display: flex; }
 .vellum-editor.cm-editor .cm-fold-closed svg { transform: rotate(-90deg); }
