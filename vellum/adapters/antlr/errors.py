@@ -46,7 +46,7 @@ _TOKEN_WORDS = {
 }
 
 
-def _previous_default(stream, token):
+def previous_default(stream, token):
     """The nearest token before ``token`` on the default channel, skipping
     hidden ones such as comments, or None at the start of input."""
     index = token.tokenIndex - 1
@@ -102,7 +102,7 @@ def _before_eof(recognizer, offending):
         return None
     if not hasattr(recognizer, "getTokenStream"):
         return None
-    return _previous_default(recognizer.getTokenStream(), offending)
+    return previous_default(recognizer.getTokenStream(), offending)
 
 
 def _missing_before(recognizer, offending, missing: bool):
@@ -110,7 +110,7 @@ def _missing_before(recognizer, offending, missing: bool):
     later line, else None."""
     if offending is None or not missing or not hasattr(recognizer, "getTokenStream"):
         return None
-    previous = _previous_default(recognizer.getTokenStream(), offending)
+    previous = previous_default(recognizer.getTokenStream(), offending)
     if previous is None or previous.line >= offending.line:
         return None
     return previous
@@ -126,11 +126,11 @@ def _enclosing(recognizer, context_type):
 def _after(stream, token) -> str:
     """How the token before ``token`` reads in "after '...'": an attribute's
     '=' takes its name with it."""
-    previous = _previous_default(stream, token)
+    previous = previous_default(stream, token)
     if previous is None:
         return ""
     if previous.text == "=":
-        name = _previous_default(stream, previous)
+        name = previous_default(stream, previous)
         return f"{name.text}=" if name is not None else "="
     return previous.text
 

@@ -10,6 +10,7 @@ from vellum.adapters.antlr.diagnostics import either, snippet, suggest
 from vellum.adapters.antlr.errors import CollectingErrorListener
 from vellum.adapters.antlr.generated.VellumLexer import VellumLexer
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
+from vellum.adapters.antlr.recovery import StatementRecovery, one_per_statement
 from vellum.adapters.antlr.misspelt import UnknownReference, blame_declarations
 from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES
 from vellum.application.dto import ParsedDiagram, SourceError, SourceSpan, DiagramError
@@ -361,16 +362,20 @@ def _declarations(tree) -> list[tuple[object, ElementId | None]]:
 
 class AntlrModelSourceParser:
     def parse(self, source: str) -> ParsedDiagram:
+        lexer_listener = CollectingErrorListener(source)
         listener = CollectingErrorListener(source)
         lexer = VellumLexer(InputStream(source))
         lexer.removeErrorListeners()
-        lexer.addErrorListener(listener)
-        parser = VellumParser(CommonTokenStream(lexer))
+        lexer.addErrorListener(lexer_listener)
+        stream = CommonTokenStream(lexer)
+        stream.fill()
+        parser = VellumParser(stream)
         parser.removeErrorListeners()
         parser.addErrorListener(listener)
+        parser._errHandler = StatementRecovery(lexer_listener.errors)
         tree = parser.diagram()
-        if listener.errors:
-            raise SourceError(tuple(listener.errors[:1]))  # later ones cascade
+        if lexer_listener.errors or listener.errors:
+            raise SourceError(tuple(one_per_statement(lexer_listener.errors, listener.errors, stream)))
 
         translator = _Translator(source)
         for statement in tree.statement():

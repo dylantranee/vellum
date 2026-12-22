@@ -30,7 +30,6 @@ def test_a_misspelt_container_keyword_inside_a_system_is_one_error():
     assert _errors(source) == [(21, 3, "unknown keyword 'contaner'")]
 
 
-@pytest.mark.xfail(strict=True)
 def test_two_broken_statements_are_two_errors_in_order():
     source = _edit(21, "container catalog", "contaner catalog")
     source = source.replace("admin   -> release", "admin   - release")
@@ -53,7 +52,6 @@ def test_a_placement_without_its_target_is_one_error():
     assert _errors(source) == [(12, 16, "expected an element id after 'right-of'")]
 
 
-@pytest.mark.xfail(strict=True)
 def test_two_broken_relationships_on_consecutive_lines_are_two_errors():
     source = (
         'person a "A"\n'
@@ -69,7 +67,6 @@ def test_two_broken_relationships_on_consecutive_lines_are_two_errors():
     ]
 
 
-@pytest.mark.xfail(strict=True)
 def test_a_broken_last_line_is_reported_with_the_ones_before_it():
     source = (
         'person a "A" right-of\n'
@@ -83,7 +80,6 @@ def test_a_broken_last_line_is_reported_with_the_ones_before_it():
     ]
 
 
-@pytest.mark.xfail(strict=True)
 def test_a_broken_container_does_not_lose_the_rest_of_its_system():
     source = (
         'system s "S" {\n'
@@ -99,3 +95,26 @@ def test_a_broken_container_does_not_lose_the_rest_of_its_system():
         (4, 3, "unknown keyword 'contaner'"),
         (6, 19, "expected '->' after 'bogus'"),
     ]
+
+
+def test_a_broken_system_line_does_not_report_its_closing_brace():
+    source = (
+        "system s S {\n"
+        '  container a "A"\n'
+        "}\n"
+        'person p "P"\n'
+    )
+
+    # 'system s ' is 9 characters: the bare name is at column 10.
+    assert _errors(source) == [(1, 10, 'expected a name in quotes, e.g. "Reader"')]
+
+
+def test_statements_after_an_unclosed_system_add_no_errors_of_their_own():
+    source = (
+        'system s "S" {\n'
+        '  container a "A"\n'
+        'person p "P"\n'
+        'person q "Q"\n'
+    )
+
+    assert _errors(source) == [(3, 1, "only containers can go inside a system")]

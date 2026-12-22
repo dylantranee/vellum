@@ -128,9 +128,8 @@ def test_example_by_another_name_is_not_found(client, name):
     assert client.get("/example", params={"name": name}).status_code == 404
 
 
-@pytest.mark.xfail(strict=True)
 def test_each_broken_statement_is_its_own_error(client):
-    source = SOURCE.replace("container catalog", "contaner catalog").replace(
+    source = SOURCE.replace("container catalog ", "contaner catalog ").replace(
         "admin   -> release", "admin   - release"
     )
 
