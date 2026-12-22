@@ -123,6 +123,7 @@ def create_app(
 
     mistake = _first_error(compile_diagram, examples[LANDING_MISTAKE])
     landing = {
+        "blocks": language.blocks,
         "hero": {"source": examples["hero"], "svg": _drawing(compile_diagram, examples["hero"])},
         "examples": [
             {

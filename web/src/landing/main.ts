@@ -1,10 +1,12 @@
 import "../shared/base.css";
 import "../shared/code.css";
+import "../shared/editor.css";
 import "./style.css";
 import { tokenSpans } from "../shared/highlight.ts";
 import { byId } from "../shared/dom.ts";
 import { typingSchedule } from "./typing.ts";
 import { carrySources } from "./carry.ts";
+import { dressSheet } from "./sheet.ts";
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const WORD_MS = 2500;
@@ -63,10 +65,10 @@ function cycleWords(pill: HTMLElement): void {
   reducedMotion.addEventListener("change", () => (reducedMotion.matches ? stop() : (stop(), start())));
 }
 
-function highlight(lines: HTMLElement[], source: string): void {
+function highlight(texts: HTMLElement[], source: string): void {
   const spans = tokenSpans(source);
   let offset = 0;
-  for (const line of lines) {
+  for (const line of texts) {
     const text = line.textContent ?? "";
     const end = offset + text.length;
     const parts: (string | HTMLElement)[] = [];
@@ -91,7 +93,8 @@ function highlight(lines: HTMLElement[], source: string): void {
 
 function scheduleTyping(panel: HTMLElement, lines: HTMLElement[], drawing: HTMLElement, source: string): void {
   const plan = typingSchedule(source);
-  lines.forEach((line, i) => line.style.setProperty("--d", `${plan.lines[i] ?? 0}s`));
+  const last = plan.lines.at(-1) ?? 0;
+  lines.forEach((line, i) => line.style.setProperty("--d", `${plan.lines[i] ?? last}s`));
   const delay = (el: Element, seconds: number | undefined): void => {
     if (seconds !== undefined) (el as HTMLElement | SVGElement).style.setProperty("--d", `${seconds}s`);
   };
@@ -105,8 +108,16 @@ function scheduleTyping(panel: HTMLElement, lines: HTMLElement[], drawing: HTMLE
   if (!reducedMotion.matches) panel.classList.add("is-typing");
 }
 
-// The live editor replaces the typing intro on the first click, tap or focus.
-async function goLive(panel: HTMLElement, pre: HTMLElement, drawing: HTMLElement, source: string): Promise<() => string> {
+// The live editor replaces the typing intro on the first click, tap or focus. It
+// draws the same rows, so the caret goes where the click was, or where the
+// typing intro's cursor stood.
+async function goLive(
+  panel: HTMLElement,
+  pre: HTMLElement,
+  drawing: HTMLElement,
+  source: string,
+  at: { x: number; y: number } | null,
+): Promise<() => string> {
   const [{ createEditor }, { createCompileLoop }] = await Promise.all([
     import("../shared/editor.ts"),
     import("../shared/compile.ts"),
@@ -122,7 +133,8 @@ async function goLive(panel: HTMLElement, pre: HTMLElement, drawing: HTMLElement
   const view = createEditor(host, {
     doc: source,
     label: "Diagram source",
-    lineWrapping: window.matchMedia("(max-width: 600px)").matches,
+    lineWord: pre.dataset.lineWord ?? "",
+    lineWrapping: window.matchMedia("(max-width: 599px), (max-height: 499px)").matches,
     onChange: () => loop?.schedule(),
   });
   loop = createCompileLoop({
@@ -133,6 +145,8 @@ async function goLive(panel: HTMLElement, pre: HTMLElement, drawing: HTMLElement
       drawing.innerHTML = svg;
     },
   });
+  const anchor = (at && view.posAtCoords(at)) ?? source.trimEnd().length;
+  view.dispatch({ selection: { anchor } });
   if (keepFocus) view.focus();
   return () => view.state.doc.toString();
 }
@@ -142,16 +156,18 @@ function hero(): void {
   const pre = byId("hero-source");
   const drawing = byId("hero-drawing");
   const lines = [...pre.querySelectorAll<HTMLElement>(".line")];
-  const source = lines.map((l) => l.textContent ?? "").join("\n") + "\n";
-  highlight(lines, source);
+  const texts = [...pre.querySelectorAll<HTMLElement>(".line > .text")];
+  const source = texts.map((t) => t.textContent ?? "").join("\n");
+  highlight(texts, source);
   scheduleTyping(panel, lines, drawing, source);
 
   let edited: (() => string) | null = null;
   let starting = false;
-  const activate = (): void => {
+  const activate = (event: Event): void => {
     if (starting) return;
     starting = true;
-    void goLive(panel, pre, drawing, source).then((text) => (edited = text));
+    const at = event instanceof PointerEvent ? { x: event.clientX, y: event.clientY } : null;
+    void goLive(panel, pre, drawing, source, at).then((text) => (edited = text));
   };
   pre.addEventListener("pointerdown", activate);
   pre.addEventListener("focus", activate);
@@ -169,4 +185,5 @@ function hero(): void {
 watchScroll(document.querySelector<HTMLElement>(".site-header") ?? document.body);
 const pill = document.querySelector<HTMLElement>(".word-pill");
 if (pill) cycleWords(pill);
+for (const sheet of document.querySelectorAll<HTMLElement>(".code-sheet")) dressSheet(sheet);
 hero();

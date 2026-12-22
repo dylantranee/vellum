@@ -244,23 +244,7 @@ pre, code { font-variant-ligatures: none; }
   box-sizing: border-box;
 }
 
-.hero-source {
-  margin: 0;
-  padding: 18px 20px;
-  overflow: auto;
-  color: var(--ink);
-  font: 13px / 1.75 var(--font-mono);
-  white-space: pre;
-  cursor: text;
-}
-
-.hero-source .line { display: block; min-height: 1.75em; }
-
-/* The live editor takes the typing intro's place and look. */
-.hero-editor .cm-scroller { font-size: 13px; line-height: 1.75; }
-.hero-editor .cm-content { padding: 18px 0; }
-.hero-editor .cm-line { padding: 0 20px; }
-.hero-editor .cm-gutters { display: none; }
+.hero-source { overflow: auto; cursor: text; }
 
 .hero-problems {
   margin: 0;
@@ -347,12 +331,13 @@ pre, code { font-variant-ligatures: none; }
   animation-delay: var(--d), var(--d);
 }
 
-/* Static without JS and under reduced motion, which never add .is-typing. */
+/* Static without JS and under reduced motion, which never add .is-typing. It
+   takes no room, so a line that fills the width does not wrap for it. */
 .hero-cursor {
   display: inline-block;
   width: 2px;
   height: 1.1em;
-  margin-left: 3px;
+  margin-right: -2px;
   background: var(--accent);
   vertical-align: -3px;
 }
@@ -482,14 +467,7 @@ pre, code { font-variant-ligatures: none; }
   box-shadow: var(--shadow-panel);
 }
 
-.clip-editor pre {
-  flex: 1;
-  margin: 0;
-  padding: 14px;
-  color: var(--code-ink);
-  font: 12.5px / 21px var(--font-mono);
-  white-space: pre;
-}
+.clip-editor .code-sheet { flex: 1; }
 
 .clip-drawing {
   position: absolute;
@@ -550,7 +528,7 @@ pre, code { font-variant-ligatures: none; }
   border-top: 2px dashed var(--c4-relationship);
 }
 
-.swap { display: inline-grid; }
+.swap { display: inline-grid; text-indent: 0; }
 .swap > span { grid-area: 1 / 1; }
 .caret {
   display: inline-block;
@@ -566,7 +544,6 @@ pre, code { font-variant-ligatures: none; }
 
 /* The mistake clip is a miniature of the playground's error state: red line
    number, squiggle, and the problem list's header and row (playground/style.css). */
-.clip-mistake .ln { display: inline-grid; width: 3ch; color: var(--code-line-number); font-variant-numeric: tabular-nums; }
 .clip-mistake .error-line { color: var(--danger); font-weight: 600; }
 
 /* The slot takes the list's height, so the slide-in moves nothing around it. */
@@ -851,10 +828,6 @@ pre, code { font-variant-ligatures: none; }
   }
 
   .hero-source, .hero-editor .cm-editor { height: auto; max-height: 368px; }
-  .hero-source { padding: 14px; font-size: 11px; }
-  .hero-editor .cm-scroller { font-size: 11px; }
-  .hero-editor .cm-content { padding: 14px 0; }
-  .hero-editor .cm-line { padding: 0 14px; }
   .vel-peek { top: -66px; right: -2px; width: 84px; height: 84px; }
 
   .section { padding: 72px 16px 0; }
@@ -871,7 +844,6 @@ pre, code { font-variant-ligatures: none; }
   .feature .dot { top: 6px; left: -30px; }
   .clip { flex-basis: 100%; height: 330px; }
   .clip-editor { top: 10px; right: 10px; bottom: auto; left: 10px; width: auto; height: 136px; }
-  .clip-editor pre { padding: 12px; font-size: 11.5px; line-height: 19px; }
   .clip-drawing { top: 156px; right: 10px; bottom: 10px; left: 10px; }
   .clip-zoom .clip-drawing { bottom: 56px; }
   .clip-toolbar { top: 10px; left: 10px; }

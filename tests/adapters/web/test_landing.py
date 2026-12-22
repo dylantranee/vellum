@@ -147,10 +147,22 @@ def test_the_hero_buttons_open_the_playground_and_the_docs(page):
 
 
 def test_the_hero_editor_shows_the_hero_file_line_by_line(page):
-    source = page.find(id="hero-source")
-    lines = [line.text() for line in source.find_all("span", cls="line")]
+    rows = page.find(id="hero-source").find_all("span", cls="line")
 
-    assert lines == HERO.rstrip("\n").split("\n")
+    assert [row.find(cls="text").text() for row in rows] == HERO.split("\n")
+
+
+def test_the_hero_editor_numbers_its_lines_like_the_editor(page):
+    rows = page.find(id="hero-source").find_all("span", cls="line")
+
+    assert [row.find(cls="ln").text() for row in rows] == [str(n) for n in range(1, len(rows) + 1)]
+    assert all(row.find(cls="ln").attrs.get("aria-hidden") == "true" for row in rows)
+    assert all(row.find(cls="fold") is not None for row in rows)
+
+
+def test_static_code_knows_the_block_braces_for_its_guides_and_chevrons(page):
+    for sheet in page.find_all(cls="code-sheet"):
+        assert (sheet.attrs.get("data-open"), sheet.attrs.get("data-close")) == ("{", "}")
 
 
 def test_the_hero_editor_has_no_edit_me_label(page):
@@ -158,7 +170,8 @@ def test_the_hero_editor_has_no_edit_me_label(page):
 
 
 def test_a_text_cursor_waits_at_the_end_of_the_hero_source(page):
-    last_line = page.find(id="hero-source").find_all("span", cls="line")[-1]
+    texts = [row.find(cls="text") for row in page.find(id="hero-source").find_all("span", cls="line")]
+    last_line = [text for text in texts if text.text()][-1]
     cursor = last_line.children[-1]
 
     assert isinstance(cursor, Node) and "hero-cursor" in cursor.classes
@@ -283,13 +296,14 @@ def _mistake_clip(page) -> Node:
 
 def test_the_mistake_clip_types_a_typo_and_fixes_it(page):
     source = _mistake_clip(page).find("pre")
+    rows = source.find_all(cls="line")
 
-    assert _frame(source, hide="good").split("\n") == [
+    assert [_frame(row, hide="good") for row in rows] == [
         'person reader "Reader"',
         'person admin "Admin"',
         "  below redaer",
     ]
-    assert _frame(source, hide="typo").split("\n") == [
+    assert [_frame(row, hide="typo") for row in rows] == [
         'person reader "Reader"',
         'person admin "Admin"',
         "  below reader",

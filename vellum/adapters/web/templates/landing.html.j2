@@ -1,5 +1,6 @@
 {#- Context: hero {source, svg}, examples [{stem, title, source, svg}] for
-    mangahub, shop and blog, mistake {name, source, error: DiagramError, line: (before, span, after)}.
+    mangahub, shop and blog, mistake {name, source, error: DiagramError, line: (before, span, after)},
+    blocks: the language's block braces {open, close}.
 
     Every drawing is the compiler's own SVG. Each inline copy gets its own arrow
     marker id, so no two elements on the page share an id.
@@ -15,6 +16,18 @@
 
 {%- macro vel(size, label, cls="", cheeks=False, blink=False) -%}
 <svg class="vel {{ cls }}" viewBox="0 0 240 240" width="{{ size }}" height="{{ size }}" role="img" aria-label="{{ label }}"><path class="vel-sheet" d="M72 36 H150 L184 70 V190 Q184 204 170 204 H74 Q60 204 60 190 V50 Q60 36 72 36 Z" stroke-width="5"/><path class="vel-corner" d="M150 36 V60 Q150 70 160 70 H184" stroke-width="5"/><g class="vel-eyes{% if blink %} blink{% endif %}"><circle class="vel-eye" cx="102" cy="112" r="8"/><circle class="vel-eye" cx="140" cy="112" r="8"/><circle class="vel-glint" cx="104.5" cy="109.5" r="2.6"/><circle class="vel-glint" cx="142.5" cy="109.5" r="2.6"/></g>{% if cheeks %}<ellipse class="vel-cheek" cx="88" cy="132" rx="8" ry="4.5"/><ellipse class="vel-cheek" cx="154" cy="132" rx="8" ry="4.5"/>{% endif %}<path class="vel-mouth" d="M110 134 Q121 144 132 134" stroke-width="5"/></svg>
+{%- endmacro -%}
+
+{#- Code drawn like the editor (shared/editor.css): one row per line with its
+    number, a fold column and the text. landing/sheet.ts adds indent guides and
+    fold chevrons. `numbers` replaces a line's number by its 1-based index;
+    `cursor` puts the text cursor at the end of that line. -#}
+{%- macro sheet(lines, cls="", attrs="", numbers={}, cursor=None) -%}
+<pre class="code-sheet {{ cls }}" style="--digits: {{ lines | length | string | length }}" data-open="{{ blocks.open }}" data-close="{{ blocks.close }}"{{ attrs }}>
+  {%- for line in lines -%}
+  <span class="line"><span class="ln" aria-hidden="true">{{ numbers.get(loop.index, loop.index) }}</span><span class="fold" aria-hidden="true"></span><span class="text">{{ line }}{% if loop.index == cursor %}<span class="hero-cursor" aria-hidden="true"></span>{% endif %}</span></span>
+  {%- endfor -%}
+</pre>
 {%- endmacro -%}
 
 {%- macro buttons() -%}
@@ -55,11 +68,7 @@
     <div class="hero-panel" id="hero-panel">
       <div class="hero-editor">
         <div class="editor-bar"><span class="file-name">mangahub.c4</span></div>
-        <pre id="hero-source" class="hero-source" tabindex="0" aria-label="Diagram source">
-          {%- for line in hero.source.rstrip("\n").split("\n") -%}
-          <span class="line">{{ line }}{% if loop.last %}<span class="hero-cursor" aria-hidden="true"></span>{% endif %}</span>
-          {%- endfor -%}
-        </pre>
+        {{ sheet(hero.source.split("\n"), "hero-source", ' id="hero-source" tabindex="0" aria-label="Diagram source" data-line-word="line"' | safe, cursor=hero.source.rstrip("\n").count("\n") + 1) }}
         <ul id="hero-problems" class="hero-problems" aria-live="polite"></ul>
       </div>
       <div id="hero-drawing" class="hero-drawing" role="img" aria-label="The C4 container diagram Vellum draws from this source">{{ hero.svg }}</div>
@@ -103,9 +112,10 @@
         <p>Change a gap or a name and the drawing follows 300 ms after you stop typing.</p>
       </div>
       <div class="clip" aria-hidden="true">
-        <div class="clip-editor"><pre><span class="tok-keyword">container</span> web <span class="tok-string">"Web app"</span>
+        {%- set code %}<span class="tok-keyword">container</span> web <span class="tok-string">"Web app"</span>
 <span class="tok-keyword">container</span> api <span class="tok-string">"API"</span>
-  <span class="tok-keyword">right-of</span> web <span class="tok-attribute">gap</span>=<span class="swap"><span class="loop gap-a">180</span><span class="loop gap-b">320</span></span><span class="caret"></span></pre></div>
+  <span class="tok-keyword">right-of</span> web <span class="tok-attribute">gap</span>=<span class="swap"><span class="loop gap-a">180</span><span class="loop gap-b">320</span></span><span class="caret"></span>{% endset %}
+        <div class="clip-editor">{{ sheet(code.split("\n")) }}</div>
         <div class="clip-drawing"><div class="box" style="--x:24px;--y:90px">Web app</div><div class="arrow loop grow" style="--x:118px;--y:116px;--w:44px"></div><div class="box loop move" style="--x:164px;--y:90px">API</div></div>
       </div>
     </div>
@@ -116,9 +126,11 @@
         <p>Errors are underlined and listed with the line and column. The last good drawing stays on screen, dimmed, until you fix it.</p>
       </div>
       <div class="clip clip-mistake" aria-hidden="true">
-        <div class="clip-editor"><pre><span class="ln">1</span><span class="tok-keyword">person</span> reader <span class="tok-string">"Reader"</span>
-<span class="ln">2</span><span class="tok-keyword">person</span> admin <span class="tok-string">"Admin"</span>
-<span class="ln swap"><span class="loop good">3</span><span class="loop typo error-line">3</span></span>  <span class="tok-keyword">below</span> <span class="swap"><span class="loop good">reader</span><span class="loop typo squiggle">redaer</span></span></pre><div class="clip-problem-slot"><div class="clip-problems loop problem-in">
+        {%- set code %}<span class="tok-keyword">person</span> reader <span class="tok-string">"Reader"</span>
+<span class="tok-keyword">person</span> admin <span class="tok-string">"Admin"</span>
+  <span class="tok-keyword">below</span> <span class="swap"><span class="loop good">reader</span><span class="loop typo squiggle">redaer</span></span>{% endset %}
+        {%- set error_number %}<span class="swap"><span class="loop good">3</span><span class="loop typo error-line">3</span></span>{% endset %}
+        <div class="clip-editor">{{ sheet(code.split("\n"), numbers={3: error_number}) }}<div class="clip-problem-slot"><div class="clip-problems loop problem-in">
           <div class="clip-problems-head"><span class="clip-dot"></span>1 problem</div>
           <div class="clip-problem"><span class="clip-problem-pos">3:9</span><span class="clip-problem-message">unknown element 'redaer'</span><span class="clip-problem-hint">did you mean 'reader' (line 1)?</span></div>
         </div></div></div>
@@ -132,9 +144,10 @@
         <p>Look closely at one arrow, or fit the whole system on screen.</p>
       </div>
       <div class="clip clip-zoom" aria-hidden="true">
-        <div class="clip-editor"><pre><span class="tok-keyword">container</span> api <span class="tok-string">"API"</span>
+        {%- set code %}<span class="tok-keyword">container</span> api <span class="tok-string">"API"</span>
 <span class="tok-keyword">container</span> db <span class="tok-string">"Orders"</span>
-  <span class="tok-keyword">below</span> api <span class="tok-attribute">gap</span>=<span class="tok-number">80</span></pre></div>
+  <span class="tok-keyword">below</span> api <span class="tok-attribute">gap</span>=<span class="tok-number">80</span>{% endset %}
+        <div class="clip-editor">{{ sheet(code.split("\n")) }}</div>
         <div class="clip-drawing centred"><div class="loop zoom">{{ drawing(examples[1].svg, "clip-zoom") }}</div></div>
         <div class="clip-pills"><span class="pill">−<span class="swap"><span class="loop zoom-a">100%</span><span class="loop zoom-b">190%</span></span>+ Fit</span></div>
       </div>
@@ -147,9 +160,10 @@
       </div>
       <div class="clip clip-export" aria-hidden="true">
         <div class="clip-toolbar"><span class="clip-tool">Open</span><span class="clip-anchor"><span class="clip-tool loop press">Download<svg class="chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span><div class="clip-menu loop menu-in"><span class="clip-item">Source (.c4)</span><span class="clip-rule"></span><span class="clip-item">SVG</span><span class="clip-item loop pick">PNG</span><span class="clip-rule"></span><span class="clip-item">Copy as PNG</span><span class="clip-item">Copy as SVG</span></div></span><span class="clip-tool">Examples<svg class="chevron" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></div>
-        <div class="clip-editor"><pre><span class="tok-keyword">system</span> shop <span class="tok-string">"Shop"</span> {
+        {%- set code %}<span class="tok-keyword">system</span> shop <span class="tok-string">"Shop"</span> {
   …
-}</pre></div>
+}{% endset %}
+        <div class="clip-editor">{{ sheet(code.split("\n")) }}</div>
         <div class="clip-drawing centred">{{ drawing(examples[1].svg, "clip-export") }}</div>
         <div class="clip-download loop download">shop.png</div>
       </div>
