@@ -35,7 +35,7 @@ function setup(): { clock: ReturnType<typeof fakeClock>; shows: boolean[]; mark:
   return { clock, shows, mark };
 }
 
-test("a render that ends within 400 ms never shows the mark", { todo: "red" }, () => {
+test("a render that ends within 400 ms never shows the mark", () => {
   const { clock, shows, mark } = setup();
   const t = mark.start();
   clock.advance(399);
@@ -44,7 +44,7 @@ test("a render that ends within 400 ms never shows the mark", { todo: "red" }, (
   assert.deepEqual(shows, []);
 });
 
-test("a render still running at 400 ms shows the mark until it ends", { todo: "red" }, () => {
+test("a render still running at 400 ms shows the mark until it ends", () => {
   const { clock, shows, mark } = setup();
   const t = mark.start();
   clock.advance(399);
@@ -55,7 +55,7 @@ test("a render still running at 400 ms shows the mark until it ends", { todo: "r
   assert.deepEqual(shows, [true, false]);
 });
 
-test("a newer render keeps the mark until the newer one ends", { todo: "red" }, () => {
+test("a newer render keeps the mark until the newer one ends", () => {
   const { clock, shows, mark } = setup();
   const first = mark.start();
   clock.advance(500);
@@ -66,7 +66,7 @@ test("a newer render keeps the mark until the newer one ends", { todo: "red" }, 
   assert.deepEqual(shows, [true, false]);
 });
 
-test("a newer render does not restart the wait", { todo: "red" }, () => {
+test("a newer render does not restart the wait", () => {
   const { clock, shows, mark } = setup();
   mark.start();
   clock.advance(300);
@@ -75,7 +75,7 @@ test("a newer render does not restart the wait", { todo: "red" }, () => {
   assert.deepEqual(shows, [true]);
 });
 
-test("an overtaken render ending early does not cancel the wait for the newer one", { todo: "red" }, () => {
+test("an overtaken render ending early does not cancel the wait for the newer one", () => {
   const { clock, shows, mark } = setup();
   const first = mark.start();
   clock.advance(100);
@@ -85,7 +85,7 @@ test("an overtaken render ending early does not cancel the wait for the newer on
   assert.deepEqual(shows, [true]);
 });
 
-test("after a slow render ends, the next render waits 400 ms again", { todo: "red" }, () => {
+test("after a slow render ends, the next render waits 400 ms again", () => {
   const { clock, shows, mark } = setup();
   const first = mark.start();
   clock.advance(400);
