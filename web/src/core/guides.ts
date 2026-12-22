@@ -1,3 +1,5 @@
+import type { Block } from "./blocks.ts";
+
 const UNIT = 2;
 
 function indentWidth(line: string, tabSize: number): number {
@@ -38,4 +40,13 @@ export function guideCounts(
     above = level;
     return level;
   });
+}
+
+export interface BlockLines {
+  inside: boolean[];
+  opens: boolean[];
+}
+
+export function blockLines(_source: string, _found: readonly Block[]): BlockLines {
+  throw new Error("not yet");
 }
