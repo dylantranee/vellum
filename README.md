@@ -100,6 +100,7 @@ POST /compile  {"source": "..."}
      "summary": {"people", "systems", "containers", "relationships"}}
 422 {"errors": [{"message", "line", "col", "snippet", "suggestion"}]}
 400 for a body without a "source" string
+413 for a source over 200 KB
 ```
 
 ## Web development
