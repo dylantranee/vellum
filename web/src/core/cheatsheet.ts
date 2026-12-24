@@ -23,7 +23,7 @@ function statementLines({ forms, theme_targets: elements }: LanguageReference): 
 }
 
 // The one kind that is not a keyword of its own form.
-const isArrow = (kind: string, forms: Record<string, string>): boolean => !forms[kind]?.startsWith(kind);
+const isArrow = (kind: string, forms: Record<string, string[]>): boolean => !forms[kind]?.[0].startsWith(kind);
 
 function attributeLines({ attributes, forms, theme_targets: elements }: LanguageReference): CheatLine[] {
   const takers = new Map<string, { attribute: AttributeReference; kinds: string[] }>();
@@ -64,10 +64,9 @@ function attributeLines({ attributes, forms, theme_targets: elements }: Language
 function placementLines({ placement: p }: LanguageReference): CheatLine[] {
   const examples = p.axis_examples ?? [];
   return [
-    { code: `${examples[0]} ${p.gap}=${p.gap_example}` },
+    { code: [`${examples[0]} ${p.gap}=${p.gap_example}`, ...examples.slice(1)].join("  ") },
     choices(p.directions),
     choices(p.alignments),
-    { code: examples.join("  ") },
     { code: p.axes.map((axis, i) => `${axis}: ${p.coordinate_examples?.[i]}`).join("  ") },
   ];
 }

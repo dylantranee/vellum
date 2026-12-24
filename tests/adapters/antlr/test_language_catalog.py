@@ -141,13 +141,13 @@ def test_a_listed_block_parses_with_its_braces():
 
 def test_each_kind_has_the_form_it_is_written_in():
     assert REFERENCE.forms == {
-        "person": 'person id "Name"',
-        "container": 'container id "Name" { components }',
-        "component": 'component id "Name"',
-        "system": 'system id "Name" { containers }',
-        "group": 'group "Name" { people and systems }',
-        "theme": "theme person color=#3b7a1e",
-        "relationship": 'a -> b "Description"',
+        "person": ('person id "Name"',),
+        "container": ('container id "Name" { components }',),
+        "component": ('component id "Name"',),
+        "system": ('system id "Name"', 'system id "Name" { containers }'),
+        "group": ('group "Name" { people and systems }',),
+        "theme": ("theme person color=green",),
+        "relationship": ('a -> b "Description"',),
     }
     assert REFERENCE.views.forms == (
         "view landscape",
@@ -157,9 +157,11 @@ def test_each_kind_has_the_form_it_is_written_in():
     )
 
 
-@pytest.mark.parametrize("kind", REFERENCE.forms)
-def test_each_form_parses_with_an_empty_block(kind):
-    form = re.sub(r"\{ .* \}", "{ }", REFERENCE.forms[kind])
+@pytest.mark.parametrize(
+    "kind, written", [(kind, form) for kind, forms in REFERENCE.forms.items() for form in forms]
+)
+def test_each_form_parses_with_an_empty_block(kind, written):
+    form = re.sub(r"\{ .* \}", "{ }", written)
     source = f'container c "C" {{ {form} }}\n' if kind in REFERENCE.nested else f"{form}\n"
 
     AntlrModelSourceParser().parse(PRELUDE + source if kind == "relationship" else source)

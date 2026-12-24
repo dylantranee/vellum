@@ -57,7 +57,7 @@ export interface LanguageReference {
   nested: string[];
   views: ViewReference;
   /** How each key of `attributes` is written, for a reader. */
-  forms: Record<string, string>;
+  forms: Record<string, string[]>;
 }
 
 /** `line` and `col` are 1-based, and 0 when there is no position. */

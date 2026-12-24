@@ -41,7 +41,7 @@ playground and choose MangaHub.
 | component | `component cart "Cart"` |
 | arrow | `web -> api "Calls"` |
 | group | `group "Company" { ... }` |
-| theme | `theme person color=#3b7a1e` |
+| theme | `theme person color=green` |
 | view | `view context shop` |
 
 A system holds containers, a container holds components, and a group holds people

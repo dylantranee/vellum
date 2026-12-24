@@ -7,6 +7,7 @@ from vellum.adapters.antlr.generated.VellumParser import VellumParser
 from vellum.adapters.antlr.vocabulary import (
     ATTRIBUTES,
     AXIS_EXAMPLES,
+    BLOCK_MATTERS,
     CHOICES,
     COORDINATE_EXAMPLES,
     EXAMPLES,
@@ -70,18 +71,19 @@ def _blocks() -> BlockReference:
     )
 
 
-def _forms(blocks: BlockReference) -> dict[str, str]:
+def _forms(blocks: BlockReference) -> dict[str, tuple[str, ...]]:
     person = ElementKind.PERSON.value
     forms = {
-        "theme": f"theme {person} color={EXAMPLES[VellumParser.PersonDeclContext]['color']}",
-        RELATIONSHIP: f'a {_literal("->")} b "Description"',
+        "theme": (f"theme {person} color={EXAMPLES[VellumParser.ThemeDeclContext]['color']}",),
+        RELATIONSHIP: (f'a {_literal("->")} b "Description"',),
     }
     for context, (kind, _) in ATTRIBUTES.items():
         if kind in forms:
             continue
         head = f'{kind} id "Name"' if hasattr(context, "ID") else f'{kind} "Name"'
         held = " and ".join(PLURALS.get(inner, f"{inner}s") for inner in blocks.holds.get(kind, ()))
-        forms[kind] = f"{head} {blocks.open} {held} {blocks.close}" if held else head
+        block = f"{head} {blocks.open} {held} {blocks.close}"
+        forms[kind] = (head, block) if kind in BLOCK_MATTERS else (block if held else head,)
     return {kind: forms[kind] for kind, _ in ATTRIBUTES.values()}
 
 
