@@ -15,6 +15,7 @@ import { bracketMatching, indentUnit } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { utf16Offset } from "../core/columns.ts";
 import { grammarHighlighting } from "./highlight.ts";
+import { lineComments } from "./comments.ts";
 import { errorLineNumbers } from "./errorlines.ts";
 import { structure } from "./structure.ts";
 import { assist } from "./assist.ts";
@@ -99,6 +100,7 @@ export function createEditor(
         closeBrackets(),
         indentUnit.of("  "),
         EditorState.tabSize.of(2),
+        lineComments,
         keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
         grammarHighlighting,
         look,
