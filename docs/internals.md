@@ -106,6 +106,9 @@ grow for this together.
   box at the middle of its side and bends 32 px from the scope, or runs straight
   when it is level with the scope. Where several would share that bend, the next
   ones bend 14 px further out. The label sits between the outer box and the bends.
+- An arrow crosses the line of a boundary or a group but does not run along it. It takes
+  the next shape in this list, or moves until it is 12 px from the line. When neither is
+  possible without crossing a box, it stays where it is.
 - Bends are rounded. An arrow meets a person at the body, the head or the
   shoulder, never in the empty space beside the head.
 - `from=` and `to=` force the sides. Perpendicular sides give an L, opposite

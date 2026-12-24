@@ -482,8 +482,8 @@ or were decisions for the student.
   - Each edge is routed on its own. Two edges can still share a segment (for
     example, two Z routes through the same midline). Their labels then compete
     for space, and the second label may overlap the first, with a warning.
-  - Routes avoid nodes but not other routes, the boundary line or a boundary's
-    name. An arrow through a name gives no warning, and neither does a label
+  - Routes avoid nodes and do not run along a boundary line, but they do not
+    avoid other routes or a boundary's name. An arrow through a name gives no warning, and neither does a label
     that covers another arrow's line.
   - The label candidates are five fixed slots around the midpoint of the
     longest segment. If none of them is clear, the label stays centered and a
