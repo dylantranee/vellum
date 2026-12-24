@@ -729,6 +729,7 @@ body[data-code-dot] .code-dot { display: inline-block; }
 
 .cs-row code { color: var(--code-ink); font: 12.5px / 1.5 var(--font-mono); white-space: pre-wrap; }
 .cs-row .cs-choices, .cs-on { color: var(--muted); }
+.cs-row .cs-choices { padding-left: 2ch; }
 .cs-on { font-size: 12px; }
 
 .cs-error {

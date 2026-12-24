@@ -26,15 +26,15 @@ test("statements are written as you type them, the arrow after the elements", ()
   ]);
 });
 
-test("each attribute is listed once, with where it goes unless every element takes it", () => {
+test("each attribute is listed once with a value, and where it goes unless every element takes it", () => {
   assert.deepEqual(lines("Attributes"), [
     'desc="..."',
     'tech="..." (container, component, arrow)',
-    "shape= (container)",
+    "shape=database (container)",
     "box | terminal | browser | database",
-    "color=#2f62b8",
+    "color=green  color=#2f62b8",
     "green | blue | orange | red | purple | teal | magenta | brown | grey",
-    "from= to= (arrow)",
+    "from=right  to=left (arrow)",
     "top | bottom | left | right",
   ]);
 });

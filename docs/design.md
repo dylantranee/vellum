@@ -306,8 +306,9 @@ States:
   desktop does the same at the foot of the editor card.
 - Syntax reference: "?" opens a "Syntax" panel beside the editor, over the
   drawing. It lists each thing once, as you would type it and in the editor's
-  colours (SH2): statements (`person id "Name"`), attributes with where they go
-  unless every element takes them, placement and views. At 900 px high it fits
+  colours (SH2): statements (`person id "Name"`), attributes with a value and
+  where they go unless every element takes them, placement and views. A list of
+  choices is muted and indented under the line it belongs to. At 900 px high it fits
   without scrolling. Not chosen: one group per element kind (SH1) and a whole
   example first (SH3). It ends with a "Read the full docs"
   button, which opens a new tab. On a phone it is a sheet from the bottom; the list scrolls and the

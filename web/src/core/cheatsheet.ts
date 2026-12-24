@@ -35,7 +35,7 @@ function attributeLines({ attributes, forms, theme_targets: elements }: Language
     for (const { name } of list) takers.get(name)?.kinds.push(kind);
   }
   const lines: CheatLine[] = [];
-  const shared = new Map<string, CheatLine>();
+  const shared = new Map<string, { line: CheatLine; words: string[] }>();
   for (const { attribute, kinds } of takers.values()) {
     const { name, choices: words, example } = attribute;
     const everywhere = elements.every((kind) => kinds.includes(kind));
@@ -45,17 +45,19 @@ function attributeLines({ attributes, forms, theme_targets: elements }: Language
       continue;
     }
     if (example) {
-      lines.push({ code: `${name}=${example}`, ...on }, choices(words));
+      lines.push({ code: `${name}=${words[0]}  ${name}=${example}`, ...on }, choices(words));
       continue;
     }
     const key = [on.on, ...words].join();
     const same = shared.get(key);
     if (same) {
-      same.code += ` ${name}=`;
+      same.line.code += `  ${name}=${same.words.pop()}`;
       continue;
     }
-    const line = { code: `${name}=`, ...on };
-    shared.set(key, line);
+    // From the end of the list, since the first shape is the one a container has anyway.
+    const left = [...words];
+    const line = { code: `${name}=${left.pop()}`, ...on };
+    shared.set(key, { line, words: left });
     lines.push(line, choices(words));
   }
   return lines;
