@@ -201,8 +201,8 @@ against the other.
 
 With nothing placed, Vellum arranges the boxes for you. However, once you place
 one, others may move, so it is best to place every box in that drawing. If the
-space is still too small for the label of an arrow from a person into a system,
-Vellum widens it and prints a warning.
+space outside a system is too small for the label of an arrow into or out of it,
+Vellum can widen it, with a warning where you placed the box.
 
 ## Errors and warnings
 

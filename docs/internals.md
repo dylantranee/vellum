@@ -111,12 +111,13 @@ The label is the description followed by `[tech]`. It is wrapped to at most
 180 px, narrower on a short horizontal segment. It is placed on the longest
 segment, moved aside if it would cover a node, an earlier label or the arrowhead, and drawn on a white background. On an arrow that crosses up to eight
 boxes, it goes between two of them where there is room. A label never sits across a
-boundary line: when an arrow crosses the boundary, the label goes on the
-part of the segment on the source side. The label of an arrow from a person that
-crosses a boundary stays outside it, on the longest part of the arrow there. When
-the gap there is too small for it, Vellum makes the gap just large enough and
-moves everything beyond it along, so `gap=150` can be drawn as `gap=180`. It says
-so in a warning if one of the two boxes is placed. When
+boundary line, and its background touches no line of a box or a boundary where another
+spot is clear. The label of an arrow that crosses a boundary stays outside it, on the
+arrow's part there. When the gap there is too small for it, Vellum makes the gap just
+large enough and moves everything beyond it along, so `gap=150` can be drawn as
+`gap=180`. It says so in a warning if one of the two boxes is placed. It does this for
+an arrow from a person, between two unplaced boxes, and where one box is placed against
+the other. Any other label goes inside the boundary when it does not fit outside. When
 `gap=` is left out, the gap is 100 px and grows without a warning, for the label of any
 straight arrow between the two boxes, and what is placed against the moved box follows it. If
 that would make boxes overlap, the room is made as for a written gap. A label keeps off a boundary's

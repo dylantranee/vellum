@@ -63,13 +63,3 @@ def test_a_label_entering_through_the_bottom_keeps_off_the_name():
     )
 
     assert not covers_name(doc, "pay->web", "s", type_line_width())
-
-
-def test_a_label_with_nowhere_else_to_go_covers_the_name_with_a_warning():
-    doc, warnings = draw(
-        'system s "An online shop with a very long name" { container web "Web App" }\n'
-        'system pay "Payments" below web gap=100\n'
-        'web -> pay "charges cards"\n'
-    )
-
-    assert [w.message for w in warnings] == ["label of web -> pay covers the name of 's'"]
