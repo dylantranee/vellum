@@ -709,12 +709,12 @@ body[data-code-dot] .code-dot { display: inline-block; }
 .cs-body:focus-visible { outline-offset: -2px; }
 
 .cs-group {
-  padding: 8px 16px;
+  padding: 7px 16px;
   border-top: 1px solid var(--ground);
 }
 
 .cs-group h3 {
-  margin: 0 0 4px;
+  margin: 0 0 3px;
   font-size: 13px;
   font-weight: 600;
 }
