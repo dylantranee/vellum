@@ -3,8 +3,8 @@ import type { AttributeReference, LanguageReference } from "../shared/api.ts";
 
 export interface CheatLine {
   code: string;
-  /** What takes the attribute, when not every element does. */
-  on?: string;
+  /** What takes the attributes below it. */
+  heading?: true;
   /** A list to choose from, not something to type as it is. */
   choices?: true;
 }
@@ -25,42 +25,48 @@ function statementLines({ forms, theme_targets: elements }: LanguageReference): 
 // The one kind that is not a keyword of its own form.
 const isArrow = (kind: string, forms: Record<string, string[]>): boolean => !forms[kind]?.[0].startsWith(kind);
 
-function attributeLines({ attributes, forms, theme_targets: elements }: LanguageReference): CheatLine[] {
-  const takers = new Map<string, { attribute: AttributeReference; kinds: string[] }>();
-  const longestFirst = Object.entries(attributes).sort(([, a], [, b]) => b.length - a.length);
-  for (const [, list] of longestFirst) {
-    for (const attribute of list) takers.set(attribute.name, takers.get(attribute.name) ?? { attribute, kinds: [] });
-  }
-  for (const [kind, list] of Object.entries(attributes)) {
-    for (const { name } of list) takers.get(name)?.kinds.push(kind);
-  }
+/** On one line, with a list of choices under the line it belongs to. */
+function valueLines(attributes: readonly AttributeReference[]): CheatLine[] {
   const lines: CheatLine[] = [];
-  const shared = new Map<string, { line: CheatLine; words: string[] }>();
-  for (const { attribute, kinds } of takers.values()) {
-    const { name, choices: words, example } = attribute;
-    const everywhere = elements.every((kind) => kinds.includes(kind));
-    const on = everywhere ? {} : { on: kinds.map((kind) => (isArrow(kind, forms) ? "arrow" : kind)).join(", ") };
+  let codes: string[] = [];
+  const flush = (): void => {
+    if (codes.length) lines.push({ code: codes.join("  ") });
+    codes = [];
+  };
+  attributes.forEach(({ name, choices: words, example }, i) => {
     if (!words) {
-      lines.push({ code: `${name}=${example?.startsWith('"') ? '"..."' : example}`, ...on });
-      continue;
+      codes.push(`${name}=${example?.startsWith('"') ? '"..."' : example}`);
+      return;
     }
-    if (example) {
-      lines.push({ code: `${name}=${words[0]}  ${name}=${example}`, ...on }, choices(words));
-      continue;
-    }
-    const key = [on.on, ...words].join();
-    const same = shared.get(key);
-    if (same) {
-      same.line.code += `  ${name}=${same.words.pop()}`;
-      continue;
-    }
+    const sameChoices = (other: AttributeReference | undefined): boolean => other?.choices?.join() === words.join();
     // From the end of the list, since the first shape is the one a container has anyway.
-    const left = [...words];
-    const line = { code: `${name}=${left.pop()}`, ...on };
-    shared.set(key, { line, words: left });
-    lines.push(line, choices(words));
-  }
+    const nth = attributes.slice(0, i).filter(sameChoices).length;
+    codes.push(...(example ? [`${name}=${words[0]}`, `${name}=${example}`] : [`${name}=${words.at(-1 - nth)}`]));
+    if (sameChoices(attributes[i + 1])) return;
+    flush();
+    lines.push(choices(words));
+  });
+  flush();
   return lines;
+}
+
+const plural = (kind: string): string => `${kind.charAt(0).toUpperCase()}${kind.slice(1)}s`;
+
+function attributeLines({ attributes, forms, theme_targets: elements }: LanguageReference): CheatLine[] {
+  const everywhere = (name: string): boolean =>
+    elements.every((kind) => attributes[kind]?.some((attribute) => attribute.name === name));
+  const group = (title: string, list: readonly AttributeReference[]): CheatLine[] =>
+    list.length ? [{ code: title, heading: true }, ...valueLines(list)] : [];
+  const shared = (attributes[elements[0] ?? ""] ?? []).filter(({ name }) => everywhere(name));
+  return [
+    ...group("Any element", shared),
+    ...Object.entries(attributes).flatMap(([kind, list]) =>
+      group(
+        plural(isArrow(kind, forms) ? "arrow" : kind),
+        list.filter(({ name }) => !everywhere(name) || isArrow(kind, forms)),
+      ),
+    ),
+  ];
 }
 
 function placementLines({ placement: p }: LanguageReference): CheatLine[] {

@@ -305,12 +305,15 @@ States:
   warnings also stay so through an error, until a drawing has none. The
   desktop does the same at the foot of the editor card.
 - Syntax reference: "?" opens a "Syntax" panel beside the editor, over the
-  drawing. It lists each thing once, as you would type it and in the editor's
-  colours (SH2): statements (`person id "Name"`), attributes with a value and
-  where they go unless every element takes them, placement and views. A list of
-  choices is muted and indented under the line it belongs to. At 900 px high it fits
-  without scrolling. Not chosen: one group per element kind (SH1) and a whole
-  example first (SH3). It ends with a "Read the full docs"
+  drawing. It lists each thing as you would type it and in the editor's
+  colours (SH2): statements (`person id "Name"`), attributes, placement and
+  views. Attributes have a value and are grouped by what takes them (SA2): any
+  element, containers, components, arrows, so `tech` appears three times.
+  Structurizr, DBML, Eraser and LikeC4 group theirs the same way. A list of
+  choices is muted and indented under the line it belongs to. At 900 px high it
+  scrolls by about 60 px. Not chosen: the whole panel by element kind (SH1), a whole
+  example first (SH3), and for attributes a label on each line (SA0, SA1), whole
+  lines (SA3) and a grid (SA4). It ends with a "Read the full docs"
   button, which opens a new tab. On a phone it is a sheet from the bottom; the list scrolls and the
   button stays.
 - Server unreachable: the drawing is dimmed and a line at the foot of the

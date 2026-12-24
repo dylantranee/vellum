@@ -719,6 +719,13 @@ body[data-code-dot] .code-dot { display: inline-block; }
   font-weight: 600;
 }
 
+.cs-group h4 {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .cs-row {
   display: flex;
   flex-wrap: wrap;
@@ -728,9 +735,7 @@ body[data-code-dot] .code-dot { display: inline-block; }
 }
 
 .cs-row code { color: var(--code-ink); font: 12.5px / 1.5 var(--font-mono); white-space: pre-wrap; }
-.cs-row .cs-choices, .cs-on { color: var(--muted); }
-.cs-row .cs-choices { padding-left: 2ch; }
-.cs-on { font-size: 12px; }
+.cs-row .cs-choices { padding-left: 2ch; color: var(--muted); }
 
 .cs-error {
   margin: 0;

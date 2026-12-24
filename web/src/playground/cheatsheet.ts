@@ -27,9 +27,10 @@ function highlighted(code: string): (Node | string)[] {
   return [...parts, code.slice(end)];
 }
 
-function row({ code, on, choices }: CheatLine): HTMLElement {
+function row({ code, heading, choices }: CheatLine): HTMLElement {
+  if (heading) return el("h4", "", code);
   if (choices) return el("div", "cs-row", el("code", "cs-choices", code));
-  return el("div", "cs-row", el("code", "", ...highlighted(code)), ...(on ? [el("span", "cs-on", on)] : []));
+  return el("div", "cs-row", el("code", "", ...highlighted(code)));
 }
 
 function renderReference(reference: LanguageReference): HTMLElement[] {

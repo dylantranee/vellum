@@ -7,7 +7,7 @@ import type { LanguageReference } from "../src/shared/api.ts";
 
 const LANGUAGE: LanguageReference = JSON.parse(readFileSync(new URL("./language.json", import.meta.url), "utf8"));
 const lines = (title: string): string[] =>
-  (cheatSections(LANGUAGE).find((s) => s.title === title)?.lines ?? []).map((l) => (l.on ? `${l.code} (${l.on})` : l.code));
+  (cheatSections(LANGUAGE).find((s) => s.title === title)?.lines ?? []).map((l) => (l.heading ? `# ${l.code}` : l.code));
 
 test("the sections are statements, attributes, placement and views", () => {
   assert.deepEqual(cheatSections(LANGUAGE).map((s) => s.title), ["Statements", "Attributes", "Placement", "Views"]);
@@ -26,15 +26,18 @@ test("statements are written as you type them, the arrow after the elements", ()
   ]);
 });
 
-test("each attribute is listed once with a value, and where it goes unless every element takes it", () => {
+test("attributes are grouped by what takes them, those of every element first", () => {
   assert.deepEqual(lines("Attributes"), [
-    'desc="..."',
-    'tech="..." (container, component, arrow)',
-    "shape=database (container)",
-    "box | terminal | browser | database",
-    "color=green  color=#2f62b8",
+    "# Any element",
+    'desc="..."  color=green  color=#3b7a1e',
     "green | blue | orange | red | purple | teal | magenta | brown | grey",
-    "from=right  to=left (arrow)",
+    "# Containers",
+    'tech="..."  shape=database',
+    "box | terminal | browser | database",
+    "# Components",
+    'tech="..."',
+    "# Arrows",
+    'tech="..."  from=right  to=left',
     "top | bottom | left | right",
   ]);
 });
@@ -60,5 +63,5 @@ test("views end with hide", () => {
 
 test("only the lists of choices are muted", () => {
   const muted = cheatSections(LANGUAGE).flatMap((s) => s.lines.filter((l) => l.choices).map((l) => l.code.split(" ")[0]));
-  assert.deepEqual(muted, ["box", "green", "top", "left-of", "align-left"]);
+  assert.deepEqual(muted, ["green", "box", "top", "left-of", "align-left"]);
 });
