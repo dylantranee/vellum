@@ -1,7 +1,7 @@
 // themes apply by element kind; inline color= overrides
 theme person    color=#3b7a1e
-theme container color=#2f62b8
 theme system    color=#2f62b8
+theme container color=#2f62b8
 
 person reader "Reader" desc="Tracks manga and chats."
 person admin  "Admin"  desc="Publishes chapter counts." below reader gap=320
