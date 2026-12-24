@@ -58,6 +58,7 @@ VIEW_EXAMPLES = {
     ViewKind.CONTAINERS: "shop { placement }",
     ViewKind.COMPONENTS: "api { placement }",
 }
+HIDE_EXAMPLE = "view containers shop { hide customer }"
 
 # The kinds that mean something else without their block.
 BLOCK_MATTERS = ("system",)

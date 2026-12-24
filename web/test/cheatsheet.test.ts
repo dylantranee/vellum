@@ -52,13 +52,13 @@ test("placement starts with an example on both axes, then the words and coordina
   ]);
 });
 
-test("views end with hide", () => {
+test("views end with one that hides an element", () => {
   assert.deepEqual(lines("Views"), [
     "view landscape",
     "view context shop",
     "view containers shop { placement }",
     "view components api { placement }",
-    "hide id",
+    "view containers shop { hide customer }",
   ]);
 });
 

@@ -89,6 +89,6 @@ export function cheatSections(reference: LanguageReference): CheatSection[] {
     { title: "Statements", lines: statementLines(reference) },
     { title: "Attributes", lines: attributeLines(reference) },
     { title: "Placement", lines: placementLines(reference) },
-    { title: "Views", lines: [...views.forms, `${views.hide} id`].map((code) => ({ code })) },
+    { title: "Views", lines: views.forms.map((code) => ({ code })) },
   ];
 }

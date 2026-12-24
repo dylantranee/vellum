@@ -154,6 +154,7 @@ def test_each_kind_has_the_form_it_is_written_in():
         "view context shop",
         "view containers shop { placement }",
         "view components api { placement }",
+        "view containers shop { hide customer }",
     )
 
 
@@ -167,7 +168,8 @@ def test_each_form_parses_with_an_empty_block(kind, written):
     AntlrModelSourceParser().parse(PRELUDE + source if kind == "relationship" else source)
 
 
-def test_each_view_form_parses_with_an_empty_block():
-    forms = "\n".join(re.sub(r"\{ .* \}", "{ }", form) for form in REFERENCE.views.forms)
+@pytest.mark.parametrize("written", REFERENCE.views.forms)
+def test_each_view_form_parses_with_an_empty_block(written):
+    form = re.sub(r"\{ .* \}", "{ }", written)
 
-    AntlrModelSourceParser().parse(f'system shop "Shop" {{ container api "API" }}\n{forms}\n')
+    AntlrModelSourceParser().parse(f'system shop "Shop" {{ container api "API" }}\n{form}\n')
