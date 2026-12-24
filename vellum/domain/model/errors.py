@@ -149,12 +149,24 @@ class NotInView(ModelError):
         self.view = view
 
 
+class HiddenInView(ModelError):
+    """Named on another line of a view that hides it."""
+
+    def __init__(self, element_id: ElementId, view: ViewId) -> None:
+        super().__init__(f"'{element_id}' is hidden", (element_id,))
+        self.element_id = element_id
+        self.view = view
+
+
 class NoSuchArrow(ModelError):
     def __init__(self, source: ElementId, target: ElementId, view: ViewId) -> None:
         super().__init__(f"no arrow {source} -> {target} in this view", (source, target))
         self.source = source
         self.target = target
         self.view = view
+
+
+type ViewMistake = NotInView | HiddenInView | NoSuchArrow
 
 
 class OutsideView(ModelError):

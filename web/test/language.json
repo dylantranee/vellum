@@ -258,7 +258,8 @@
       "view landscape",
       "view context shop",
       "view containers shop { placement }",
-      "view components api { placement }"
+      "view components api { placement }",
+      "view containers shop { hide customer }"
     ]
   },
   "forms": {

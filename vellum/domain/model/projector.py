@@ -4,7 +4,7 @@ from collections.abc import Callable, Collection
 from typing import TYPE_CHECKING
 
 from vellum.domain.model.entities import Component, Container, Element, Person, SoftwareSystem
-from vellum.domain.model.errors import NoSuchArrow, NotInView
+from vellum.domain.model.errors import HiddenInView, NoSuchArrow, NotInView, ViewMistake
 from vellum.domain.model.projection import Projection, ShownArrow, ShownBoundary, ShownBox, ShownGroup
 from vellum.domain.model.values import ArrowSides, ElementId, Name, ViewKind
 from vellum.domain.model.view import View
@@ -144,7 +144,7 @@ class Projector:
             )
         return tuple(arrows)
 
-    def mistakes(self) -> tuple[NotInView | NoSuchArrow, ...]:
+    def mistakes(self) -> tuple[ViewMistake, ...]:
         view = self._view
         assert view.id is not None
         named = [
@@ -158,7 +158,10 @@ class Projector:
         missing = dict.fromkeys(id for id in named if id not in self.shown)
         drawn = {(a.source, a.target) for a in self.arrows()}
         return (
-            *(NotInView(id, view.id) for id in missing),
+            *(
+                (HiddenInView if id in self.hidden else NotInView)(id, view.id)
+                for id in missing
+            ),
             *(
                 NoSuchArrow(source, target, view.id)
                 for source, target in view.sides

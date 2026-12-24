@@ -60,7 +60,19 @@ def test_a_line_that_names_an_element_the_view_does_not_show(errors):
 
 def test_a_hidden_element_is_not_placed_and_the_line_that_places_it_is_blamed(errors):
     assert errors("view containers shop {\n  hide buyer\n  web right-of buyer\n}\n") == [
-        (3, 16, 5, "'buyer' is not in this view")
+        (3, 16, 5, f"'buyer' is hidden on line {AT + 2}")
+    ]
+
+
+def test_a_line_above_its_hide_line_is_blamed_too(errors):
+    assert errors("view containers shop {\n  web -> bank from=left\n  hide bank\n}\n") == [
+        (2, 10, 4, f"'bank' is hidden on line {AT + 3}")
+    ]
+
+
+def test_an_element_the_view_would_not_show_anyway_is_not_called_hidden(errors):
+    assert errors("view containers shop {\n  hide idle\n  web right-of idle\n}\n") == [
+        (3, 16, 4, "'idle' is not in this view")
     ]
 
 

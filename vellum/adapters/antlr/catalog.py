@@ -12,6 +12,7 @@ from vellum.adapters.antlr.vocabulary import (
     COORDINATE_EXAMPLES,
     EXAMPLES,
     GAP_EXAMPLE,
+    HIDE_EXAMPLE,
     NAMES,
     PLURALS,
     RELATIONSHIP,
@@ -124,7 +125,10 @@ class AntlrLanguageCatalog:
                 },
                 hide=_literal("hide"),
                 sides=_attributes(VellumParser.ViewSidesContext, VIEW_SIDES),
-                forms=tuple(f"view {kind.value} {VIEW_EXAMPLES[kind]}".rstrip() for kind in ViewKind),
+                forms=(
+                    *(f"view {kind.value} {VIEW_EXAMPLES[kind]}".rstrip() for kind in ViewKind),
+                    HIDE_EXAMPLE,
+                ),
             ),
             forms=_forms(blocks),
         )

@@ -9,7 +9,7 @@ from vellum.application.dto import DiagramError, DiagramWarning, ParsedDiagram, 
 from vellum.application.snippets import snippet
 from vellum.domain.layout.errors import LayoutError
 from vellum.domain.layout.scene import RouteWarning
-from vellum.domain.model.errors import NoSuchArrow, NotInView
+from vellum.domain.model.errors import HiddenInView, NoSuchArrow, ViewMistake
 from vellum.domain.model.projection import Projection
 from vellum.domain.model.values import ElementId, ViewId, ViewKind
 
@@ -42,8 +42,9 @@ def too_many_arrows(
     return replace(_error(message, span, parsed), hint="split it into smaller files")
 
 
-def view_mistake(mistake: NotInView | NoSuchArrow, parsed: ParsedDiagram) -> DiagramError:
+def view_mistake(mistake: ViewMistake, parsed: ParsedDiagram) -> DiagramError:
     spans = parsed.view_spans[mistake.view]
+    message = str(mistake)
     if isinstance(mistake, NoSuchArrow):
         span = spans.sides[(mistake.source, mistake.target)]
     else:
@@ -51,7 +52,9 @@ def view_mistake(mistake: NotInView | NoSuchArrow, parsed: ParsedDiagram) -> Dia
         # When a hidden element is named on another line, that line is wrong.
         others = [span for span in named if span != spans.hidden.get(mistake.element_id)]
         span = (others or named)[0]
-    return _error(str(mistake), span, parsed)
+        if isinstance(mistake, HiddenInView):
+            message = f"{message} on line {spans.hidden[mistake.element_id].line}"
+    return _error(message, span, parsed)
 
 
 def route_warning(
