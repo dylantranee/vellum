@@ -25,7 +25,7 @@
   --warning-text: #7A4A00;     /* on --warning-tint, 6.78 */
   --warning-tint: #FFF3D6;
   --warning-rule: #F0DDB0;     /* rule inside the warning tint */
-  --warning: #B87300;          /* dot */
+  --warning: #B87300;          /* dots, squiggles; 3.83 on white */
   --success: #1B6B3A;          /* "Copied", 6.54 on white */
   --blush: #F7B6B6;            /* Vel's cheeks */
 

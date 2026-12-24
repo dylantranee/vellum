@@ -52,7 +52,7 @@ Colour:
 | Danger text on danger tint | `#A3201B` on `#FDECEA` | 6.61 |
 | Danger mark (dots, squiggles) | `#C62828` | |
 | Warning text on warning tint | `#7A4A00` on `#FFF3D6` | 6.78, 7.48 on white |
-| Warning mark (dot) | `#B87300` | |
+| Warning mark (dot, squiggles) | `#B87300` | 3.83 on white |
 | Success text ("Copied") | `#1B6B3A` | 6.54 on white |
 | Soft glows (hero, closing panel) | `#CFE4FB`, `#D8F1E6`, `#E4DDF8` | decorative |
 
@@ -287,8 +287,10 @@ States:
   and a tooltip on hover, and nothing else: no row, no count, no
   announcement, no red line number (option D2). Warnings, which
   only a source without errors has, get the same list in amber: a "1 warning" or
-  "N warnings" header, rows with their line and column that move the cursor there,
-  and no underline or dot on Code. The last good drawing stays,
+  "N warnings" header, rows with their line and column that move the cursor there.
+  The same place in the editor has an amber wavy underline, also while the list is
+  collapsed, and a tooltip on hover with every warning there. Line numbers stay grey
+  and Code gets no dot. The last good drawing stays,
   dimmed. On a phone the list sits above the bottom bar and Code gets a red
   dot. A header row tops the list: a red dot and "1 problem" or "N
   problems", in the danger text colour on the danger tint, and nothing else
