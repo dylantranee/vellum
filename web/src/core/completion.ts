@@ -5,7 +5,7 @@ import type { Token } from "./tokens.ts";
 
 export interface Vocabulary {
   statements: string[];
-  attributes: Record<string, { name: string; choices: string[] | null }[]>;
+  attributes: Record<string, { name: string; choices: string[] | null; example?: string | null }[]>;
   placement: { directions: string[]; alignments: string[]; gap: string; statements: string[] };
   relationship_arrow: string;
   theme_targets: string[];
@@ -295,7 +295,7 @@ export function templateAt(text: string, tokens: readonly Token[], pos: number, 
   if (!(block ? (v.blocks.holds[block[0].text] ?? []) : topLevel(v)).includes(word)) return null;
 
   const parts = [word, ...(element ? ["${id}"] : []), '"${Name}"'];
-  const choice = (v.attributes[word] ?? []).find((a) => a.choices?.length);
+  const choice = (v.attributes[word] ?? []).find((a) => a.choices?.length && !a.example);
   if (choice) parts.push(`${choice.name}=\${${choice.choices![0]}}`);
   const held = Object.entries(v.blocks.holds).some(([by, words]) => v.theme_targets.includes(by) && words.includes(word));
   if (v.blocks.holds[word]?.length && !held) parts.push(`${v.blocks.open}\n\t\${}\n${v.blocks.close}`);

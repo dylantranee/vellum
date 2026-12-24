@@ -6,11 +6,11 @@ export interface ExampleResponse {
   source: string;
 }
 
-/** `choices` is null when any value goes. */
+/** `choices` are the words it takes; with an `example` it takes other values too. */
 export interface AttributeReference {
   name: string;
   choices: string[] | null;
-  /** For a free-form attribute, as written in source. */
+  /** As written in source. */
   example: string | null;
 }
 

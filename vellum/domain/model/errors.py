@@ -7,6 +7,7 @@ from collections.abc import Iterable
 from vellum.domain.model.invalid import ModelError
 from vellum.domain.model.values import (
     Axis,
+    COLOR_NAMES,
     Color,
     Description,
     ElementId,
@@ -125,7 +126,12 @@ class DuplicateTheme(ModelError):
 
 class InvalidColor(ModelError):
     def __init__(self, color: Color) -> None:
-        super().__init__(f"invalid color '{color}'; expected #rgb or #rrggbb", ())
+        super().__init__(
+            f"invalid color '{color}'; expected #rgb or #rrggbb"
+            if color.value.startswith("#")
+            else f"unknown color '{color}'; expected {_either((*COLOR_NAMES, '#rrggbb'))}",
+            (),
+        )
         self.color = color
 
 

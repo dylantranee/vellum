@@ -171,8 +171,8 @@ class CheckResult:
 
 @dataclass(frozen=True)
 class AttributeReference:
-    """``choices`` is for an enum-valued attribute, ``example``, as written in source, for
-    any other."""
+    """``choices`` are the words it takes. ``example``, as written in source, is for an
+    attribute that takes other values, with or without ``choices``."""
 
     name: str
     choices: tuple[str, ...] | None = None

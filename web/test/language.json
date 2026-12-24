@@ -16,7 +16,17 @@
       },
       {
         "name": "color",
-        "choices": null,
+        "choices": [
+          "green",
+          "blue",
+          "orange",
+          "red",
+          "purple",
+          "teal",
+          "magenta",
+          "brown",
+          "grey"
+        ],
         "example": "#3b7a1e"
       }
     ],
@@ -43,7 +53,17 @@
       },
       {
         "name": "color",
-        "choices": null,
+        "choices": [
+          "green",
+          "blue",
+          "orange",
+          "red",
+          "purple",
+          "teal",
+          "magenta",
+          "brown",
+          "grey"
+        ],
         "example": "#2f62b8"
       }
     ],
@@ -60,7 +80,17 @@
       },
       {
         "name": "color",
-        "choices": null,
+        "choices": [
+          "green",
+          "blue",
+          "orange",
+          "red",
+          "purple",
+          "teal",
+          "magenta",
+          "brown",
+          "grey"
+        ],
         "example": "#2f62b8"
       }
     ],
@@ -72,7 +102,17 @@
       },
       {
         "name": "color",
-        "choices": null,
+        "choices": [
+          "green",
+          "blue",
+          "orange",
+          "red",
+          "purple",
+          "teal",
+          "magenta",
+          "brown",
+          "grey"
+        ],
         "example": "#2f62b8"
       }
     ],
@@ -80,7 +120,17 @@
     "theme": [
       {
         "name": "color",
-        "choices": null,
+        "choices": [
+          "green",
+          "blue",
+          "orange",
+          "red",
+          "purple",
+          "teal",
+          "magenta",
+          "brown",
+          "grey"
+        ],
         "example": "#2f62b8"
       }
     ],

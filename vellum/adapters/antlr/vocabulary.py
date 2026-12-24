@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
-from vellum.domain.model.values import ContainerShape, Side, ViewKind
+from vellum.domain.model.values import COLOR_NAMES, ContainerShape, Side, ViewKind
 
 ATTRIBUTES = {
     VellumParser.PersonDeclContext: ("person", ("desc", "color")),
@@ -23,6 +23,9 @@ CHOICES = {
     VellumParser.RelationshipDeclContext: {"from": Side, "to": Side},
     VellumParser.ViewSidesContext: {name: Side for name in VIEW_SIDES},
 }
+
+# Words an attribute takes besides its other values.
+NAMES = {"color": tuple(COLOR_NAMES)}
 
 # An example value for each free-form attribute, as written in source (from
 # examples/mangahub.c4), by declaration kind.

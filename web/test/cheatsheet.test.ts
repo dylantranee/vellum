@@ -32,6 +32,7 @@ test("each attribute is listed once, with where it goes unless every element tak
     "shape= (container)",
     "box | terminal | browser | database",
     "color=#2f62b8",
+    "green | blue | orange | red | purple | teal | magenta | brown | grey",
     "from= to= (arrow)",
     "top | bottom | left | right",
   ]);
@@ -59,5 +60,5 @@ test("views end with hide", () => {
 
 test("only the lists of choices are muted", () => {
   const muted = cheatSections(LANGUAGE).flatMap((s) => s.lines.filter((l) => l.choices).map((l) => l.code.split(" ")[0]));
-  assert.deepEqual(muted, ["box", "top", "left-of", "align-left"]);
+  assert.deepEqual(muted, ["box", "green", "top", "left-of", "align-left"]);
 });

@@ -50,6 +50,7 @@ from vellum.domain.model.errors import (
 )
 from vellum.domain.model.invalid import LengthOutOfRange
 from vellum.domain.model.values import (
+    COLOR_NAMES,
     Absolute,
     Aligned,
     Alignment,
@@ -196,6 +197,8 @@ class _Translator:
                 suggestion = suggest(error.element_id.value, self._declared_ids())
                 if suggestion is not None:
                     suggestion_line = self.spans[ElementId(suggestion)].line
+            elif isinstance(error, InvalidColor):
+                suggestion = suggest(error.color.value, COLOR_NAMES)
             elif isinstance(error, UnknownTheme):
                 suggestion = suggest(error.kind, [k.value for k in ElementKind])
             elif isinstance(error, UnknownViewKind):
@@ -576,7 +579,7 @@ class _Translator:
             return
         color = _attributes(decl)["color"]
         themed = self.run(
-            lambda: self.model.define_theme(kind.text, Color(color)),
+            lambda: self.model.define_theme(kind.text, Color.of(color)),
             kind,
             lambda error: _value_tokens(decl)["color"] if isinstance(error, InvalidColor) else None,
         )
@@ -634,7 +637,7 @@ class _Translator:
             element_id,
             name,
             _opt(Description, attrs.get("desc")),
-            color=_opt(Color, attrs.get("color")),
+            color=_opt(Color.of, attrs.get("color")),
             group=group,
         )
 
@@ -644,7 +647,7 @@ class _Translator:
             element_id,
             name,
             _opt(Description, attrs.get("desc")),
-            color=_opt(Color, attrs.get("color")),
+            color=_opt(Color.of, attrs.get("color")),
             group=group,
             framed=decl.block is not None,
         )
@@ -660,7 +663,7 @@ class _Translator:
             technology=_opt(Technology, attrs.get("tech")),
             description=_opt(Description, attrs.get("desc")),
             shape=ContainerShape(attrs.get("shape", "box")),
-            color=_opt(Color, attrs.get("color")),
+            color=_opt(Color.of, attrs.get("color")),
         )
 
     def _component(self, decl, container: ElementId) -> None:
@@ -671,7 +674,7 @@ class _Translator:
             container=container,
             technology=_opt(Technology, attrs.get("tech")),
             description=_opt(Description, attrs.get("desc")),
-            color=_opt(Color, attrs.get("color")),
+            color=_opt(Color.of, attrs.get("color")),
         )
 
 
