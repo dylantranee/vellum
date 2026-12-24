@@ -181,7 +181,9 @@ view landscape {
 }
 ```
 
-A person or system can be in only one group, and a group cannot hold another.
+A person or system can be in only one group, and a group cannot hold another. The
+people of a group share one color and its systems another, and each system outside
+the groups gets its own, unless you write a `color`.
 
 ## Placement
 

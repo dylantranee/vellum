@@ -67,7 +67,7 @@ class Projector:
             and element.id != id.scope
         )
 
-    def project(self, turn: Callable[[ElementId], int]) -> Projection:
+    def project(self, turn: Callable[[ElementId], int | None]) -> Projection:
         elements = [e for e in self._model.elements if e.id in self.shown]
         elements.sort(key=self._rank)
         return Projection(
@@ -94,11 +94,12 @@ class Projector:
             return 2 if isinstance(element, SoftwareSystem) else 1
         return 1 if element.id == self._view.id.scope or _parent(element) is not None else 2
 
-    def _box(self, element: Element, turn: Callable[[ElementId], int]) -> ShownBox:
+    def _box(self, element: Element, turn: Callable[[ElementId], int | None]) -> ShownBox:
         placement = self._view.placement_of(element.id)
         if self.is_external(element):
             return ShownBox(element, placement, element.color, turn(element.id))
-        return ShownBox(element, placement, self._model.color_of(element.id))
+        color = self._model.color_of(element.id)
+        return ShownBox(element, placement, color, elsewhere=turn(element.id))
 
     def _shown_boundaries(self, elements: list[Element]) -> tuple[ShownBoundary, ...]:
         members: dict[ElementId, list[ElementId]] = {id: [] for id in self._boundaries}
