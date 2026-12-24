@@ -101,7 +101,7 @@ def test_a_drawing_where_it_has_no_room_to_grow_still_compiles():
     # 2 px between s and p, less than s would move by.
     doc, _ = draw(
         MODEL.replace("buys from", LONG) + 'system p "Payments"\nview landscape {\n'
-        "  s right-of u\n  p right-of u gap=312\n}\n"
+        "  s right-of u\n  p right-of u gap=356\n}\n"
     )
 
     assert doc.node("s").right <= doc.node("p").x

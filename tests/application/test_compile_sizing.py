@@ -39,10 +39,11 @@ def test_nodes_with_short_text_share_a_minimum_width(compile_diagram):
 def test_more_description_lines_make_a_taller_node(compile_diagram):
     result = compile_diagram.execute(
         'container one "A" desc="short"\n'
-        'container three "B" desc="one two three four five six seven eight nine ten eleven"\n'
+        'container three "B" desc="one two three four five six seven eight nine ten eleven twelve'
+        ' thirteen fourteen fifteen sixteen seventeen eighteen"\n'
     )
 
     doc = parse_svg(result.svg)
     one, three = doc.node("one"), doc.node("three")
-    assert len(three.lines("desc")) == 3
+    assert len(three.lines("desc")) > 3
     assert three.h > one.h

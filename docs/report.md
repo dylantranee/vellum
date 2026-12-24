@@ -108,7 +108,7 @@ the statements they apply to in [`docs/language.md`](language.md).
 There is one known visual deviation from the reference. The plan first placed
 backend.db with `below backend`, which centers it under Backend. That put it in
 the path of the `release -> backend` arrow, which enters Backend's bottom. The
-example now places it with `right-of release gap=287`, which matches the
+example now places it with `right-of release gap=269`, which matches the
 reference, where backend.db sits to the right of that arrow.
 
 ## 4. Architecture

@@ -43,7 +43,9 @@ LABEL_SIZE = 13.0
 DESC_WRAP = 200.0
 MAX_DESC_WRAP = 240.0  # reached only to keep a word from standing alone
 MAX_GROWN_PERSON = 240.0  # likewise
-MIN_NODE_WIDTH = 160.0
+# c4model.com gives a box 1.13 times the width of a person and three quarters of its height.
+MIN_NODE_WIDTH = 204.0
+MIN_NODE_HEIGHT = 136.0
 DEFAULT_GAPS = {Axis.X: 150.0, Axis.Y: 100.0}
 PERSON_COLOR = values.COLOR_NAMES["green"]
 CONTAINER_COLOR = SYSTEM_COLOR = COMPONENT_COLOR = values.COLOR_NAMES["blue"]
@@ -180,7 +182,7 @@ def _box_node(
     wrap = _desc_width(text, description, DESC_WRAP, MAX_DESC_WRAP) if description else DESC_WRAP
     block, widest = _text_block(text, element.name.value, meta, description, wrap)
     width = max(MIN_NODE_WIDTH, widest + 2 * NODE_PADDING)
-    height = body_top(shape) + block.size.h + 2 * NODE_PADDING
+    height = max(MIN_NODE_HEIGHT, body_top(shape) + block.size.h + 2 * NODE_PADDING)
     return LayoutNode(
         id=element.id.value,
         kind=kind,

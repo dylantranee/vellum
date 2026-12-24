@@ -52,7 +52,8 @@ def _text(node: SceneNode) -> str:
         slack = area_bottom - area_top - node.text.size.h
         top = node.rect.y + area_top + max(0.0, slack) / 2
     else:
-        top = node.rect.y + body_top(node.shape) + NODE_PADDING
+        area_top = body_top(node.shape)
+        top = node.rect.y + area_top + (node.rect.h - area_top - node.text.size.h) / 2
     spans = []
     for line in node.text.lines:
         weight = ' font-weight="bold"' if line.bold else ""
