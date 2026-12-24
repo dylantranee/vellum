@@ -1,5 +1,5 @@
 // The source editor, shared by the playground and the landing hero: CodeMirror 6 with line numbers, bracket and quote pairing,
-// two-space indentation on Tab and grammar-driven highlighting, then folding, guides
+// two spaces on Tab and grammar-driven highlighting, then folding, guides
 // and completion once the language reference arrives.
 import { Compartment, EditorState, StateEffect, type Extension } from "@codemirror/state";
 import {
@@ -10,7 +10,7 @@ import {
   keymap,
   lineNumbers,
 } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { bracketMatching, indentUnit } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { utf16Offset } from "../core/columns.ts";
@@ -20,6 +20,7 @@ import { errorLineNumbers } from "./errorlines.ts";
 import { structure } from "./structure.ts";
 import { assist } from "./assist.ts";
 import { fetchLanguage } from "./api.ts";
+import { tabKey } from "./indent.ts";
 import "./code.css";
 import "./editor.css";
 
@@ -107,7 +108,7 @@ export function createEditor(
         indentUnit.of("  "),
         EditorState.tabSize.of(2),
         lineComments,
-        keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
+        keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, tabKey]),
         grammarHighlighting,
         look,
         ...(lineWrapping ? [EditorView.lineWrapping] : []),

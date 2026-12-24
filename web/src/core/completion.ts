@@ -231,6 +231,8 @@ export function completeAt(
   const last = before.at(-1);
   const offer = (words: readonly string[] | null, always = false): Completion | null => {
     if (!words || (!prefix && !explicit && !always)) return null;
+    // An open list would take the Enter that ends the line, or turn `web` into `web2`.
+    if (!explicit && words.includes(prefix)) return null;
     const found = matching(words, prefix);
     return found.length ? { from, words: found } : null;
   };
