@@ -95,7 +95,7 @@ def test_placing_one_box_of_a_context_view_leaves_people_on_the_left(draw):
     doc = draw("view context shop {\n  bank below shop\n}\n", "context-shop")
 
     n = doc.node
-    assert n("bank").y == n("shop").bottom + 100
+    assert n("bank").y == pytest.approx(n("shop").bottom + 100)
     assert max(n("buyer").right, n("clerk").right) < n("shop").x < n("post").x
 
 
@@ -133,8 +133,8 @@ def test_hide_and_side_lines_change_only_their_view(draw):
     assert "tax" not in [n.id for n in context.nodes()]
     assert "tax" in [n.id for n in containers.nodes()]
     [edge] = [e for e in context.edges() if e.source == "buyer"]
-    assert edge.points[0][1] == context.node("buyer").bottom
-    assert edge.points[-1][1] == context.node("shop").bottom
+    assert edge.points[0][1] == pytest.approx(context.node("buyer").bottom)
+    assert edge.points[-1][1] == pytest.approx(context.node("shop").bottom)
 
 
 def test_drawings_are_labelled_for_their_tabs_in_source_order(compile_diagram):

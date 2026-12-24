@@ -101,7 +101,7 @@ def test_an_overlap_with_no_line_in_the_view_is_reported_at_its_scope(errors):
     ]
     [(line, col, length, message)] = errors(
         "view components api {\n  orders x: 300 y: 0\n  web x: 0 y: 0\n  bank x: 900 y: 0\n}\n"
-        "view containers shop {\n  web x: 300 y: 0\n  bank x: 300 y: 160\n  buyer x: 0 y: 0\n}\n"
+        "view containers shop {\n  web x: 300 y: 0\n  bank x: 300 y: 230\n  buyer x: 0 y: 0\n}\n"
     )
     assert (line, col, length) == (6, 17, 4)
     assert "which grew to hold 'api'" in message

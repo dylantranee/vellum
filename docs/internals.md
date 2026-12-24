@@ -79,6 +79,7 @@ element, or the view's scope when no line does.
 The middle of a person, for `align-middle`, `right-of` and `left-of`, is the
 middle of the body, without the head.
 
+A box is at least 204 by 136 px, next to a person of 180, and grows with its text.
 A description wraps at 200 px. No word of it, or of an arrow's label, stands alone
 on a line when another line break, or a box up to 40 px wider, prevents it. People in one drawing
 grow for this together.
