@@ -34,7 +34,8 @@ around it, laid out after the unconstrained elements in their row.
   is placed: people in a column on the left, 80 px apart, and everything else left
   to right in one row, lined up by the middle with the first person. Boxes are
   80 px apart, 80 px more for each boundary line between them, and further where
-  the label between two of them needs it.
+  the label between two of them needs it. In a file with no view and no boundary, the
+  row is 230 px apart, also from the people, as in a `context` view.
 - In a `landscape` view when nothing is placed, left to right in one row, lined up
   by the middle, with the same space between boxes.
 - In a file with no view where something is placed, left to right in one row.
