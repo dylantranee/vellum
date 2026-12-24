@@ -19,7 +19,7 @@ from vellum.application.translators import label_wrapper, to_layout_problem
 from vellum.domain.layout.errors import LayoutError
 from vellum.domain.layout.geometry import Rect
 from vellum.domain.layout.metrics import LABEL_PADDING
-from vellum.domain.layout.placement import PlacementSolver
+from vellum.domain.layout.placement import PlacementSolver, grown_together
 from vellum.domain.layout.problem import Axis, DirectionalConstraint, LayoutProblem, growing_gap
 from vellum.domain.layout.routing import OrthogonalRouter
 from vellum.domain.layout.scene import (
@@ -219,7 +219,7 @@ def _widened(problem: LayoutProblem, pushes: Sequence[Push]) -> LayoutProblem:
         key = growing_gap(problem.edges[push.edge], nodes)
         if key is not None and key[1] is push.axis:
             extra[key] = max(extra.get(key, 0.0), push.by)
-    for (id, axis), by in extra.items():
+    for (id, axis), by in grown_together(problem, extra).items():
         constraint = getattr(nodes[id], axis.value)
         wider = replace(constraint, gap=constraint.gap + by)
         nodes[id] = replace(nodes[id], **{axis.value: wider})

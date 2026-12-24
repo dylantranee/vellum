@@ -126,7 +126,9 @@ an arrow from a person, between two unplaced boxes, and where one box is placed 
 the other. Any other label goes inside the boundary when it does not fit outside. When
 `gap=` is left out, the gap is 150 px beside a box and 100 px above or below
 one, and grows without a warning, for the label of any
-straight arrow between the two boxes, and what is placed against the moved box follows it. If
+straight arrow between the two boxes, and what is placed against the moved box follows it.
+The text then stays 28 px from a boundary line and from the box outside it, where a written
+gap may leave 10 px, and gaps across the same line grow together. If
 that would make boxes overlap, the room is made as for a written gap. When a
 boundary around only one of the two boxes reaches the other box, or the boundary around
 it, a gap that is left out grows, without a warning, until they are 80 px apart. A label keeps off a boundary's

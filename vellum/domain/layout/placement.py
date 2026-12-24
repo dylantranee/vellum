@@ -386,6 +386,31 @@ class _Solver:
         }[constraint.alignment]
 
 
+def grown_together(
+    problem: LayoutProblem, extra: dict[tuple[str, Axis], float]
+) -> dict[tuple[str, Axis], float]:
+    """``extra`` is by how much gaps that grow do. The boxes whose gaps cross the same boundary
+    in the same direction share the most of it, since its line only moves when they all do."""
+    nesting = _Nesting(problem.boundaries)
+    shared: dict[tuple[str, Direction], list[tuple[str, Axis]]] = {}
+    grown = dict(extra)
+    most: dict[tuple[str, Direction], float] = {}
+    for node in problem.nodes:
+        for gap in (node.x, node.y):
+            if not isinstance(gap, DirectionalConstraint) or not gap.grows:
+                continue
+            boundary, _ = nesting.apart(node.id, gap.target)
+            if boundary == node.id:
+                continue
+            key, group = (node.id, gap.axis), (boundary, gap.direction)
+            shared.setdefault(group, []).append(key)
+            most[group] = max(most.get(group, 0.0), extra.get(key, 0.0))
+    for group, by in most.items():
+        if by:
+            grown.update((key, by) for key in shared[group])
+    return grown
+
+
 class PlacementSolver:
     def solve(self, problem: LayoutProblem) -> Placements:
         """Raises ``NodeOverlap``, ``BoundaryOverlap`` or ``BoundariesOverlap``."""

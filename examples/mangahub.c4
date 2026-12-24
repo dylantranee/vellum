@@ -72,8 +72,8 @@ view context mangahub
 
 view containers mangahub {
   admin below reader gap=280
-  tui right-of reader gap=230
-  release right-of admin gap=230
+  tui right-of reader
+  release right-of admin
   backend right-of tui gap=190  below tui gap=80
   redis right-of backend gap=200  align-top tui
   catalog right-of backend gap=200

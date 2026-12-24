@@ -9,6 +9,7 @@ from vellum.adapters.antlr.parser import AntlrModelSourceParser
 from vellum.adapters.svg.renderer import SvgSceneRenderer
 from vellum.adapters.text.estimated import EstimatedTextLayout
 from vellum.application.compile_diagram import CompileDiagram
+from vellum.domain.layout.metrics import LABEL_PADDING
 
 MODEL = (
     'person reader "Reader"\n'
@@ -111,3 +112,67 @@ def test_a_label_leaving_a_group_makes_room_outside_it():
 
     assert outside(doc, "clerk->mail", "Bank")
     assert "too small for the label of clerk -> mail" in warnings[0].message
+
+
+def room_outside(doc, label, box, boundary):
+    """The space on each side of the label's text, between the box and the boundary line."""
+    x, y, w, h = label_rect(doc.labels()[label])
+    x, y, w, h = x + LABEL_PADDING, y + LABEL_PADDING, w - 2 * LABEL_PADDING, h - 2 * LABEL_PADDING
+    n, b = doc.node(box), doc.boundary(boundary)
+    if n.right <= b.x:
+        return x - n.right, b.x - (x + w)
+    if n.x >= b.right:
+        return x - b.right, n.x - (x + w)
+    return (y - n.bottom, b.y - (y + h)) if n.bottom <= b.y else (y - b.bottom, n.y - (y + h))
+
+
+@pytest.mark.parametrize(
+    "lines, label, box",
+    [
+        ("tui right-of reader\n  api right-of tui\n  mail right-of api gap=300", "reader->tui", "reader"),
+        ("tui below reader\n  api right-of tui\n  mail right-of api gap=300", "reader->tui", "reader"),
+        ("tui right-of reader gap=300\n  api right-of tui\n  mail right-of api", "api->mail", "mail"),
+        ("tui right-of reader gap=300\n  api right-of tui\n  mail above api", "api->mail", "mail"),
+    ],
+)
+def test_a_gap_left_out_keeps_the_label_28_px_from_the_line_and_the_box(lines, label, box):
+    doc, warnings = draw(view(f"  {lines}\n"))
+
+    assert min(room_outside(doc, label, box, "mangahub")) >= 27.9
+    assert warnings == ()
+
+
+def test_a_written_gap_may_leave_less():
+    doc, warnings = draw(view("  tui right-of reader gap=200\n  api right-of tui\n  mail right-of api gap=300\n"))
+
+    assert 10 <= min(room_outside(doc, "reader->tui", "reader", "mangahub")) < 28
+    assert warnings == ()
+
+
+def test_gaps_across_the_same_line_grow_together():
+    # The line only moves when both containers do.
+    doc, warnings = draw(
+        'person reader "Reader"\nperson admin "Admin"\n'
+        'system s "S" {\n  container tui "TUI"\n  container cli "CLI"\n}\n'
+        'reader -> tui "Reads"\nadmin -> cli "Publishes chapters with"\n'
+        "view containers s {\n  admin below reader gap=280\n  tui right-of reader\n  cli right-of admin\n}\n"
+    )
+
+    assert doc.node("cli").x - doc.node("admin").right == pytest.approx(
+        doc.node("tui").x - doc.node("reader").right
+    )
+    assert min(room_outside(doc, "admin->cli", "admin", "s")) >= 27.9
+    assert warnings == ()
+
+
+def test_a_label_wraps_rather_than_come_closer_than_28_px():
+    # The room the lower label needs holds the upper one on a single line, but too close.
+    doc, _ = draw(
+        'person reader "Reader"\nperson admin "Admin"\n'
+        'system s "S" {\n  container tui "TUI"\n  container cli "CLI"\n}\n'
+        'reader -> tui "Uses the terminal UI"\nadmin -> cli "Runs releases with"\n'
+        "view containers s {\n  admin below reader gap=280\n  tui right-of reader\n  cli right-of admin\n}\n"
+    )
+
+    for label, box in (("reader->tui", "reader"), ("admin->cli", "admin")):
+        assert min(room_outside(doc, label, box, "s")) >= 27.9
