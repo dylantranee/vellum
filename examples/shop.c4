@@ -63,7 +63,7 @@ view components orders {
   tracking below store gap=120
   web left-of checkout gap=300
   db right-of store gap=230
-  desk left-of web gap=120  align-middle tracking
-  stripe right-of db gap=170  align-middle cart
+  stripe right-of db gap=270  align-middle cart
   warehouse align-center stripe  align-middle checkout
+  desk align-center stripe  align-middle tracking
 }
