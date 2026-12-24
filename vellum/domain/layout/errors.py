@@ -9,7 +9,10 @@ def named(id: str) -> str:
 
 
 class LayoutError(Exception):
-    """``at`` is the element whose placement caused the error."""
+    """``at`` is the element whose placement caused the error. ``short_gap`` is set when a
+    larger gap in that placement would clear a boundary."""
+
+    short_gap = False
 
     def __init__(self, message: str, element_ids: tuple[str, ...], at: str) -> None:
         super().__init__(message)

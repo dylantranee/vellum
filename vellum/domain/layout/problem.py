@@ -71,7 +71,7 @@ class Alignment(Enum):
 
 @dataclass(frozen=True)
 class DirectionalConstraint:
-    """``gap`` may be made larger for a label when it ``grows``."""
+    """``gap`` may be made larger, for a label or to clear a boundary, when it ``grows``."""
 
     direction: Direction
     target: str

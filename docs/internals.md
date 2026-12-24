@@ -60,6 +60,9 @@ Layout errors:
 - a node that is not inside a boundary or group but overlaps it
 - two boundaries or groups that overlap, neither inside the other
 
+When a written gap is what keeps a box on a boundary, the hint is `use a larger gap, or
+leave gap= out`.
+
 A layout error is reported at the element whose placement caused it: of two
 overlapping nodes the placed one (the later one when both are placed), a node
 placed onto a boundary, or the member whose placement grew its boundary onto a
@@ -124,7 +127,9 @@ the other. Any other label goes inside the boundary when it does not fit outside
 `gap=` is left out, the gap is 150 px beside a box and 100 px above or below
 one, and grows without a warning, for the label of any
 straight arrow between the two boxes, and what is placed against the moved box follows it. If
-that would make boxes overlap, the room is made as for a written gap. A label keeps off a boundary's
+that would make boxes overlap, the room is made as for a written gap. When a
+boundary around only one of the two boxes reaches the other box, or the boundary around
+it, a gap that is left out grows, without a warning, until they are 80 px apart. A label keeps off a boundary's
 name, and covers it, with a warning, only when it has no other clear spot. An arrow
 may run through the name; Vellum does not route around it.
 

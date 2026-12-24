@@ -15,6 +15,11 @@ from vellum.domain.model.values import ElementId, ViewId, ViewKind
 
 
 def layout_error(error: LayoutError, view: ViewId | None, parsed: ParsedDiagram) -> DiagramError:
+    hint = "use a larger gap, or leave gap= out" if error.short_gap else None
+    return replace(_layout_error(error, view, parsed), hint=hint)
+
+
+def _layout_error(error: LayoutError, view: ViewId | None, parsed: ParsedDiagram) -> DiagramError:
     if view is not None:
         spans = parsed.view_spans[view]
         return _error(str(error), spans.placed.get(ElementId(error.at), spans.scope), parsed)

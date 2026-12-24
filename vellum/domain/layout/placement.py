@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from dataclasses import replace
 
-from vellum.domain.layout.errors import BoundariesOverlap, BoundaryOverlap, NodeOverlap
+from vellum.domain.layout.errors import BoundariesOverlap, BoundaryOverlap, LayoutError, NodeOverlap
 from vellum.domain.layout.geometry import Rect, Size
 from vellum.domain.layout.grid import Grid, overlaps
 from vellum.domain.layout.metrics import BOUNDARY_LABEL_INSET, head_height
@@ -24,6 +25,8 @@ BOUNDARY_PADDING = 80.0
 ROOT_GAP = 80.0
 ROW_GAP = 150.0
 COLUMN_GAP = 230.0
+# How often gaps may grow to clear boundaries, since one that moves can reach another.
+MAX_CLEARINGS = 10
 
 
 def _effective(node: LayoutNode, axis: Axis) -> AxisConstraint | None:
@@ -84,6 +87,14 @@ class _Nesting:
     def members(self, boundary: str) -> list[str]:
         """At any depth."""
         return self._members[boundary]
+
+    def apart(self, one: str, other: str) -> tuple[str, str]:
+        """The outermost boundary around each that is not around the other, or the node itself."""
+        ours, theirs = self.around(one), self.around(other)
+        return (
+            next((id for id in ours if id not in theirs), one),
+            next((id for id in theirs if id not in ours), other),
+        )
 
     def lines_between(self, one: str, other: str) -> int:
         return len(set(self.around(one)).symmetric_difference(self.around(other)))
@@ -378,6 +389,32 @@ class _Solver:
 class PlacementSolver:
     def solve(self, problem: LayoutProblem) -> Placements:
         """Raises ``NodeOverlap``, ``BoundaryOverlap`` or ``BoundariesOverlap``."""
+        try:
+            return self._solve(problem)
+        except LayoutError as error:
+            error.short_gap = any(
+                id == error.at and not constraint.grows for id, constraint, _ in _crowded(problem)
+            )
+            raise
+
+    def clear_boundaries(self, problem: LayoutProblem) -> LayoutProblem:
+        """With each growing gap large enough that no boundary around only one of its two boxes
+        reaches the other, or the same problem when that takes more than larger gaps."""
+        clear = problem
+        for _ in range(MAX_CLEARINGS):
+            nodes = {n.id: n for n in clear.nodes}
+            grown = False
+            for id, constraint, by in _crowded(clear):
+                if constraint.grows:
+                    wider = replace(constraint, gap=constraint.gap + by)
+                    nodes[id] = replace(nodes[id], **{constraint.axis.value: wider})
+                    grown = True
+            if not grown:
+                return clear
+            clear = replace(clear, nodes=tuple(nodes.values()))
+        return problem
+
+    def _solve(self, problem: LayoutProblem) -> Placements:
         nesting = _Nesting(problem.boundaries)
         solver = _Solver(problem, nesting)
         placed = {n.id: n for n in problem.nodes}
@@ -441,6 +478,42 @@ class PlacementSolver:
         nodes = {id: moved(rect) for id, rect in placements.nodes.items()}
         empty = {b.id: moved(placements.boundaries[b.id]) for b in nesting.empty}
         return Placements(nodes=nodes, boundaries=nesting.enclose({**nodes, **empty}))
+
+
+def _crowded(problem: LayoutProblem) -> Iterator[tuple[str, DirectionalConstraint, float]]:
+    """Each node whose gap leaves it, or a boundary around it, on a boundary around its target
+    or the other way round, and what the gap lacks. Of a node's two gaps, one that grows,
+    and then the one that lacks least."""
+    if not problem.boundaries:
+        return
+    nesting = _Nesting(problem.boundaries)
+    solver = _Solver(problem, nesting)
+    rects = {n.id: solver.rect(n.id) for n in problem.nodes}
+    areas = {**rects, **nesting.enclose({**rects, **solver.empty})}
+    for node in problem.nodes:
+        short = []
+        for constraint in (node.x, node.y):
+            if not isinstance(constraint, DirectionalConstraint):
+                continue
+            own, other = nesting.apart(node.id, constraint.target)
+            if (own, other) == (node.id, constraint.target):
+                continue
+            if overlaps(areas[own], areas[other]):
+                room = _room(constraint.direction, areas[own], areas[other])
+                short.append((ROOT_GAP - room, constraint))
+        if short:
+            by, constraint = min(short, key=lambda s: (not s[1].grows, s[0]))
+            yield node.id, constraint, by
+
+
+def _room(direction: Direction, rect: Rect, other: Rect) -> float:
+    """From ``other`` to ``rect``, which lies in ``direction`` of it; negative when they overlap."""
+    return {
+        Direction.RIGHT_OF: rect.left - other.right,
+        Direction.LEFT_OF: other.left - rect.right,
+        Direction.BELOW: rect.top - other.bottom,
+        Direction.ABOVE: other.top - rect.bottom,
+    }[direction]
 
 
 def _enclose(rects: list[Rect], levels: int = 1) -> Rect:

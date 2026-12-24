@@ -169,8 +169,8 @@ def _lay_out_view(
     projection: Projection, text: TextLayout
 ) -> tuple[Scene, tuple[RouteWarning, ...]]:
     """Raises ``LayoutError`` when the view's boxes cannot be placed."""
-    problem = to_layout_problem(projection, text)
     solver, router = PlacementSolver(), OrthogonalRouter(label_wrapper(text))
+    problem = solver.clear_boundaries(to_layout_problem(projection, text))
     placements = solver.solve(problem)
     grown: dict[int, float] = {}
     widenings, left = MAX_WIDENINGS, MAX_SPREADS
