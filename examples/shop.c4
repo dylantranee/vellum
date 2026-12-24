@@ -50,7 +50,7 @@ view landscape {
 }
 view context shop
 view containers shop {
-  web right-of customer gap=230
+  web right-of customer
   orders right-of web gap=210
   db below orders gap=90
   stripe right-of orders gap=310

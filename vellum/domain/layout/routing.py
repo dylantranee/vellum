@@ -29,6 +29,7 @@ ROOM_STEP = 10.0  # by which a gap too small for a label is tried larger
 MAX_BETWEEN = 8  # with more boxes crossed, looking between them takes too long
 OUTLINE = 1.0  # half the width of a line, which a label's background may not cover
 LINE_CLEARANCE = 6.0  # where a boundary line ends the part a label is on
+LINE_ROOM = 24.0  # the same where no gap is written, so the boxes may move further
 # Between two columns an arrow bends this far from the inner one, so that its long
 # part, which holds the label, is on the outer side. Arrows that would share the
 # bend's line are LANE_GAP apart, and one that can reach the inner box level runs straight.
@@ -267,7 +268,9 @@ def _is_direct(edge: LayoutEdge, nodes: Mapping[str, LayoutNode]) -> bool:
     )
 
 
-def _is_squeezed(label: PlacedLabel, points: Sequence[Point], crossed: Sequence[Rect]) -> bool:
+def _is_squeezed(
+    label: PlacedLabel, points: Sequence[Point], crossed: Sequence[Rect], clearance: float
+) -> bool:
     """The part of the arrow it is on or beside is too short to show at both ends of it."""
     r = label.rect
     near = _grown(r, LABEL_GAP + 1)
@@ -279,7 +282,7 @@ def _is_squeezed(label: PlacedLabel, points: Sequence[Point], crossed: Sequence[
         for a, b in _pieces(p, q, crossed):
             lo, hi = sorted((a.x, b.x) if horizontal else (a.y, b.y))
             if lo <= middle <= hi:
-                return hi - lo < size + 2 * (LABEL_PADDING + LINE_CLEARANCE)
+                return hi - lo < size + 2 * (LABEL_PADDING + clearance)
     return False
 
 
@@ -374,17 +377,21 @@ class OrthogonalRouter:
                 between = [placed[id] for id in crossed] if len(crossed) <= MAX_BETWEEN else []
                 ends = {edge.source, edge.target}
                 from_person = shapes.get(edge.source) == "person"
+                unwritten = ends <= unplaced or growing_gap(edge, by_id) is not None
+                clearance = LINE_ROOM if unwritten else LINE_CLEARANCE
                 clear, pushed = True, False
                 if crossed_areas and not from_person:
                     usual, clear = self._place_label(
-                        edge, points, taken, boundaries, part, between, names
+                        edge, points, taken, boundaries, part, between, names, clearance
                     )
                     inside = any(overlaps(usual.rect, area) for area in crossed_areas)
-                    if clear and not inside and not _is_squeezed(usual, points, crossed_areas):
+                    if clear and not inside and not _is_squeezed(
+                        usual, points, crossed_areas, clearance
+                    ):
                         label = usual
                 if crossed_areas and label is None:
                     label = self._label_outside(
-                        edge, points, taken, boundaries, crossed_areas, names
+                        edge, points, taken, boundaries, crossed_areas, names, clearance
                     )
                     clear = True
                     # Boxes placed by hand against others stay where they are.
@@ -392,10 +399,10 @@ class OrthogonalRouter:
                     alone = label is not None and self._leaves_a_word_alone(edge, label)
                     if may_push and (
                         label is None
-                        or _is_squeezed(label, points, crossed_areas)
+                        or _is_squeezed(label, points, crossed_areas, clearance)
                         or (from_person and alone)
                     ):
-                        push = self._push(edge, i, a, b, crossed_areas, points)
+                        push = self._push(edge, i, a, b, crossed_areas, points, clearance)
                         if push is not None:
                             pushes.append(push)
                             pushed = True
@@ -409,10 +416,9 @@ class OrthogonalRouter:
                         warnings.append(RouteWarning(message, i))
                 if label is None:
                     label, clear = self._place_label(
-                        edge, points, taken, boundaries, part, between, names
+                        edge, points, taken, boundaries, part, between, names, clearance
                     )
-                    may_move = ends <= unplaced or growing_gap(edge, by_id)
-                    if may_move and len(points) == 2 and not pushed:
+                    if unwritten and len(points) == 2 and not pushed:
                         alone = self._leaves_a_word_alone(edge, label)
                         fits = clear and not alone and _is_on(label.rect, *points)
                         push = None if fits else self._push_apart(
@@ -451,17 +457,18 @@ class OrthogonalRouter:
         b: Rect,
         crossed: Sequence[Rect],
         points: Sequence[Point],
+        clearance: float,
     ) -> Push | None:
         """The room the label lacks between the outermost ``crossed`` around one end and the
         other end, or the one around that."""
         source_area, target_area = _outermost(a, crossed), _outermost(b, crossed)
         if target_area is not None:
-            box, area, clearance = source_area or a, target_area, LINE_CLEARANCE
+            box, area = source_area or a, target_area
             near, far = points[:2]
         else:
             assert source_area is not None
             # The arrowhead is at the target.
-            box, area, clearance = b, source_area, ARROW_CLEARANCE
+            box, area, clearance = b, source_area, max(ARROW_CLEARANCE, clearance)
             near, far = points[:-3:-1]
         ends = 2 * (LABEL_PADDING + clearance)
         x_axis = near.y == far.y
@@ -540,6 +547,7 @@ class OrthogonalRouter:
         boundaries: Sequence[Rect],
         crossed: Sequence[Rect],
         names: Mapping[str, Rect],
+        clearance: float,
     ) -> PlacedLabel | None:
         """On the longest part outside every boundary in ``crossed`` that has a clear slot."""
         parts = [
@@ -553,7 +561,7 @@ class OrthogonalRouter:
             for p, q in parts:
                 cut = q not in points and (p not in points or p == points[0])
                 label = self._clear_slot(
-                    edge, p, q, cut, taken, boundaries, names.values(), margin
+                    edge, p, q, cut, taken, boundaries, names.values(), margin, clearance
                 )
                 if label is not None and not any(overlaps(label.rect, area) for area in crossed):
                     return label
@@ -569,9 +577,10 @@ class OrthogonalRouter:
         boundaries: Sequence[Rect],
         names: Collection[Rect],
         margin: float,
+        clearance: float,
     ) -> PlacedLabel | None:
         """``margin`` is how far the label stays from the boxes and labels in ``taken``."""
-        block, candidates = self._label_slots(edge, p, q, cut)
+        block, candidates = self._label_slots(edge, p, q, cut, clearance)
         for rect in candidates:
             background = _grown(rect, LABEL_PADDING + OUTLINE)
             if (
@@ -591,6 +600,7 @@ class OrthogonalRouter:
         part: tuple[Point, Point] | None,
         between: Sequence[Rect],
         names: Mapping[str, Rect],
+        clearance: float,
     ) -> tuple[PlacedLabel, bool]:
         """``taken`` holds the nodes and the labels placed before; False means no slot is clear.
         A slot that only covers a name still counts as clear, after all the others."""
@@ -614,17 +624,25 @@ class OrthogonalRouter:
         for avoided, margin in passes:
             for a, b in pieces:
                 cut = b != q and (a != p or p == points[0])
-                label = self._clear_slot(edge, a, b, cut, taken, boundaries, avoided, margin)
+                label = self._clear_slot(
+                    edge, a, b, cut, taken, boundaries, avoided, margin, clearance
+                )
                 if label is not None:
                     return label, True
         block, candidates = self._label_slots(edge, p, q)
         return PlacedLabel(candidates[0], block), False
 
     def _label_slots(
-        self, edge: LayoutEdge, p: Point, q: Point, cut: bool = False
+        self,
+        edge: LayoutEdge,
+        p: Point,
+        q: Point,
+        cut: bool = False,
+        clearance: float = LINE_CLEARANCE,
     ) -> tuple[TextBlock, tuple[Rect, ...]]:
         """Slots come best first. A ``cut`` segment ends at a boundary line and holds no
-        arrowhead or bend."""
+        arrowhead or bend; the text wraps to stay ``clearance`` from its ends, if no more
+        words are left alone."""
         length = _length(p, q)
         # A label lies across a vertical segment, so only a horizontal one
         # bounds its width. Round away float noise (358.9 - 158.9 != 200).
@@ -637,6 +655,11 @@ class OrthogonalRouter:
             # Too short to hold the label: wrap it normally and let it sit beside.
             width = MAX_LABEL_WIDTH
         block = self._wrap_label(edge.label, round(width, 6))
+        roomy = length - 2 * (LABEL_PADDING + clearance)
+        if cut and horizontal and block.size.w > roomy >= MIN_LABEL_WIDTH:
+            narrower = self._wrap_label(edge.label, round(roomy, 6))
+            if narrower.size.w <= roomy and _lone_lines(narrower) <= _lone_lines(block):
+                block = narrower
         w, h = block.size.w, block.size.h
         mid = Point((p.x + q.x) / 2, (p.y + q.y) / 2)
         on_line = Rect(mid.x - w / 2, mid.y - h / 2, w, h)

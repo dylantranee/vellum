@@ -45,7 +45,7 @@ view landscape {
 }
 view context booking
 view containers booking {
-  portal right-of patient gap=230
+  portal right-of patient
   api right-of portal gap=210
   db below api gap=90
   sms right-of api gap=310
