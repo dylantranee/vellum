@@ -16,12 +16,13 @@ test("the sections are statements, attributes, placement and views", () => {
 test("statements are written as you type them, the arrow after the elements", () => {
   assert.deepEqual(lines("Statements"), [
     'person id "Name"',
+    'system id "Name"',
     'system id "Name" { containers }',
     'container id "Name" { components }',
     'component id "Name"',
     'a -> b "Description"',
     'group "Name" { people and systems }',
-    "theme person color=#3b7a1e",
+    "theme person color=green",
   ]);
 });
 
@@ -38,12 +39,11 @@ test("each attribute is listed once, with where it goes unless every element tak
   ]);
 });
 
-test("placement starts with an example, then the words, both axes and coordinates", () => {
+test("placement starts with an example on both axes, then the words and coordinates", () => {
   assert.deepEqual(lines("Placement"), [
-    "right-of tui gap=230",
+    "right-of tui gap=230  below tui",
     "left-of | right-of | above | below",
     "align-left | align-right | align-center | align-top | align-bottom | align-middle",
-    "right-of tui  below tui",
     "x: 120  y: 400",
   ]);
 });

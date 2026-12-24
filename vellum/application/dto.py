@@ -225,5 +225,5 @@ class LanguageReference:
     nested: tuple[str, ...] = ()
     """The statements that only stand inside a block."""
     views: ViewReference | None = None
-    forms: dict[str, str] = field(default_factory=dict)
-    """How each key of ``attributes`` is written, for a reader: words stand for a block's contents."""
+    forms: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    """The ways each key of ``attributes`` is written, for a reader: words stand for a block's contents."""

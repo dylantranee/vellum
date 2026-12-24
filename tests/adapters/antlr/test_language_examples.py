@@ -20,7 +20,7 @@ EXAMPLES = [
     ("component", "color", "#2f62b8"),
     ("system", "desc", '"Stores the manga catalog."'),
     ("system", "color", "#2f62b8"),
-    ("theme", "color", "#2f62b8"),
+    ("theme", "color", "green"),
     ("relationship", "tech", '"HTTP"'),
 ]
 
@@ -40,7 +40,7 @@ def _example(kind: str, name: str) -> str | None:
 
 
 @pytest.mark.parametrize("kind, name, expected", EXAMPLES, ids=lambda v: v if " " not in v else "")
-def test_each_attribute_example_is_the_mangahub_value_and_compiles(compile_diagram, kind, name, expected):
+def test_each_attribute_example_is_the_listed_value_and_compiles(compile_diagram, kind, name, expected):
     example = _example(kind, name)
 
     assert example == expected

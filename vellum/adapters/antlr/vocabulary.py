@@ -28,7 +28,7 @@ CHOICES = {
 NAMES = {"color": tuple(COLOR_NAMES)}
 
 # An example value for each free-form attribute, as written in source (from
-# examples/mangahub.c4), by declaration kind.
+# examples/mangahub.c4, except the theme's), by declaration kind.
 EXAMPLES = {
     VellumParser.PersonDeclContext: {"desc": '"Tracks manga and chats."', "color": "#3b7a1e"},
     VellumParser.ContainerDeclContext: {
@@ -42,7 +42,7 @@ EXAMPLES = {
         "color": "#2f62b8",
     },
     VellumParser.SystemDeclContext: {"desc": '"Stores the manga catalog."', "color": "#2f62b8"},
-    VellumParser.ThemeDeclContext: {"color": "#2f62b8"},
+    VellumParser.ThemeDeclContext: {"color": "green"},
     VellumParser.RelationshipDeclContext: {"tech": '"HTTP"'},
 }
 
@@ -58,6 +58,9 @@ VIEW_EXAMPLES = {
     ViewKind.CONTAINERS: "shop { ... }",
     ViewKind.COMPONENTS: "api { ... }",
 }
+
+# The kinds that mean something else without their block.
+BLOCK_MATTERS = ("system",)
 
 PLURALS = {"person": "people"}
 

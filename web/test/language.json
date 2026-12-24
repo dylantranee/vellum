@@ -131,7 +131,7 @@
           "brown",
           "grey"
         ],
-        "example": "#2f62b8"
+        "example": "green"
       }
     ],
     "relationship": [
@@ -262,12 +262,27 @@
     ]
   },
   "forms": {
-    "person": "person id \"Name\"",
-    "container": "container id \"Name\" { components }",
-    "component": "component id \"Name\"",
-    "system": "system id \"Name\" { containers }",
-    "group": "group \"Name\" { people and systems }",
-    "theme": "theme person color=#3b7a1e",
-    "relationship": "a -> b \"Description\""
+    "person": [
+      "person id \"Name\""
+    ],
+    "container": [
+      "container id \"Name\" { components }"
+    ],
+    "component": [
+      "component id \"Name\""
+    ],
+    "system": [
+      "system id \"Name\"",
+      "system id \"Name\" { containers }"
+    ],
+    "group": [
+      "group \"Name\" { people and systems }"
+    ],
+    "theme": [
+      "theme person color=green"
+    ],
+    "relationship": [
+      "a -> b \"Description\""
+    ]
   }
 }
