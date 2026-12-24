@@ -29,15 +29,16 @@ test("statements are written as you type them, the arrow after the elements", ()
 test("attributes are grouped by what takes them, those of every element first", () => {
   assert.deepEqual(lines("Attributes"), [
     "# Any element",
-    'desc="..."  color=green  color=#3b7a1e',
+    'desc="Description"',
+    "color=green  color=#3b7a1e",
     "green | blue | orange | red | purple | teal | magenta | brown | grey",
     "# Containers",
-    'tech="..."  shape=database',
+    'tech="Technology"  shape=database',
     "box | terminal | browser | database",
     "# Components",
-    'tech="..."',
+    'tech="Technology"',
     "# Arrows",
-    'tech="..."  from=right  to=left',
+    'tech="Technology"  from=right  to=left',
     "top | bottom | left | right",
   ]);
 });
@@ -55,8 +56,8 @@ test("views end with hide", () => {
   assert.deepEqual(lines("Views"), [
     "view landscape",
     "view context shop",
-    "view containers shop { ... }",
-    "view components api { ... }",
+    "view containers shop { placement }",
+    "view components api { placement }",
     "hide id",
   ]);
 });

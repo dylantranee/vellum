@@ -152,8 +152,8 @@ def test_each_kind_has_the_form_it_is_written_in():
     assert REFERENCE.views.forms == (
         "view landscape",
         "view context shop",
-        "view containers shop { ... }",
-        "view components api { ... }",
+        "view containers shop { placement }",
+        "view components api { placement }",
     )
 
 
@@ -168,6 +168,6 @@ def test_each_form_parses_with_an_empty_block(kind, written):
 
 
 def test_each_view_form_parses_with_an_empty_block():
-    forms = "\n".join(form.replace("...", "") for form in REFERENCE.views.forms)
+    forms = "\n".join(re.sub(r"\{ .* \}", "{ }", form) for form in REFERENCE.views.forms)
 
     AntlrModelSourceParser().parse(f'system shop "Shop" {{ container api "API" }}\n{forms}\n')
