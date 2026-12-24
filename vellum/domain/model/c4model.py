@@ -397,7 +397,7 @@ class C4Model:
         """Raises the first of ``check_view``'s mistakes, if any."""
         for mistake in self.check_view(view) if view is not None else ():
             raise mistake
-        return self._projector(view).project(lambda id: self._external_turns[id])
+        return self._projector(view).project(self._external_turns.get)
 
     def _projector(self, view: ViewId | None) -> Projector:
         if view not in self._projectors:

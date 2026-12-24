@@ -19,6 +19,13 @@ each system external in some view has its own color, the same in all of them, in
 then orange again. An inline `color=` wins and does not shift the others; `theme
 system` does not apply to them.
 
+In a landscape with groups, the people of a group have one color and its systems another,
+teal and blue, magenta and purple, orange and red, then teal and blue again. Each system
+outside every group has its own: the one it has in the other views when no group uses it,
+or else the first left of orange, purple, brown, red, magenta and grey. Once those run out
+they repeat. People outside stay green. An inline `color=` or a theme wins, and does not
+shift the others.
+
 The names that `color=` takes are these nine: the defaults, dark grey and the six above.
 A name is replaced by its hex value when the file is read, and `gray` is read as `grey`.
 

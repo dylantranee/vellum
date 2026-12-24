@@ -20,12 +20,14 @@ from vellum.domain.model.values import (
 @dataclass(frozen=True)
 class ShownBox:
     """``external`` numbers, from 0, the systems external in any view; None when this one is
-    not external here. Externals ignore ``color``."""
+    not external here, when ``elsewhere`` is its number in the other views, if it has one.
+    Externals ignore ``color``."""
 
     element: Element
     placement: Placement = Placement()
     color: Color | None = None
     external: int | None = None
+    elsewhere: int | None = None
 
 
 @dataclass(frozen=True)

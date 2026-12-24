@@ -51,6 +51,15 @@ GROUP_COLOR = values.COLOR_NAMES["grey"]
 EXTERNAL_COLORS = tuple(
     values.COLOR_NAMES[name] for name in ("orange", "red", "purple", "teal", "magenta", "brown")
 )
+# In a landscape, (people, systems) of each group in turn.
+GROUP_COLORS = tuple(
+    (values.COLOR_NAMES[people], values.COLOR_NAMES[systems])
+    for people, systems in (("teal", "blue"), ("magenta", "purple"), ("orange", "red"))
+)
+# There, for the systems outside every group, the ones no group has taken.
+OUTSIDE_COLORS = tuple(
+    values.COLOR_NAMES[name] for name in ("orange", "purple", "brown", "red", "magenta", "grey")
+)
 
 
 def _text_block(
@@ -253,13 +262,44 @@ def _edge(arrow: ShownArrow) -> LayoutEdge:
     )
 
 
+def _landscape_colors(projection: Projection) -> dict[values.ElementId, str]:
+    """By element, where a landscape has groups. A system outside them keeps the color of its
+    other views when it is free."""
+    colors: dict[values.ElementId, str] = {}
+    people = {b.element.id for b in projection.boxes if isinstance(b.element, Person)}
+    for n, group in enumerate(projection.groups):
+        pair = GROUP_COLORS[n % len(GROUP_COLORS)]
+        colors.update((id, pair[0] if id in people else pair[1]) for id in group.members)
+    if not projection.groups:
+        return colors
+    used = {color for pair in GROUP_COLORS[: len(projection.groups)] for color in pair}
+    free = [color for color in OUTSIDE_COLORS if color not in used]
+    outside = [b for b in projection.boxes if b.element.id not in colors.keys() | people]
+    left = list(free)
+    for box in outside:
+        if box.elsewhere is not None:
+            color = EXTERNAL_COLORS[box.elsewhere % len(EXTERNAL_COLORS)]
+            if color in left:
+                colors[box.element.id] = color
+                left.remove(color)
+    for box in outside:
+        if box.element.id not in colors:
+            left = left or list(free)
+            colors[box.element.id] = left.pop(0)
+    return colors
+
+
 def to_layout_problem(projection: Projection, text: TextLayout) -> LayoutProblem:
     floor = _person_floor(text, projection)
+    colors = _landscape_colors(projection)
+
+    def node(box: ShownBox) -> LayoutNode:
+        node = replace(_node(box, text, floor), column=_column(box, projection.view))
+        color = colors.get(box.element.id) if box.color is None else None
+        return node if color is None else replace(node, color=color)
+
     return LayoutProblem(
-        nodes=tuple(
-            replace(_node(box, text, floor), column=_column(box, projection.view))
-            for box in projection.boxes
-        ),
+        nodes=tuple(node(box) for box in projection.boxes),
         boundaries=(
             *(_boundary(b, text) for b in projection.boundaries),
             *(_group(g, text) for g in projection.groups),
