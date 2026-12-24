@@ -120,7 +120,6 @@ class _Solver:
     def __init__(self, problem: LayoutProblem, nesting: _Nesting) -> None:
         self._nodes = {n.id: n for n in problem.nodes}
         self._nesting = nesting
-        self._framed = bool(problem.boundaries)
         self._resolved: dict[tuple[str, Axis], float] = {}
         self._empty_sizes = {b.id: _empty_size(b) for b in nesting.empty}
         self.empty: dict[str, Rect] = {}
@@ -192,9 +191,8 @@ class _Solver:
             self._resolved[(id, Axis.Y)] = y
             y += node.size.h + ROOT_GAP
         lines = len(self._nesting.around(row[0]))
-        gap = ROOT_GAP if self._framed else COLUMN_GAP
-        x = width + gap + lines * BOUNDARY_PADDING if stack else 0.0
-        self._lay_row(row, x=x, gap=gap, line_gap=BOUNDARY_PADDING)
+        x = width + ROOT_GAP + lines * BOUNDARY_PADDING if stack else 0.0
+        self._lay_row(row, x=x, line_gap=BOUNDARY_PADDING)
         for id in row:
             if id in self._nodes:
                 self._resolved[(id, Axis.Y)] = -_middle(self._nodes[id])
@@ -304,18 +302,13 @@ class _Solver:
         return down
 
     def _lay_row(
-        self,
-        ids: list[str],
-        x: float = 0.0,
-        y: float = 0.0,
-        gap: float = ROOT_GAP,
-        line_gap: float = 0.0,
+        self, ids: list[str], x: float = 0.0, y: float = 0.0, line_gap: float = 0.0
     ) -> None:
         """``line_gap`` is added for each boundary line that separates two."""
         previous: str | None = None
         for id in ids:
             if previous is not None:
-                x += gap + line_gap * self._nesting.lines_between(previous, id)
+                x += ROOT_GAP + line_gap * self._nesting.lines_between(previous, id)
             if id in self._nodes:
                 self._resolved[(id, Axis.X)] = x
                 self._resolved[(id, Axis.Y)] = y

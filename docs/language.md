@@ -190,9 +190,7 @@ You can place an element against another one, or at a coordinate.
 
 After `right-of`, `left-of`, `above` or `below`, you can add `gap=230` to set the
 space between the two boxes, in px, up to 10000. If you leave it out, the gap is
-100, or more when the label of an arrow between the two needs it. For `right-of` and
-`left-of` it starts at 230 instead in a `context` view, and in a file with no view and no
-system drawn as an outline. To place an element on both axes at once, write two
+100, or more when the label of an arrow between the two needs it. To place an element on both axes at once, write two
 placements, as in `db right-of web gap=190 below web gap=80`.
 
 Place boxes against other boxes rather than against a system drawn as an outline,

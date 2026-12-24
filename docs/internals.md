@@ -34,8 +34,7 @@ around it, laid out after the unconstrained elements in their row.
   is placed: people in a column on the left, 80 px apart, and everything else left
   to right in one row, lined up by the middle with the first person. Boxes are
   80 px apart, 80 px more for each boundary line between them, and further where
-  the label between two of them needs it. In a file with no view and no boundary, the
-  row is 230 px apart, also from the people, as in a `context` view.
+  the label between two of them needs it.
 - In a `landscape` view when nothing is placed, left to right in one row, lined up
   by the middle, with the same space between boxes.
 - In a file with no view where something is placed, left to right in one row.
@@ -118,8 +117,7 @@ crosses a boundary stays outside it, on the longest part of the arrow there. Whe
 the gap there is too small for it, Vellum makes the gap just large enough and
 moves everything beyond it along, so `gap=150` can be drawn as `gap=180`. It says
 so in a warning if one of the two boxes is placed. When
-`gap=` is left out, the gap is 100 px, or 230 px for `right-of` and
-`left-of` in a `context` view or a file with no view and no boundary, and grows without a warning, for the label of any
+`gap=` is left out, the gap is 100 px and grows without a warning, for the label of any
 straight arrow between the two boxes, and what is placed against the moved box follows it. If
 that would make boxes overlap, the room is made as for a written gap. A label keeps off a boundary's
 name, and covers it, with a warning, only when it has no other clear spot. An arrow

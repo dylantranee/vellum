@@ -15,7 +15,6 @@ from vellum.domain.layout.metrics import (
     person_height,
     person_text_area,
 )
-from vellum.domain.layout.placement import COLUMN_GAP
 from vellum.domain.layout.problem import (
     AbsoluteConstraint,
     AlignedConstraint,
@@ -120,12 +119,12 @@ def _person_size(
         width += 10
 
 
-def _constraint(placement: values.AxisPlacement | None, default_gap: float) -> AxisConstraint | None:
+def _constraint(placement: values.AxisPlacement | None) -> AxisConstraint | None:
     if isinstance(placement, values.Directional):
         return DirectionalConstraint(
             Direction(placement.direction.value),
             placement.target.value,
-            placement.gap.value if placement.gap is not None else default_gap,
+            placement.gap.value if placement.gap is not None else DEFAULT_GAP,
             grows=placement.gap is None,
         )
     if isinstance(placement, values.Aligned):
@@ -135,15 +134,8 @@ def _constraint(placement: values.AxisPlacement | None, default_gap: float) -> A
     return None
 
 
-def _constraints(
-    placement: values.Placement, projection: Projection
-) -> dict[str, AxisConstraint | None]:
-    view = projection.view
-    airy = view.kind is values.ViewKind.CONTEXT if view else not projection.boundaries
-    return {
-        "x": _constraint(placement.x, COLUMN_GAP if airy else DEFAULT_GAP),
-        "y": _constraint(placement.y, DEFAULT_GAP),
-    }
+def _constraints(placement: values.Placement) -> dict[str, AxisConstraint | None]:
+    return {"x": _constraint(placement.x), "y": _constraint(placement.y)}
 
 
 def _color(color: values.Color | None, default: str) -> str:
@@ -162,6 +154,7 @@ def _person_node(
         shape="person",
         color=_color(box.color, PERSON_COLOR),
         text=block,
+        **_constraints(box.placement),
     )
 
 
@@ -185,6 +178,7 @@ def _box_node(
         shape=shape,
         color=_color(box.color, color),
         text=block,
+        **_constraints(box.placement),
     )
 
 
@@ -262,11 +256,7 @@ def to_layout_problem(projection: Projection, text: TextLayout) -> LayoutProblem
     floor = _person_floor(text, projection)
     return LayoutProblem(
         nodes=tuple(
-            replace(
-                _node(box, text, floor),
-                column=_column(box, projection.view),
-                **_constraints(box.placement, projection),
-            )
+            replace(_node(box, text, floor), column=_column(box, projection.view))
             for box in projection.boxes
         ),
         boundaries=(
