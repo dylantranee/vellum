@@ -69,8 +69,7 @@ class Projector:
 
     def project(self, turn: Callable[[ElementId], int]) -> Projection:
         elements = [e for e in self._model.elements if e.id in self.shown]
-        if self._view.id is not None:
-            elements.sort(key=self._rank)
+        elements.sort(key=self._rank)
         return Projection(
             view=self._view.id,
             boxes=tuple(self._box(e, turn) for e in elements),
@@ -91,8 +90,9 @@ class Projector:
     def _rank(self, element: Element) -> int:
         if isinstance(element, Person):
             return 0
-        scope = self._view.id.scope if self._view.id else None
-        return 1 if element.id == scope or _parent(element) is not None else 2
+        if self._view.id is None:
+            return 2 if isinstance(element, SoftwareSystem) else 1
+        return 1 if element.id == self._view.id.scope or _parent(element) is not None else 2
 
     def _box(self, element: Element, turn: Callable[[ElementId], int]) -> ShownBox:
         placement = self._view.placement_of(element.id)

@@ -93,8 +93,15 @@ def _attributes(decl) -> dict[str, str]:
     return {a.ID().getText(): _value(a.value()) for a in _attribute_contexts(decl)}
 
 
+_PLACEABLE = (
+    VellumParser.PersonDeclContext,
+    VellumParser.SystemDeclContext,
+    VellumParser.ContainerDeclContext,
+)
+
+
 def _attribute_contexts(decl) -> list:
-    if isinstance(decl, (VellumParser.PersonDeclContext, VellumParser.ContainerDeclContext)):
+    if isinstance(decl, _PLACEABLE):
         return [p.attribute() for p in decl.property_() if p.attribute() is not None]
     return list(decl.attribute())
 
@@ -115,7 +122,7 @@ def _axis_placement(relation, gap: Length) -> AxisPlacement:
 
 
 def _placements(decl) -> list:
-    if isinstance(decl, (VellumParser.SystemDeclContext, VellumParser.ComponentDeclContext)):
+    if isinstance(decl, VellumParser.ComponentDeclContext):
         return [stray.placement() for stray in decl.strayPlacement()]
     return [p.placement() for p in decl.property_() if p.placement() is not None]
 
@@ -164,6 +171,7 @@ class _Translator:
         self.errors: list[DiagramError] = []
         self.unknown: list[UnknownReference] = []
         self.references: Counter[str] = Counter()
+        self.empty_frames: set[ElementId] = set()
         self.failed: set[int] = set()
         self.failed_ids: set[str] = set()
         self.themed: dict[ElementKind, int] = {}
@@ -215,6 +223,12 @@ class _Translator:
             if isinstance(error, UnknownElement) and suggestion is None:
                 kinds = either(k.value for k in ElementKind)
                 reported = replace(reported, hint=f"declare it with {kinds}")
+            if (
+                isinstance(error, SystemReference)
+                and error.element_id in self.empty_frames
+                and not self.has_views
+            ):
+                reported = replace(reported, hint="remove its { } to draw it as a box")
             self.errors.append(reported)
             if isinstance(error, UnknownElement):
                 self.unknown.append(UnknownReference(error.element_id.value, reported))
@@ -238,7 +252,7 @@ class _Translator:
                     suggest(name, allowed),
                 )
                 number = attribute.value().NUMBER()
-                placeable = isinstance(decl, (VellumParser.PersonDeclContext, VellumParser.ContainerDeclContext))
+                placeable = isinstance(decl, _PLACEABLE)
                 if placeable and number is not None and name in [axis.value for axis in Axis]:
                     error = replace(error, hint=f"write {name}: {number}")
                 self.errors.append(error)
@@ -398,7 +412,7 @@ class _Translator:
             return
         if id(decl) in self.failed:
             return
-        if isinstance(decl, (VellumParser.SystemDeclContext, VellumParser.ComponentDeclContext)):
+        if isinstance(decl, VellumParser.ComponentDeclContext):
             if placements:
                 kind, _ = ATTRIBUTES[type(decl)]
                 self.errors.append(self.error(f"a {kind} is placed in a view", placements[0].start))
@@ -633,7 +647,10 @@ class _Translator:
             _opt(Description, attrs.get("desc")),
             color=_opt(Color, attrs.get("color")),
             group=group,
+            framed=decl.block is not None,
         )
+        if decl.block is not None and not decl.containerDecl():
+            self.empty_frames.add(element_id)
 
     def _container(self, decl, system: ElementId | None) -> None:
         element_id, name, attrs = self._named(decl)

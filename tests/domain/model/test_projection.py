@@ -37,13 +37,17 @@ def test_a_model_with_no_view_has_one_implicit_view(model):
     assert view.id is None
 
 
-def test_the_implicit_view_shows_people_and_containers_with_every_system_as_a_boundary(model):
+def test_the_implicit_view_shows_people_containers_and_the_systems_without_any(model):
     projection = model.project()
 
-    assert [box.element.id for box in projection.boxes] == [eid("reader"), eid("tui"), eid("proxy")]
+    assert [box.element.id for box in projection.boxes] == [
+        eid("reader"),
+        eid("tui"),
+        eid("proxy"),
+        eid("anilist"),
+    ]
     assert [(b.element.id, b.members, b.parent) for b in projection.boundaries] == [
         (eid("mangahub"), (eid("tui"),), None),
-        (eid("anilist"), (), None),
     ]
 
 

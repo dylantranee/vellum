@@ -28,9 +28,8 @@ def test_system_renders_as_boundary_around_its_containers(compile_diagram):
     assert doc.node("reader").right < boundary.x
 
 
-@pytest.mark.parametrize("block", ["", " { }"])
-def test_a_system_with_no_containers_is_drawn_around_its_label(compile_diagram, block):
-    result = compile_diagram.execute(f'system s "Store"{block}\nperson p "P"\n')
+def test_a_system_with_empty_braces_is_drawn_around_its_label(compile_diagram):
+    result = compile_diagram.execute('system s "Store" { }\nperson p "P"\n')
 
     assert result.errors == ()
     doc = parse_svg(result.svg)

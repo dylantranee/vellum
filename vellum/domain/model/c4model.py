@@ -3,6 +3,7 @@
 - relationship and boundary references exist; no element relates to itself
 - no two relationships share both ends and their description
 - each container belongs to at most one system, each component to one container
+- without views, a system is a boundary if it is framed or has a container, else a box
 - group names are unique, and each person and system is in at most one group
 - no relationship joins an element and one that contains it
 - themes are valid, one for each kind
@@ -82,6 +83,7 @@ class C4Model:
         self._groups: dict[Name, None] = {}
         self._persons: dict[ElementId, Person] = {}
         self._systems: dict[ElementId, SoftwareSystem] = {}
+        self._frames: dict[ElementId, None] = {}
         self._containers: dict[ElementId, Container] = {}
         self._components: dict[ElementId, Component] = {}
         self._relationships: list[Relationship] = []
@@ -119,12 +121,16 @@ class C4Model:
         description: Description | None = None,
         color: Color | None = None,
         group: Name | None = None,
+        framed: bool = False,
     ) -> SoftwareSystem:
+        """``framed`` makes it a boundary in the implicit view even with no containers."""
         self._ensure_new(id)
         self._ensure_group(group)
         _ensure_color(color)
         system = SoftwareSystem(id, name, description, color, group)
         self._systems[id] = system
+        if framed:
+            self._frames[id] = None
         return system
 
     def add_container(
@@ -144,6 +150,8 @@ class C4Model:
         _ensure_color(color)
         container = Container(id, name, system, technology, description, shape, color)
         self._containers[id] = container
+        if system is not None:
+            self._frames[system] = None
         return container
 
     def add_component(
@@ -376,7 +384,7 @@ class C4Model:
     def boundaries(self, view: ViewId | None = None) -> Collection[ElementId]:
         """Outer ones first."""
         if view is None:
-            return self._systems.keys()
+            return self._frames.keys()
         if view.kind.draws_boundary:
             return (*reversed(self.ancestors(view.scope)), view.scope)
         return ()

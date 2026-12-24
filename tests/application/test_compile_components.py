@@ -121,5 +121,5 @@ def test_components_are_counted_in_the_summary(compile_diagram):
 def test_a_file_with_components_and_no_view_draws_its_container_diagram(compile_diagram):
     doc = _drawing(compile_diagram, MODEL.replace('orders -> bank "Pays with"\n', ""), "diagram")
 
-    assert sorted(n.id for n in doc.nodes()) == ["api", "buyer", "web"]
+    assert sorted(n.id for n in doc.nodes()) == ["api", "bank", "buyer", "web"]
     assert set(doc.labels()) == {"buyer->web", "web->api"}

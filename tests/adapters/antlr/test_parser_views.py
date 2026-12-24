@@ -264,8 +264,10 @@ def test_a_broken_view_does_not_change_the_rules_of_its_file():
     assert [e[:2] for e in _errors(source)] == [(4, 6)]
 
 
-def test_two_placements_on_a_system_without_views_are_one_error():
-    assert _errors('system s "S" x: 0 y: 0\n') == [(1, 14, "a system is placed in a view", None)]
+def test_two_placements_on_a_component_without_views_are_one_error():
+    source = 'container c "C" {\n  component d "D" x: 0 y: 0\n}\n'
+
+    assert _errors(source) == [(2, 19, "a component is placed in a view", None)]
 
 
 def test_an_id_misspelt_where_it_is_declared_is_blamed_once_for_two_views():

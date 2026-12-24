@@ -32,11 +32,10 @@ def test_a_component_belongs_to_the_container_whose_block_it_is_in():
 @pytest.mark.parametrize(
     "source, position, message",
     [
-        ('person a "A"\nsystem s "S" right-of a\n', (2, 14), "a system is placed in a view"),
         ('person a "A"\ncontainer c "C" {\n  component d "D" x: 0\n}\n', (3, 19), "a component is placed in a view"),
     ],
 )
-def test_placement_on_a_system_or_component_declaration_is_an_error(source, position, message):
+def test_placement_on_a_component_declaration_is_an_error(source, position, message):
     with pytest.raises(SourceError) as caught:
         AntlrModelSourceParser().parse(source)
 
