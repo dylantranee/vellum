@@ -149,6 +149,9 @@ apart.
 | `hide customer` | leave out an element and its arrows |
 | `web -> api from=right to=left` | choose the sides of an arrow |
 
+Use `hide` for something the reader of that view doesn't need. It still shows in your
+other views. If an arrow crosses a box, move a box instead.
+
 A line can only name what the view shows. A file can have up to 50 views, with up
 to 5000 arrows over all of them.
 
