@@ -1,9 +1,9 @@
 // The playground's tabs: which drawings share one, which drawing is open after a
 // compile, and what an exported file is called. "Components" is the label the page
-// gives the tab that component drawings share.
+// gives the tab of component drawings.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exportName, openKey, tabLabel, viewTabs, type View } from "../src/core/views.ts";
+import { exportName, menuLabel, openKey, tabLabel, viewTabs, type View } from "../src/core/views.ts";
 
 const view = (key: string, label: string): View => ({ key, label });
 const CONTEXT = view("context-mangahub", "Context");
@@ -20,9 +20,44 @@ test("one drawing has no tabs", () => {
   assert.deepEqual(viewTabs([], "Components"), []);
 });
 
-test("each drawing has a tab with its own label, in the order of the source", () => {
-  const shop = [view("landscape", "Landscape"), view("containers-shop", "Containers - Shop"), view("containers-blog", "Containers - Blog")];
-  assert.deepEqual(labels(shop, "landscape"), ["Landscape", "Containers - Shop", "Containers - Blog"]);
+test("each kind has a tab, in the order of the source", () => {
+  const views = [CONTAINERS, view("landscape", "Landscape"), CONTEXT];
+  assert.deepEqual(labels(views, "landscape"), ["Containers", "Landscape", "Context"]);
+});
+
+const SHOP = view("context-shop", "Context - Shop");
+const PAY = view("context-pay", "Context - Payments");
+const SHOP_PARTS = view("containers-shop", "Containers - Shop");
+const PAY_PARTS = view("containers-pay", "Containers - Payments");
+
+test("several context or containers drawings share one tab, where the first of them is", () => {
+  const tabs = viewTabs([SHOP, SHOP_PARTS, view("landscape", "Landscape"), PAY, PAY_PARTS], "Components");
+  assert.deepEqual(tabs.map((tab) => tab.views.map((v) => v.key)), [
+    ["context-shop", "context-pay"],
+    ["containers-shop", "containers-pay"],
+    ["landscape"],
+  ]);
+});
+
+test("their tab keeps the kind while one is open, and its menu leaves the kind out", () => {
+  const views = [SHOP, PAY, SHOP_PARTS, PAY_PARTS];
+  assert.deepEqual(labels(views, PAY.key), ["Context - Payments", "Containers"]);
+  assert.deepEqual(labels(views, SHOP_PARTS.key), ["Context", "Containers - Shop"]);
+  const [context] = viewTabs(views, "Components");
+  assert.deepEqual(context.views.map((v) => menuLabel(context, v)), ["Shop", "Payments"]);
+});
+
+test("a system's name may hold the separator", () => {
+  const views = [view("context-a", "Context - Shop - EU"), view("context-b", "Context - Shop - US")];
+  const [tab] = viewTabs(views, "Components");
+  assert.equal(tab.label, "Context");
+  assert.deepEqual(tab.views.map((v) => menuLabel(tab, v)), ["Shop - EU", "Shop - US"]);
+});
+
+test("the menu of the components tab has their labels as they are", () => {
+  const named = view("components-x", "Components - X");
+  const [tab] = viewTabs([BACKEND, named], "Components");
+  assert.deepEqual(tab.views.map((v) => menuLabel(tab, v)), ["Backend", "Components - X"]);
 });
 
 test("a single component drawing is a plain Components tab, open or not", () => {

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 
-def _named(id: str) -> str:
+def named(id: str) -> str:
     """A group's id is its name in quotes already."""
     return id if id.startswith('"') else f"'{id}'"
 
@@ -29,7 +29,7 @@ class BoundaryOverlap(LayoutError):
         *,
         grown_by: str | None = None,
     ) -> None:
-        message = f"'{node}' overlaps {kind} {_named(boundary)}"
+        message = f"'{node}' overlaps {kind} {named(boundary)}"
         if grown_by is not None:
             message += f", which grew to hold '{grown_by}'"
         super().__init__(message, (node, boundary), at or node)
@@ -42,7 +42,7 @@ class BoundariesOverlap(LayoutError):
         self, boundary: str, kind: str, other: str, other_kind: str, at: str | None = None
     ) -> None:
         super().__init__(
-            f"{kind} {_named(boundary)} overlaps {other_kind} {_named(other)}",
+            f"{kind} {named(boundary)} overlaps {other_kind} {named(other)}",
             (boundary, other),
             at or boundary,
         )

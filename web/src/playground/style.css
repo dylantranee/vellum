@@ -571,6 +571,11 @@ body[data-views] .sheet .render-mark { top: calc(var(--edge) + 50px); }
 
 .problems-head:not([hidden]) ~ .problems { border-top: 1px solid var(--danger-rule); }
 
+.problems-panel[data-kind="warnings"],
+.problems-panel[data-kind="warnings"] .problems-head ~ .problems { border-top-color: var(--warning-rule); }
+.problems-panel[data-kind="warnings"] .problems-head { background: var(--warning-tint); color: var(--warning-text); }
+.problems-panel[data-kind="warnings"] .dot { background: var(--warning); }
+
 .problem + .problem { border-top: 1px solid var(--rule-soft); }
 
 .problem button {
@@ -599,7 +604,7 @@ body[data-views] .sheet .render-mark { top: calc(var(--edge) + 50px); }
 }
 
 .problem-error .problem-pos { color: var(--danger-text); }
-.problem-warning .problem-pos { color: var(--muted); }
+.problem-warning .problem-pos { color: var(--warning-text); }
 
 .problem-hint {
   grid-column: 2;

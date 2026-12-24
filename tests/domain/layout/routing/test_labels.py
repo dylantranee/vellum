@@ -89,9 +89,9 @@ STRAIGHT = {"a": Rect(0, 0, 100, 80), "b": Rect(400, 0, 100, 80)}
 
 
 def test_label_moves_left_when_a_node_covers_the_midpoint_slot():
-    # The node spans x 243..340, y 0..30: it hits the centred slot (x 220..280)
-    # but clears the left one (x 182..242).
-    placed = {**STRAIGHT, "n": Rect(243, 0, 97, 30)}
+    # The node spans x 248..340, y 0..30: it hits the centred slot (x 220..280)
+    # but is 5px clear of the left one (x 182..242).
+    placed = {**STRAIGHT, "n": Rect(248, 0, 92, 30)}
 
     routes = OrthogonalRouter(FixedLabelWrapper()).route(
         placed, [LayoutEdge("a", "b", LABEL)]
@@ -101,9 +101,9 @@ def test_label_moves_left_when_a_node_covers_the_midpoint_slot():
 
 
 def test_label_moves_right_when_nodes_cover_the_centred_and_left_slots():
-    # The node spans x 150..257, y 0..30: it hits the centred (x 220..280) and
-    # left (x 182..242) slots but clears the right one (x 258..318).
-    placed = {**STRAIGHT, "n": Rect(150, 0, 107, 30)}
+    # The node spans x 150..252, y 0..30: it hits the centred (x 220..280) and
+    # left (x 182..242) slots but is 5px clear of the right one (x 258..318).
+    placed = {**STRAIGHT, "n": Rect(150, 0, 102, 30)}
 
     routes = OrthogonalRouter(FixedLabelWrapper()).route(
         placed, [LayoutEdge("a", "b", LABEL)]
@@ -195,7 +195,7 @@ def test_label_too_wide_for_a_very_short_segment_wraps_to_180_and_sits_beside_it
 
     routes = OrthogonalRouter(wrapper).route(placed, [LayoutEdge("a", "b", LABEL)])
 
-    assert wrapper.calls == [(LABEL, 180)]
+    assert set(wrapper.calls) == {(LABEL, 180)}
     assert routes.routes[0].label.rect == Rect(85, -8, 60, 40)
 
 
@@ -270,3 +270,14 @@ def test_a_label_background_leaves_a_boundary_line_whole():
     )
 
     assert routes.routes[0].label.rect.right + 4 <= 262
+
+
+def test_a_label_with_every_slot_on_a_boundary_name_covers_it_with_a_warning():
+    router = OrthogonalRouter(FixedLabelWrapper())
+
+    routes = router.route(
+        STRAIGHT, [LayoutEdge("a", "b", LABEL)], names={"s": Rect(110, -100, 280, 250)}
+    )
+
+    assert routes.routes[0].label.rect == Rect(220, 20, 60, 40)
+    assert [w.message for w in routes.warnings] == ["label of a -> b covers the name of 's'"]

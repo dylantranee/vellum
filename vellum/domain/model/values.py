@@ -164,9 +164,11 @@ class Alignment(Enum):
 
 @dataclass(frozen=True)
 class Directional:
+    """``gap`` is None when it is not written."""
+
     direction: Direction
     target: ElementId
-    gap: Length
+    gap: Length | None = None
 
     @property
     def axis(self) -> Axis:

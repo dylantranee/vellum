@@ -128,7 +128,7 @@ def test_each_view_kind_says_which_scope_it_takes():
 
 
 def test_placement_lists_the_statements_that_take_it():
-    assert REFERENCE.placement.statements == ("person", "container")
+    assert REFERENCE.placement.statements == ("person", "container", "system")
 
 
 def test_a_listed_block_parses_with_its_braces():

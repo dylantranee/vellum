@@ -1,6 +1,6 @@
 // The compile loop: 300 ms after the last edit the source goes to POST /compile.
-// A sequence number drops answers that a newer request has overtaken. Errors become
-// lint diagnostics in the editor and entries in the problem list; their notes are
+// A sequence number drops answers that a newer request has overtaken. Errors and
+// warnings become lint diagnostics in the editor and entries in the problem list; notes are
 // diagnostics only. The last good drawing stays on the sheet, dimmed, until the
 // source compiles again.
 import type { EditorState } from "@codemirror/state";
@@ -22,7 +22,7 @@ import { moveCursor } from "./editor.ts";
 
 const DELAY_MS = 300;
 
-function diagnosticRange(state: EditorState, e: SourceError | SourceNote): { from: number; to: number } {
+function diagnosticRange(state: EditorState, e: SourceError | SourceWarning | SourceNote): { from: number; to: number } {
   const l = state.doc.line(Math.min(Math.max(e.line, 1), state.doc.lines));
   const { start, end } = errorSpan(l.text, e.col, e.length);
   return { from: l.from + start, to: Math.min(l.from + end, state.doc.length) };
@@ -98,15 +98,28 @@ export function createCompileLoop({
         li.className = "problem problem-warning";
         const button = document.createElement("button");
         button.type = "button";
-        const label = document.createElement("span");
-        label.className = "problem-pos";
-        label.textContent = "Warning";
-        button.append(label, " ", w.message);
-        if (w.line > 0) button.addEventListener("click", () => moveCursor(view, w.line, w.col));
+        const position = problemPosition(w.line, w.col);
+        if (position) {
+          const pos = document.createElement("span");
+          pos.className = "problem-pos";
+          pos.textContent = position;
+          button.append(pos, " ");
+        }
+        button.append(w.message);
+        if (position) button.addEventListener("click", () => moveCursor(view, w.line, w.col));
         li.append(button);
         return li;
       }),
     );
+  }
+
+  function showWarnings(warnings: SourceWarning[]): void {
+    const { state } = view;
+    const diagnostics = warnings
+      .filter((w) => w.line > 0)
+      .map((w): Diagnostic => ({ ...diagnosticRange(state, w), severity: "warning", message: w.message }));
+    view.dispatch(setDiagnostics(state, diagnostics));
+    listWarnings(warnings);
   }
 
   function showErrors(errors: SourceError[], notes: SourceNote[]): void {
@@ -172,8 +185,7 @@ export function createCompileLoop({
       onOutcome({ kind: "error", errors: data.errors });
       return;
     }
-    view.dispatch(setDiagnostics(view.state, []));
-    listWarnings(data.warnings ?? []);
+    showWarnings(data.warnings ?? []);
     sheet.classList.remove("is-stale");
     onDrawings(data.drawings);
     onOutcome({ kind: "drawing", drawings: data.drawings, warnings: data.warnings ?? [] });

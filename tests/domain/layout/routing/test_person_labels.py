@@ -44,13 +44,13 @@ def test_a_person_inside_a_boundary_has_the_label_outside_it_too():
     assert r.label.rect.left - 4 >= boundary.right
 
 
-def test_other_arrows_keep_the_label_on_the_longest_part():
+def test_other_arrows_have_the_label_outside_too():
     rects = {"p": Rect(0, 0, 200, 200), "b": Rect(600, 380, 100, 40)}
     boundary = Rect(-50, 300, 800, 200)
 
     [r] = route(rects, boundary, LayoutEdge("p", "b", ("Uses",), Side.BOTTOM, Side.LEFT), person=None).routes
 
-    assert r.label.rect.top >= boundary.top
+    assert r.label.rect.bottom + 4 <= boundary.top
 
 
 @pytest.mark.parametrize("placed", [True, False])

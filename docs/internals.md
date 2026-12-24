@@ -22,7 +22,9 @@ system` does not apply to them.
 ## Boundaries
 
 A boundary is not placed: it is the bounding box of its members plus 80 px of
-padding, and a boundary inside another adds its own 80 px. A system or container
+padding, and a boundary inside another adds its own 80 px. In a file with no view, a
+system written with `{ }` is a boundary, and one without them is a box, drawn like a
+container and never external. A boundary
 with nothing inside is an empty boundary just big enough for its label, 20 px
 around it, laid out after the unconstrained elements in their row.
 
@@ -31,7 +33,7 @@ around it, laid out after the unconstrained elements in their row.
 - In a file with no view, or in a `containers` or `components` view, when nothing
   is placed: people in a column on the left, 80 px apart, and everything else left
   to right in one row, lined up by the middle with the first person. Boxes are
-  80 px apart, 80 px more for each boundary line between them, and further where
+  150 px apart, 80 px more for each boundary line between them, and further where
   the label between two of them needs it.
 - In a `landscape` view when nothing is placed, left to right in one row, lined up
   by the middle, with the same space between boxes.
@@ -109,13 +111,19 @@ The label is the description followed by `[tech]`. It is wrapped to at most
 180 px, narrower on a short horizontal segment. It is placed on the longest
 segment, moved aside if it would cover a node, an earlier label or the arrowhead, and drawn on a white background. On an arrow that crosses up to eight
 boxes, it goes between two of them where there is room. A label never sits across a
-boundary line: when an arrow crosses the boundary, the label goes on the
-part of the segment on the source side. The label of an arrow from a person that
-crosses a boundary stays outside it, on the longest part of the arrow there. When
-the gap there is too small for it, Vellum makes the gap just large enough and
-moves everything beyond it along, so `gap=150` can be drawn as `gap=180`. It says
-so in a warning if one of the two boxes is placed. An arrow may run through a boundary's own name; Vellum
-does not route around it.
+boundary line, and its background touches no line of a box or a boundary where another
+spot is clear. The label of an arrow that crosses a boundary stays outside it, on the
+arrow's part there. When the gap there is too small for it, Vellum makes the gap just
+large enough and moves everything beyond it along, so `gap=150` can be drawn as
+`gap=180`. It says so in a warning if one of the two boxes is placed. It does this for
+an arrow from a person, between two unplaced boxes, and where one box is placed against
+the other. Any other label goes inside the boundary when it does not fit outside. When
+`gap=` is left out, the gap is 150 px beside a box and 100 px above or below
+one, and grows without a warning, for the label of any
+straight arrow between the two boxes, and what is placed against the moved box follows it. If
+that would make boxes overlap, the room is made as for a written gap. A label keeps off a boundary's
+name, and covers it, with a warning, only when it has no other clear spot. An arrow
+may run through the name; Vellum does not route around it.
 
 ## Adding a word to the language
 
@@ -203,8 +211,8 @@ Some examples:
 | `desc="x" desc="y"` | `'desc' is already set` |
 | `person a "A" below a` | `'a' cannot be placed against itself` |
 | `below a above a` | `'b' is already placed on the y axis`, at `above` |
-| `a -> s` for a system `s` | `relate to a container of 's', not the system` |
-| `person a "A" below s` for a system `s` with no containers | `'s' has no containers to place against` |
+| `a -> s` for a system `s` with containers, in a file with no view | `relate to a container of 's', not the system` |
+| `person a "A" below s` for `system s "S" { }`, in a file with no view | `'s' has no containers to place against`, hint `remove its { } to draw it as a box` |
 | `person a "A" tech="x"` | `a person has no 'tech'; expected desc or color` |
 | `theme persn` | `unknown kind 'persn'; expected person, system, container or component` |
 | `x: below a` | `'below' places on the y axis; use 'y:'` |

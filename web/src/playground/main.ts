@@ -114,8 +114,8 @@ function show(outcome: Outcome): void {
   codeDotLabel.textContent =
     state.codeDot === "offline" ? ` ${codeDotLabel.dataset.offline ?? ""}` : state.codeDot ? ` ${problemsLabel(state.errorCount)}` : "";
   status.textContent = state.view === "offline" ? (status.dataset.offline ?? "") : "";
-  if (state.announce !== null) problemCount.textContent = state.announce ? problemsLabel(state.announce) : "";
-  problemsHeader.update(state.errorCount);
+  if (state.announce !== null) problemCount.textContent = state.announce;
+  problemsHeader.update({ errors: state.errorCount, warnings: state.warningCount });
 }
 for (const item of [...drawingItems, presentButton]) item.setAttribute("aria-disabled", "true");
 
@@ -216,7 +216,7 @@ const compileLoop = createCompileLoop({
   onOutcome: (outcome) =>
     show(
       outcome.kind === "drawing"
-        ? { kind: "drawing", drawn: open !== undefined && isDrawn(open.summary) }
+        ? { kind: "drawing", drawn: open !== undefined && isDrawn(open.summary), warnings: outcome.warnings.length }
         : outcome.kind === "error"
           ? { kind: "error", count: outcome.errors.length }
           : outcome,

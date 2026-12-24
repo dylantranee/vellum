@@ -3,7 +3,7 @@
 // values come from design.md.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { problemPosition, problemsHead, problemsLabel, stillCollapsed } from "../src/core/problems.ts";
+import { countLabel, problemPosition, problemsHead, problemsLabel, stillCollapsed } from "../src/core/problems.ts";
 
 test("the header counts the problems in words", () => {
   assert.equal(problemsLabel(1), "1 problem");
@@ -27,11 +27,28 @@ test("two problems or more get a toggle, open until the user collapses it", () =
   assert.equal(problemsHead({ count: 100, collapsed: true }), "collapsed");
 });
 
+test("the header counts the warnings of a source without errors", () => {
+  assert.equal(countLabel({ errors: 0, warnings: 1 }), "1 warning");
+  assert.equal(countLabel({ errors: 0, warnings: 6 }), "6 warnings");
+  assert.equal(countLabel({ errors: 2, warnings: 0 }), "2 problems");
+  assert.equal(countLabel({ errors: 0, warnings: 0 }), "");
+});
+
+const OPEN = { errors: false, warnings: false };
+
 test("a collapse lasts while errors remain and ends when they are gone", () => {
-  assert.equal(stillCollapsed(true, 100), true);
-  assert.equal(stillCollapsed(true, 4), true);
-  assert.equal(stillCollapsed(true, 0), false);
-  assert.equal(stillCollapsed(false, 100), false);
+  const collapsed = { errors: true, warnings: false };
+  assert.deepEqual(stillCollapsed(collapsed, { errors: 4, warnings: 0 }), collapsed);
+  assert.deepEqual(stillCollapsed(collapsed, { errors: 0, warnings: 0 }), OPEN);
+  assert.deepEqual(stillCollapsed(collapsed, { errors: 0, warnings: 3 }), OPEN);
+  assert.deepEqual(stillCollapsed(OPEN, { errors: 100, warnings: 0 }), OPEN);
+});
+
+test("collapsed warnings stay so through a mistake and end when they are gone", () => {
+  const collapsed = { errors: false, warnings: true };
+  assert.deepEqual(stillCollapsed(collapsed, { errors: 0, warnings: 2 }), collapsed);
+  assert.deepEqual(stillCollapsed(collapsed, { errors: 1, warnings: 0 }), collapsed);
+  assert.deepEqual(stillCollapsed(collapsed, { errors: 0, warnings: 0 }), OPEN);
 });
 
 test("a problem row shows its line and column", () => {

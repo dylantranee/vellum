@@ -29,13 +29,13 @@ personDecl    : 'person' ID STRING property* ;
 
 containerDecl : 'container' ID STRING property* ( '{' componentDecl* '}' )? ;
 
-systemDecl    : 'system' ID STRING ( attribute | strayPlacement )* ( '{' containerDecl* '}' )? ;
+systemDecl    : 'system' ID STRING property* ( block='{' containerDecl* '}' )? ;
 
 groupDecl     : 'group' STRING '{' ( personDecl | systemDecl )* '}' ;
 
 componentDecl : 'component' ID STRING ( attribute | strayPlacement )* ;
 
-// Not a property: the parser adapter reports it, since these are placed in a view.
+// Not a property: the parser adapter reports it, since a component is placed in a view.
 strayPlacement : placement ;
 
 relationshipDecl : source=( SOURCE | ID ) '->' target=ID STRING attribute* ;

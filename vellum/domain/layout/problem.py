@@ -4,7 +4,7 @@ text arrives already wrapped and measured (the layout never measures text).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -71,9 +71,12 @@ class Alignment(Enum):
 
 @dataclass(frozen=True)
 class DirectionalConstraint:
+    """``gap`` may be made larger for a label when it ``grows``."""
+
     direction: Direction
     target: str
     gap: float
+    grows: bool = False
 
     @property
     def axis(self) -> Axis:
@@ -162,3 +165,18 @@ class LayoutProblem:
     edges: tuple[LayoutEdge, ...] = ()
     grouped: bool = False
     beside: tuple[str, ...] | None = None
+
+
+def growing_gap(edge: LayoutEdge, nodes: Mapping[str, LayoutNode]) -> tuple[str, Axis] | None:
+    """The end placed against the other with a gap that grows, and the axis of that gap."""
+    for id, other in ((edge.source, edge.target), (edge.target, edge.source)):
+        if id not in nodes:
+            continue
+        for constraint in (nodes[id].x, nodes[id].y):
+            if (
+                isinstance(constraint, DirectionalConstraint)
+                and constraint.grows
+                and constraint.target == other
+            ):
+                return id, constraint.axis
+    return None

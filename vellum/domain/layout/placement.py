@@ -22,6 +22,7 @@ from vellum.domain.layout.scene import Placements, Push
 
 BOUNDARY_PADDING = 80.0
 ROOT_GAP = 80.0
+ROW_GAP = 150.0
 COLUMN_GAP = 230.0
 
 
@@ -191,7 +192,7 @@ class _Solver:
             self._resolved[(id, Axis.Y)] = y
             y += node.size.h + ROOT_GAP
         lines = len(self._nesting.around(row[0]))
-        x = width + ROOT_GAP + lines * BOUNDARY_PADDING if stack else 0.0
+        x = width + ROW_GAP + lines * BOUNDARY_PADDING if stack else 0.0
         self._lay_row(row, x=x, line_gap=BOUNDARY_PADDING)
         for id in row:
             if id in self._nodes:
@@ -308,7 +309,7 @@ class _Solver:
         previous: str | None = None
         for id in ids:
             if previous is not None:
-                x += ROOT_GAP + line_gap * self._nesting.lines_between(previous, id)
+                x += ROW_GAP + line_gap * self._nesting.lines_between(previous, id)
             if id in self._nodes:
                 self._resolved[(id, Axis.X)] = x
                 self._resolved[(id, Axis.Y)] = y

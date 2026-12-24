@@ -44,6 +44,11 @@ const look = EditorView.theme({
     textDecoration: "underline wavy var(--danger)",
     textUnderlineOffset: "3px",
   },
+  ".cm-lintRange-warning": {
+    backgroundImage: "none",
+    textDecoration: "underline wavy var(--warning)",
+    textUnderlineOffset: "3px",
+  },
   ".cm-tooltip": {
     border: "none",
     borderRadius: "12px",
@@ -53,6 +58,7 @@ const look = EditorView.theme({
     fontSize: "13px",
   },
   ".cm-diagnostic-error": { borderLeft: "3px solid var(--danger)" },
+  ".cm-diagnostic-warning": { borderLeft: "3px solid var(--warning)" },
   ".cm-diagnostic-info": { borderLeft: "3px solid var(--accent)" },
   ".cm-diagnostic-suggestion": { display: "block", color: "var(--muted)" },
   ".cm-matchingBracket, &.cm-focused .cm-matchingBracket": {

@@ -65,15 +65,26 @@ test("the next good compile clears the error and the dot", () => {
 });
 
 test("only a change in the error count is announced", () => {
-  assert.equal(run(errors(1)).announce, 1);
+  assert.equal(run(errors(1)).announce, "1 problem");
   assert.equal(run(errors(1), errors(1)).announce, null);
-  assert.equal(run(errors(1), errors(2)).announce, 2);
-  assert.equal(run(errors(2), DRAWING).announce, 0);
+  assert.equal(run(errors(1), errors(2)).announce, "2 problems");
+  assert.equal(run(errors(2), DRAWING).announce, "");
   assert.equal(run(DRAWING, DRAWING).announce, null);
   // The server being down says nothing about the errors.
   assert.equal(run(errors(1), OFFLINE).announce, null);
   assert.equal(run(errors(1), OFFLINE).errorCount, 1);
   assert.equal(run(errors(1), OFFLINE, errors(1)).announce, null);
+});
+
+test("warnings are counted and announced like errors, without the dot", () => {
+  const warned = (warnings: number): Outcome => ({ kind: "drawing", drawn: true, warnings });
+  assert.equal(run(warned(2)).announce, "2 warnings");
+  assert.equal(run(warned(2)).codeDot, null);
+  assert.equal(run(warned(2), warned(2)).announce, null);
+  assert.equal(run(warned(2), OFFLINE).warningCount, 2);
+  assert.equal(run(warned(2), errors(2)).announce, "2 problems");
+  assert.equal(run(warned(2), errors(2)).warningCount, 0);
+  assert.equal(run(warned(2), DRAWING).announce, "");
 });
 
 test("a drawing is empty when it has no people, systems, containers or components", () => {

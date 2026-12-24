@@ -81,8 +81,8 @@ test("an attribute already given is not offered again", () => {
   assert.deepEqual(words(`${MANGAHUB}container web "Web" desc="x" shape=box t|`), ["tech"]);
 });
 
-test("a system takes attributes but no placement", () => {
-  assert.deepEqual(words(`${MANGAHUB}system shop "Shop" |`, true), ["desc", "color"]);
+test("a system takes attributes and placement", () => {
+  assert.deepEqual(words(`${MANGAHUB}system shop "Shop" |`, true)?.slice(0, 3), ["desc", "color", "left-of"]);
 });
 
 test("a deeper-indented line continues the statement above", () => {
