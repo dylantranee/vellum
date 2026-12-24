@@ -307,7 +307,7 @@ def test_a_view_line_names_only_what_its_view_draws(model):
 
     assert [str(m) for m in mistakes] == [
         "'post' is not in this view",
-        "'buyer' is not in this view",
+        "'buyer' is hidden",
         "'clerk' is not in this view",
         "'proxy' is not in this view",
         "no arrow api -> web in this view",

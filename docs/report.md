@@ -220,7 +220,7 @@ than by convention:
   `SelfRelationship`, `PlacementCycle`, `ConflictingPlacement`, `UnknownTheme`,
   `DuplicateTheme`, `DuplicateRelationship`, `InvalidColor`, `EmptyText`,
   `LengthOutOfRange`, and for views, among others, `WrongScope`, `DuplicateView`,
-  `NotInView` and `NoSuchArrow`. The layout context adds `NodeOverlap`,
+  `NotInView`, `HiddenInView` and `NoSuchArrow`. The layout context adds `NodeOverlap`,
   `BoundaryOverlap` and `BoundariesOverlap`.
 
 ### 4.4 Pipeline

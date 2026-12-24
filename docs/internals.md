@@ -249,6 +249,7 @@ In these, `s` is a system with a container `c`, and `p` is a person:
 | `view landscape s` | `a landscape view takes no scope` |
 | `view context s` twice | `view context s is already declared on line 12` |
 | `c right-of p` in `view context s` | `'c' is not in this view` |
+| `c right-of p` in a view with `hide p` | `'p' is hidden on line 14` |
 | `p right-of s` in `view containers s` | `place against a container of 's', not the system` |
 | `p` alone in a view | `expected a placement or '->' after 'p'` |
 | `p -> c "x"` in a view | `an arrow in a view takes no description`, hint `write the arrow outside the view` |

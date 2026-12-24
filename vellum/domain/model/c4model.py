@@ -39,7 +39,6 @@ from vellum.domain.model.errors import (
     InvalidColor,
     MissingSides,
     ModelError,
-    NoSuchArrow,
     NotInView,
     OutsideView,
     SelfRelationship,
@@ -50,6 +49,7 @@ from vellum.domain.model.errors import (
     UnknownTheme,
     UnknownView,
     UnknownViewKind,
+    ViewMistake,
     WrongScope,
 )
 from vellum.domain.model.projection import Projection
@@ -389,7 +389,7 @@ class C4Model:
             return (*reversed(self.ancestors(view.scope)), view.scope)
         return ()
 
-    def check_view(self, view: ViewId) -> tuple[NotInView | NoSuchArrow, ...]:
+    def check_view(self, view: ViewId) -> tuple[ViewMistake, ...]:
         """Each element it does not show, once, then each side line that matches no arrow."""
         return self._projector(view).mistakes()
 
