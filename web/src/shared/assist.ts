@@ -144,7 +144,7 @@ export function assist(vocabulary: Vocabulary, { lineWord }: AssistOptions): Ext
       { hideOnChange: true },
     ),
     // Tab: a template after an element keyword, else accept the open completion,
-    // else the editor's own indentation (indentWithTab) runs.
+    // else the editor's own Tab (indent.ts) runs.
     Prec.high(
       keymap.of([
         {

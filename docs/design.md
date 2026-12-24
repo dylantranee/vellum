@@ -393,7 +393,8 @@ status bar, I1 and I2):
   shape=box` (the first enum attribute and its first value), `person id "Name"`,
   `component id "Name"` or a system with an empty
   block on its own lines; Tab moves through id, Name and the value. Otherwise
-  Tab accepts a completion or indents.
+  Tab accepts a completion, indents the selected lines, or adds two spaces at the
+  cursor. Shift+Tab takes one level of indentation off the line.
 - Declaration tooltip (A3): hovering an element id shows its declaration,
   coloured as in the editor, and "line 15"; Ctrl+K Ctrl+I shows it for the id
   at the cursor. Not on touch, where a tap would leave it over the completion

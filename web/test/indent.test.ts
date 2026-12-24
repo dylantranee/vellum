@@ -2,10 +2,10 @@
 // brace goes one level in, and a closing brace lines up with its block.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EditorState, type Transaction } from "@codemirror/state";
+import { EditorState, type StateCommand, type Transaction } from "@codemirror/state";
 import { indentUnit } from "@codemirror/language";
 import { insertNewlineAndIndent } from "@codemirror/commands";
-import { blockIndent } from "../src/shared/indent.ts";
+import { blockIndent, tabKey } from "../src/shared/indent.ts";
 
 /** `|` marks the cursor. */
 function at(marked: string): EditorState {
@@ -65,4 +65,36 @@ test("a closing brace typed on a blank line lines up with its block", () => {
 
 test("a closing brace without a block stays where it is typed", () => {
   assert.equal(type("  |", "}"), "  }|");
+});
+
+/** `[` and `]` mark a selection, `|` a cursor. */
+function press(run: StateCommand, source: string): string {
+  let state = source.includes("[")
+    ? EditorState.create({
+        doc: source.replace(/[[\]]/g, ""),
+        selection: { anchor: source.indexOf("["), head: source.indexOf("]") - 1 },
+        extensions: [indentUnit.of("  ")],
+      })
+    : at(source);
+  run({ state, dispatch: (tr: Transaction) => (state = tr.state) });
+  return source.includes("[") ? state.doc.toString() : marked(state);
+}
+
+test("Tab adds two spaces at the cursor and leaves the line's indentation alone", () => {
+  assert.equal(press(tabKey.run, 'person a| "A"'), 'person a  | "A"');
+  assert.equal(press(tabKey.run, '  person a "A"|'), '  person a "A"  |');
+});
+
+test("Tab in the indentation moves the line", () => {
+  assert.equal(press(tabKey.run, '|person a "A"'), '  |person a "A"');
+  assert.equal(press(tabKey.run, '  |person a "A"'), '    |person a "A"');
+});
+
+test("Tab indents the selected lines and replaces no text", () => {
+  assert.equal(press(tabKey.run, "a -> [b]"), "  a -> b");
+  assert.equal(press(tabKey.run, "a[b\nc]d"), "  ab\n  cd");
+});
+
+test("Shift+Tab takes one level off the line, wherever the cursor is", () => {
+  assert.equal(press(tabKey.shift, '    person a| "A"'), '  person a| "A"');
 });
