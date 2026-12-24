@@ -1,6 +1,6 @@
 // The editor's structure aids: folding of `{ ... }` blocks with a drawn
 // chevron in its own gutter, indent guides inside each block, the active line
-// tint and CodeMirror's fold keymap. Blocks come from the lexer (core/blocks.ts),
+// tint, indentation as you type and CodeMirror's fold keymap. Blocks come from the lexer (core/blocks.ts),
 // so braces in strings and comments never fold.
 import { RangeSetBuilder, StateField, type EditorState, type Extension } from "@codemirror/state";
 import {
@@ -17,10 +17,8 @@ import { codeFolding, foldGutter, foldKeymap, foldService } from "@codemirror/la
 import { blocks, type Block } from "../core/blocks.ts";
 import { blockLines, guideCounts } from "../core/guides.ts";
 import { chevron } from "./chevron.ts";
+import { blockIndent, type Braces } from "./indent.ts";
 import { lexTokens } from "./tokens.ts";
-import type { LanguageReference } from "./api.ts";
-
-type Braces = Pick<LanguageReference["blocks"], "open" | "close">;
 
 function guides(state: EditorState, found: readonly Block[]): DecorationSet {
   const source = state.doc.toString();
@@ -71,6 +69,7 @@ export function structure(braces: Braces): Extension {
     foldGutter({ markerDOM: chevron }),
     keymap.of(foldKeymap),
     guidePlugin,
+    blockIndent(braces),
     highlightActiveLine(),
     highlightActiveLineGutter(),
   ];

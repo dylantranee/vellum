@@ -363,6 +363,9 @@ status bar, I1 and I2):
   13 %, about twice the active line's tint. Inside a block, a 1 px guide in `--divider` marks every two spaces
   of a line's indentation, at the left edge of the column; multi-line statements do not fold (the
   boards fold only the system block). Brackets match.
+- Indentation: Enter after `{` goes two spaces in, with the closing brace on its
+  own line below; elsewhere a new line keeps the indentation above. A `}` typed on
+  a blank line lines up with the line that opened its block.
 - Completion (A1, A2): plain words, no tags or icons, in the editor's font on a
   white popup that may leave the card; the chosen row is tinted. Statement
   keywords at the start of a line (inside a block, only what it holds), and
