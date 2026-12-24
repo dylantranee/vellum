@@ -104,6 +104,24 @@ test("without a prefix the list opens only after = or when asked", () => {
   assert.equal(words(`${MANGAHUB}container web "Web" |`), null);
 });
 
+test("a word typed in full closes the list, so that Enter starts a new line", () => {
+  assert.equal(words("system|"), null);
+  assert.equal(words(`${MANGAHUB}system shop "Shop" color=green|`), null);
+  assert.equal(words(`${MANGAHUB}reader -> tui|`), null);
+  assert.deepEqual(words("syste|"), ["system"]);
+});
+
+test("it closes also when a longer word starts the same, and Ctrl+Space still lists both", () => {
+  const ids = 'container web "Web"\ncontainer web2 "Web 2"\nperson a "A"\n';
+  assert.equal(words(`${ids}a -> web|`), null);
+  assert.deepEqual(words(`${ids}a -> we|`), ["web", "web2"]);
+  assert.deepEqual(words(`${ids}a -> web|`, true), ["web", "web2"]);
+});
+
+test("a word in the wrong case is not typed in full", () => {
+  assert.deepEqual(words('container Redis "Redis"\nperson a "A"\na -> redis|'), ["Redis"]);
+});
+
 test("prefix matching ignores case and keeps the order", () => {
   assert.deepEqual(matching(["reader", "Redis", "tui", "release"], "re"), ["reader", "Redis", "release"]);
 });
@@ -170,7 +188,7 @@ test("a component is offered, with its template, only inside a container", () =>
   assert.equal(templateAt("component", lexTokens("component"), 9, LANGUAGE), null);
 
   const text = 'container web "Web" {\n  component';
-  assert.deepEqual(words(`${text}|`), ["component"]);
+  assert.deepEqual(words('container web "Web" {\n  comp|'), ["component"]);
   assert.equal(templateAt(text, lexTokens(text), text.length, LANGUAGE)?.template, 'component ${id} "${Name}"');
 });
 

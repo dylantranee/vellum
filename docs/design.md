@@ -387,7 +387,7 @@ status bar, I1 and I2):
   the scopes of the right kind; a line in a view offers the declared elements,
   `hide`, the placement words and an arrow's `from` and `to`. Once a file has a
   view, placement and sides are not offered outside one. Ctrl+Space asks. Tab and
-  Enter accept, Esc closes. Every word comes from `GET /language`.
+  Enter accept, Esc closes, and so does typing a word in full. Every word comes from `GET /language`.
 - Templates (A4): Tab right after `person`, `container`, `component` or
   `system` at the start of a line where it may stand inserts `container id "Name"
   shape=box` (the first enum attribute and its first value), `person id "Name"`,
