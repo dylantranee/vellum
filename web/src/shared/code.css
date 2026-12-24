@@ -2,6 +2,7 @@
    and by static code on the landing page and Docs. */
 .tok-keyword { color: var(--code-keyword); font-weight: 600; }
 .tok-string { color: var(--code-string); }
+.tok-value,
 .tok-hex,
 .tok-number { color: var(--code-hex); }
 .tok-attribute,

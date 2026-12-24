@@ -56,8 +56,8 @@ Colour:
 | Success text ("Copied") | `#1B6B3A` | 6.54 on white |
 | Soft glows (hero, closing panel) | `#CFE4FB`, `#D8F1E6`, `#E4DDF8` | decorative |
 
-Code colours: keywords (a view's kind too) `#10263D` semibold, strings `#0A55A8`, hex values
-`#9A3F12`, attribute names `#4B6580`, line numbers `#5E7690` (4.70 on white,
+Code colours: keywords (a view's kind too) `#10263D` semibold, strings `#0A55A8`, other
+values (`red`, `database`, hex, numbers) `#9A3F12`, attribute names `#4B6580`, line numbers `#5E7690` (4.70 on white,
 4.65 on a panel), comments `#467062` in italic (5.59 on white, 5.54 on a
 panel). The last two replace the mockups' `#93A9C0` (2.42) and `#6A8098`
 (4.07), which failed WCAG AA; option C3 on the canvas.
