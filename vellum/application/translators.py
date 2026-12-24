@@ -44,7 +44,7 @@ DESC_WRAP = 200.0
 MAX_DESC_WRAP = 240.0  # reached only to keep a word from standing alone
 MAX_GROWN_PERSON = 240.0  # likewise
 MIN_NODE_WIDTH = 160.0
-DEFAULT_GAP = 100.0
+DEFAULT_GAPS = {Axis.X: 150.0, Axis.Y: 100.0}
 PERSON_COLOR = "#3b7a1e"
 CONTAINER_COLOR = "#2f62b8"
 SYSTEM_COLOR = "#2f62b8"
@@ -121,10 +121,11 @@ def _person_size(
 
 def _constraint(placement: values.AxisPlacement | None) -> AxisConstraint | None:
     if isinstance(placement, values.Directional):
+        direction = Direction(placement.direction.value)
         return DirectionalConstraint(
-            Direction(placement.direction.value),
+            direction,
             placement.target.value,
-            placement.gap.value if placement.gap is not None else DEFAULT_GAP,
+            placement.gap.value if placement.gap is not None else DEFAULT_GAPS[direction.axis],
             grows=placement.gap is None,
         )
     if isinstance(placement, values.Aligned):

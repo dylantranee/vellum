@@ -33,7 +33,7 @@ around it, laid out after the unconstrained elements in their row.
 - In a file with no view, or in a `containers` or `components` view, when nothing
   is placed: people in a column on the left, 80 px apart, and everything else left
   to right in one row, lined up by the middle with the first person. Boxes are
-  80 px apart, 80 px more for each boundary line between them, and further where
+  150 px apart, 80 px more for each boundary line between them, and further where
   the label between two of them needs it.
 - In a `landscape` view when nothing is placed, left to right in one row, lined up
   by the middle, with the same space between boxes.
@@ -118,7 +118,8 @@ large enough and moves everything beyond it along, so `gap=150` can be drawn as
 `gap=180`. It says so in a warning if one of the two boxes is placed. It does this for
 an arrow from a person, between two unplaced boxes, and where one box is placed against
 the other. Any other label goes inside the boundary when it does not fit outside. When
-`gap=` is left out, the gap is 100 px and grows without a warning, for the label of any
+`gap=` is left out, the gap is 150 px beside a box and 100 px above or below
+one, and grows without a warning, for the label of any
 straight arrow between the two boxes, and what is placed against the moved box follows it. If
 that would make boxes overlap, the room is made as for a written gap. A label keeps off a boundary's
 name, and covers it, with a warning, only when it has no other clear spot. An arrow

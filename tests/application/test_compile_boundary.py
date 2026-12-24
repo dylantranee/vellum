@@ -39,4 +39,4 @@ def test_a_system_with_empty_braces_is_drawn_around_its_label(compile_diagram):
     # The widest line, "[Software System]", is 170px; 20px inset on every side.
     assert boundary.w == 210
     assert boundary.h == pytest.approx(20 * 1.3 + 13 * 1.3 + 40)
-    assert doc.node("p").right + 80 == boundary.x
+    assert doc.node("p").right + 150 == boundary.x
