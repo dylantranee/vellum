@@ -7,7 +7,6 @@ from xml.sax.saxutils import escape, quoteattr
 
 from vellum.domain.layout.geometry import Point, Rect
 from vellum.domain.layout.metrics import (
-    BOUNDARY_LABEL_INSET,
     BROWSER_TITLE_BAR,
     COMPONENT_BAR_HEIGHT,
     COMPONENT_BAR_STEP,
@@ -197,10 +196,9 @@ def _boundary(boundary: SceneBoundary) -> str:
             f' rx="12" fill="none" stroke={c} stroke-width="2.5"'
             ' stroke-dasharray="0.1 6" stroke-linecap="round"'
         )
-    left = r.x + BOUNDARY_LABEL_INSET
-    top = r.bottom - BOUNDARY_LABEL_INSET - boundary.text.size.h
+    name = boundary.name_rect
     spans = "".join(
-        f'<tspan class="vellum-{line.role}" x="{_n(left)}" y="{_n(top + line.baseline)}"'
+        f'<tspan class="vellum-{line.role}" x="{_n(name.x)}" y="{_n(name.y + line.baseline)}"'
         f' font-size="{_n(line.font_size)}"'
         + (' font-weight="bold"' if line.bold else "")
         + f">{escape(line.text)}</tspan>"

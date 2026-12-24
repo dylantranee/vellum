@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from vellum.domain.layout.geometry import Point, Rect
+from vellum.domain.layout.metrics import BOUNDARY_LABEL_INSET
 from vellum.domain.layout.problem import Axis, TextBlock
 
 
@@ -80,6 +81,16 @@ class SceneBoundary:
     color: str
     text: TextBlock
     kind: str = "system"
+
+    @property
+    def name_rect(self) -> Rect:
+        size = self.text.size
+        return Rect(
+            self.rect.x + BOUNDARY_LABEL_INSET,
+            self.rect.bottom - BOUNDARY_LABEL_INSET - size.h,
+            size.w,
+            size.h,
+        )
 
 
 @dataclass(frozen=True)

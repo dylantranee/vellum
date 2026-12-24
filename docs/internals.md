@@ -116,8 +116,9 @@ part of the segment on the source side. The label of an arrow from a person that
 crosses a boundary stays outside it, on the longest part of the arrow there. When
 the gap there is too small for it, Vellum makes the gap just large enough and
 moves everything beyond it along, so `gap=150` can be drawn as `gap=180`. It says
-so in a warning if one of the two boxes is placed. An arrow may run through a boundary's own name; Vellum
-does not route around it.
+so in a warning if one of the two boxes is placed. A label keeps off a boundary's
+name, and covers it, with a warning, only when it has no other clear spot. An arrow
+may run through the name; Vellum does not route around it.
 
 ## Adding a word to the language
 

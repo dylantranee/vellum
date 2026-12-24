@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from math import ceil
 
+from vellum.domain.layout.errors import named
 from vellum.domain.layout.geometry import Point, Rect, Side
 from vellum.domain.layout.grid import Grid, crosses, overlaps
 from vellum.domain.layout.metrics import LABEL_PADDING, head_height, outline_inset
@@ -204,6 +205,10 @@ def _straddles(rect: Rect, area: Rect) -> bool:
     return overlaps(rect, area) and not _inside(rect, area)
 
 
+def _covers(label: Rect, name: Rect) -> bool:
+    return overlaps(_grown(label, LABEL_PADDING), name)
+
+
 def _length(p: Point, q: Point) -> float:
     return abs(q.x - p.x) + abs(q.y - p.y)
 
@@ -254,9 +259,10 @@ class OrthogonalRouter:
         edges: Sequence[LayoutEdge],
         boundaries: Sequence[Rect] = (),
         nodes: Sequence[LayoutNode] = (),
+        names: Mapping[str, Rect] = {},
     ) -> Routes:
         """The ``placed`` rects are also the obstacles. An id missing from ``nodes`` is a box
-        without a column."""
+        without a column. ``names`` is where each boundary's name is drawn."""
         shapes = {n.id: n.shape for n in nodes}
         columns = {n.id: n.column for n in nodes if n.column is not None}
         by_hand = {n.id for n in nodes if n.x or n.y}
@@ -327,7 +333,9 @@ class OrthogonalRouter:
                         area for area in boundaries if _inside(a, area) != _inside(b, area)
                     ]
                     if crossed_areas:
-                        label = self._label_outside(edge, points, taken, boundaries, crossed_areas)
+                        label = self._label_outside(
+                            edge, points, taken, boundaries, crossed_areas, names
+                        )
                         if label is None or self._is_cramped(edge, label, points, crossed_areas):
                             outer = max(crossed_areas, key=lambda area: area.w * area.h)
                             push = self._push(edge, i, a, b, outer, points)
@@ -343,7 +351,7 @@ class OrthogonalRouter:
                 if label is None:
                     between = [placed[id] for id in crossed] if len(crossed) <= MAX_BETWEEN else []
                     label, clear = self._place_label(
-                        edge, points, taken, boundaries, part, between
+                        edge, points, taken, boundaries, part, between, names
                     )
                     if {edge.source, edge.target} <= unplaced and len(points) == 2:
                         alone = _lone_lines(label.text) > self._fewest_lone_lines(edge)
@@ -354,6 +362,13 @@ class OrthogonalRouter:
                         if push is not None:
                             pushes.append(push)
                 taken.add(edge.label, label.rect)
+                hidden = [id for id, name in names.items() if _covers(label.rect, name)]
+                if clear and hidden:
+                    message = (
+                        f"label of {edge.source} -> {edge.target} covers the name of"
+                        f" {named(hidden[0])}"
+                    )
+                    warnings.append(RouteWarning(message, i))
                 if not clear:
                     arrow = f"{edge.source} -> {edge.target}"
                     covered = [k for k, r in placed.items() if overlaps(label.rect, r)]
@@ -476,6 +491,7 @@ class OrthogonalRouter:
         taken: Grid,
         boundaries: Sequence[Rect],
         crossed: Sequence[Rect],
+        names: Mapping[str, Rect],
     ) -> PlacedLabel | None:
         """On the longest part outside every boundary in ``crossed`` that has a clear slot."""
         parts = [
@@ -486,7 +502,7 @@ class OrthogonalRouter:
         ]
         for p, q in sorted(parts, key=lambda s: -_length(*s)):
             cut = q not in points and (p not in points or p == points[0])
-            label = self._clear_slot(edge, p, q, cut, taken, boundaries)
+            label = self._clear_slot(edge, p, q, cut, taken, boundaries, names.values())
             if label is not None and not any(overlaps(label.rect, area) for area in crossed):
                 return label
         return None
@@ -499,12 +515,15 @@ class OrthogonalRouter:
         cut: bool,
         taken: Grid,
         boundaries: Sequence[Rect],
+        names: Collection[Rect],
     ) -> PlacedLabel | None:
         block, candidates = self._label_slots(edge, p, q, cut)
         for rect in candidates:
             background = _grown(rect, LABEL_PADDING)
-            if not taken.hits(rect) and not any(
-                _straddles(background, area) for area in boundaries
+            if (
+                not taken.hits(rect)
+                and not any(_straddles(background, area) for area in boundaries)
+                and not any(_covers(rect, name) for name in names)
             ):
                 return PlacedLabel(rect, block)
         return None
@@ -517,8 +536,10 @@ class OrthogonalRouter:
         boundaries: Sequence[Rect],
         part: tuple[Point, Point] | None,
         between: Sequence[Rect],
+        names: Mapping[str, Rect],
     ) -> tuple[PlacedLabel, bool]:
-        """``taken`` holds the nodes and the labels placed before; False means no slot is clear."""
+        """``taken`` holds the nodes and the labels placed before; False means no slot is clear.
+        A slot that only covers a name still counts as clear, after all the others."""
         p, q = part or max(
             zip(points, points[1:]), key=lambda s: _length(*s)
         )
@@ -533,11 +554,12 @@ class OrthogonalRouter:
                 if not any(_holds(box, piece) for box in between)
             ]
             pieces += sorted(outside, key=lambda s: -_length(*s))[:3]
-        for a, b in pieces:
-            cut = b != q and (a != p or p == points[0])
-            label = self._clear_slot(edge, a, b, cut, taken, boundaries)
-            if label is not None:
-                return label, True
+        for avoided in (names.values(), ()) if names else ((),):
+            for a, b in pieces:
+                cut = b != q and (a != p or p == points[0])
+                label = self._clear_slot(edge, a, b, cut, taken, boundaries, avoided)
+                if label is not None:
+                    return label, True
         block, candidates = self._label_slots(edge, p, q)
         return PlacedLabel(candidates[0], block), False
 

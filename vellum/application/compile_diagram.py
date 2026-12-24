@@ -178,6 +178,7 @@ def _lay_out_view(
             problem.edges,
             boundaries=[b.rect for b in scene.boundaries],
             nodes=problem.nodes,
+            names={b.id: b.name_rect for b in scene.boundaries},
         )
         if not routes.pushes or not left:
             break
