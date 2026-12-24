@@ -243,13 +243,13 @@ pill of tabs centred over the drawing area, 16 px from the top, the open tab
 filled with `--primary` like the Code / Drawing toggle. With one drawing there
 are no tabs.
 
-- Labels are "Context", "Containers" and "Landscape". When two would be equal
-  the scope's name is added, as in "Containers - Shop", and its id instead when
-  the names are equal too.
-- Component diagrams share one tab, the last. With several it has a chevron and
-  opens a menu of the container names; it reads "Components" while none is open
-  and the container's name alone ("Backend", never "Components: Backend") while
-  one is. With exactly one it is a plain "Components" tab with no menu.
+- Labels are "Context", "Containers", "Landscape" and "Components", so there are at
+  most four tabs, with "Components" last.
+- Several diagrams of one kind share its tab, which has a chevron and opens a menu
+  of their systems or containers. The tab reads as above while none is open. While
+  one is, a context or containers tab adds the system ("Context - Shop"), since both
+  can show the same one, and the components tab has the container's name alone
+  ("Backend", never "Components: Backend"). Equal names are told apart by their ids.
 - Tabs that still don't fit scroll sideways inside the pill, with a fade at the
   edge that has more, and the open tab is scrolled into view.
 - A drawing's text cannot be selected on any page, since dragging moves the drawing.
