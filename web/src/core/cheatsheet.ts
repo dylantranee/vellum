@@ -25,6 +25,9 @@ function statementLines({ forms, theme_targets: elements }: LanguageReference): 
 // The one kind that is not a keyword of its own form.
 const isArrow = (kind: string, forms: Record<string, string[]>): boolean => !forms[kind]?.[0].startsWith(kind);
 
+// What to type between the quotes, as "Name" says in the statements.
+const PLACEHOLDERS: Readonly<Record<string, string>> = { desc: "Description", tech: "Technology" };
+
 /** On one line, with a list of choices under the line it belongs to. */
 function valueLines(attributes: readonly AttributeReference[]): CheatLine[] {
   const lines: CheatLine[] = [];
@@ -35,12 +38,13 @@ function valueLines(attributes: readonly AttributeReference[]): CheatLine[] {
   };
   attributes.forEach(({ name, choices: words, example }, i) => {
     if (!words) {
-      codes.push(`${name}=${example?.startsWith('"') ? '"..."' : example}`);
+      codes.push(`${name}=${example?.startsWith('"') ? `"${PLACEHOLDERS[name] ?? "..."}"` : example}`);
       return;
     }
     const sameChoices = (other: AttributeReference | undefined): boolean => other?.choices?.join() === words.join();
     // From the end of the list, since the first shape is the one a container has anyway.
     const nth = attributes.slice(0, i).filter(sameChoices).length;
+    if (example) flush();
     codes.push(...(example ? [`${name}=${words[0]}`, `${name}=${example}`] : [`${name}=${words.at(-1 - nth)}`]));
     if (sameChoices(attributes[i + 1])) return;
     flush();

@@ -307,13 +307,13 @@ States:
 - Syntax reference: "?" opens a "Syntax" panel beside the editor, over the
   drawing. It lists each thing as you would type it and in the editor's
   colours (SH2): statements (`person id "Name"`), attributes, placement and
-  views. Attributes have a value and are grouped by what takes them (SA2): any
-  element, containers, components, arrows, so `tech` appears three times.
+  views. Attributes have a value, or a word for it (`desc="Description"`), and
+  are grouped by what takes them (SA2): any element, containers, components, arrows, so `tech` appears three times.
   Structurizr, DBML, Eraser and LikeC4 group theirs the same way. A list of
   choices is muted and indented under the line it belongs to. The title
   is 18 px, section names 15 px and group names 12 px, all semibold ink, so none
   reads as a bold keyword (SC2; not chosen: less space, SC1, and names on a pale
-  band, SC3). At 900 px high it scrolls by about 130 px. Not chosen: the whole panel by element kind (SH1), a whole
+  band, SC3). At 900 px high it scrolls by about 150 px. Not chosen: the whole panel by element kind (SH1), a whole
   example first (SH3), and for attributes a label on each line (SA0, SA1), whole
   lines (SA3) and a grid (SA4). It ends with a "Read the full docs"
   button, which opens a new tab. On a phone it is a sheet from the bottom; the list scrolls and the
