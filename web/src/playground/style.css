@@ -504,8 +504,11 @@ body[data-views] .sheet .render-mark { top: calc(var(--edge) + 50px); }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
 }
+
+/* Centred boxes leave the icon below the capitals' optical middle. */
+#share svg { transform: translateY(-0.75px); }
 
 #share > [hidden] { display: inline-flex !important; visibility: hidden; }
 
