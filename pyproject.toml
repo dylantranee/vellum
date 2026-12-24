@@ -67,6 +67,12 @@ type = "independence"
 modules = ["vellum.domain.model", "vellum.domain.layout"]
 
 [[tool.importlinter.contracts]]
+name = "Rendering never sees the model"
+type = "forbidden"
+source_modules = ["vellum.adapters.svg"]
+forbidden_modules = ["vellum.domain.model"]
+
+[[tool.importlinter.contracts]]
 name = "Adapters are independent"
 type = "independence"
 modules = [

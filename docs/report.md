@@ -198,7 +198,8 @@ than by convention:
 2. `vellum.domain` may not import `vellum.application`, `vellum.adapters`, `antlr4`,
    `fastapi`, `starlette` or `uvicorn`.
 3. `vellum.domain.model` and `vellum.domain.layout` are independent of each other.
-4. The five adapter packages are independent of each other. The CLI and web
+4. `vellum.adapters.svg` may not import `vellum.domain.model`, directly or indirectly.
+5. The five adapter packages are independent of each other. The CLI and web
    adapters receive their use cases by injection and never import `bootstrap`.
 
 ### 4.3 Domain model
