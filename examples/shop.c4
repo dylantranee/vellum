@@ -2,7 +2,7 @@
 person customer "Customer" desc="Orders shoes online."
 
 group "Shoe company" {
-  person agent "Support agent" desc="Answers customer questions."
+  person agent "Support agent" desc="Answers questions from customers."
   system desk "Support desk" desc="Collects questions and refunds."
   system shop "Online shop" desc="Shows shoes and takes orders." {
     container web "Storefront" tech="Next.js" shape=browser desc="Shows the catalogue and the cart."

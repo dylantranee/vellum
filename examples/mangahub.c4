@@ -5,7 +5,7 @@ theme container color=#2f62b8
 theme component color=#2f62b8
 
 person reader "Reader" desc="Tracks manga and chats."
-person admin  "Admin"  desc="Publishes chapter counts."
+person admin  "Admin"  desc="Publishes new chapter counts."
 
 system mangahub "MangaHub"
     desc="Lets readers track manga, get new-chapter alerts and discuss it." {
