@@ -489,7 +489,8 @@ or were decisions for the student.
     longest segment. If none of them is clear, the label stays centered and a
     warning is printed.
 - **Placement is not optimized.** The solver applies constraints exactly. It
-  reports overlaps but doesn't resolve them. Only a context view has a layout of
+  reports overlaps but doesn't resolve them, except that a gap left out grows to
+  clear a boundary. Only a context view has a layout of
   its own. In every other drawing unconstrained elements are laid out left to
   right, so a containers, components or landscape view needs placement to read
   well: without it, arrows cross boxes and labels, with warnings.

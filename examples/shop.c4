@@ -55,7 +55,7 @@ view containers shop {
   db below orders gap=90
   stripe right-of orders gap=310
   warehouse align-center stripe  align-middle db
-  hide desk
+  desk above orders
 }
 view components orders {
   checkout below cart gap=120

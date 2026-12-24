@@ -149,6 +149,9 @@ apart.
 | `hide customer` | leave out an element and its arrows |
 | `web -> api from=right to=left` | choose the sides of an arrow |
 
+Use `hide` for something the reader of that view doesn't need. It still shows in your
+other views. If an arrow crosses a box, move a box instead.
+
 A line can only name what the view shows. A file can have up to 50 views, with up
 to 5000 arrows over all of them.
 
@@ -195,12 +198,13 @@ You can place an element against another one, or at a coordinate.
 After `right-of`, `left-of`, `above` or `below`, you can add `gap=230` to set the
 space between the two boxes, in px, up to 10000. If you leave it out, the gap is
 150 beside a box and 100 above or below one, or more when the label of an arrow between
-the two needs it. To place an element on both axes at once, write two placements, as in `db right-of web gap=190 below web gap=80`.
+the two needs it. It also grows when only one of the two is inside a system's outline, so
+that the other lands outside it. To place an element on both axes at once, write two placements, as in `db right-of web gap=190 below web gap=80`.
 
 Place boxes against other boxes rather than against a system drawn as an outline,
 so write `web right-of customer`, not `shop right-of customer`. Since the outline
-sits 80 px outside its boxes, leave more than 80 px between a box inside it and
-one outside. Also, boxes cannot overlap, and two elements cannot each be placed
+sits 80 px outside its boxes, leave out `gap` between a box inside it and one
+outside, or write one that reaches past the outline. Also, boxes cannot overlap, and two elements cannot each be placed
 against the other.
 
 With nothing placed, Vellum arranges the boxes for you. However, once you place

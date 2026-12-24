@@ -27,7 +27,7 @@ def test_two_systems_whose_boundaries_overlap_are_reported_at_the_member_placed_
         '  container a "A"\n'
         '}\n'
         'system s2 "S2" {\n'
-        '  container b "B" right-of a\n'
+        '  container b "B" right-of a gap=150\n'
         '}\n'
     )
 
