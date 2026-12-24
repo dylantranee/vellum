@@ -8,7 +8,14 @@ from vellum.domain.layout.errors import named
 from vellum.domain.layout.geometry import Point, Rect, Side
 from vellum.domain.layout.grid import Grid, crosses, overlaps
 from vellum.domain.layout.metrics import LABEL_PADDING, head_height, outline_inset
-from vellum.domain.layout.problem import Axis, LabelWrapper, LayoutEdge, LayoutNode, TextBlock
+from vellum.domain.layout.problem import (
+    Axis,
+    LabelWrapper,
+    LayoutEdge,
+    LayoutNode,
+    TextBlock,
+    growing_gap,
+)
 from vellum.domain.layout.scene import PlacedLabel, Push, Route, Routes, RouteWarning
 
 MAX_LABEL_WIDTH = 180.0
@@ -267,6 +274,7 @@ class OrthogonalRouter:
         columns = {n.id: n.column for n in nodes if n.column is not None}
         by_hand = {n.id for n in nodes if n.x or n.y}
         unplaced = {n.id for n in nodes} - by_hand
+        by_id = {n.id: n for n in nodes}
         bodies = {id: _body(rect, shapes.get(id, "box")) for id, rect in placed.items()}
         obstacles = Grid()
         taken = Grid()
@@ -353,7 +361,8 @@ class OrthogonalRouter:
                     label, clear = self._place_label(
                         edge, points, taken, boundaries, part, between, names
                     )
-                    if {edge.source, edge.target} <= unplaced and len(points) == 2:
+                    may_move = {edge.source, edge.target} <= unplaced or growing_gap(edge, by_id)
+                    if may_move and len(points) == 2:
                         alone = _lone_lines(label.text) > self._fewest_lone_lines(edge)
                         fits = clear and not alone and _is_on(label.rect, *points)
                         push = None if fits else self._push_apart(

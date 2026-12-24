@@ -20,7 +20,7 @@ from vellum.domain.layout.errors import LayoutError
 from vellum.domain.layout.geometry import Rect
 from vellum.domain.layout.metrics import LABEL_PADDING
 from vellum.domain.layout.placement import PlacementSolver
-from vellum.domain.layout.problem import Axis, DirectionalConstraint, LayoutProblem
+from vellum.domain.layout.problem import Axis, DirectionalConstraint, LayoutProblem, growing_gap
 from vellum.domain.layout.routing import OrthogonalRouter
 from vellum.domain.layout.scene import (
     Placements,
@@ -39,6 +39,8 @@ MARGIN = 40.0
 MAX_ARROWS = 5000
 # How often a drawing may be spread and routed again to make room for labels.
 MAX_SPREADS = 2
+# How often the gaps that are not written may grow before that.
+MAX_WIDENINGS = 2
 
 
 class CompileDiagram:
@@ -171,7 +173,8 @@ def _lay_out_view(
     solver, router = PlacementSolver(), OrthogonalRouter(label_wrapper(text))
     placements = solver.solve(problem)
     grown: dict[int, float] = {}
-    for left in reversed(range(MAX_SPREADS + 1)):
+    widenings, left = MAX_WIDENINGS, MAX_SPREADS
+    while True:
         scene = _compose(problem, placements)
         routes = router.route(
             {n.id: n.rect for n in scene.nodes},
@@ -182,6 +185,18 @@ def _lay_out_view(
         )
         if not routes.pushes or not left:
             break
+        if widenings:
+            widenings -= 1
+            wider = _widened(problem, routes.pushes)
+            try:
+                placements = solver.solve(wider)
+            except LayoutError:
+                widenings = 0
+            else:
+                if wider != problem:
+                    problem = wider
+                    continue
+        left -= 1
         pushes = _largest(routes.pushes)
         for push in pushes:
             grown[push.edge] = grown.get(push.edge, 0.0) + push.by
@@ -194,6 +209,21 @@ def _placements(scene: Scene) -> Placements:
     return Placements(
         {n.id: n.rect for n in scene.nodes}, {b.id: b.rect for b in scene.boundaries}
     )
+
+
+def _widened(problem: LayoutProblem, pushes: Sequence[Push]) -> LayoutProblem:
+    """With each growing gap larger by the most that an arrow across it needs."""
+    nodes = {n.id: n for n in problem.nodes}
+    extra: dict[tuple[str, Axis], float] = {}
+    for push in pushes:
+        key = growing_gap(problem.edges[push.edge], nodes)
+        if key is not None and key[1] is push.axis:
+            extra[key] = max(extra.get(key, 0.0), push.by)
+    for (id, axis), by in extra.items():
+        constraint = getattr(nodes[id], axis.value)
+        wider = replace(constraint, gap=constraint.gap + by)
+        nodes[id] = replace(nodes[id], **{axis.value: wider})
+    return replace(problem, nodes=tuple(nodes.values()))
 
 
 def _largest(pushes: Sequence[Push]) -> list[Push]:
@@ -216,7 +246,9 @@ def _grown_warnings(problem: LayoutProblem, grown: dict[int, float]) -> Iterator
             (node.id, constraint.gap)
             for node, other in (ends, ends[::-1])
             for constraint in (node.x, node.y)
-            if isinstance(constraint, DirectionalConstraint) and constraint.target == other.id
+            if isinstance(constraint, DirectionalConstraint)
+            and constraint.target == other.id
+            and not constraint.grows
         ]
         if gaps:
             (node, gap), *_ = gaps

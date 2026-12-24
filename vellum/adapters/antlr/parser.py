@@ -74,7 +74,6 @@ from vellum.domain.model.values import (
 # What the language calls an enum's values, where that differs from the attribute name.
 _CHOICE_WORDS = {Side: "side"}
 
-DEFAULT_GAP = 100.0
 
 _ESCAPE = re.compile(r"\\.")
 
@@ -114,7 +113,7 @@ def _opt(cls, value: str | None):
     return cls(value) if value is not None else None
 
 
-def _axis_placement(relation, gap: Length) -> AxisPlacement:
+def _axis_placement(relation, gap: Length | None) -> AxisPlacement:
     target = ElementId(relation.ID().getText())
     if relation.direction() is not None:
         return Directional(Direction(relation.direction().getText()), target, gap)
@@ -450,8 +449,8 @@ class _Translator:
         relation = placement.relation()
         keyword = (relation.direction() or relation.alignment()).start
         written = relation.gap().NUMBER().getSymbol() if relation.gap() is not None else None
-        gap = self._length(written, "gap") if written is not None else Length(DEFAULT_GAP)
-        if gap is None:
+        gap = self._length(written, "gap") if written is not None else None
+        if written is not None and gap is None:
             return
         axis_placement = _axis_placement(relation, gap)
         prefix = placement.AXIS()
@@ -469,7 +468,7 @@ class _Translator:
             relation.ID().getSymbol(),
             locate,
         )
-        if placed and written is not None and gap.value == 0:
+        if placed and gap is not None and gap.value == 0:
             zero = ZeroGap(element_id, axis_placement.target, _span(written))
             self.zero_gaps[view] = (*self.zero_gaps.get(view, ()), zero)
 

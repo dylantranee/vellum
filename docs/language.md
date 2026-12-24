@@ -189,8 +189,8 @@ You can place an element against another one, or at a coordinate.
 | `x: 120`, `y: 80` | at that coordinate |
 
 After `right-of`, `left-of`, `above` or `below`, you can add `gap=230` to set the
-space between the two boxes, in px. If you leave it out, the gap is 100, and it
-can be at most 10000. To place an element on both axes at once, write two
+space between the two boxes, in px, up to 10000. If you leave it out, the gap is
+100, or more when the label of an arrow between the two needs it. To place an element on both axes at once, write two
 placements, as in `db right-of web gap=190 below web gap=80`.
 
 Place boxes against other boxes rather than against a system drawn as an outline,
