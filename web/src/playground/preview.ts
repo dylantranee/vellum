@@ -1,7 +1,7 @@
 // The drawing: shows the last good drawing, with zoom, pan, Fit and pinch. Only
 // the server draws; this module places the SVG. The view (scale and offset) is a
-// CSS transform on the canvas and survives recompiles, so the area being looked at
-// stays in place. The maths is in core/zoom.ts.
+// CSS transform on the canvas. A fitted drawing is fitted again after each compile;
+// once zoomed or panned, the view survives, so the area being looked at stays in place. The maths is in core/zoom.ts.
 import { required } from "../shared/dom.ts";
 import { fitView, zoomAt, pinchView, type Insets, type Point, type Size, type View } from "../core/zoom.ts";
 
@@ -13,7 +13,7 @@ export interface PreviewOptions {
 }
 
 export interface Preview {
-  /** The first one with anything drawn is fitted. */
+  /** Fits the first one with anything drawn, and later ones until the view is zoomed or panned. */
   show(markup: string, drawn: boolean): void;
   fitNext(): void;
   zoomIn(): void;
@@ -32,7 +32,7 @@ export function createPreview(sheet: HTMLElement, { insets }: PreviewOptions): P
   let svg: string | null = null;
   let view: View = { scale: 1, x: 0, y: 0 };
   let placed = false;
-  // True while the view is the fitted one; resizing the sheet then fits again.
+  // True while the view is the fitted one; resizing the sheet or a new drawing then fits again.
   let fitted = false;
 
   function apply(next: View): void {
@@ -125,7 +125,7 @@ export function createPreview(sheet: HTMLElement, { insets }: PreviewOptions): P
     show(markup, drawn) {
       canvas.innerHTML = markup;
       svg = markup;
-      if (!placed && drawn) {
+      if (drawn && (!placed || fitted)) {
         placed = true;
         fit();
       }
