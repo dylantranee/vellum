@@ -51,6 +51,8 @@ Colour:
 | Hover ground | `#E6EAEE` | |
 | Danger text on danger tint | `#A3201B` on `#FDECEA` | 6.61 |
 | Danger mark (dots, squiggles) | `#C62828` | |
+| Warning text on warning tint | `#7A4A00` on `#FFF3D6` | 6.78, 7.48 on white |
+| Warning mark (dot) | `#B87300` | |
 | Success text ("Copied") | `#1B6B3A` | 6.54 on white |
 | Soft glows (hero, closing panel) | `#CFE4FB`, `#D8F1E6`, `#E4DDF8` | decorative |
 
@@ -283,8 +285,10 @@ States:
   references to a misspelt declaration, or the declaration a misspelt
   reference is close to) gets the same red wavy underline as an error
   and a tooltip on hover, and nothing else: no row, no count, no
-  announcement, no red line number (option D2). A warning row
-  moves the cursor to its relationship. The last good drawing stays,
+  announcement, no red line number (option D2). Warnings, which
+  only a source without errors has, get the same list in amber: a "1 warning" or
+  "N warnings" header, rows with their line and column that move the cursor there,
+  and no underline or dot on Code. The last good drawing stays,
   dimmed. On a phone the list sits above the bottom bar and Code gets a red
   dot. A header row tops the list: a red dot and "1 problem" or "N
   problems", in the danger text colour on the danger tint, and nothing else
@@ -295,7 +299,8 @@ States:
   is a button with a chevron that collapses the list to the header alone,
   giving the editor the space (E4, P0); with one problem it is plain, since
   collapsing one row gains nothing. A collapse lasts until the user expands
-  the list or the errors are gone; the next errors open it expanded. The
+  the list or the errors are gone; the next errors open it expanded. Collapsed
+  warnings also stay so through an error, until a drawing has none. The
   desktop does the same at the foot of the editor card.
 - Syntax reference: "?" opens a "Syntax" panel beside the editor, over the
   drawing. It lists each thing once, as you would type it and in the editor's
@@ -445,7 +450,7 @@ Requirements, by WCAG 2.2 criterion:
   single-key shortcuts work only while the drawing has focus.
 - Motion: nothing moves under `prefers-reduced-motion: reduce`.
 - Live regions: the status and the problem list stay polite live regions;
-  announce changes in the error count, not every recompile.
+  announce changes in the count of errors or warnings, not every recompile.
 
 ## Research summary
 

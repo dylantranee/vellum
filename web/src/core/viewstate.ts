@@ -1,11 +1,12 @@
 // Pure: the playground's view state after each compile (docs/design.md,
 // "Playground", States). No DOM, so node --test runs it directly.
+import { countLabel } from "./problems.ts";
 
 export type ViewName = "drawing" | "error" | "offline" | "empty";
 
 /** "switched" is another drawing opened; the others are how a compile ended. */
 export type Outcome =
-  | { kind: "drawing"; drawn: boolean }
+  | { kind: "drawing"; drawn: boolean; warnings?: number }
   | { kind: "switched"; drawn: boolean }
   | { kind: "error"; count: number }
   | { kind: "offline" };
@@ -20,8 +21,9 @@ export interface ViewState {
   codeDot: "error" | "offline" | null;
   drawingDimmed: boolean;
   errorCount: number;
-  /** The new error count when it changed; otherwise null. */
-  announce: number | null;
+  warningCount: number;
+  /** The new count in words when it changed; otherwise null. */
+  announce: string | null;
 }
 
 export const INITIAL_VIEW: ViewState = {
@@ -31,6 +33,7 @@ export const INITIAL_VIEW: ViewState = {
   codeDot: null,
   drawingDimmed: false,
   errorCount: 0,
+  warningCount: 0,
   announce: null,
 };
 
@@ -52,7 +55,11 @@ export function nextView(state: ViewState, outcome: Outcome): ViewState {
     };
   }
   const errorCount = outcome.kind === "error" ? outcome.count : outcome.kind === "drawing" ? 0 : state.errorCount;
-  const announce = errorCount !== state.errorCount ? errorCount : null;
+  const warningCount =
+    outcome.kind === "drawing" ? (outcome.warnings ?? 0) : outcome.kind === "error" ? 0 : state.warningCount;
+  const label = countLabel({ errors: errorCount, warnings: warningCount });
+  const before = countLabel({ errors: state.errorCount, warnings: state.warningCount });
+  const announce = label !== before ? label : null;
   if (outcome.kind === "drawing") {
     const view = outcome.drawn ? "drawing" : "empty";
     return {
@@ -62,6 +69,7 @@ export function nextView(state: ViewState, outcome: Outcome): ViewState {
       codeDot: null,
       drawingDimmed: false,
       errorCount,
+      warningCount,
       announce,
     };
   }
@@ -73,6 +81,7 @@ export function nextView(state: ViewState, outcome: Outcome): ViewState {
     codeDot: outcome.kind,
     drawingDimmed: state.hasDrawing,
     errorCount,
+    warningCount,
     announce,
   };
 }

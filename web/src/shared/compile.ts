@@ -98,11 +98,15 @@ export function createCompileLoop({
         li.className = "problem problem-warning";
         const button = document.createElement("button");
         button.type = "button";
-        const label = document.createElement("span");
-        label.className = "problem-pos";
-        label.textContent = "Warning";
-        button.append(label, " ", w.message);
-        if (w.line > 0) button.addEventListener("click", () => moveCursor(view, w.line, w.col));
+        const position = problemPosition(w.line, w.col);
+        if (position) {
+          const pos = document.createElement("span");
+          pos.className = "problem-pos";
+          pos.textContent = position;
+          button.append(pos, " ");
+        }
+        button.append(w.message);
+        if (position) button.addEventListener("click", () => moveCursor(view, w.line, w.col));
         li.append(button);
         return li;
       }),

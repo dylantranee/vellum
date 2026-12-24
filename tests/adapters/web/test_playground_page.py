@@ -264,7 +264,7 @@ def test_the_code_dot_has_a_label_for_screen_readers(page):
     assert label.attrs["data-offline"] == "Can't reach the server"
 
 
-def test_only_the_error_count_is_announced(page):
+def test_only_the_count_is_announced(page):
     assert "aria-live" not in page.by_id("problems").attrs
     count = page.by_id("problem-count")
     assert count.attrs["role"] == "status"
