@@ -46,7 +46,8 @@ playground and choose MangaHub.
 
 A system holds containers, a container holds components, and a group holds people
 and systems. You can leave out the block in `{ }` when there is nothing to put in
-it, except for a group. A container can also stand outside a system, but a
+it, except for a group. For a system in a file with no view, that also changes
+[how it is drawn](#views). A container can also stand outside a system, but a
 component must be inside a container, and it shows only in a `components` view.
 
 An id is made of letters, digits and `_`, but it cannot start with a digit.
@@ -90,14 +91,27 @@ either, people are green and everything else is blue.
 
 Use views to draw the same system at several levels of detail.
 
-Without a view, the file is one drawing of its people and containers. In that
-case, place each one on the line that declares it, as in
-`container api "API" tech="Go" right-of web gap=150`, and draw arrows to
-containers, not to systems.
+Without a view, the file is one drawing. The braces of a system decide how it is
+drawn there: with `{ }` it is an outline around its containers, and without them it
+is a box.
+
+```
+person customer "Customer"
+system shop "Shop" {
+  container web "Web app" right-of customer gap=230
+}
+system bank "Bank" right-of web gap=230
+
+customer -> web "Buys shoes in"
+web -> bank "Charges cards with"
+```
+
+Place each box on the line that declares it, as above. Arrows can join a system
+drawn as a box, but not one drawn as an outline, so draw those to its containers.
 
 With views, each view is a drawing of its own, so placement, `from` and `to` go
-inside the view instead. Arrows can then join systems too. For example, add these
-to the first diagram to get two drawings:
+inside the view instead. Arrows can then join any system, with or without braces.
+For example, add these to the first diagram to get two drawings:
 
 ```
 view context shop
