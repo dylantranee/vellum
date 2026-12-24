@@ -11,6 +11,7 @@ from vellum.adapters.antlr.vocabulary import (
     COORDINATE_EXAMPLES,
     EXAMPLES,
     GAP_EXAMPLE,
+    NAMES,
     PLURALS,
     RELATIONSHIP,
     VIEW_EXAMPLES,
@@ -40,7 +41,7 @@ def _attributes(context, names: tuple[str, ...]) -> tuple[AttributeReference, ..
     return tuple(
         AttributeReference(
             name,
-            tuple(e.value for e in choices[name]) if name in choices else None,
+            tuple(e.value for e in choices[name]) if name in choices else NAMES.get(name),
             examples.get(name),
         )
         for name in names

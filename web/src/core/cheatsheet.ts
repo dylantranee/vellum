@@ -44,6 +44,10 @@ function attributeLines({ attributes, forms, theme_targets: elements }: Language
       lines.push({ code: `${name}=${example?.startsWith('"') ? '"..."' : example}`, ...on });
       continue;
     }
+    if (example) {
+      lines.push({ code: `${name}=${example}`, ...on }, choices(words));
+      continue;
+    }
     const key = [on.on, ...words].join();
     const same = shared.get(key);
     if (same) {

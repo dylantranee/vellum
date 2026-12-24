@@ -45,12 +45,12 @@ MAX_DESC_WRAP = 240.0  # reached only to keep a word from standing alone
 MAX_GROWN_PERSON = 240.0  # likewise
 MIN_NODE_WIDTH = 160.0
 DEFAULT_GAPS = {Axis.X: 150.0, Axis.Y: 100.0}
-PERSON_COLOR = "#3b7a1e"
-CONTAINER_COLOR = "#2f62b8"
-SYSTEM_COLOR = "#2f62b8"
-COMPONENT_COLOR = "#2f62b8"
-GROUP_COLOR = "#444444"
-EXTERNAL_COLORS = ("#b35900", "#b8152f", "#7a3e9d", "#0b7285", "#b0247a", "#7a5230")
+PERSON_COLOR = values.COLOR_NAMES["green"]
+CONTAINER_COLOR = SYSTEM_COLOR = COMPONENT_COLOR = values.COLOR_NAMES["blue"]
+GROUP_COLOR = values.COLOR_NAMES["grey"]
+EXTERNAL_COLORS = tuple(
+    values.COLOR_NAMES[name] for name in ("orange", "red", "purple", "teal", "magenta", "brown")
+)
 
 
 def _text_block(

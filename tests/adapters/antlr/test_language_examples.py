@@ -47,12 +47,12 @@ def test_each_attribute_example_is_the_mangahub_value_and_compiles(compile_diagr
     assert compile_diagram.execute(_source(kind, f"{name}={example}")).errors == ()
 
 
-def test_every_free_attribute_has_an_example_and_no_choice_attribute_has_one():
+def test_every_attribute_that_takes_more_than_its_choices_has_an_example():
     missing = [
         f"{kind}.{a.name}"
         for kind, attrs in REFERENCE.attributes.items()
         for a in attrs
-        if (a.example is None) != bool(a.choices)
+        if (a.example is None) != (a.name in ("shape", "from", "to"))
     ]
 
     assert missing == []

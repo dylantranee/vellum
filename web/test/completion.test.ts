@@ -129,6 +129,13 @@ test("Tab after container gives a template with the first shape", () => {
   });
 });
 
+test("after color= the color names are offered, on any element and on a theme", () => {
+  const names = ["green", "blue", "orange", "red", "purple", "teal", "magenta", "brown", "grey"];
+  assert.deepEqual(words(`${MANGAHUB}system shop "Shop" color=|`), names);
+  assert.deepEqual(words(`${MANGAHUB}theme person color=|`), names);
+  assert.deepEqual(words(`${MANGAHUB}system shop "Shop" color=gr|`), ["green", "grey"]);
+});
+
 test("Tab after person gives a template without attributes", () => {
   const text = `${MANGAHUB}person`;
   assert.equal(templateAt(text, lexTokens(text), text.length, LANGUAGE)?.template, 'person ${id} "${Name}"');

@@ -75,13 +75,17 @@ Attributes go after the name or description, but before any `{`.
 | `desc` | person, system, container, component | text in quotes, shown under the name |
 | `tech` | container, component, arrow | the technology, in quotes |
 | `shape` | container | `box` (default), `terminal`, `browser` or `database` |
-| `color` | person, system, container, component, theme | `#rgb` or `#rrggbb`, for the outline and the text |
+| `color` | person, system, container, component, theme | a name, `#rgb` or `#rrggbb`, for the outline and the text |
 | `from` | arrow | the side it leaves: `top`, `bottom`, `left` or `right` |
 | `to` | arrow | the side it enters: `top`, `bottom`, `left` or `right` |
 
 Arrows go around boxes where they can. However, if a warning says an arrow crosses
 a box, move one of the boxes. You can also use `from` and `to` to choose the
 sides.
+
+The color names are `green`, `blue`, `orange`, `red`, `purple`, `teal`, `magenta`,
+`brown` and `grey`. They are darker than the CSS colors, so that text is easy to read on
+white.
 
 A theme colors every element of one kind: `person`, `system`, `container` or
 `component`. If an element has its own `color`, that wins over the theme. Without

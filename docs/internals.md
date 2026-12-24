@@ -19,6 +19,9 @@ each system external in some view has its own color, the same in all of them, in
 then orange again. An inline `color=` wins and does not shift the others; `theme
 system` does not apply to them.
 
+The names that `color=` takes are these nine: the defaults, dark grey and the six above.
+A name is replaced by its hex value when the file is read, and `gray` is read as `grey`.
+
 ## Boundaries
 
 A boundary is not placed: it is the bounding box of its members plus 80 px of
@@ -223,6 +226,7 @@ Some examples:
 | `a -> b ""` | `the description is empty` |
 | `"A\q"` | `unknown escape '\q'; use \" or \\` |
 | `desc=hello` | `desc takes text in quotes`, hint `write "hello"` |
+| `color=yellow` | `unknown color 'yellow'; expected green, blue, orange, red, purple, teal, magenta, brown, grey or #rrggbb` |
 | `color="#fff"` | `color takes a value without quotes`, hint `write #fff` |
 | `x: 20000` | `x must be at most 10000` |
 | `component x "X"` outside a container | `a component goes inside a container` |

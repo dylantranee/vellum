@@ -7,6 +7,20 @@ from vellum.domain.model.invalid import EmptyText, LengthOutOfRange
 
 MAX_LENGTH = 10000.0
 
+# Dark enough to read as text on white (4.5:1), which the CSS colors of these names are not.
+COLOR_NAMES = {
+    "green": "#3b7a1e",
+    "blue": "#2f62b8",
+    "orange": "#b35900",
+    "red": "#b8152f",
+    "purple": "#7a3e9d",
+    "teal": "#0b7285",
+    "magenta": "#b0247a",
+    "brown": "#7a5230",
+    "grey": "#444444",
+}
+_COLOR_SPELLINGS = {"gray": "grey"}
+
 
 @dataclass(frozen=True, order=True)
 class ElementId:
@@ -51,6 +65,11 @@ class Technology:
 @dataclass(frozen=True)
 class Color:
     value: str
+
+    @classmethod
+    def of(cls, text: str) -> Color:
+        """The color with that name, else ``text`` as it is."""
+        return cls(COLOR_NAMES.get(_COLOR_SPELLINGS.get(text, text), text))
 
     def __str__(self) -> str:
         return self.value
