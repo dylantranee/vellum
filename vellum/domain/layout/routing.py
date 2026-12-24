@@ -36,6 +36,7 @@ LINE_ROOM = 24.0  # the same where no gap is written, so the boxes may move furt
 BEND_OFFSET = 32.0
 LANE_GAP = 14.0
 MIN_STEP = 20.0  # a smaller one moves the outer end instead, when only it is there
+BORDER_CLEARANCE = 12.0  # between a boundary line and an arrow beside it
 PORT_GAP = 12.0  # between a level arrow and the others, or a corner, on the inner side
 
 
@@ -292,6 +293,91 @@ def _path_crosses(points: Sequence[Point], obstacles: Sequence[Rect]) -> bool:
     )
 
 
+def _along(points: Sequence[Point], boundaries: Sequence[Rect]) -> list[int]:
+    """The parts, by index, that run on or right beside a boundary line."""
+    found = []
+    for i, (p, q) in enumerate(zip(points, points[1:])):
+        level = p.y == q.y
+        lo, hi = sorted((p.x, q.x) if level else (p.y, q.y))
+        at = p.y if level else p.x
+        for r in boundaries:
+            lines, start, stop = (
+                ((r.top, r.bottom), r.left, r.right) if level else ((r.left, r.right), r.top, r.bottom)
+            )
+            if min(hi, stop) - max(lo, start) > 1 and any(
+                abs(at - line) < BORDER_CLEARANCE - 0.01 for line in lines
+            ):
+                found.append(i)
+                break
+    return found
+
+
+def _moved(points: Sequence[Point], part: int, to: float) -> tuple[Point, ...]:
+    level = points[part].y == points[part + 1].y
+    return tuple(
+        (Point(p.x, to) if level else Point(to, p.y)) if i in (part, part + 1) else p
+        for i, p in enumerate(points)
+    )
+
+
+def _off_borders(
+    points: tuple[Point, ...],
+    ends: tuple[Rect, Rect],
+    bodies: tuple[Rect, Rect],
+    boundaries: Sequence[Rect],
+    others: Sequence[Rect],
+    taken: tuple[Collection[float], Collection[float]],
+) -> tuple[Point, ...]:
+    """Each part beside a boundary line moves off it by the least that keeps the ends on their
+    boxes, clear of the ports ``taken`` there, and crosses no more boxes. One that cannot stays."""
+    crossed = sum(_path_crosses(points, [r]) for r in others)
+
+    def fits(moved: tuple[Point, ...]) -> bool:
+        for box, used, end, before, onward, after in (
+            (bodies[0], taken[0], moved[0], points[0], moved[1], points[1]),
+            (bodies[1], taken[1], moved[-1], points[-1], moved[-2], points[-2]),
+        ):
+            level = end.y == onward.y
+            if end != before:
+                at, lo, hi = (end.y, box.top, box.bottom) if level else (end.x, box.left, box.right)
+                if not lo + PORT_GAP <= at <= hi - PORT_GAP:
+                    return False
+                if any(abs(at - port) < PORT_GAP for port in used):
+                    return False
+            # It still leaves the box on the same side, with a stub to see.
+            out = onward.x - end.x if level else onward.y - end.y
+            was = after.x - before.x if level else after.y - before.y
+            if out * was <= 0 or abs(out) < min(abs(was), ARROW_CLEARANCE):
+                return False
+        return (
+            not _path_crosses(moved, ends)
+            and sum(_path_crosses(moved, [r]) for r in others) <= crossed
+        )
+
+    while beside := _along(points, boundaries):
+        better = None
+        for part in beside:
+            level = points[part].y == points[part + 1].y
+            at = points[part].y if level else points[part].x
+            lines = [
+                line for r in boundaries for line in ((r.top, r.bottom) if level else (r.left, r.right))
+            ]
+            for to in sorted(
+                (line + by for line in lines for by in (-BORDER_CLEARANCE, BORDER_CLEARANCE)),
+                key=lambda to: abs(to - at),
+            ):
+                moved = _moved(points, part, to)
+                if len(_along(moved, boundaries)) < len(beside) and fits(moved):
+                    better = moved
+                    break
+            if better is not None:
+                break
+        if better is None:
+            break
+        points = better
+    return points
+
+
 class OrthogonalRouter:
     def __init__(self, wrap_label: LabelWrapper) -> None:
         self._wrap_label = wrap_label
@@ -317,9 +403,16 @@ class OrthogonalRouter:
         for id, rect in placed.items():
             obstacles.add(id, rect)
             taken.add(id, rect)
-        plans = [self._plan(placed, bodies, columns, edge, obstacles) for edge in edges]
+        plans = [
+            self._plan(placed, bodies, columns, edge, obstacles, boundaries) for edge in edges
+        ]
         ports = _spread_ports(bodies, edges, plans)
         steps = _column_steps(bodies, columns, edges, plans, ports)
+        on_side: dict[tuple[str, Side], dict[int, float]] = {}
+        for i, (edge, (_, *sides)) in enumerate(zip(edges, plans)):
+            for id, side, end in zip((edge.source, edge.target), sides, ("source", "target")):
+                if (i, end) in ports:
+                    on_side.setdefault((id, side), {})[i] = ports[(i, end)]
         routes = []
         warnings: list[RouteWarning] = []
         pushes: list[Push] = []
@@ -360,6 +453,18 @@ class OrthogonalRouter:
                     points = _detour(
                         a, b, source_side, target_side, exit_coord, entry_coord, others
                     )
+            if boundaries and _along(points, boundaries):
+                points = _off_borders(
+                    points,
+                    (a, b),
+                    (body_a, body_b),
+                    boundaries,
+                    [r for k, r in placed.items() if k not in (edge.source, edge.target)],
+                    (
+                        [at for k, at in on_side.get((edge.source, source_side), {}).items() if k != i],
+                        [at for k, at in on_side.get((edge.target, target_side), {}).items() if k != i],
+                    ),
+                )
             crossed = obstacles.crossed(points)
             if step is not None and points == step.points:
                 part = step.label_part
@@ -684,6 +789,7 @@ class OrthogonalRouter:
         columns: Mapping[str, int],
         edge: LayoutEdge,
         obstacles: Grid,
+        boundaries: Sequence[Rect],
     ) -> _Plan:
         a, b = placed[edge.source], placed[edge.target]
         body_a, body_b = bodies[edge.source], bodies[edge.target]
@@ -716,10 +822,15 @@ class OrthogonalRouter:
             (horizontal, _opposite(horizontal)),
             (vertical, _opposite(vertical)),
         )
+        first = None
         for sides in candidates:
-            if clear(*sides):
+            if not clear(*sides):
+                continue
+            ends = _midpoint_coord(body_a, sides[0]), _midpoint_coord(body_b, sides[1])
+            if not _along(_path(a, b, *sides, *ends), boundaries):
                 return (False, *sides)
-        return (False, *candidates[0])
+            first = first or sides
+        return (False, *(first or candidates[0]))
 
 
 def _body(rect: Rect, shape: str) -> Rect:
