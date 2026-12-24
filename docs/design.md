@@ -407,7 +407,7 @@ Keyboard shortcuts (Mac uses Cmd where this says Ctrl):
 | Syntax panel | `?` with the drawing focused; Ctrl+Shift+/ anywhere | |
 | Close a panel | Esc | panel focused |
 | Stop presenting | Esc | while presenting |
-| Comment out, uncomment the selected lines | Ctrl+/ | editor focused |
+| Comment out, uncomment the selected lines (a folded block whole) | Ctrl+/ | editor focused |
 | Fold, unfold a block | Ctrl+Shift+[ and ] (Mac: Cmd+Alt+[ and ]) | editor focused |
 | Fold all, unfold all | Ctrl+Alt+[ and ] | editor focused |
 | Declaration of the id at the cursor | Ctrl+K Ctrl+I | editor focused |
