@@ -56,8 +56,8 @@ test("views end with hide", () => {
   assert.deepEqual(lines("Views"), [
     "view landscape",
     "view context shop",
-    "view containers shop { ... }",
-    "view components api { ... }",
+    "view containers shop { placement }",
+    "view components api { placement }",
     "hide id",
   ]);
 });

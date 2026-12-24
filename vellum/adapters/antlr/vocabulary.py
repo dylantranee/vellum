@@ -55,8 +55,8 @@ COORDINATE_EXAMPLES = ("120", "400")
 VIEW_EXAMPLES = {
     ViewKind.LANDSCAPE: "",
     ViewKind.CONTEXT: "shop",
-    ViewKind.CONTAINERS: "shop { ... }",
-    ViewKind.COMPONENTS: "api { ... }",
+    ViewKind.CONTAINERS: "shop { placement }",
+    ViewKind.COMPONENTS: "api { placement }",
 }
 
 # The kinds that mean something else without their block.
