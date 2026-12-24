@@ -34,7 +34,7 @@ def test_a_file_with_a_frame_keeps_its_spacing(compile_diagram):
     assert gaps(doc, "u", "w", "p") == pytest.approx([160, 160])
 
 
-def test_a_placed_box_keeps_its_spacing(compile_diagram):
-    doc = draw(compile_diagram, 'person u "User"\nsystem s "Shop" right-of u\n')
+def test_placing_a_box_where_it_already_was_does_not_move_it(compile_diagram):
+    doc = draw(compile_diagram, BOXES.replace('"Shop"', '"Shop" right-of u').replace('"Payments"', '"Payments" right-of s'))
 
-    assert gaps(doc, "u", "s") == pytest.approx([100])
+    assert gaps(doc, "u", "s", "p") == pytest.approx([230, 230])
