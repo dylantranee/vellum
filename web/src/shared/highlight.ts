@@ -18,6 +18,7 @@ const isWord = (text: string): boolean =>
 
 const ID = VellumLexer.symbolicNames.indexOf("ID");
 const EQUALS = VellumLexer.literalNames.indexOf("'='");
+const VIEW = VellumLexer.literalNames.indexOf("'view'");
 
 const marks = new Map<string, Decoration>();
 const mark = (cls: string): Decoration => {
@@ -29,12 +30,14 @@ const mark = (cls: string): Decoration => {
   return m;
 };
 
-function classOf(token: Token, next: Token | undefined): string | null {
+function classOf(token: Token, previous: Token | undefined, next: Token | undefined): string | null {
   const word = literal(token.type);
   const named = token.type === ID || isWord(word);
   // Any name before "=" is an attribute, whether the grammar spells it (gap) or not (desc).
   if (named && next?.type === EQUALS) return "tok-attribute";
   if (word) return isWord(word) ? "tok-keyword" : "tok-operator";
+  // The grammar reads a view's kind as a name, and only on the line of its view.
+  if (token.type === ID && previous?.type === VIEW && previous.line === token.line) return "tok-keyword";
   const name = symbolic(token.type);
   return name ? `tok-${name.toLowerCase().replaceAll("_", "-")}` : null;
 }
@@ -45,10 +48,11 @@ export function tokenSpans(text: string): Span[] {
   lexer.removeErrorListeners();
   const tokens = lexer.getAllTokens();
   const onDefault = tokens.filter((t) => t.channel === Token.DEFAULT_CHANNEL);
-  const following = new Map(onDefault.map((t, i) => [t, onDefault[i + 1]]));
+  const place = new Map(onDefault.map((t, i) => [t, i]));
   const spans: Span[] = [];
   for (const token of tokens) {
-    const cls = classOf(token, following.get(token));
+    const i = place.get(token);
+    const cls = i === undefined ? classOf(token, undefined, undefined) : classOf(token, onDefault[i - 1], onDefault[i + 1]);
     if (cls && token.stop >= token.start) spans.push([token.start, token.stop + 1, cls]);
   }
   return spans;

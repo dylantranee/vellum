@@ -18,3 +18,17 @@ test("placement words stay keywords", () => {
   assert.equal(classes.get("container"), "tok-keyword");
   assert.equal(classes.get("right-of"), "tok-keyword");
 });
+
+test("the kind after view is a keyword and its scope is a plain name", () => {
+  const classes = classesOf("view containers desk {");
+  assert.equal(classes.get("containers"), "tok-keyword");
+  assert.equal(classes.get("desk"), "tok-id");
+});
+
+test("a word on the line below view is not its kind", () => {
+  assert.equal(classesOf("view\ndesk below shop").get("desk"), "tok-id");
+});
+
+test("an element named like a kind is a plain name", () => {
+  assert.equal(classesOf('system containers "Containers"').get("containers"), "tok-id");
+});
