@@ -680,7 +680,7 @@ body[data-code-dot] .code-dot { display: inline-block; }
 
 .cs-head h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 600;
 }
 
@@ -709,15 +709,23 @@ body[data-code-dot] .code-dot { display: inline-block; }
 .cs-body:focus-visible { outline-offset: -2px; }
 
 .cs-group {
-  padding: 7px 16px;
+  padding: 12px 16px;
   border-top: 1px solid var(--ground);
 }
 
 .cs-group h3 {
-  margin: 0 0 3px;
-  font-size: 13px;
+  margin: 0 0 4px;
+  font-size: 15px;
   font-weight: 600;
 }
+
+.cs-group h4 {
+  margin: 10px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cs-group h3 + h4 { margin-top: 4px; }
 
 .cs-row {
   display: flex;
@@ -728,8 +736,7 @@ body[data-code-dot] .code-dot { display: inline-block; }
 }
 
 .cs-row code { color: var(--code-ink); font: 12.5px / 1.5 var(--font-mono); white-space: pre-wrap; }
-.cs-row .cs-choices, .cs-on { color: var(--muted); }
-.cs-on { font-size: 12px; }
+.cs-row .cs-choices { padding-left: 2ch; color: var(--muted); }
 
 .cs-error {
   margin: 0;
