@@ -32,3 +32,22 @@ test("a word on the line below view is not its kind", () => {
 test("an element named like a kind is a plain name", () => {
   assert.equal(classesOf('system containers "Containers"').get("containers"), "tok-id");
 });
+
+test("a name after = is a value, whatever the attribute", () => {
+  const classes = classesOf('container db "DB" shape=database color=red below web');
+  assert.equal(classes.get("database"), "tok-value");
+  assert.equal(classes.get("red"), "tok-value");
+  assert.equal(classes.get("db"), "tok-id");
+  assert.equal(classes.get("web"), "tok-id");
+});
+
+test("hex, number and string values keep their own classes", () => {
+  const classes = classesOf('container db "DB" color=#b8152f gap=80 tech="SQL"');
+  assert.equal(classes.get("#b8152f"), "tok-hex");
+  assert.equal(classes.get("80"), "tok-number");
+  assert.equal(classes.get('"SQL"'), "tok-string");
+});
+
+test("an element named like a value is a plain name", () => {
+  assert.equal(classesOf('system red "Red"').get("red"), "tok-id");
+});

@@ -38,6 +38,7 @@ function classOf(token: Token, previous: Token | undefined, next: Token | undefi
   if (word) return isWord(word) ? "tok-keyword" : "tok-operator";
   // The grammar reads a view's kind as a name, and only on the line of its view.
   if (token.type === ID && previous?.type === VIEW && previous.line === token.line) return "tok-keyword";
+  if (token.type === ID && previous?.type === EQUALS) return "tok-value";
   const name = symbolic(token.type);
   return name ? `tok-${name.toLowerCase().replaceAll("_", "-")}` : null;
 }
