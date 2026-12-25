@@ -2,36 +2,28 @@ person reader "Reader" desc="Tracks manga and chats."
 person admin "Admin" desc="Publishes new chapter counts."
 
 system mangahub "MangaHub" desc="Lets readers track manga, get new-chapter alerts and discuss it." {
-  container tui "TUI client" tech="Go, tview" shape=browser
-      desc="Lets readers browse, track progress, chat, and get alerts."
+  container tui "TUI client" tech="Go, tview" shape=browser desc="Lets readers browse, track progress, chat, and get alerts."
   reader -> tui "Uses the terminal UI"
 
-  container backend "Backend" tech="Go, Gin" shape=terminal
-      desc="Serves the REST API and pushes progress, alerts, and chat." {
-    component identity "identity" tech="JWT, bcrypt"
-        desc="Logs users in and verifies tokens on every protocol."
+  container backend "Backend" tech="Go, Gin" shape=terminal desc="Serves the REST API and pushes progress, alerts, and chat." {
+    component identity "identity" tech="JWT, bcrypt" desc="Logs users in and verifies tokens on every protocol."
     tui -> identity "Logs in using" tech="HTTP"
 
-    component library "library" tech="Gin, SQLite"
-        desc="Adds manga and records reading progress." below identity
+    component library "library" tech="Gin, SQLite" desc="Adds manga and records reading progress." below identity
     tui -> library "Updates progress using" tech="HTTP"
 
-    component sync "sync" tech="TCP server"
-        desc="Pushes progress to the user's other sessions." below library
+    component sync "sync" tech="TCP server" desc="Pushes progress to the user's other sessions." below library
     library -> sync "Publishes progress events via" tech="ProgressPublisher port"
     sync -> tui "Pushes progress updates to" tech="TCP :9090"
     tui left-of sync
 
-    component notification "notification" tech="UDP server"
-        desc="Records UDP subscribers and sends new-chapter alerts." below sync
+    component notification "notification" tech="UDP server" desc="Records UDP subscribers and sends new-chapter alerts." below sync
     notification -> tui "Sends new-chapter alerts to" tech="UDP :9091"
 
-    component discussion "discussion" tech="WebSocket"
-        desc="Runs chat rooms and replays recent chat on join." below notification
+    component discussion "discussion" tech="WebSocket" desc="Runs chat rooms and replays recent chat on join." below notification
     tui -> discussion "Chats in rooms using" tech="WebSocket /ws"
 
-    component catalog_api "catalog" tech="Gin, gRPC client"
-        desc="Searches manga and runs chapter releases." right-of library
+    component catalog_api "catalog" tech="Gin, gRPC client" desc="Searches manga and runs chapter releases." right-of library
     library -> catalog_api "Looks up manga via" tech="Catalog port"
     release -> catalog_api "Publishes a chapter release via" tech="HTTP, admin JWT"
     catalog_api -> notification "Announces releases via" tech="ChapterNotifier port"
@@ -41,25 +33,20 @@ system mangahub "MangaHub" desc="Lets readers track manga, get new-chapter alert
   }
   tui -> backend "Calls the API and receives progress, alerts, and chat" tech="HTTP :8080, TCP :9090, UDP :9091, WS"
 
-  container release "Release CLI" tech="Go" shape=terminal
-      desc="Posts a new chapter count as the admin." below tui
+  container release "Release CLI" tech="Go" shape=terminal desc="Posts a new chapter count as the admin." below tui
   admin -> release "Runs releases with"
   release -> backend "Publishes a chapter release via" tech="HTTP, admin JWT"
 
-  container redis "Redis" tech="Redis" shape=database
-      desc="Caches manga details for 30 seconds." above backend
+  container redis "Redis" tech="Redis" shape=database desc="Caches manga details for 30 seconds." above backend
   backend -> redis "Caches manga details in" tech="Redis protocol"
 
-  container backend_db "backend.db" tech="SQLite" shape=database
-      desc="Stores users, library entries, and chat history." below backend
+  container backend_db "backend.db" tech="SQLite" shape=database desc="Stores users, library entries, and chat history." below backend
   backend -> backend_db "Reads and writes" tech="SQL"
 
-  container catalog "Catalog service" tech="Go, gRPC" shape=terminal
-      desc="Owns manga data and serves it over gRPC."
+  container catalog "Catalog service" tech="Go, gRPC" shape=terminal desc="Owns manga data and serves it over gRPC."
   backend -> catalog "Queries and updates manga" tech="gRPC :9092, 2 s deadline"
 
-  container catalog_db "catalog.db" tech="SQLite" shape=database
-      desc="Stores the manga catalog." below catalog
+  container catalog_db "catalog.db" tech="SQLite" shape=database desc="Stores the manga catalog." below catalog
   catalog -> catalog_db "Reads and writes" tech="SQL"
 }
 
