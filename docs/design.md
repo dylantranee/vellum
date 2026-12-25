@@ -422,6 +422,7 @@ Keyboard shortcuts (Mac uses Cmd where this says Ctrl):
 | Close a panel | Esc | panel focused |
 | Stop presenting | Esc | while presenting |
 | Comment out, uncomment the selected lines (a folded block whole) | Ctrl+/ | editor focused |
+| Split a comment, whose rest stays one (at its end, a plain new line) | Enter | cursor inside a comment |
 | Fold, unfold a block | Ctrl+Shift+[ and ] (Mac: Cmd+Alt+[ and ]) | editor focused |
 | Fold all, unfold all | Ctrl+Alt+[ and ] | editor focused |
 | Declaration of the id at the cursor | Ctrl+K Ctrl+I | editor focused |
