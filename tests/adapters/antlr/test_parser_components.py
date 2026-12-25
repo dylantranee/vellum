@@ -29,20 +29,6 @@ def test_a_component_belongs_to_the_container_whose_block_it_is_in():
     assert parsed.spans[library] == SourceSpan(3, 14, 7)
 
 
-@pytest.mark.parametrize(
-    "source, position, message",
-    [
-        ('person a "A"\ncontainer c "C" {\n  component d "D" x: 0\n}\n', (3, 19), "a component is placed in a view"),
-    ],
-)
-def test_placement_on_a_component_declaration_is_an_error(source, position, message):
-    with pytest.raises(SourceError) as caught:
-        AntlrModelSourceParser().parse(source)
-
-    [error] = caught.value.errors
-    assert ((error.line, error.col), error.message) == (position, message)
-
-
 def test_a_mistake_inside_a_view_block_is_an_error_not_a_crash():
     with pytest.raises(SourceError) as caught:
         AntlrModelSourceParser().parse('system s "S"\nview context s {\n  5\n')

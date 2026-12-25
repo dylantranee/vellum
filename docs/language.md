@@ -165,7 +165,7 @@ Use `hide` for something the reader of that view doesn't need. It still shows in
 other views. The drawings always go from the widest to the closest, in any order you write
 them. If an arrow crosses a box, move a box instead.
 
-A line that names something the view does not show is left out, with a warning. A file can have up to 50 views, with up
+A line that names something the view does not show, or the very thing it looks inside, is left out, with a warning. A file can have up to 50 views, with up
 to 5000 arrows over all of them.
 
 When a file has several drawings, give the command line a directory to get one file for

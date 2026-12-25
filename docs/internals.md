@@ -262,7 +262,6 @@ Some examples:
 | `color="#fff"` | `color takes a value without quotes`, hint `write #fff` |
 | `x: 20000` | `x must be at most 10000` |
 | `component x "X"` outside a container | `a component goes inside a container` |
-| `component x "X" below y` | `a component is placed in a view` |
 | `component x "X" shape=box` | `a component has no 'shape'; expected desc, tech or color` |
 | `s -> c "x"` for a container `c` of system `s`, in a file with views | `'s' contains 'c'; no arrow can join them` |
 
@@ -278,7 +277,6 @@ In these, `s` is a system with a container `c`, and `p` is a person:
 | `view context c` | `'c' is a container; a context view takes a system` |
 | `view landscape s` | `a landscape view takes no scope` |
 | `view context s` twice | `view context s is already declared on line 12` |
-| `p right-of s` in `view containers s` | `place against a container of 's', not the system` |
 | `p` alone in a view | `expected a placement or '->' after 'p'` |
 | `p -> c "x"` in a view | `an arrow in a view takes no description`, hint `write the arrow outside the view` |
 | `p -> c` in a view | `expected from= or to= for p -> c` |
@@ -292,7 +290,9 @@ container, or after an element's id in a view.
 Warnings do not stop the drawing. A view line that names what its view does not draw is
 left out and gets one, so that deleting an arrow never breaks a finished file: `'p' is not
 in this view; no arrow joins it to a container of 's'`, `'c' is not in this view` for one
-inside another box, `'p' is hidden on line 14`, or `no arrow p -> c in this view`. A
+inside another box, `'p' is hidden on line 14`, `no arrow p -> c in this view`, or `place against a
+container of 's', not the system` for the box the view looks inside. Arrows and labels get
+no warning in a drawing where nothing is placed, since that is their one cause. A
 declared placement gets `'c' is placed against 'p', but no drawing shows both` at `p`. `gap=150 is too small for
 the label of a -> b; drawn as gap=180` is reported at the line that places the box. `no room for the arrow a -> b` is reported
 at a `gap=0` between two elements an arrow joins, `the components of 'c' are not

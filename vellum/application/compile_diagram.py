@@ -120,7 +120,9 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
             continue
         warnings.extend(locate.empty_view_warnings(projection, parsed))
         warnings.extend(locate.gap_warnings(projection, parsed))
-        warnings.extend(locate.route_warning(w, projection, parsed) for w in route_warnings)
+        # With nothing placed yet, every one of these would have that one cause.
+        if any(box.placement.axes for box in projection.boxes):
+            warnings.extend(locate.route_warning(w, projection, parsed) for w in route_warnings)
         views.append(
             LaidOutView(
                 drawing_key(projection.view),

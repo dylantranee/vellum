@@ -86,15 +86,6 @@ export default class VellumListener extends antlr4.tree.ParseTreeListener {
 	}
 
 
-	// Enter a parse tree produced by VellumParser#strayPlacement.
-	enterStrayPlacement(ctx) {
-	}
-
-	// Exit a parse tree produced by VellumParser#strayPlacement.
-	exitStrayPlacement(ctx) {
-	}
-
-
 	// Enter a parse tree produced by VellumParser#relationshipDecl.
 	enterRelationshipDecl(ctx) {
 	}

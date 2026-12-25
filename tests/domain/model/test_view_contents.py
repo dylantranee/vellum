@@ -3,7 +3,6 @@
 import pytest
 
 from vellum.domain.model.c4model import C4Model
-from vellum.domain.model.projection import ShownArrow
 from vellum.domain.model.values import (
     ArrowSides,
     Color,

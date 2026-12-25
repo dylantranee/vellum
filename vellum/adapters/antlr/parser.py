@@ -22,7 +22,7 @@ from vellum.adapters.antlr.misspelt import UnknownReference, blame_declarations
 from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES, TEXT_ATTRIBUTES, VIEW_SIDES
 from vellum.application.dto import (
     DiagramError,
-    DiagramNote,
+    DiagramWarning,
     ParsedDiagram,
     SourceError,
     SourceSpan,
@@ -97,6 +97,7 @@ _PLACEABLE = (
     VellumParser.PersonDeclContext,
     VellumParser.SystemDeclContext,
     VellumParser.ContainerDeclContext,
+    VellumParser.ComponentDeclContext,
 )
 
 
@@ -122,8 +123,6 @@ def _axis_placement(relation, gap: Length | None) -> AxisPlacement:
 
 
 def _placements(decl) -> list:
-    if isinstance(decl, VellumParser.ComponentDeclContext):
-        return [stray.placement() for stray in decl.strayPlacement()]
     return [p.placement() for p in decl.property_() if p.placement() is not None]
 
 
@@ -165,6 +164,7 @@ class _Translator:
         self.group_spans: dict[Name, SourceSpan] = {}
         self.relationship_spans: list[SourceSpan] = []
         self.errors: list[DiagramError] = []
+        self.warnings: list[DiagramWarning] = []
         self.unknown: list[UnknownReference] = []
         self.references: Counter[str] = Counter()
         self.failed: set[int] = set()
@@ -221,6 +221,14 @@ class _Translator:
             if isinstance(error, UnknownElement) and suggestion is None:
                 kinds = either(k.value for k in ElementKind)
                 reported = replace(reported, hint=f"declare it with {kinds}")
+            if isinstance(error, SystemReference):
+                # Only in a view, of what it looks inside, and its line can be left out.
+                self.warnings.append(
+                    DiagramWarning(
+                        message, reported.line, reported.col, reported.length, reported.snippet
+                    )
+                )
+                return False
             self.errors.append(reported)
             if isinstance(error, UnknownElement):
                 self.unknown.append(UnknownReference(error.element_id.value, reported))
@@ -395,11 +403,6 @@ class _Translator:
         placements = _placements(decl)
         token = decl.ID().getSymbol()
         if id(decl) in self.failed:
-            return
-        if isinstance(decl, VellumParser.ComponentDeclContext):
-            if placements:
-                kind, _ = ATTRIBUTES[type(decl)]
-                self.errors.append(self.error(f"a {kind} is placed in a view", placements[0].start))
             return
         for placement in placements:
             if placement.relation() is not None:
@@ -720,6 +723,7 @@ class AntlrModelSourceParser:
             translator.spans,
             source,
             tuple(translator.relationship_spans),
+            tuple(translator.warnings),
             view_spans=translator.view_spans,
             zero_gaps=translator.zero_gaps,
             target_spans=translator.target_spans,

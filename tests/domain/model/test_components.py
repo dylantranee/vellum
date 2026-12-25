@@ -6,12 +6,9 @@ from vellum.domain.model.errors import (
     ContainedRelationship,
     DuplicateElement,
     InvalidColor,
-    NotInView,
     UnknownElement,
 )
 from vellum.domain.model.values import (
-    Absolute,
-    Axis,
     Color,
     Description,
     Direction,
@@ -98,16 +95,9 @@ def test_no_arrow_joins_a_component_and_the_container_that_contains_it(model, en
     assert model.relationships == ()
 
 
-def test_a_component_is_not_placed_outside_a_view(model):
+def test_a_component_is_placed_outside_a_view(model):
     beside_reader = Directional(Direction.RIGHT_OF, eid("reader"), Length(100))
-    beside_library = Directional(Direction.RIGHT_OF, eid("library"), Length(100))
 
-    for element, placement in [
-        ("library", beside_reader),
-        ("library", Absolute(Axis.X, Length(0))),
-        ("reader", beside_library),
-    ]:
-        with pytest.raises(NotInView) as caught:
-            model.place(eid(element), placement)
-        assert caught.value.element_id == eid("library")
-        assert caught.value.view is None
+    model.place(eid("library"), beside_reader)
+
+    assert model.placement_of(eid("library")).x == beside_reader

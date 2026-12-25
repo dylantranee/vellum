@@ -5,7 +5,6 @@ from vellum.domain.model.errors import (
     ConflictingPlacement,
     PlacementCycle,
     SelfPlacement,
-    SystemReference,
     UnknownElement,
 )
 from vellum.domain.model.values import (

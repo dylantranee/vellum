@@ -249,7 +249,7 @@ def test_language_carries_blocks_and_placement_statements(client):
         "close": "}",
         "holds": {"container": ["component"], "system": ["container"], "group": ["person", "system"]},
     }
-    assert language["placement"]["statements"] == ["person", "container", "system"]
+    assert language["placement"]["statements"] == ["person", "container", "component", "system"]
 
 
 def test_the_playground_tests_use_the_language_reference_as_served(client):

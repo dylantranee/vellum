@@ -71,3 +71,50 @@ def test_no_room_for_an_arrow_outside_the_views_is_one_warning(compile_diagram):
     source = 'person a "A"\nsystem s "S" { container c "C" }\nsystem t "T" right-of a gap=0\na -> t "x"\na -> c "y"\nt -> c "z"\n'
 
     assert messages(compile_diagram.execute(source)).count("no room for the arrow a -> t") == 1
+
+
+ROW = 'person a "A"\nperson b "B"\nperson c "C"\na -> c "x"\nview landscape'
+
+
+def test_a_drawing_with_nothing_placed_has_no_warning_about_its_arrows(compile_diagram):
+    assert messages(compile_diagram.execute(ROW + "\n")) == []
+
+
+def test_one_with_a_placed_box_does(compile_diagram):
+    found = messages(compile_diagram.execute(ROW + " { b right-of a c right-of b }\n"))
+
+    assert "arrow a -> c crosses 'b'" in found[0]
+
+
+PARTS = (
+    'system s "S" {{\n  container api "API" {{\n'
+    '    component cart "Cart"\n    component store "Store"{store}\n  }}\n'
+    '  container web "Web"\n}}\ncart -> store "Saves with"\nweb -> cart "Adds to"\n'
+)
+
+
+def test_a_component_is_placed_where_it_is_declared(compile_diagram):
+    placed = compile_diagram.execute(PARTS.format(store=" below cart gap=200"))
+    viewed = compile_diagram.execute(
+        PARTS.format(store="") + "view components api {\n  store below cart gap=200\n}\n"
+    )
+
+    assert placed.errors == viewed.errors == ()
+    assert placed.drawings == viewed.drawings
+
+
+@pytest.mark.parametrize(
+    "line, col, message",
+    [
+        ("api right-of web", 3, "place a component of 'api', not the container"),
+        ("cart right-of api", 17, "place against a component of 'api', not the container"),
+        ("web -> api from=left", 10, "relate to a component of 'api', not the container"),
+    ],
+)
+def test_a_line_about_what_the_view_looks_inside_is_skipped(compile_diagram, line, col, message):
+    source = PARTS.format(store="") + "view components api {\n  store below cart\n"
+    result = compile_diagram.execute(source + f"  {line}\n}}\n")
+
+    [warning] = [w for w in result.warnings if w.message == message]
+    assert (warning.line, warning.col) == (12, col)
+    assert result.drawings == compile_diagram.execute(source + "}\n").drawings

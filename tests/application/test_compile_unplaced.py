@@ -139,9 +139,7 @@ def test_the_label_of_an_arrow_past_a_box_stands_clear_of_it():
     doc = parse_svg(result.drawing("landscape").svg)
     assert clear_of_boxes(doc, "shop->pay")
     assert len(tspan_lines(doc.labels()["shop->pay"])) == 1
-    assert [w.message for w in result.warnings] == [
-        "arrow shop -> pay crosses 'mid' in view landscape"
-    ]
+    assert result.warnings == ()
 
 
 def test_the_label_of_an_arrow_past_a_placed_box_goes_where_there_is_room():

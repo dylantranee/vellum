@@ -33,10 +33,7 @@ systemDecl    : 'system' ID STRING property* ( '{' containerDecl* '}' )? ;
 
 groupDecl     : 'group' STRING '{' ( personDecl | systemDecl )* '}' ;
 
-componentDecl : 'component' ID STRING ( attribute | strayPlacement )* ;
-
-// Not a property: the parser adapter reports it, since a component is placed in a view.
-strayPlacement : placement ;
+componentDecl : 'component' ID STRING property* ;
 
 relationshipDecl : source=( SOURCE | ID ) '->' target=ID STRING attribute* ;
 

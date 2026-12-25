@@ -19,8 +19,9 @@ def test_a_system_with_empty_braces_is_drawn_like_one_without(compile_diagram, b
 
 
 def test_empty_braces_in_a_view_cannot_be_placed_against(compile_diagram):
-    [error] = compile_diagram.execute(
+    result = compile_diagram.execute(
         'person a "A"\nsystem s "Shop" {}\nview containers s {\n  a right-of s\n}\n'
-    ).errors
+    )
 
-    assert (error.message, error.hint) == ("'s' has no containers to place against", None)
+    assert result.errors == ()
+    assert "'s' has no containers to place against" in [w.message for w in result.warnings]

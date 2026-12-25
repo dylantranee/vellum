@@ -152,9 +152,6 @@ def test_a_mistake_in_a_view_statement_is_one_error(views, expected):
         ("web x: below admin", (5, "'below' places on the y axis; use 'y:'", None)),
         ("web x: 20000", (8, "x must be at most 10000", None)),
         ("web right-of admin gap=20000", (24, "gap must be at most 10000", None)),
-        ("web right-of shop", (14, "place against a container of 'shop', not the system", None)),
-        ("shop x: 0 y: 0", (1, "place a container of 'shop', not the system", None)),
-        ("shop right-of admin", (1, "place a container of 'shop', not the system", None)),
         ("hide shop", (6, "'shop' is what the view shows; it cannot be hidden", None)),
         ("hide web hide web", (15, "'web' is already hidden", None)),
         ("reader -> web", (14, "expected from= or to= for reader -> web", None)),
@@ -165,7 +162,6 @@ def test_a_mistake_in_a_view_statement_is_one_error(views, expected):
             (15, "an arrow in a view takes no description", "write the arrow outside the view"),
         ),
         ("reader -> web from=left from=left", (25, "'from' is already set", None)),
-        ("reader -> shop from=left", (11, "relate to a container of 'shop', not the system", None)),
         ("web -> web from=left", (8, "'web' cannot relate to itself", None)),
         (
             "reader -> web from=left reader -> web to=left",
@@ -239,12 +235,6 @@ def test_a_broken_view_does_not_change_the_rules_of_its_file():
     source = 'system a "A"\nsystem b "B"\na -> b "uses"\nview contxt a\n'
 
     assert [e[:2] for e in _errors(source)] == [(4, 6)]
-
-
-def test_two_placements_on_a_component_without_views_are_one_error():
-    source = 'container c "C" {\n  component d "D" x: 0 y: 0\n}\n'
-
-    assert _errors(source) == [(2, 19, "a component is placed in a view", None)]
 
 
 def test_an_id_misspelt_where_it_is_declared_is_blamed_once_for_two_views():

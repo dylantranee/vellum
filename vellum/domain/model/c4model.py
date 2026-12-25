@@ -40,7 +40,6 @@ from vellum.domain.model.errors import (
     InvalidColor,
     MissingSides,
     ModelError,
-    NotInView,
     SelfRelationship,
     SystemReference,
     TooManyViews,
@@ -217,10 +216,6 @@ class C4Model:
             target = target_of(placement)
             if target is not None:
                 self._ensure_box(target, element, "place against", view)
-            if view is None:
-                for id in (element, target):
-                    if id in self._components:
-                        raise NotInView(id, None)
             self._ensure_box(element, element, "place", view)
             changed._place(element, placement)
             self._forget_projections()
