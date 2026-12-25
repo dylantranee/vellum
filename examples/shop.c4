@@ -35,6 +35,8 @@ group "Shoe company" {
 
   system desk "Support desk" desc="Collects questions and refunds." below agent
   agent -> desk "Answers questions in"
+
+  customer above shop
 }
 
 system stripe "Stripe" desc="Takes card payments."
