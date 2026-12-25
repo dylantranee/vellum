@@ -500,8 +500,8 @@ or were decisions for the student.
   and no titles, notes or legends in a drawing.
 - **Views are all or nothing.** Once a file has a view, placement and sides go
   inside views only. A file with no view keeps the rules of a single container
-  diagram, where a system written with braces is only a boundary and cannot be an
-  arrow's end. One without braces is a box.
+  diagram, where a system with containers is only a boundary and cannot be an
+  arrow's end. One without containers is a box.
 - **Size is limited.** A file has at most 50 views and draws at most 5,000 arrows
   over all of them, about 240 times the MangaHub example. Routing time grows with
   the arrows drawn, and a compile that has started cannot be stopped.

@@ -33,9 +33,9 @@ A name is replaced by its hex value when the file is read, and `gray` is read as
 
 A boundary is not placed: it is the bounding box of its members plus 80 px of
 padding, and a boundary inside another adds its own 80 px. In a file with no view, a
-system written with `{ }` is a boundary, and one without them is a box, drawn like a
+system with a container is a boundary, and one without is a box, drawn like a
 container and never external. A boundary
-with nothing inside is an empty boundary just big enough for its label, 20 px
+with nothing inside, as in `view containers s` for a system with no containers, is an empty boundary just big enough for its label, 20 px
 around it, laid out after the unconstrained elements in their row.
 
 ## Boxes with no placement
@@ -232,8 +232,7 @@ Some examples:
 | `desc="x" desc="y"` | `'desc' is already set` |
 | `person a "A" below a` | `'a' cannot be placed against itself` |
 | `below a above a` | `'b' is already placed on the y axis`, at `above` |
-| `a -> s` for a system `s` with containers, in a file with no view | `relate to a container of 's', not the system` |
-| `person a "A" below s` for `system s "S" { }`, in a file with no view | `'s' has no containers to place against`, hint `remove its { } to draw it as a box` |
+| `a -> s` for a system `s` with containers, in a file with no view | `relate to a container of 's', not the system`, hint `add view context s to draw it as a box` |
 | `person a "A" tech="x"` | `a person has no 'tech'; expected desc or color` |
 | `theme persn` | `unknown kind 'persn'; expected person, system, container or component` |
 | `x: below a` | `'below' places on the y axis; use 'y:'` |

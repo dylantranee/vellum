@@ -171,7 +171,6 @@ class _Translator:
         self.errors: list[DiagramError] = []
         self.unknown: list[UnknownReference] = []
         self.references: Counter[str] = Counter()
-        self.empty_frames: set[ElementId] = set()
         self.failed: set[int] = set()
         self.failed_ids: set[str] = set()
         self.themed: dict[ElementKind, int] = {}
@@ -227,10 +226,11 @@ class _Translator:
                 reported = replace(reported, hint=f"declare it with {kinds}")
             if (
                 isinstance(error, SystemReference)
-                and error.element_id in self.empty_frames
+                and error.use in ("relate to", "relate from")
                 and not self.has_views
             ):
-                reported = replace(reported, hint="remove its { } to draw it as a box")
+                hint = f"add view context {error.element_id} to draw it as a box"
+                reported = replace(reported, hint=hint)
             self.errors.append(reported)
             if isinstance(error, UnknownElement):
                 self.unknown.append(UnknownReference(error.element_id.value, reported))
@@ -649,10 +649,7 @@ class _Translator:
             _opt(Description, attrs.get("desc")),
             color=_opt(Color.of, attrs.get("color")),
             group=group,
-            framed=decl.block is not None,
         )
-        if decl.block is not None and not decl.containerDecl():
-            self.empty_frames.add(element_id)
 
     def _container(self, decl, system: ElementId | None) -> None:
         element_id, name, attrs = self._named(decl)

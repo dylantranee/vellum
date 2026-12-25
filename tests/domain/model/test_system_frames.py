@@ -20,30 +20,17 @@ READER, SHOP, WEB, PAY = (ElementId(id) for id in ("reader", "shop", "web", "pay
 def model() -> C4Model:
     model = C4Model()
     model.add_system(PAY, Name("Payments"))
-    model.add_system(SHOP, Name("Shop"), framed=True)
+    model.add_system(SHOP, Name("Shop"))
+    model.add_container(WEB, Name("Web"), system=SHOP)
     model.add_person(READER, Name("Reader"))
     return model
 
 
-def test_the_implicit_view_draws_only_a_framed_system_as_a_boundary(model):
+def test_the_implicit_view_draws_only_a_system_with_a_container_as_a_boundary(model):
     projection = model.project()
 
-    assert [box.element.id for box in projection.boxes] == [READER, PAY]
+    assert [box.element.id for box in projection.boxes] == [READER, WEB, PAY]
     assert [b.element.id for b in projection.boundaries] == [SHOP]
-
-
-def test_a_system_box_comes_after_the_containers(model):
-    model.add_container(WEB, Name("Web"), system=SHOP)
-
-    assert [box.element.id for box in model.project().boxes] == [READER, WEB, PAY]
-
-
-def test_a_system_with_a_container_is_framed():
-    model = C4Model()
-    model.add_system(SHOP, Name("Shop"))
-    model.add_container(WEB, Name("Web"), system=SHOP)
-
-    assert list(model.boundaries()) == [SHOP]
 
 
 def test_an_arrow_joins_a_system_box_but_not_a_frame(model):

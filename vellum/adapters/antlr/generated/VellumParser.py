@@ -680,7 +680,6 @@ class VellumParser ( Parser ):
         def __init__(self, parser, parent:ParserRuleContext=None, invokingState:int=-1):
             super().__init__(parent, invokingState)
             self.parser = parser
-            self.block = None # Token
 
         def ID(self):
             return self.getToken(VellumParser.ID, 0)
@@ -751,7 +750,7 @@ class VellumParser ( Parser ):
             _la = self._input.LA(1)
             if _la==6:
                 self.state = 115
-                localctx.block = self.match(VellumParser.T__5)
+                self.match(VellumParser.T__5)
                 self.state = 119
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)

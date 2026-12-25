@@ -29,7 +29,7 @@ personDecl    : 'person' ID STRING property* ;
 
 containerDecl : 'container' ID STRING property* ( '{' componentDecl* '}' )? ;
 
-systemDecl    : 'system' ID STRING property* ( block='{' containerDecl* '}' )? ;
+systemDecl    : 'system' ID STRING property* ( '{' containerDecl* '}' )? ;
 
 groupDecl     : 'group' STRING '{' ( personDecl | systemDecl )* '}' ;
 

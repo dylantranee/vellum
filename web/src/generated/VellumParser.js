@@ -448,7 +448,7 @@ export default class VellumParser extends antlr4.Parser {
 	        _la = this._input.LA(1);
 	        if(_la===6) {
 	            this.state = 115;
-	            localctx.block = this.match(VellumParser.T__5);
+	            this.match(VellumParser.T__5);
 	            this.state = 119;
 	            this._errHandler.sync(this);
 	            _la = this._input.LA(1);
@@ -1586,7 +1586,6 @@ class SystemDeclContext extends antlr4.ParserRuleContext {
         super(parent, invokingState);
         this.parser = parser;
         this.ruleIndex = VellumParser.RULE_systemDecl;
-        this.block = null;
     }
 
 	ID() {

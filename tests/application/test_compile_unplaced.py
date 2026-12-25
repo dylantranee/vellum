@@ -70,14 +70,6 @@ def test_a_landscape_is_one_row_lined_up_by_the_middle(compile_diagram):
     assert middle(a) == pytest.approx(middle(b), abs=0.02) == pytest.approx(middle(s), abs=0.02)
 
 
-def test_an_empty_system_stands_in_the_row_too(compile_diagram):
-    doc = parse_svg(compile_diagram.execute('person a "A"\nperson b "B"\nsystem s "S" { }\n').svg)
-
-    boundary = doc.boundary("s")
-    assert boundary.x > doc.node("b").right
-    assert (boundary.y + boundary.bottom) / 2 == pytest.approx(middle(doc.node("a")), abs=0.02)
-
-
 def draw(source):
     result = CompileDiagram(AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()).execute(source)
     assert (result.errors, result.warnings) == ((), ())
