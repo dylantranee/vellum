@@ -7,6 +7,7 @@
 /* Gutters: line numbers, a 2 px divider about 12 px after them, then the fold
    chevrons in a column of their own with clear space on both sides. No tint
    behind the line numbers; the active line's tint starts after the divider. */
+.vellum-editor.cm-editor .cm-gutters { -webkit-user-select: none; user-select: none; }
 .vellum-editor.cm-editor .cm-lineNumbers { border-right: 2px solid var(--divider); }
 .vellum-editor.cm-editor .cm-lineNumbers .cm-gutterElement,
 .code-sheet .ln { padding: 0 12px 0 14px; }
@@ -115,6 +116,7 @@
   color: var(--code-line-number);
   font-variant-numeric: tabular-nums;
   text-align: right;
+  -webkit-user-select: none;
   user-select: none;
 }
 .code-sheet .fold { flex: none; }
