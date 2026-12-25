@@ -59,13 +59,6 @@
   background-size: 1px 100%;
 }
 
-/* A wrapped line continues 4 columns in from where it starts. */
-.vellum-editor.cm-editor .cm-lineWrapping .cm-line {
-  --hang: calc(var(--indent, 0) * 1ch + 4ch);
-  padding-left: calc(var(--hang) + 6px);
-  text-indent: calc(var(--hang) * -1);
-}
-
 .vellum-editor.cm-editor .cm-matchingBracket { background-color: var(--subtle); border-radius: 2px; }
 
 .vellum-editor .cm-tooltip.cm-words { padding: 6px; }
