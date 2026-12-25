@@ -922,7 +922,7 @@ svg .key { fill: var(--label); } svg .keyrule { stroke: var(--line); }
   </section>
   <section id="layers">
     <h2>Code diagram for Vellum: layers</h2>
-    <p>Dependencies only point down. import-linter checks this in CI (<code>make lint-arch</code>), along with three more rules: the domain imports no framework, <code>model</code> and <code>layout</code> do not import each other, and no adapter imports another. Not drawn: <code>bootstrap</code> also imports the use cases it creates.</p>
+    <p>Dependencies only point down. import-linter checks this in CI (<code>make lint-arch</code>), along with four more rules: the domain imports no framework, <code>model</code> and <code>layout</code> do not import each other, <code>svg</code> does not import <code>model</code>, and no adapter imports another. Not drawn: <code>bootstrap</code> also imports the use cases it creates.</p>
     <div class="diagram-container">
 <svg viewBox="0 0 1100 976" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="pkg-title pkg-desc" style="min-width:1100px">
 <title id="pkg-title">Code diagram for Vellum: layers</title>
