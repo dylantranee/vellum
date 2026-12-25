@@ -26,8 +26,6 @@ group "City clinic" {
       reminders -> sms "Texts patients with" tech="HTTPS"
     }
     portal -> api "Books visits with" tech="HTTPS"
-    api -> records "Adds visits to" tech="HTTPS"
-    api -> sms "Texts patients with" tech="HTTPS"
 
     container db "Visit database" tech="PostgreSQL" shape=database desc="Stores visits and opening hours." below api
     api -> db "Reads and writes" tech="SQL"

@@ -35,7 +35,6 @@ system mangahub "MangaHub" desc="Lets readers track manga, get new-chapter alert
 
   container release "Release CLI" tech="Go" shape=terminal desc="Posts a new chapter count as the admin." below tui
   admin -> release "Runs releases with"
-  release -> backend "Publishes a chapter release via" tech="HTTP, admin JWT"
 
   container redis "Redis" tech="Redis" shape=database desc="Caches manga details for 30 seconds." above backend
   backend -> redis "Caches manga details in" tech="Redis protocol"
