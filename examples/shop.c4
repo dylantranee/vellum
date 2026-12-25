@@ -1,11 +1,6 @@
-// Online shop: every system in the landscape, then the shop, its containers and the parts of its API.
 person customer "Customer" desc="Orders shoes online."
 
 group "Shoe company" {
-  person agent "Support agent" desc="Answers questions from customers."
-  system desk "Support desk" desc="Collects questions and refunds."
-  agent -> desk "Answers questions in"
-
   system shop "Online shop" desc="Shows shoes and takes orders." {
     container web "Storefront" tech="Next.js" shape=browser desc="Shows the catalogue and the cart."
     customer -> web "Orders shoes using"
@@ -39,6 +34,11 @@ group "Shoe company" {
   }
 
   system warehouse "Warehouse" desc="Tracks stock and packs orders."
+
+  system desk "Support desk" desc="Collects questions and refunds."
+
+  person agent "Support agent" desc="Answers questions from customers."
+  agent -> desk "Answers questions in"
 }
 
 system stripe "Stripe" desc="Takes card payments."
