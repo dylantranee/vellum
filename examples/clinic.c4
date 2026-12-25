@@ -31,20 +31,10 @@ group "City clinic" {
     api -> db "Reads and writes" tech="SQL"
   }
 
-  system records "Patient records" desc="Stores notes, results and referrals."
+  system records "Patient records" desc="Stores notes, results and referrals." below booking
   doctor -> records "Writes notes in"
 }
 
 system sms "Twilio" desc="Delivers text messages."
-system lab "Lab" desc="Tests samples and reports results."
+system lab "Lab" desc="Tests samples and reports results." below sms
 records -> lab "Orders tests from" tech="HL7"
-
-view context booking
-
-view landscape {
-  booking below patient gap=300
-  records below booking gap=130
-  doctor left-of booking gap=230  align-middle records
-  sms right-of booking gap=340
-  lab align-center sms  align-middle records
-}

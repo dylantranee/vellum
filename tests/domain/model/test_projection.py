@@ -112,7 +112,7 @@ def test_a_context_is_made_beside_a_landscape_when_nothing_has_an_inside():
     model.add_system(eid("shop"), Name("Shop"))
     model.add_view("landscape")
 
-    assert views(model) == [("landscape", False), ("context shop", True)]
+    assert views(model) == [("landscape", False), ("context shop", False)]
 
 
 def test_written_views_come_before_made_ones_within_the_limit():

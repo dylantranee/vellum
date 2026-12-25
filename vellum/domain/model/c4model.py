@@ -9,8 +9,9 @@
 - each view's kind and scope are unique, and the scope is of the kind it takes
 - within a view, each element has at most one constraint per axis, placement has
   no cycles, and the scope is not hidden
-- the model makes the views nobody wrote: the first system in its context with everything
-  else around it, unless a context is written, then the containers and the components
+- the model makes the views nobody wrote: a landscape once a group has members, the first
+  system in its context unless a context is written, then the containers and the components
+- the context it makes shows everything else around the system, unless a landscape does
 - placement and arrow sides outside a view hold in every view that shows both ends,
   unless the view has its own for that element or arrow
 """
@@ -77,6 +78,7 @@ from vellum.domain.model.view import View
 _HEX_COLOR = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})")
 
 MAX_VIEWS = 50
+_LANDSCAPE = ViewId(ViewKind.LANDSCAPE)
 
 
 class C4Model:
@@ -220,11 +222,14 @@ class C4Model:
             self._forget_projections()
 
     def place_inside(
-        self, scope: ElementId, element: ElementId, placement: AxisPlacement
+        self, scope: ElementId | None, element: ElementId, placement: AxisPlacement
     ) -> ViewId:
-        """For the drawing of what ``scope`` holds, written or not. Returns its id."""
-        kind = _kind_of(self.element(scope))
-        view = ViewId(next(k for k in ViewKind if k.draws_boundary and k.scope_kind is kind), scope)
+        """For the drawing of what ``scope`` holds, written or not. None is a group, and every
+        group is for the one landscape. Returns the drawing's id."""
+        view = _LANDSCAPE
+        if scope is not None:
+            kind = _kind_of(self.element(scope))
+            view = ViewId(next(k for k in ViewKind if k.draws_boundary and k.scope_kind is kind), scope)
         with self._changing(self._inside.setdefault(view, View(view))) as changed:
             self._ensure_placeable(element, placement, view)
             changed._place(element, placement)
@@ -370,7 +375,7 @@ class C4Model:
     def _shown_views(self) -> Mapping[ViewId | None, View]:
         if self._all_views is None:
             made = self._made_views()
-            if not self._views and len(made) == 1:
+            if not self._views and len(made) == 1 and not self._has_grouped:
                 made = [self._declared]
             views = [*self._views.values(), *made[: MAX_VIEWS - len(self._views)]]
             self._all_views = {view.id: view for view in sorted(views, key=self._view_order())}
@@ -385,11 +390,18 @@ class C4Model:
             *(ViewId(ViewKind.COMPONENTS, id) for id in containers),
         ]
         made = [View(id) for id in inside if id not in self._views]
+        written = {view.kind for view in self._views}
         main = next(iter(systems or self._systems), None)
-        overview = ViewId(ViewKind.LANDSCAPE if main is None else ViewKind.CONTEXT, main)
-        if overview.kind not in {view.kind for view in self._views}:
-            made.insert(0, View(overview, whole=True))
+        landscape = main is None or self._has_grouped or ViewKind.LANDSCAPE in written
+        if main is not None and ViewKind.CONTEXT not in written:
+            made.insert(0, View(ViewId(ViewKind.CONTEXT, main), whole=not landscape))
+        if landscape and ViewKind.LANDSCAPE not in written:
+            made.insert(0, View(_LANDSCAPE))
         return made
+
+    @property
+    def _has_grouped(self) -> bool:
+        return any(element.group for element in (*self._persons.values(), *self._systems.values()))
 
     def _view_order(self) -> Callable[[View], tuple[int, int]]:
         """From the widest kind to the closest, then as their scopes are declared."""
@@ -416,13 +428,13 @@ class C4Model:
         return self._projector(view).mistakes()
 
     def check_inside(self) -> tuple[NotInView | NoDrawing, ...]:
-        """What the placements in the braces of a system or a container name that its drawing
-        does not show."""
+        """What the placements in the braces of a group, a system or a container name that its
+        drawing does not show."""
         found: list[NotInView | NoDrawing] = []
         for id, inside in self._inside.items():
             if id in self._shown_views:
                 found.extend(self._projector(id).not_drawn(inside))
-            elif inside.placements:
+            elif inside.placements and id.scope is not None:
                 found.append(NoDrawing(next(iter(inside.placements)), id))
         return tuple(found)
 

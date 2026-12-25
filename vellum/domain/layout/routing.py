@@ -52,6 +52,7 @@ TIGHT_LINE_ROOM = 16.0  # the least there, if it keeps them from moving
 # bend's line are LANE_GAP apart, and one that can reach the inner box level runs straight.
 BEND_OFFSET = 32.0
 MAX_LANES = 4  # each way, tried for the bends of an arrow
+NEAR_LINE = 6.0  # closer than this, two lines look like one
 SHARED_LINE = 10  # arrows crossed that are as bad as one to run along
 MIN_STEP = 20.0  # a smaller one moves the outer end instead, when only it is there
 
@@ -297,7 +298,7 @@ def _off_borders(
     others: Sequence[Rect],
     taken: tuple[Collection[float], Collection[float]],
 ) -> tuple[Point, ...]:
-    """Each part beside a boundary line moves off it by the least that keeps the ends on their
+    """Each part beside a line of ``boundaries`` moves off it by the least that keeps the ends on their
     boxes, clear of the ports ``taken`` there, and crosses no more boxes. One that cannot stays."""
     crossed = sum(path_crosses(points, [r]) for r in others)
 
@@ -500,7 +501,7 @@ class OrthogonalRouter:
         steps: dict[int, _Step],
         names: Mapping[str, Rect],
     ) -> None:
-        """Changes ``plans``, ``paths`` and ``steps`` for the arrows that cross a box."""
+        """Changes ``plans``, ``paths`` and ``steps`` for the arrows that ``_Drawing.blocked`` finds."""
         around = set(drawn.blocked(paths)[:MAX_AROUND])
         if not around:
             return
@@ -850,6 +851,13 @@ def _slid(slot: Rect, p: Point, q: Point, cut: bool) -> list[Rect]:
     ]
 
 
+def _beside(part: Rect, level: bool) -> Rect:
+    """What a line so near ``part`` that the two look like one overlaps."""
+    if level:
+        return Rect(part.x + NEAR_LINE, part.y - NEAR_LINE, part.w - 2 * NEAR_LINE, 2 * NEAR_LINE)
+    return Rect(part.x - NEAR_LINE, part.y + NEAR_LINE, 2 * NEAR_LINE, part.h - 2 * NEAR_LINE)
+
+
 def _body(rect: Rect, shape: str) -> Rect:
     """The part whose left and right sides an arrow can meet."""
     head = head_height(shape, rect.w)
@@ -976,12 +984,13 @@ class _Drawing:
                     points = _detour(
                         a, b, source_side, target_side, exit_coord, entry_coord, others
                     )
-            if boundaries and along(points, boundaries):
+            borders = [*boundaries, *(placed[id] for id in self._grazed(points, edge))]
+            if borders and along(points, borders):
                 points = _off_borders(
                     points,
                     (a, b),
                     (body_a, body_b),
-                    boundaries,
+                    borders,
                     [r for k, r in placed.items() if k not in (edge.source, edge.target)],
                     (
                         [at for k, at in on_side.get((edge.source, source_side), {}).items() if k != i],
@@ -1056,12 +1065,41 @@ class _Drawing:
         )
 
     def blocked(self, paths: Sequence[tuple[Point, ...]]) -> list[int]:
-        """The edges that cross a box and whose sides are not chosen."""
-        return [
+        """The edges whose sides are not chosen and that cross a box, run along the side of one or
+        run along another arrow, of which the first stays."""
+        crossing = [
             i
             for i, (edge, points) in enumerate(zip(self.edges, paths))
-            if not (edge.from_side or edge.to_side) and self.obstacles.is_crossed(points)
+            if not (edge.from_side or edge.to_side)
+            and self._grazed(points, edge)
         ]
+        return [*crossing, *self._doubled(paths, set(crossing))]
+
+    def _grazed(self, points: Sequence[Point], edge: LayoutEdge) -> list[str]:
+        """The other boxes it crosses or almost touches."""
+        return [
+            id
+            for p, q in zip(points, points[1:])
+            for id, _ in self.obstacles.overlapping(grown(segment(p, q), NEAR_LINE))
+            if id not in (edge.source, edge.target)
+        ]
+
+    def _doubled(self, paths: Sequence[tuple[Point, ...]], gone: Collection[int]) -> list[int]:
+        chosen = [bool(edge.from_side or edge.to_side) for edge in self.edges]
+        lines = {True: Grid(), False: Grid()}
+        doubled = []
+        for i in sorted(range(len(paths)), key=lambda i: not chosen[i]):
+            if i in gone:
+                continue
+            parts = [(p.y == q.y, segment(p, q)) for p, q in zip(paths[i], paths[i][1:])]
+            if not chosen[i] and any(
+                next(lines[level].overlapping(_beside(part, level)), None) for level, part in parts
+            ):
+                doubled.append(i)
+                continue
+            for level, part in parts:
+                lines[level].add(str(i), part)
+        return doubled
 
 
 def _column_steps(

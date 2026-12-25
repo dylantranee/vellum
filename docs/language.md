@@ -36,18 +36,18 @@ playground and choose MangaHub.
 
 ## Building it up
 
-Work on one box at a time: add it, place it against one that is already there, then draw
-its arrow. An arrow can stand in the same braces, right below the box, so there is one
-place to look at.
+Work on one box at a time: add it, then draw its arrow. An arrow can stand in the same
+braces, right below the box, so there is one place to look at. Vellum puts the boxes in a
+row, so place only one that belongs elsewhere, against a box that is already there.
 
 ```
 person customer "Customer"
 
 system shop "Shop" {
-  container web "Web app" right-of customer
+  container web "Web app"
   customer -> web "Buys shoes in"
 
-  container api "API" right-of web
+  container api "API"
   web -> api "Calls" tech="HTTPS"
 
   container db "Database" shape=database below api
@@ -80,23 +80,22 @@ system shop "Shop" {
 }
 ```
 
-Inside a system, such a line is for the drawing of its containers. Both replace what the
-declaration says. Add `gap`, `from` and `to` only for what still looks wrong.
+Inside a system, such a line is for the drawing of its containers, and inside a group for
+the landscape. All of them replace what the declaration says. Add `gap`, `from` and `to`
+only for what still looks wrong.
 
-To draw a whole company instead, write `view landscape` early, so that you can watch the
-drawing grow. Start with the people outside the company, then add a [group](#groups) with
-its systems and staff, and after that the systems of others:
+To draw a whole company, start with the people outside it, then add a [group](#groups) with
+its systems and staff, and after that the systems of others. The group adds a landscape
+drawing:
 
 ```
-view landscape
-
 person customer "Customer"
 
 group "Shoe company" {
   system shop "Shop"
   customer -> shop "Buys shoes in"
 
-  person agent "Support agent"
+  person agent "Support agent" below shop
   agent -> shop "Looks up orders in"
 }
 
@@ -173,12 +172,13 @@ either, people are green and everything else is blue.
 Vellum draws the same system at several levels of detail, one drawing for each. Write the
 people and systems first, and they are drawn as the context of the first system. Once a
 system has containers, Vellum adds a containers drawing for it, and once a container has
-components, a components drawing for that. The context is then about the first system that
-has containers, and it shows everything else around that one, joined to it or not.
+components, a components drawing for that. A [group](#groups) adds a landscape. The context
+is then about the first system that has containers. It shows everything else around that
+one, joined to it or not, unless there is a landscape, which shows it all.
 
 You rarely need to write a `view`. It is for what the rest of the language can't do: a
-landscape, a context of another system, placing a box in the context only, and leaving a
-box out or choosing an arrow's sides in one drawing only.
+landscape without a group, a context of another system, placing a box in the context only,
+and leaving a box out or choosing an arrow's sides in one drawing only.
 
 ```
 view context shop {
@@ -224,23 +224,20 @@ each, `vellum build shop.c4 -o drawings`, or pick one with `--view containers-sh
 
 ## Groups
 
-To draw a company's systems in one picture, use `view landscape`. There, a group
-puts a dotted box around the people and systems that belong together, such as
-those of one company. Other views do not show groups.
+A group is for people and systems that belong together, such as those of one company. It
+adds a landscape, a drawing of every person and system, with a dotted box around the group.
+The other drawings do not show groups. A placement line inside the group places a box in
+the landscape only, also one from outside the group.
 
 ```
 person buyer "Buyer"
 
 group "Shoe company" {
-  person agent "Support agent"
   system store "Online store"
-}
+  buyer -> store "Orders shoes in"
 
-buyer -> store "Orders shoes in"
-agent -> store "Looks up orders in"
-
-view landscape {
-  store right-of buyer gap=300
+  person agent "Support agent"
+  agent -> store "Looks up orders in"
   agent below store gap=120
 }
 ```
@@ -268,7 +265,7 @@ measured from that outline, while one you write is measured from the box. To pla
 
 In the containers view of `shop`, the shop is an outline, so place `web right-of customer`
 there, not `shop right-of customer`. Since the outline
-sits 80 px outside its boxes, leave out `gap` between a box inside it and one
+sits 80 px outside its boxes, and up to 12 px more beside a person, leave out `gap` between a box inside it and one
 outside, or write one that reaches past the outline. Also, boxes cannot overlap, and two elements cannot each be placed
 against the other.
 

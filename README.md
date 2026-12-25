@@ -176,7 +176,7 @@ system mangahub "MangaHub" {
 
 A file needs no view: Vellum draws a context, the containers of each system and the
 components of each container that has any. It arranges the boxes, and a placement such as
-`below backend` moves the ones you want elsewhere. A written view changes one drawing, or
+`below backend` moves the ones you want elsewhere. A group around the systems of a company
 adds a landscape, as in [`examples/shop.c4`](examples/shop.c4).
 
 The full language is described in [`docs/language.md`](docs/language.md), and

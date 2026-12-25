@@ -1,4 +1,4 @@
-"""The example files draw without a warning, and need a view only for what has no other way."""
+"""The example files draw without a warning, and need no view."""
 
 from pathlib import Path
 
@@ -29,4 +29,4 @@ def test_an_example_draws_without_a_warning(name, drawings):
 
     assert (result.errors, result.warnings) == ((), ())
     assert [d.key for d in result.drawings] == drawings
-    assert not {"view containers", "view components"} & {" ".join(line.split()[:2]) for line in source.split("\n")}
+    assert "view" not in {line.split(" ")[0] for line in source.split("\n")}

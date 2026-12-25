@@ -33,14 +33,16 @@ A name is replaced by its hex value when the file is read, and `gray` is read as
 ## Boundaries
 
 A boundary is not placed: it is the bounding box of its members plus 80 px of
-padding, and a boundary inside another adds its own 80 px. A `components` view draws the system's
+padding, and a boundary inside another adds its own 80 px. A person in a group counts as at
+least 204 px wide, the width of the narrowest box, so a box of that width placed above or below them does not move the
+outline. A `components` view draws the system's
 only when another container of that system is shown. A boundary with nothing inside, as in `view containers s` for a system with no containers, is an empty boundary just big enough for its label, 20 px
 around it, laid out after the unconstrained elements in their row.
 
 ## Views nobody wrote
 
-Every file gets the views it calls for: a context, a `containers` view for each system with
-containers, and a `components` view for each container with components. A written view
+Every file gets the views it calls for: a `landscape` when a group has members, a context, a
+`containers` view for each system with containers, and a `components` view for each container with components. A written view
 replaces the made one with its kind and scope, and any written context replaces the made
 context. Their keys are the same, so the open tab stays open when the author writes the
 view out. Written ones come first in the 50 a file may have.
@@ -50,14 +52,15 @@ declared, so writing a view never moves a tab.
 
 - The context is about the first system that has containers. Unlike a written one, it
   shows every person and system and the containers outside a system, joined to its scope
-  or not, so nothing typed goes missing. With no system it is a landscape.
-- When no system has containers, no container has components and no view is written, there
+  or not, so nothing typed goes missing. When there is a landscape, which shows all of them,
+  the context shows only what its scope is joined to. With no system it is a landscape.
+- When no group has members, no system has containers, no container has components and no view is written, there
   is one drawing, with the key `diagram` and no tabs. It is laid out like a context of the first system.
 
 Placement on a declaration, and `from` and `to` on an arrow, hold in every view that draws
 both ends. A placement line in the braces of a system or a container is for its
-`containers` or `components` drawing, written or not. For each element, the first of these
-with a placement gives both axes: the view, the braces of its scope, the declaration. A
+`containers` or `components` drawing, and one in a group for the landscape, written or not. For each element, the first of these
+with a placement gives both axes: the view, the braces of its scope or of a group, the declaration. A
 placement from the braces or a declaration that would close a cycle with a nearer one is
 left out.
 
@@ -139,11 +142,12 @@ grow for this together.
   another node.
 - **Z-shape** (two bends) through the midline between the two boxes, when both
   L-shapes would cross a node.
-- **Around the boxes** when all of these, or a straight line, would cross a node. The
+- **Around the boxes** when all of these, or a straight line, would cross a node, or come within
+  6 px of its side or, side by side, of an earlier arrow. The
   arrow takes a lane between the boxes or outside them, 12 px or more from each, and
   meets either end on any side. Of the ways it compares, Vellum takes the shortest,
   counting bends, other arrows, boundary lines and boundary names along the way as extra
-  length. The page grows when the arrow goes outside. If there is no way, it keeps the
+  length. Crossing an arrow counts for more than a bend. The page grows when the arrow goes outside. If there is no way, it keeps the
   first shape and prints a warning. This holds for the first 50 such arrows in a drawing,
   and not for one with `from=` or `to=`.
 - In a `context` view, an arrow between neighbouring columns leaves the outer
@@ -152,7 +156,7 @@ grow for this together.
   ones bend 14 px further out. The label sits between the outer box and the bends.
 - An arrow crosses the line of a boundary or a group but does not run along it. It takes
   the next shape in this list, or moves until it is 12 px from the line. When neither is
-  possible without crossing a box, it stays where it is.
+  possible without crossing a box, it stays where it is. It moves off the side of a box in the same way.
 - Bends are rounded. An arrow meets a person at the body, the head or the
   shoulder, never in the empty space beside the head.
 - `from=` and `to=` force the sides. Perpendicular sides give an L, opposite
@@ -301,7 +305,7 @@ In these, `s` is a system with a container `c`, and `p` is a person:
 
 | Source | Message |
 |---|---|
-| `group "A" { c }` with a container or a group in it | `only people and systems can go inside a group` |
+| `group "A" { c }` with a container or a group in it | `only people, systems, placement and arrows can go inside a group` |
 | `group "A"` twice | `group "A" is already declared on line 4` |
 | `view` alone on a line | `expected landscape, context, containers or components after 'view'` |
 | `view container s` | `unknown view 'container'; expected landscape, context, containers or components`, did you mean `containers` |
@@ -336,7 +340,7 @@ limit of 50 views),
 `arrows that join 's' itself are not drawn; add view context s` once for each system, at the
 first arrow no view draws, and
 `'s' has no containers` or `'c' has no components` at the scope of a view with
-nothing inside. A group with no members, or in a file with no `landscape` view, gets a
+nothing inside. A group with no members, or one past the limit of 50 views, gets a
 warning too. Every other warning names the arrow it concerns and is reported
 at that relationship, or at the view's line that sets its sides, and ends with
 the view when the file has several, as in `in view containers s`: `arrow a -> c crosses 'b'`
