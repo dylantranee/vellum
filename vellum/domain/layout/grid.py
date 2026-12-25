@@ -62,6 +62,11 @@ class Grid:
                 return id
         return None
 
+    def overlapping(self, rect: Rect) -> Iterator[tuple[str, Rect]]:
+        for i in self._near(self._cells_of(rect)):
+            if overlaps(rect, self._items[i][1]):
+                yield self._items[i]
+
     def hits(self, rect: Rect) -> bool:
         cells = self._cells_of(rect)
         if cells is None:

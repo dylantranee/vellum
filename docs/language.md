@@ -229,8 +229,9 @@ sits 80 px outside its boxes, leave out `gap` between a box inside it and one
 outside, or write one that reaches past the outline. Also, boxes cannot overlap, and two elements cannot each be placed
 against the other.
 
-With nothing placed, Vellum arranges the boxes for you. However, once you place
-one, others may move, so it is best to place every box in that drawing. If the
+Vellum arranges the boxes you don't place: people on the left and the rest in one
+row. Place only the ones you want elsewhere. The others stay in the row and move
+along when a placed box needs the room. If the
 space outside a system is too small for the label of an arrow into or out of it,
 Vellum can widen it, with a warning where you placed the box.
 

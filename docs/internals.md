@@ -73,12 +73,17 @@ declared placement that would close a cycle with the view's own is left out.
   the unplaced ones on one side go level with the boxes across that have none
   beside them, when there are as many. People, or the boxes on the right, that
   are placed only against each other stay centred on the scope together. An
-  unplaced box keeps its column when others are placed. If its spot is taken, it moves down in that column until it is clear,
-  with the unplaced boxes after it below it. A box placed only by its height
+  unplaced box keeps its column when others are placed. If its spot is taken, it
+  moves down in that column until it is clear, with the unplaced boxes after it
+  below it. A box placed only by its height
   (`y: 400`, `align-top`, `align-middle` or `align-bottom`) also keeps its column.
-- In any other view, left to right in one row that keeps the members of a
-  boundary together. Once a box is placed, an unplaced one that nothing is placed
-  against goes below everything placed, inside its own boundary.
+- In a `containers`, `components` or `landscape` view, the unplaced boxes keep that
+  column and row when others are placed. If the spot of one is taken, a person moves
+  down and any other box moves right, together with what is placed against it. The
+  row keeps the members of a boundary together.
+- A box with nothing placed against it goes below everything placed, inside its own
+  boundary, when staying in the row would stretch that boundary over a box outside
+  it. All of them do when the drawing would otherwise have a layout error.
 
 Layout errors:
 

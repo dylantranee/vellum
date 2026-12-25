@@ -49,6 +49,9 @@ class Rect:
     def size(self) -> Size:
         return Size(self.w, self.h)
 
+    def moved(self, dx: float = 0.0, dy: float = 0.0) -> Rect:
+        return Rect(self.x + dx, self.y + dy, self.w, self.h)
+
 
 class Side(Enum):
     TOP = "top"
