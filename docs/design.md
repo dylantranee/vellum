@@ -274,8 +274,8 @@ not chosen: ways to hide only the editor (FV1-FV4, FV6-FV8).
 
 Long lines scroll sideways on desktop, so each statement is one row and the
 structure is easy to scan. They wrapped for a short time and that was harder to
-read. On phones they wrap, 2 columns in from the edge. Not chosen, since arrows
-and `tech` run past the pane too: a second string for the description, `desc` in
+read. On phones they wrap, and the rest continues 2 columns in from where the line
+starts. Not chosen, since arrows and `tech` run past the pane too: a second string for the description, `desc` in
 the braces, text above the element, and separate `desc` statements.
 
 Phone: a top pill with the wordmark, "?" and a More menu (Open; Source (.c4),
