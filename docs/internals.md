@@ -146,7 +146,7 @@ grow for this together.
   arrow takes a lane between the boxes or outside them, 12 px or more from each, and
   meets either end on any side. Of the ways it compares, Vellum takes the shortest,
   counting bends, other arrows, boundary lines and boundary names along the way as extra
-  length. The page grows when the arrow goes outside. If there is no way, it keeps the
+  length. Crossing an arrow counts for more than a bend. The page grows when the arrow goes outside. If there is no way, it keeps the
   first shape and prints a warning. This holds for the first 50 such arrows in a drawing,
   and not for one with `from=` or `to=`.
 - In a `context` view, an arrow between neighbouring columns leaves the outer

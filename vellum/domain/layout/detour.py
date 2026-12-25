@@ -25,7 +25,7 @@ MAX_GOOD_LANES = 3  # likewise, of those with no name or arrow along the way
 MAX_ENDS = 3  # ways from a box to a lane
 # In px of extra length that is as bad.
 BEND = 60.0
-CROSSED_ARROW = 40.0
+CROSSED_ARROW = 100.0
 SHARED_LINE = 800.0
 CROSSED_OUTLINE = 300.0
 COVERED_NAME = 400.0

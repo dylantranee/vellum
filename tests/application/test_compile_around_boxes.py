@@ -111,3 +111,22 @@ def test_it_goes_past_the_name_of_a_container(draw):
         for (x1, y1), (x2, y2) in zip(arrow.points, arrow.points[1:]):
             left, top, right, bottom = name
             assert max(x1, x2) <= left or min(x1, x2) >= right or max(y1, y2) <= top or min(y1, y2) >= bottom
+
+
+def test_it_takes_one_more_bend_rather_than_cross_another_arrow(draw):
+    doc = draw(
+        'person customer "Customer"\n'
+        'group "Shoe company" {\n'
+        '  person agent "Support agent"\n'
+        '  system shop "Online shop"\n'
+        '  system desk "Support desk" below agent\n'
+        "}\n"
+        'customer -> shop "Orders shoes using"\n'
+        'agent -> desk "Answers questions in"\n',
+        "landscape",
+    )
+
+    arrow, agent = edge(doc, "customer", "shop"), doc.node("agent")
+    assert clear(doc, arrow)
+    beside = [y for (x1, y), (x2, _) in zip(arrow.points, arrow.points[1:]) if x1 < agent.x and x2 > agent.right]
+    assert beside and max(beside) < agent.y
