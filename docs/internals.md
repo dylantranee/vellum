@@ -71,8 +71,9 @@ declared placement that would close a cycle with the view's own is left out.
   apart and centred on the same line. When the left and the right hold as many
   boxes and none is placed, the boxes stand level in pairs. Once some are placed,
   the unplaced ones on one side go level with the boxes across that have none
-  beside them, when there are as many. An unplaced box keeps its column when others
-  are placed. If its spot is taken, it moves down in that column until it is clear,
+  beside them, when there are as many. People, or the boxes on the right, that
+  are placed only against each other stay centred on the scope together. An
+  unplaced box keeps its column when others are placed. If its spot is taken, it moves down in that column until it is clear,
   with the unplaced boxes after it below it. A box placed only by its height
   (`y: 400`, `align-top`, `align-middle` or `align-bottom`) also keeps its column.
 - In any other view, left to right in one row that keeps the members of a

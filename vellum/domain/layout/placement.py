@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Collection, Iterator, Sequence
 from dataclasses import replace
 
 from vellum.domain.layout.errors import BoundariesOverlap, BoundaryOverlap, LayoutError, NodeOverlap
@@ -251,6 +251,21 @@ class _Solver:
                     taken.add(id, self.rect(id))
                 laid.update(group)
                 y = self.rect(n.id).bottom + ROOT_GAP
+            if column != 1:
+                self._centre(columns[column], {id for n in stack for id in riders.get(n.id, ())})
+
+    def _centre(self, column: Sequence[LayoutNode], riders: Collection[str]) -> None:
+        """Around y = 0, if nothing in ``column`` or placed against it is held elsewhere."""
+        placed = {n.id for n in column if n.x or n.y}
+        if not placed or placed != set(riders):
+            return
+        rects = [self.rect(n.id) for n in column]
+        if max(r.left for r in rects) >= min(r.right for r in rects):
+            return
+        middles = [r.top + _middle(n) for n, r in zip(column, rects)]
+        off = (min(middles) + max(middles)) / 2
+        for n in column:
+            self._resolved[(n.id, Axis.Y)] -= off
 
     def _free_levels(
         self, column: int, columns: dict[int, list[LayoutNode]], laid: set[str]
