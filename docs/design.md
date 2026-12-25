@@ -543,7 +543,9 @@ C4-PlantUML were read about, not run.
 Groups (25 December 2026): a group makes the landscape, and placement in its braces is for
 that drawing (docs/adr/0002-a-group-makes-the-landscape.md).
 
-Order of drawing (25 December 2026): one box at a time, add it, place it, connect it.
+Order of drawing (25 December 2026): one box at a time, add it, connect it, and place it only
+when it belongs elsewhere than in the row, since `right-of web` beside `web -> api` says the
+same twice.
 Writing all arrows first and the layout after was tried in the docs and dropped, since
 nobody works that way. Arrows may stand in the braces of a system, container or group;
 [Structurizr](https://docs.structurizr.com/dsl/language) allows them in the first two. A

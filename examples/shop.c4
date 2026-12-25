@@ -28,22 +28,15 @@ group "Shoe company" {
 
     container db "Order database" tech="PostgreSQL" shape=database desc="Stores orders and customers." below orders
   }
-  shop below customer gap=300
 
-  system warehouse "Warehouse" desc="Tracks stock and packs orders."
-  warehouse below shop gap=130
-
-  system desk "Support desk" desc="Collects questions and refunds."
+  system warehouse "Warehouse" desc="Tracks stock and packs orders." below shop
 
   person agent "Support agent" desc="Answers questions from customers."
-  agent -> desk "Answers questions in"
-  agent left-of shop gap=230  align-middle shop
-  desk align-center agent  align-middle warehouse
 
-  stripe right-of shop gap=340
-  courier align-center stripe  align-middle warehouse
+  system desk "Support desk" desc="Collects questions and refunds." below agent
+  agent -> desk "Answers questions in"
 }
 
 system stripe "Stripe" desc="Takes card payments."
-system courier "DHL" desc="Delivers parcels."
+system courier "DHL" desc="Delivers parcels." below stripe
 warehouse -> courier "Books parcels with" tech="HTTPS"

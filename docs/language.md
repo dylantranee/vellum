@@ -36,18 +36,18 @@ playground and choose MangaHub.
 
 ## Building it up
 
-Work on one box at a time: add it, place it against one that is already there, then draw
-its arrow. An arrow can stand in the same braces, right below the box, so there is one
-place to look at.
+Work on one box at a time: add it, then draw its arrow. An arrow can stand in the same
+braces, right below the box, so there is one place to look at. Vellum puts the boxes in a
+row, so place only one that belongs elsewhere, against a box that is already there.
 
 ```
 person customer "Customer"
 
 system shop "Shop" {
-  container web "Web app" right-of customer
+  container web "Web app"
   customer -> web "Buys shoes in"
 
-  container api "API" right-of web
+  container api "API"
   web -> api "Calls" tech="HTTPS"
 
   container db "Database" shape=database below api
@@ -95,9 +95,8 @@ group "Shoe company" {
   system shop "Shop"
   customer -> shop "Buys shoes in"
 
-  person agent "Support agent"
+  person agent "Support agent" below shop
   agent -> shop "Looks up orders in"
-  agent below shop
 }
 
 system bank "Bank"
@@ -236,7 +235,6 @@ person buyer "Buyer"
 group "Shoe company" {
   system store "Online store"
   buyer -> store "Orders shoes in"
-  store right-of buyer gap=300
 
   person agent "Support agent"
   agent -> store "Looks up orders in"
