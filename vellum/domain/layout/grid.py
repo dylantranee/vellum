@@ -69,6 +69,18 @@ class Grid:
         near = (i for indices in (*(self._cells.get(c, ()) for c in cells), self._big) for i in indices)
         return any(overlaps(rect, self._items[i][1]) for i in near)
 
+    def hits_other(self, rect: Rect, id: str) -> bool:
+        """Something added under another id."""
+        cells = self._cells_of(rect)
+        if cells is None:
+            return any(other != id and overlaps(rect, r) for other, r in self._items)
+        for indices in (*(self._cells.get(c, ()) for c in cells), self._big):
+            for i in indices:
+                other, r = self._items[i]
+                if overlaps(rect, r) and other != id:
+                    return True
+        return False
+
     def crossed(self, points: Sequence[Point]) -> list[str]:
         return [self._items[i][0] for i in sorted(set(self._crossings(points)))]
 
