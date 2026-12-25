@@ -15,14 +15,14 @@
 .vellum-editor.cm-editor .cm-foldGutter .cm-gutterElement,
 .code-sheet .fold {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   width: 28px;
   color: var(--code-line-number);
 }
 .vellum-editor.cm-editor .cm-foldGutter .cm-gutterElement:has(.cm-fold-marker) { cursor: pointer; }
 .vellum-editor.cm-editor .cm-fold-marker,
-.code-sheet .cm-fold-marker { display: flex; }
+.code-sheet .cm-fold-marker { display: flex; align-items: center; height: 1lh; }
 .vellum-editor.cm-editor .cm-fold-closed svg { transform: rotate(-90deg); }
 .vellum-editor.cm-editor .cm-activeLineGutter { background: none; }
 .vellum-editor.cm-editor .cm-foldGutter .cm-activeLineGutter { background-color: var(--subtle); }
@@ -59,6 +59,13 @@
   background-repeat: no-repeat;
   background-size: calc(var(--guides) * 2ch) 100%;
   background-position: 6px 0;
+}
+
+/* A wrapped line continues 4 columns in from where it starts. */
+.vellum-editor.cm-editor .cm-lineWrapping .cm-line {
+  --hang: calc(var(--guides, 0) * 2ch + 4ch);
+  padding-left: calc(var(--hang) + 6px);
+  text-indent: calc(var(--hang) * -1);
 }
 
 .vellum-editor.cm-editor .cm-matchingBracket { background-color: var(--subtle); border-radius: 2px; }
