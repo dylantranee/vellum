@@ -25,12 +25,8 @@ group "Shoe company" {
       tracking -> store "Finds orders with"
     }
     web -> orders "Places orders with" tech="HTTPS"
-    orders -> stripe "Charges cards with" tech="HTTPS"
-    orders -> warehouse "Sends paid orders to" tech="Kafka"
-    desk -> orders "Looks up orders in" tech="HTTPS"
 
     container db "Order database" tech="PostgreSQL" shape=database desc="Stores orders and customers." below orders
-    orders -> db "Reads and writes" tech="SQL"
   }
 
   system warehouse "Warehouse" desc="Tracks stock and packs orders."
