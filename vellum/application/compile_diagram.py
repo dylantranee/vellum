@@ -23,6 +23,7 @@ from vellum.domain.layout.placement import PlacementSolver, grown_together
 from vellum.domain.layout.problem import Axis, DirectionalConstraint, LayoutProblem, growing_gap
 from vellum.domain.layout.routing import OrthogonalRouter
 from vellum.domain.layout.scene import (
+    Jump,
     Placements,
     Push,
     Route,
@@ -317,7 +318,8 @@ def _fit_arrows(scene: Scene) -> Scene:
     def moved(route: Route) -> Route:
         points = tuple(Point(p.x + dx, p.y + dy) for p in route.points)
         label = route.label and replace(route.label, rect=route.label.rect.moved(dx, dy))
-        return replace(route, points=points, label=label)
+        jumps = tuple(Jump(j.left + dx, j.right + dx, j.y + dy) for j in route.jumps)
+        return replace(route, points=points, label=label, jumps=jumps)
 
     return Scene(
         width=width + dx,

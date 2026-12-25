@@ -7,11 +7,13 @@ from xml.sax.saxutils import escape, quoteattr
 
 from vellum.domain.layout.geometry import Point, Rect
 from vellum.domain.layout.metrics import (
+    BEND_RADIUS,
     BROWSER_TITLE_BAR,
     COMPONENT_BAR_HEIGHT,
     COMPONENT_BAR_STEP,
     COMPONENT_BAR_WIDTH,
     DATABASE_CAP_RY,
+    JUMP_RADIUS,
     LABEL_PADDING,
     NODE_PADDING,
     PERSON_BODY_HEIGHT,
@@ -21,13 +23,12 @@ from vellum.domain.layout.metrics import (
     person_body_top,
     person_text_area,
 )
-from vellum.domain.layout.scene import Route, Scene, SceneBoundary, SceneNode
+from vellum.domain.layout.scene import Jump, Route, Scene, SceneBoundary, SceneNode
 
 FONT_STACK = "Inter, Helvetica, Arial, sans-serif"
 EDGE_COLOR = "#444444"
 LABEL_COLOR = "#444444"
 _ARROWHEAD = 12
-_BEND_RADIUS = 10
 
 _DEFS = (
     "<defs>"
@@ -225,23 +226,63 @@ def _towards(corner: Point, other: Point, distance: float) -> Point:
     )
 
 
-def _path_data(points: Sequence[Point]) -> str:
-    d = f"M {_n(points[0].x)} {_n(points[0].y)}"
-    for before, corner, after in zip(points, points[1:], points[2:]):
-        radius = min(_BEND_RADIUS, _length(before, corner) / 2, _length(corner, after) / 2)
+def _path_data(route: Route) -> str:
+    points = route.points
+    parts = [f"M {_n(points[0].x)} {_n(points[0].y)}"]
+    for n, (before, corner) in enumerate(zip(points, points[1:]), start=2):
+        parts += _breaks(route.jumps, before, corner)
+        if n == len(points):
+            break
+        after = points[n]
+        radius = min(
+            BEND_RADIUS,
+            _length(before, corner) / 2,
+            _length(corner, after) / 2,
+            *(
+                abs(x - corner.x)
+                for part in ((before, corner), (corner, after))
+                for jump in _jumps_on(route.jumps, *part)
+                for x in (jump.left, jump.right)
+            ),
+        )
         start, end = _towards(corner, before, radius), _towards(corner, after, radius)
-        d += f" L {_n(start.x)} {_n(start.y)}"
-        d += f" Q {_n(corner.x)} {_n(corner.y)} {_n(end.x)} {_n(end.y)}"
-    return f"{d} L {_n(points[-1].x)} {_n(points[-1].y)}"
+        parts.append(f"L {_n(start.x)} {_n(start.y)}")
+        parts.append(f"Q {_n(corner.x)} {_n(corner.y)} {_n(end.x)} {_n(end.y)}")
+    return " ".join([*parts, f"L {_n(points[-1].x)} {_n(points[-1].y)}"])
 
 
-def _edge(route: Route) -> str:
-    d = _path_data(route.points)
+def _jumps_on(jumps: Sequence[Jump], p: Point, q: Point) -> list[Jump]:
+    lo, hi = min(p.x, q.x), max(p.x, q.x)
+    return [j for j in jumps if p.y == q.y == j.y and lo <= j.left and j.right <= hi]
+
+
+def _breaks(jumps: Sequence[Jump], p: Point, q: Point) -> list[str]:
+    """Where the line stops for its jumps, which are not dashed."""
+    return [
+        f"L {_n(near)} {_n(p.y)} M {_n(far)} {_n(p.y)}"
+        for jump in _jumps_on(jumps, p, q)
+        for near, far in [(jump.left, jump.right) if p.x < q.x else (jump.right, jump.left)]
+    ]
+
+
+def _edge(key: str, route: Route) -> str:
+    line = f' fill="none" stroke="{EDGE_COLOR}" stroke-width="1.5"'
     return (
         f'<path class="vellum-edge" data-from={quoteattr(route.source)}'
-        f' data-to={quoteattr(route.target)} data-bends="{route.bends}" d="{d}"'
-        f' fill="none" stroke="{EDGE_COLOR}" stroke-width="1.5" stroke-dasharray="6 4"'
-        ' marker-end="url(#vellum-arrow)"/>'
+        f' data-to={quoteattr(route.target)} data-bends="{route.bends}" d="{_path_data(route)}"'
+        f'{line} stroke-dasharray="6 4" marker-end="url(#vellum-arrow)"/>'
+    ) + "".join(
+        f'<path class="vellum-jump" data-edge={quoteattr(key)} d="{_jump_data(jump)}"{line}/>'
+        for jump in route.jumps
+    )
+
+
+def _jump_data(jump: Jump) -> str:
+    r = JUMP_RADIUS
+    top, arc = _n(jump.y - r), f"A {_n(r)} {_n(r)} 0 0 1"
+    return (
+        f"M {_n(jump.left)} {_n(jump.y)} {arc} {_n(jump.left + r)} {top}"
+        f" L {_n(jump.right - r)} {top} {arc} {_n(jump.right)} {_n(jump.y)}"
     )
 
 
@@ -263,7 +304,7 @@ def _label(key: str, route: Route) -> str:
     )
 
 
-def _label_keys(routes: tuple[Route, ...]) -> list[str]:
+def _edge_keys(routes: tuple[Route, ...]) -> list[str]:
     seen: dict[str, int] = {}
     keys = []
     for route in routes:
@@ -277,12 +318,11 @@ class SvgSceneRenderer:
     def render(self, scene: Scene) -> str:
         w, h = _n(scene.width), _n(scene.height)
         body = "".join(_boundary(b) for b in scene.boundaries)
-        body += "".join(_edge(e) for e in scene.edges)
+        keys = _edge_keys(scene.edges)
+        body += "".join(_edge(key, e) for key, e in zip(keys, scene.edges))
         left_ends = _left_ends(scene)
         body += "".join(_node(n, left_ends[n.id]) for n in scene.nodes)
-        body += "".join(
-            _label(key, e) for key, e in zip(_label_keys(scene.edges), scene.edges)
-        )
+        body += "".join(_label(key, e) for key, e in zip(keys, scene.edges))
         return (
             f'<svg xmlns="http://www.w3.org/2000/svg" class="vellum-diagram" width="{w}"'
             f' height="{h}" viewBox="0 0 {w} {h}" font-family={quoteattr(FONT_STACK)}>'

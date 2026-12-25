@@ -22,13 +22,24 @@ class PlacedLabel:
 
 
 @dataclass(frozen=True)
+class Jump:
+    """Where a level part of an arrow hops over one or more upright ones."""
+
+    left: float
+    right: float
+    y: float
+
+
+@dataclass(frozen=True)
 class Route:
-    """The first and last point are on the node borders."""
+    """The first and last point are on the node borders. ``jumps`` come in the order of the
+    points."""
 
     source: str
     target: str
     points: tuple[Point, ...]
     label: PlacedLabel | None = None
+    jumps: tuple[Jump, ...] = ()
 
     @property
     def bends(self) -> int:

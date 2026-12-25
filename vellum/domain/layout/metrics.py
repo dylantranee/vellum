@@ -81,6 +81,10 @@ def body_top(shape: str) -> float:
         return TERMINAL_PROMPT_BAND
     return 0.0
 
+ARROWHEAD = 12.0
+BEND_RADIUS = 10.0  # less on a part too short for it
+JUMP_RADIUS = 6.0
+
 # An edge label's white background extends this far around its text block.
 LABEL_PADDING = 4.0
 

@@ -72,12 +72,24 @@ The label sits at the bottom-left inside the boundary.
       d="M x0 y0 L x1 y1 Q cx cy x2 y2 L x3 y3 ..." stroke-dasharray="..." marker-end="url(#vellum-arrow)"/>
 ```
 
-- `d` uses only absolute `M`, `L` and `Q` commands; the first point is on the
+- `d` uses only absolute `M`, `L` and `Q` commands, with an `M` after the first only where
+  the line stops for a jump (below); the first point is on the
   outline drawn for the source and the last on that of the target.
 - Each bend is a `Q` curve whose control point is the corner it rounds, 10 px
-  from it on both sides, or half of the shorter part when that is under 20 px.
+  from it on both sides, or half of the shorter part when that is under 20 px, or
+  what a jump beside it leaves.
 - `data-bends` = number of `Q` commands in `d`.
 - Every edge is dashed and has `marker-end="url(#vellum-arrow)"`.
+
+Where a level part of an arrow crosses upright parts of others, it hops over them:
+
+```xml
+<path class="vellum-jump" data-edge="SRC->DST"
+      d="M x0 y A 6 6 0 0 1 x1 y-6 L x2 y-6 A 6 6 0 0 1 x3 y"/>
+```
+
+- It comes right after its edge, is not dashed, and fills the break in the edge's line.
+- `data-edge` is the same as that of the edge's label.
 
 ## Edge labels
 

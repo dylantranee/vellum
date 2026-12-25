@@ -159,6 +159,9 @@ grow for this together.
   possible without crossing a box, it stays where it is. It moves off the side of a box in the same way.
 - Bends are rounded. An arrow meets a person at the body, the head or the
   shoulder, never in the empty space beside the head.
+- Where two arrows still cross, the level one hops over the upright one in an arc 12 px wide.
+  Crossings less than 18 px apart share one. There is no arc within 12 px of a bend or 18 px of
+  an arrowhead, and a label keeps off arcs where another spot is clear.
 - `from=` and `to=` force the sides. Perpendicular sides give an L, opposite
   sides a Z, and the same side a U that runs 20 px outside it. When that shape
   would run through either box, the arrow leaves its side, goes around the

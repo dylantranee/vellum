@@ -85,7 +85,8 @@ class Edge:
     @property
     def points(self) -> list[tuple[float, float]]:
         """Between the two ends, the corner of each rounded bend."""
-        commands = re.findall(r"([MLQ])([-\d. ]+)", self.d)
+        unbroken = re.sub(r" L [-\d.]+ [-\d.]+ M [-\d.]+ [-\d.]+", "", self.d)
+        commands = re.findall(r"([MLQ])([-\d. ]+)", unbroken)
         assert "".join(c for c, _ in commands) == "M" + "LQ" * self.bends + "L"
         numbers = [tuple(map(float, n.split())) for _, n in commands]
         return [numbers[0], *(n[:2] for n in numbers[2:-1:2]), numbers[-1]]
@@ -121,6 +122,14 @@ class SvgDoc:
         matches = [b for b in self.boundaries() if b.id == id]
         assert len(matches) == 1, f"expected one vellum-boundary '{id}', found {len(matches)}"
         return matches[0]
+
+    def jumps(self) -> list[tuple[str, tuple[float, float, float]]]:
+        """The key of the arrow, then the left end, the right end and the line's height."""
+        found = []
+        for el in self._groups("vellum-jump"):
+            numbers = [float(n) for n in re.findall(r"-?[\d.]+", el.attrib["d"])]
+            found.append((el.attrib["data-edge"], (numbers[0], numbers[-2], numbers[1])))
+        return found
 
     def edges(self) -> list[Edge]:
         return [Edge(el) for el in self._groups("vellum-edge")]

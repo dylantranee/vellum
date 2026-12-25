@@ -8,7 +8,8 @@ from vellum.domain.layout.errors import named
 from vellum.domain.layout.geometry import Point, Rect, Side
 from vellum.domain.layout.detour import CLEARANCE, Detours
 from vellum.domain.layout.grid import Grid, overlaps
-from vellum.domain.layout.metrics import LABEL_PADDING, head_height, outline_inset
+from vellum.domain.layout.jumps import find_jumps, jump_rect
+from vellum.domain.layout.metrics import ARROWHEAD, LABEL_PADDING, head_height, outline_inset
 from vellum.domain.layout.paths import (
     BORDER_CLEARANCE,
     LANE_GAP,
@@ -34,7 +35,6 @@ MAX_LABEL_WIDTH = 180.0
 MIN_LABEL_WIDTH = 60.0
 LABEL_GAP = 8.0
 U_OFFSET = 20.0
-ARROWHEAD = 12.0
 ARROW_CLEARANCE = ARROWHEAD + 4.0  # a visible stub
 SLIDE_STEP = 10.0  # by which a label moves along its line, off another arrow
 MAX_SLIDES = 12  # each way
@@ -383,6 +383,11 @@ class OrthogonalRouter:
         for i, points in enumerate(paths if len(paths) <= MAX_KEPT_OFF else ()):
             for p, q in zip(points, points[1:]):
                 lines.add(str(i), segment(p, q))
+        jumps = find_jumps(paths)
+        hops = Grid()
+        for i, found in enumerate(jumps):
+            for jump in found:
+                hops.add(str(i), jump_rect(jump))
         routes = []
         warnings: list[RouteWarning] = []
         pushes: list[Push] = []
@@ -394,6 +399,10 @@ class OrthogonalRouter:
             def covers_arrow(label: Rect, own: str = str(i)) -> bool:
                 return lines.hits_other(grown(label, LABEL_PADDING), own)
 
+            def covers_jump(label: Rect, covers_arrow: _CoversArrow = covers_arrow) -> bool:
+                return hops.hits(grown(label, LABEL_PADDING)) or covers_arrow(label)
+
+            avoid = (covers_jump, covers_arrow) if any(jumps) else (covers_arrow,)
             crossed = obstacles.crossed(points)
             if crossed:
                 warnings.append(
@@ -414,7 +423,7 @@ class OrthogonalRouter:
                 clear, pushed = True, False
                 if crossed_areas and not from_person:
                     usual, clear = self._place_label(
-                        edge, points, taken, boundaries, part, between, names, clearance, covers_arrow
+                        edge, points, taken, boundaries, part, between, names, clearance, avoid
                     )
                     inside = any(overlaps(usual.rect, area) for area in crossed_areas)
                     squeezed = _is_squeezed(usual, points, crossed_areas, clearance)
@@ -425,7 +434,7 @@ class OrthogonalRouter:
                     def outside(clearance: float) -> tuple[PlacedLabel | None, bool]:
                         """And whether it has the room it needs."""
                         label = self._label_outside(
-                            edge, points, taken, boundaries, crossed_areas, names, clearance, covers_arrow
+                            edge, points, taken, boundaries, crossed_areas, names, clearance, avoid
                         )
                         return label, (
                             label is not None
@@ -456,7 +465,7 @@ class OrthogonalRouter:
                         warnings.append(RouteWarning(message, i))
                 if label is None:
                     label, clear = self._place_label(
-                        edge, points, taken, boundaries, part, between, names, clearance, covers_arrow
+                        edge, points, taken, boundaries, part, between, names, clearance, avoid
                     )
                     if unwritten and len(points) == 2 and not pushed:
                         alone = self._leaves_a_word_alone(edge, label)
@@ -490,7 +499,7 @@ class OrthogonalRouter:
             start = _drawn_end(a, shapes.get(edge.source, "box"), source_side, points[0])
             end = _drawn_end(b, shapes.get(edge.target, "box"), target_side, points[-1])
             points = (start, *points[1:-1], end)
-            routes.append(Route(edge.source, edge.target, points, label))
+            routes.append(Route(edge.source, edge.target, points, label, jumps[i]))
         return Routes(tuple(routes), tuple(warnings), tuple(pushes))
 
     def _go_around(
@@ -628,7 +637,7 @@ class OrthogonalRouter:
         crossed: Sequence[Rect],
         names: Mapping[str, Rect],
         clearance: float,
-        covers_arrow: _CoversArrow,
+        avoid: Sequence[_CoversArrow],
     ) -> PlacedLabel | None:
         """On the longest part outside every boundary in ``crossed`` that has a clear slot."""
         parts = [
@@ -639,7 +648,7 @@ class OrthogonalRouter:
         ]
         parts.sort(key=lambda s: -_length(*s))
         margins = (LABEL_PADDING + OUTLINE, 0.0)
-        for covered, margin in [(c, m) for c in (covers_arrow, None) for m in margins]:
+        for covered, margin in [(c, m) for c in (*avoid, None) for m in margins]:
             for p, q in parts:
                 cut = q not in points and (p not in points or p == points[0])
                 label = self._clear_slot(
@@ -688,7 +697,7 @@ class OrthogonalRouter:
         between: Sequence[Rect],
         names: Mapping[str, Rect],
         clearance: float,
-        covers_arrow: _CoversArrow,
+        avoid: Sequence[_CoversArrow],
     ) -> tuple[PlacedLabel, bool]:
         """``taken`` holds the nodes and the labels placed before; False means no slot is clear.
         A slot that only covers another arrow or a name still counts as clear, after all the
@@ -715,7 +724,7 @@ class OrthogonalRouter:
             for piece in _pieces(a, b, boundaries)
         ]
         margins = (LABEL_PADDING + OUTLINE, 0.0)
-        passes = [(names.values(), m, c) for c in (covers_arrow, None) for m in margins]
+        passes = [(names.values(), m, c) for c in (*avoid, None) for m in margins]
         if names:
             passes.append(((), 0.0, None))
         for avoided, margin, covered in passes:
