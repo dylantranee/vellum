@@ -85,7 +85,9 @@ declared placement that would close a cycle with the view's own is left out.
 - In a `containers`, `components` or `landscape` view, the unplaced boxes keep that
   column and row when others are placed. If the spot of one is taken, a person moves
   down and any other box moves right, together with what is placed against it. The
-  row keeps the members of a boundary together.
+  row keeps the members of a boundary together, and the container a `components` view
+  looks inside stands where it is declared among the others, or after them if the
+  boxes do not fit that way.
 - A box with nothing placed against it goes below everything placed, inside its own
   boundary, when staying in the row would stretch that boundary over a box outside
   it. All of them do when the drawing would otherwise have a layout error.

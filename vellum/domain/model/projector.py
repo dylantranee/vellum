@@ -79,8 +79,15 @@ class Projector:
         )
 
     def project(self, turn: Callable[[ElementId], int | None]) -> Projection:
+        declared = {e.id: at for at, e in enumerate(self._model.elements)}
+
+        def place(element: Element) -> tuple[int, int]:
+            """A component stands where its container is declared."""
+            of = element.container if isinstance(element, Component) else None
+            return self._rank(element), declared[of or element.id]
+
         elements = [e for e in self._model.elements if e.id in self.shown]
-        elements.sort(key=self._rank)
+        elements.sort(key=place)
         return Projection(
             view=self._view.id,
             boxes=tuple(self._box(e, turn) for e in elements),

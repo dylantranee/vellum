@@ -662,15 +662,16 @@ class PlacementSolver:
             raise
 
     def drawable(self, problem: LayoutProblem) -> LayoutProblem:
-        """``problem`` with its boundaries cleared. If its boxes do not fit, the gaps that are not
-        written are tighter, or the unplaced boxes go below the placed ones."""
+        """``problem`` with its boundaries cleared. If its boxes do not fit, what is inside the
+        innermost boundary comes last in the row, the gaps that are not written are tighter, or
+        the unplaced boxes go below the placed ones."""
         clear = self._clear_boundaries(problem)
-        if not any(n.x or n.y for n in problem.nodes):
+        if not any(n.x or n.y for n in problem.nodes) or self._fits(clear):
             return clear
-        below = replace(problem, beside=None) if problem.grouped else problem
-        if self._fits(clear):
-            return clear
-        for other in dict.fromkeys((_tight(problem), below, _tight(below))):
+        later = _innermost_last(problem) if problem.grouped else problem
+        below = replace(later, beside=None) if problem.grouped else problem
+        others = (later, _tight(problem), _tight(later), below, _tight(below))
+        for other in dict.fromkeys(others):
             candidate = self._clear_boundaries(other)
             if self._fits(candidate):
                 return candidate
@@ -764,6 +765,17 @@ class PlacementSolver:
         nodes = {id: moved(rect) for id, rect in placements.nodes.items()}
         empty = {b.id: moved(placements.boundaries[b.id]) for b in nesting.empty}
         return Placements(nodes=nodes, boundaries=nesting.enclose({**nodes, **empty}))
+
+
+def _innermost_last(problem: LayoutProblem) -> LayoutProblem:
+    nesting = _Nesting(problem.boundaries)
+    people = problem.beside or ()
+    outside = len(problem.boundaries) + 1
+
+    def depth(node: LayoutNode) -> int:
+        return 0 if node.id in people else len(nesting.around(node.id)) or outside
+
+    return replace(problem, nodes=tuple(sorted(problem.nodes, key=depth)))
 
 
 def _tight(problem: LayoutProblem) -> LayoutProblem:
