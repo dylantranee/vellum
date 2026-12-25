@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from vellum.domain.model.entities import Component, Container, Element, Person, SoftwareSystem
 from vellum.domain.model.errors import HiddenInView, NoSuchArrow, NotInView, ViewMistake
 from vellum.domain.model.projection import Projection, ShownArrow, ShownBoundary, ShownBox, ShownGroup
-from vellum.domain.model.values import ArrowSides, ElementId, Name, ViewKind
+from vellum.domain.model.values import ArrowSides, ElementId, Name, Placement, ViewKind
 from vellum.domain.model.view import View
 
 if TYPE_CHECKING:
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 class Projector:
     """``hidden`` are the boxes that would show without the view's ``hide`` lines."""
 
-    def __init__(self, model: C4Model, view: View) -> None:
+    def __init__(self, model: C4Model, view: View, declared: View) -> None:
         self._model = model
         self._view = view
         self._boundaries: Collection[ElementId] = model.boundaries(view.id)
@@ -32,13 +32,15 @@ class Projector:
         found = self._found()
         self.hidden = found & view.hidden
         self.shown = found - view.hidden
+        self.placements = view.with_declared(declared, self.shown)
+        self.joined = {
+            index for index, _, source, target in self._joined if {source, target} <= found
+        }
 
     def _centre(self) -> ElementId | None:
         id = self._view.id
         if id is not None:
             return id.scope if id.kind is ViewKind.CONTEXT else None
-        if any(isinstance(e, Container) for e in self._model.elements):
-            return None
         systems = (e.id for e in self._model.elements if isinstance(e, SoftwareSystem))
         return next(systems, None)
 
@@ -53,7 +55,7 @@ class Projector:
 
     def _found(self) -> set[ElementId]:
         id = self._view.id
-        if id is None or id.scope is None:
+        if id is None or id.scope is None or self._view.whole:
             boxes = {self._stand_in(e.id) for e in self._model.elements}
             return {box for box in boxes if box is not None}
         if id.kind is ViewKind.CONTEXT:
@@ -105,7 +107,7 @@ class Projector:
         return 1 if element.id == self._view.id.scope or _parent(element) is not None else 2
 
     def _box(self, element: Element, turn: Callable[[ElementId], int | None]) -> ShownBox:
-        placement = self._view.placement_of(element.id)
+        placement = self.placements.get(element.id, Placement())
         if self.is_external(element):
             return ShownBox(element, placement, element.color, turn(element.id))
         color = self._model.color_of(element.id)
@@ -141,7 +143,9 @@ class Projector:
                 if frozenset((source, target)) in written or key in lifted:
                     continue
                 lifted.add(key)
-            sides = self._view.sides.get((source, target), ArrowSides(r.from_side, r.to_side))
+            own = (r.source, r.target) == (source, target)
+            declared = ArrowSides(r.from_side, r.to_side) if own else ArrowSides()
+            sides = self._view.sides.get((source, target), declared)
             arrows.append(
                 ShownArrow(
                     index,

@@ -156,22 +156,17 @@ def _ensure_kind(kind: str) -> None:
 
 
 class _Translator:
-    def __init__(self, source: str, has_views: bool) -> None:
+    def __init__(self, source: str) -> None:
         self.source = source
-        self.has_views = has_views
         self.model = C4Model()
-        if has_views:
-            self.model.use_views()
         self.view_spans: dict[ViewId, ViewSpans] = {}
         self.over_view_limit = False
-        self.outside: list[tuple[str, str, object]] = []
         self.spans: dict[ElementId, SourceSpan] = {}
         self.group_spans: dict[Name, SourceSpan] = {}
         self.relationship_spans: list[SourceSpan] = []
         self.errors: list[DiagramError] = []
         self.unknown: list[UnknownReference] = []
         self.references: Counter[str] = Counter()
-        self.joined_frames: set[ElementId] = set()
         self.failed: set[int] = set()
         self.failed_ids: set[str] = set()
         self.themed: dict[ElementKind, int] = {}
@@ -190,15 +185,6 @@ class _Translator:
                 if self.over_view_limit:
                     return False
                 self.over_view_limit = True
-            joins_frame = (
-                isinstance(error, SystemReference)
-                and error.use in ("relate to", "relate from")
-                and not self.has_views
-            )
-            if joins_frame:
-                if error.element_id in self.joined_frames:
-                    return False
-                self.joined_frames.add(error.element_id)
             if locate is not None:
                 token = locate(error) or token
             suggestion = suggestion_line = None
@@ -224,8 +210,6 @@ class _Translator:
                 message = f"{message} on line {self.themed[error.kind]}"
             elif isinstance(error, DuplicateView):
                 message = f"{message} on line {self.view_spans[error.view].scope.line}"
-            elif joins_frame:
-                message = f"'{error.element_id}' has containers, so an arrow that joins it needs a view"
             if (token.line, token.column, message) in self.reported:
                 return False
             self.reported.add((token.line, token.column, message))
@@ -236,10 +220,6 @@ class _Translator:
             if isinstance(error, UnknownElement) and suggestion is None:
                 kinds = either(k.value for k in ElementKind)
                 reported = replace(reported, hint=f"declare it with {kinds}")
-            if joins_frame:
-                id = error.element_id
-                hint = f"add view context {id} for its arrows and view containers {id} for its containers"
-                reported = replace(reported, hint=hint)
             self.errors.append(reported)
             if isinstance(error, UnknownElement):
                 self.unknown.append(UnknownReference(error.element_id.value, reported))
@@ -413,14 +393,6 @@ class _Translator:
     def place(self, decl) -> None:
         placements = _placements(decl)
         token = decl.ID().getSymbol()
-        if self.has_views:
-            for placement in placements:
-                if placement.relation() is not None:
-                    self.references[placement.relation().ID().getText()] += 1
-                self.outside.append(
-                    (f"'{token.text}' is placed outside a view", "move it into a view", placement.start)
-                )
-            return
         if id(decl) in self.failed:
             return
         if isinstance(decl, VellumParser.ComponentDeclContext):
@@ -562,15 +534,6 @@ class _Translator:
             else _end_of(decl, error),
         )
 
-    def outside_views(self) -> list[DiagramNote]:
-        """The first is reported as an error; the others are notes."""
-        if not self.outside:
-            return []
-        first, *others = sorted(self.outside, key=lambda o: (o[2].line, o[2].column))
-        message, hint, token = first
-        self.errors.append(replace(self.error(message, token), hint=hint))
-        return [DiagramNote(m, t.line, t.column + 1, len(t.text)) for m, _, t in others]
-
     def theme(self, decl) -> None:
         kind = decl.themeKind().kind
         if not decl.attribute():
@@ -598,13 +561,6 @@ class _Translator:
     def relate(self, decl) -> None:
         source, target = decl.source, decl.target
         known = [self._known(end) for end in (source, target)]
-        if self.has_views:
-            message = f"the sides of {source.text} -> {target.text} are set outside a view"
-            self.outside.extend(
-                (message, "move them into a view", a.ID().getSymbol())
-                for a in decl.attribute()
-                if a.ID().getText() in VIEW_SIDES
-            )
         description = decl.STRING().getSymbol()
         valid = self.valid_text(description, Description)
         valid = self.valid_attributes(decl) and self.valid_choices(decl) and valid
@@ -616,8 +572,6 @@ class _Translator:
             Description(_unquote(description.text)),
         )
         attrs = _attributes(decl)
-        if self.has_views:
-            attrs = {name: value for name, value in attrs.items() if name not in VIEW_SIDES}
         related = self.run(
             lambda: self.model.relate(
                 *drawn,
@@ -732,7 +686,7 @@ class AntlrModelSourceParser:
             raise SourceError(tuple(one_per_statement(lexer_errors, listener.errors, stream, comments)))
 
         views = [s.viewDecl() for s in tree.statement() if s.viewDecl() is not None]
-        translator = _Translator(source, has_views=bool(views))
+        translator = _Translator(source)
         translator.escapes(stream)
         for statement in tree.statement():
             if statement.themeDecl() is not None:
@@ -747,7 +701,6 @@ class AntlrModelSourceParser:
                 translator.relate(statement.relationshipDecl())
         for view in views:
             translator.view(view)
-        outside = translator.outside_views()
         if translator.errors:
             errors, notes = blame_declarations(
                 translator.errors,
@@ -756,7 +709,7 @@ class AntlrModelSourceParser:
                 translator.references,
                 source,
             )
-            raise SourceError(tuple(errors), (*notes, *outside))
+            raise SourceError(tuple(errors), tuple(notes))
         return ParsedDiagram(
             translator.model,
             translator.spans,

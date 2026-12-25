@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Sequence
 from dataclasses import replace
 
-from vellum.application.dto import DiagramError, DiagramWarning, ParsedDiagram, SourceSpan
+from vellum.application.dto import DiagramError, DiagramWarning, ParsedDiagram, SourceSpan, ViewSpans
 from vellum.application.snippets import snippet
 from vellum.domain.layout.errors import LayoutError
 from vellum.domain.layout.scene import RouteWarning
@@ -20,14 +20,20 @@ def layout_error(error: LayoutError, view: ViewId | None, parsed: ParsedDiagram)
 
 
 def _layout_error(error: LayoutError, view: ViewId | None, parsed: ParsedDiagram) -> DiagramError:
-    if view is not None:
-        spans = parsed.view_spans[view]
+    spans = parsed.view_spans.get(view)
+    if spans is not None and (
+        ElementId(error.at) in spans.placed or not _placed_outside(error.at, parsed)
+    ):
         return _error(str(error), spans.placed.get(ElementId(error.at), spans.scope), parsed)
     for id in (error.at, *error.element_ids):
         span = parsed.spans.get(ElementId(id))
         if span is not None:
             return _error(str(error), span, parsed)
     return DiagramError(str(error), 1, 1)
+
+
+def _placed_outside(id: str, parsed: ParsedDiagram) -> bool:
+    return bool(parsed.model.placement_of(ElementId(id)).axes)
 
 
 def too_many_arrows(
@@ -38,7 +44,7 @@ def too_many_arrows(
         if len(projection.arrows) > left:
             break
         left -= len(projection.arrows)
-    if projection.view is None:
+    if projection.view not in parsed.view_spans:
         span = parsed.relationship_spans[projection.arrows[left].relationship]
     else:
         span = parsed.view_spans[projection.view].scope
@@ -71,21 +77,27 @@ def route_warning(
         message = f"{message} in view {projection.view}"
     if warning.node is not None:
         id = ElementId(warning.node)
-        placed = parsed.spans if projection.view is None else parsed.view_spans[projection.view].placed
+        placed = {**parsed.spans, **_view_spans(projection, parsed).placed}
         if id in placed:
             return _warning(message, placed[id], parsed)
-    if projection.view is not None:
-        span = parsed.view_spans[projection.view].sides.get((arrow.source, arrow.target))
-        if span is not None:
-            return _warning(message, span, parsed)
+    span = _view_spans(projection, parsed).sides.get((arrow.source, arrow.target))
+    if span is not None:
+        return _warning(message, span, parsed)
     if arrow.relationship >= len(parsed.relationship_spans):
         return DiagramWarning(message, 0, 0)
     return _warning(message, parsed.relationship_spans[arrow.relationship], parsed)
 
 
+def _view_spans(projection: Projection, parsed: ParsedDiagram) -> ViewSpans:
+    return parsed.view_spans.get(projection.view, ViewSpans(SourceSpan(0, 0)))
+
+
 def gap_warnings(projection: Projection, parsed: ParsedDiagram) -> Iterator[DiagramWarning]:
     drawn = {frozenset((a.source, a.target)): a for a in reversed(projection.arrows)}
-    for gap in parsed.zero_gaps.get(projection.view, ()):
+    own = _view_spans(projection, parsed).placed
+    outside = [gap for gap in parsed.zero_gaps.get(None, ()) if gap.element not in own]
+    written = parsed.zero_gaps.get(projection.view, ()) if projection.view is not None else ()
+    for gap in (*outside, *written):
         arrow = drawn.get(frozenset((gap.element, gap.target)))
         if arrow is not None:
             message = f"no room for the arrow {arrow.source} -> {arrow.target}"
@@ -111,6 +123,41 @@ def undrawn_component_warnings(parsed: ParsedDiagram) -> Iterator[DiagramWarning
                 f" add view {ViewKind.COMPONENTS.value} {container}"
             )
             yield _warning(message, parsed.spans[container], parsed)
+
+
+def undrawn_container_warnings(parsed: ParsedDiagram) -> Iterator[DiagramWarning]:
+    """For the systems no view looks inside, not even at the components."""
+    model = parsed.model
+    scopes = [view.id.scope for view in model.views if view.id and view.id.kind.draws_boundary]
+    drawn = {id for scope in scopes for id in (scope, *model.ancestors(scope))}
+    for system in dict.fromkeys(c.system for c in model.containers if c.system is not None):
+        if system not in drawn:
+            message = (
+                f"the containers of '{system}' are not drawn;"
+                f" add view {ViewKind.CONTAINERS.value} {system}"
+            )
+            yield _warning(message, parsed.spans[system], parsed)
+
+
+def undrawn_arrow_warnings(parsed: ParsedDiagram) -> Iterator[DiagramWarning]:
+    """One for each system that no view draws the arrows of, at the first. An arrow lost
+    because the containers or components at its end are not drawn has their warning."""
+    model = parsed.model
+    systems = {system.id for system in model.systems}
+    warned: set[ElementId] = set()
+    for index in model.undrawn_arrows():
+        arrow = model.relationships[index]
+        joined = [end for end in (arrow.source, arrow.target) if end in systems]
+        if not joined or warned & set(joined):
+            continue
+        inside = {c.system for c in model.containers}
+        system = next((id for id in joined if id in inside), joined[0])
+        warned.add(system)
+        message = (
+            f"arrows that join '{system}' itself are not drawn;"
+            f" add view {ViewKind.CONTEXT.value} {system}"
+        )
+        yield _warning(message, parsed.relationship_spans[index], parsed)
 
 
 def group_warnings(parsed: ParsedDiagram) -> Iterator[DiagramWarning]:

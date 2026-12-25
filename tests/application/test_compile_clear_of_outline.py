@@ -26,7 +26,7 @@ def draw(compile_diagram):
     def draw(source):
         result = compile_diagram.execute(source)
         assert result.errors == ()
-        return parse_svg(result.svg)
+        return parse_svg(result.drawings[-1].svg)
 
     return draw
 
@@ -74,18 +74,10 @@ def test_a_box_inside_two_outlines_moves_away_from_the_one_outside(draw):
     assert doc.boundary("s").x - doc.node("u").right >= 79.9
 
 
-def test_two_systems_placed_through_their_containers_keep_apart(draw):
-    doc = draw(
-        'system s1 "S1" {\n  container a "A"\n}\n'
-        'system s2 "S2" {\n  container b "B" right-of a\n}\n'
-    )
-
-    assert doc.boundary("s2").x - doc.boundary("s1").right == pytest.approx(80)
-
-
 def test_a_box_already_clear_of_the_outline_does_not_move(draw):
     doc = draw(
-        'system s "Shop" {\n  container web "Web"\n}\nsystem desk "Desk" right-of web\n'
+        'system s "Shop" {\n  container web "Web"\n  container db "Database" below web\n}\n'
+        'system desk "Desk" right-of web\ndesk -> db "looks up"\n'
     )
 
     assert doc.node("desk").x - doc.node("web").right == pytest.approx(150)

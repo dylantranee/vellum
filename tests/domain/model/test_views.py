@@ -9,7 +9,6 @@ from vellum.domain.model.errors import (
     DuplicateView,
     HiddenScope,
     MissingSides,
-    OutsideView,
     PlacementCycle,
     SelfPlacement,
     SelfRelationship,
@@ -71,7 +70,7 @@ def drawn(model) -> C4Model:
     return model
 
 
-def test_views_are_listed_in_order_and_replace_the_implicit_one(drawn):
+def test_views_are_listed_in_order_and_replace_the_made_ones(drawn):
     assert [view.id for view in drawn.views] == [LANDSCAPE, CONTEXT, CONTAINERS, COMPONENTS]
 
 
@@ -255,39 +254,6 @@ def test_with_views_an_arrow_may_start_or_end_at_a_system(drawn):
 def test_with_views_no_arrow_joins_an_element_and_one_that_contains_it(drawn, ends):
     with pytest.raises(ContainedRelationship):
         drawn.relate(eid(ends[0]), eid(ends[1]), Description("Uses"))
-
-
-def test_with_views_placement_and_sides_go_inside_them(drawn):
-    with pytest.raises(OutsideView):
-        drawn.place(eid("tui"), right_of("reader"))
-    with pytest.raises(OutsideView):
-        drawn.relate(eid("reader"), eid("tui"), Description("Uses"), to_side=Side.LEFT)
-
-
-def test_a_model_already_placed_takes_no_views(model):
-    model.place(eid("tui"), right_of("reader"))
-
-    with pytest.raises(OutsideView) as caught:
-        model.use_views()
-
-    assert caught.value.element_ids == (eid("tui"),)
-
-
-def test_a_model_with_a_sided_arrow_takes_no_views(model):
-    model.relate(eid("reader"), eid("tui"), Description("Uses"), to_side=Side.LEFT)
-
-    with pytest.raises(OutsideView) as caught:
-        model.use_views()
-
-    assert caught.value.element_ids == (eid("reader"), eid("tui"))
-
-
-def test_a_model_that_uses_views_follows_their_rules_before_the_first_is_added(model):
-    model.use_views()
-
-    model.relate(eid("reader"), eid("mangahub"), Description("Uses"))
-
-    assert model.views == ()
 
 
 def test_a_view_that_was_not_added_is_unknown(model):

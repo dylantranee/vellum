@@ -118,8 +118,11 @@ def test_components_are_counted_in_the_summary(compile_diagram):
     assert (summary.components, summary.relationships) == (2, 3)
 
 
-def test_a_file_with_components_and_no_view_draws_its_container_diagram(compile_diagram):
-    doc = _drawing(compile_diagram, MODEL.replace('orders -> bank "Pays with"\n', ""), "diagram")
+def test_a_file_with_components_and_no_view_draws_every_level(compile_diagram):
+    result = compile_diagram.execute(MODEL.replace('orders -> bank "Pays with"\n', ""))
 
-    assert sorted(n.id for n in doc.nodes()) == ["api", "bank", "buyer", "web"]
+    assert [d.key for d in result.drawings] == ["context-shop", "containers-shop", "components-api"]
+    doc = parse_svg(result.drawing("containers-shop").svg)
+
+    assert sorted(n.id for n in doc.nodes()) == ["api", "buyer", "web"]
     assert set(doc.labels()) == {"buyer->web", "web->api"}

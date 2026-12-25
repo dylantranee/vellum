@@ -502,6 +502,18 @@ fails; ANTLR's DefaultErrorStrategy resynchronises on the follow set, which
 lands mid-statement and cascades, so Vellum's parser skips to the next line
 that starts a statement instead.
 
+Files with no view (checked and picked 25 December 2026): people draw from the top
+down, and the first container used to turn their arrows to the system into errors and
+freeze the drawing. Picked: always make the views, as Structurizr does with a landscape,
+a context and a containers view for each system
+([defaults](https://docs.structurizr.com/dsl/defaults)). LikeC4 makes a
+[landscape](https://likec4.dev/dsl/views/). D2 and Mermaid flowcharts keep one drawing
+and join the arrow to the outer box. No tool that could be checked rejects the arrow.
+Not picked: making views only when an arrow joins a system with containers (the tabs
+would vanish when that arrow moves to a container), a button that writes the views into
+the file, and arrows that end on the outline. IcePanel, Ilograph, Eraser and
+C4-PlantUML were read about, not run.
+
 Phone tables (6 sites checked at 390 px): Figma puts the row name above the
 columns; Linear, Supabase and Warp show one column at a time; Stripe uses
 cards; Raycast scrolls sideways.

@@ -134,10 +134,10 @@ test("after from= and to= in a view the sides are offered without asking", () =>
   assert.deepEqual(inView("  reader -> tui from=right to=l|", false), ["left"]);
 });
 
-test("in a file with a view, placement and sides are not offered outside it", () => {
-  const view = "\nview landscape\n";
-  assert.deepEqual(words(`container web "Web" |${view}`), ["desc", "tech", "shape", "color"]);
-  assert.deepEqual(words(`reader -> tui "Uses" |${view}`), ["tech"]);
+test("a view changes nothing in what is offered outside it", () => {
+  for (const line of [`container web "Web" |`, `reader -> tui "Uses" |`]) {
+    assert.deepEqual(words(`${line}\nview landscape\n`), words(`${line}\n`));
+  }
 });
 
 test("a view kind is not taken for an element of the same name", () => {

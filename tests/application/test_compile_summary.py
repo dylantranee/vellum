@@ -12,7 +12,7 @@ def test_compile_result_summarises_people_systems_containers_and_relationships(
 ):
     result = compile_diagram.execute(SOURCE)
 
-    assert result.summary == DiagramSummary(
+    assert result.drawing("containers-mangahub").summary == DiagramSummary(
         people=2, systems=1, containers=7, relationships=8
     )
 

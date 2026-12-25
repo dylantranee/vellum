@@ -1,7 +1,6 @@
 import pytest
 
 from vellum.domain.model.c4model import C4Model
-from vellum.domain.model.errors import SystemReference
 from vellum.domain.model.values import (
     Description,
     Direction,
@@ -16,6 +15,10 @@ from vellum.domain.model.values import (
 READER, SHOP, WEB, PAY = (ElementId(id) for id in ("reader", "shop", "web", "pay"))
 
 
+CONTEXT = ViewId(ViewKind.CONTEXT, SHOP)
+CONTAINERS = ViewId(ViewKind.CONTAINERS, SHOP)
+
+
 @pytest.fixture
 def model() -> C4Model:
     model = C4Model()
@@ -26,43 +29,27 @@ def model() -> C4Model:
     return model
 
 
-def test_the_implicit_view_draws_only_a_system_with_a_container_as_a_boundary(model):
-    projection = model.project()
+def test_a_system_with_containers_is_a_box_in_the_context_and_a_frame_in_its_own_view(model):
+    assert [b.element.id for b in model.project(CONTEXT).boxes] == [READER, SHOP, PAY]
+    assert model.project(CONTEXT).boundaries == ()
+    assert [b.element.id for b in model.project(CONTAINERS).boundaries] == [SHOP]
 
-    assert [box.element.id for box in projection.boxes] == [READER, WEB, PAY]
-    assert [b.element.id for b in projection.boundaries] == [SHOP]
 
-
-def test_an_arrow_joins_a_system_box_but_not_a_frame(model):
+def test_an_arrow_joins_a_system_with_containers_and_one_without(model):
     model.relate(READER, PAY, Description("Pays"))
+    model.relate(READER, SHOP, Description("Uses"))
 
-    [arrow] = model.project().arrows
-    assert (arrow.source, arrow.target) == (READER, PAY)
-    with pytest.raises(SystemReference):
-        model.relate(READER, SHOP, Description("Uses"))
+    arrows = model.project(CONTEXT).arrows
+    assert [(a.source, a.target) for a in arrows] == [(READER, PAY), (READER, SHOP)]
+    assert model.project(CONTAINERS).arrows == ()
 
 
-def test_a_system_box_is_placed_and_placed_against(model):
+def test_a_system_with_containers_is_placed_and_placed_against(model):
     beside_reader = Directional(Direction.RIGHT_OF, READER, Length(150))
-    model.place(PAY, beside_reader)
+    model.place(SHOP, beside_reader)
+    model.place(PAY, Directional(Direction.BELOW, SHOP, Length(150)))
 
-    assert model.placement_of(PAY).x == beside_reader
-    with pytest.raises(SystemReference):
-        model.place(SHOP, Directional(Direction.BELOW, READER, Length(150)))
-
-
-def test_a_frame_is_still_a_box_in_a_context_view(model):
-    model.add_view("context", SHOP)
-
-    projection = model.project(ViewId(ViewKind.CONTEXT, SHOP))
-    assert [box.element.id for box in projection.boxes] == [SHOP]
-    assert projection.boundaries == ()
-
-
-def test_beside_a_frame_every_system_box_is_external(model):
-    [_, _, pay] = model.project().boxes
-
-    assert (model.project().centre, pay.external) == (None, 0)
+    assert model.placement_of(SHOP).x == beside_reader
 
 
 def test_with_no_containers_the_first_system_is_the_centre():

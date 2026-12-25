@@ -40,7 +40,7 @@ def test_inline_color_overrides_the_theme(compile_diagram):
 def test_system_theme_colors_the_boundary(compile_diagram):
     result = compile_diagram.execute(
         "theme system color=#123456\n"
-        'system s "S" { container a "A" }\n'
+        'system s "S" { container a "A" }\nview containers s\n'
     )
 
     assert result.errors == ()

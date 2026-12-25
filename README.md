@@ -180,8 +180,9 @@ view containers mangahub {
 }
 ```
 
-A file with one drawing needs no view: placement then goes on the declarations, as
-in [`examples/hero.c4`](examples/hero.c4).
+A file needs no view: Vellum then draws a context, the containers of each system and
+the components of each container that has any. Placement can also go on the
+declarations, as in [`examples/hero.c4`](examples/hero.c4).
 
 The full language is described in [`docs/language.md`](docs/language.md), and
 the grammar is [`vellum/adapters/antlr/Vellum.g4`](vellum/adapters/antlr/Vellum.g4).

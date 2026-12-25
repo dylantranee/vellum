@@ -177,8 +177,7 @@ function morePlacement(statement: readonly Token[], v: Vocabulary): string[] {
   return [...placementWords(v), ...(afterDirection ? [v.placement.gap] : [])];
 }
 
-/** `inViews`: the file has a view, so placement and arrow sides are written there. */
-function propertyWords(statement: readonly Token[], kind: string, v: Vocabulary, inViews: boolean): string[] | null {
+function propertyWords(statement: readonly Token[], kind: string, v: Vocabulary): string[] | null {
   const last = statement.at(-1)!;
   if (!headDone(statement, kind, v)) {
     // `theme |`: the kinds a theme can style.
@@ -188,9 +187,8 @@ function propertyWords(statement: readonly Token[], kind: string, v: Vocabulary,
   }
   if (isLiteral(last, [v.placement.gap])) return null;
   const used = usedAttributes(statement);
-  const elsewhere = inViews && !v.statements.includes(kind) ? v.views.sides.map((a) => a.name) : [];
-  const attributes = (v.attributes[kind] ?? []).map((a) => a.name).filter((n) => !used.has(n) && !elsewhere.includes(n));
-  if (inViews || !v.placement.statements.includes(kind)) return attributes;
+  const attributes = (v.attributes[kind] ?? []).map((a) => a.name).filter((n) => !used.has(n));
+  if (!v.placement.statements.includes(kind)) return attributes;
   return [...attributes, ...morePlacement(statement, v)];
 }
 
@@ -264,7 +262,7 @@ export function completeAt(
   }
   if (last?.kind === "literal" && last.text === v.relationship_arrow) return offer(sortedIds(tokens, v));
   if (last?.kind === "axis") return offer(placementWords(v));
-  return offer(propertyWords(statement, kind, v, tokens.some((t) => isLiteral(t, [v.views.keyword]))));
+  return offer(propertyWords(statement, kind, v));
 }
 
 export function declarationAt(text: string, tokens: readonly Token[], pos: number, v: Vocabulary): Declaration | null {

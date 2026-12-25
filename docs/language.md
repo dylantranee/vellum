@@ -5,7 +5,7 @@ the playground, the drawing appears beside it, and Download then saves it as SVG
 or PNG.
 
 If you prefer the command line, `vellum check shop.c4` looks for errors and
-`vellum build shop.c4 -o shop.svg` draws the file.
+`vellum build shop.c4 -o drawings` writes its drawings to a directory.
 
 ## First diagram
 
@@ -22,6 +22,9 @@ customer -> web "Buys shoes in"
 web -> api "Calls" tech="HTTPS"
 api -> db "Reads and writes" tech="SQL"
 ```
+
+This gives two drawings: Context, with the shop as one box, and Containers, with what
+is inside it.
 
 A system is a whole product, while a container is a part of it that runs on its
 own, such as an app or a database. A component, in turn, is a part inside a
@@ -62,7 +65,7 @@ something that contains it. If two arrows go the same way between the same
 elements, give them different descriptions.
 
 Statements can come in any order, except that the first system matters in a file with
-[no view and no containers](#views), and comments start with `//`. Line breaks do not
+[no view](#views), and comments start with `//`. Line breaks do not
 matter either, except that `theme person` and `view context shop` each go on one
 line.
 
@@ -95,29 +98,17 @@ either, people are green and everything else is blue.
 
 Use views to draw the same system at several levels of detail.
 
-Without a view, the file is one drawing of everything in it. A system that has
-containers is drawn there as an outline around them, and one without containers is a
-box. When the file has no containers at all, the drawing looks like a `context` view
-of the first system you declare.
+You can start without them. Write the people and systems first, and they are drawn as
+the context of the first system. Once a system has containers, Vellum adds a containers
+drawing for it, and once a container has components, a components drawing for that. The
+context is then about the first system that has containers, and it shows everything else
+around that one, joined to it or not.
 
-```
-person customer "Customer"
-system shop "Shop" {
-  container web "Web app" right-of customer gap=230
-}
-system bank "Bank" right-of web gap=230
+Write views yourself to choose which drawings there are and what each one shows. As soon
+as a file has one `view`, only the views in it are drawn. A warning names what they
+leave out, such as the containers of a system that no view looks inside.
 
-customer -> web "Buys shoes in"
-web -> bank "Charges cards with"
-```
-
-Place each box on the line that declares it, as above. Arrows can join a system
-drawn as a box, but not one drawn as an outline. Draw those to its containers, or
-add a view.
-
-With views, each view is a drawing of its own, so placement, `from` and `to` go
-inside the view instead. Arrows can then join any system, with or without containers.
-For example, add these to the first diagram to get two drawings:
+For example, add these to the first diagram:
 
 ```
 view context shop
@@ -127,6 +118,17 @@ view containers shop {
   api right-of web gap=150
   db below api gap=120
   api -> db from=bottom to=top
+}
+```
+
+You can also place an element on the line that declares it, and write `from` and `to` on
+the arrow itself. They then hold in every view that draws both ends. Where a view places
+an element itself, that replaces what its declaration says.
+
+```
+person customer "Customer"
+system shop "Shop" right-of customer {
+  container web "Web app" right-of customer gap=230
 }
 ```
 
@@ -143,8 +145,7 @@ Customer to Shop, because Shop is the box that holds `web`. If you also write
 `customer -> shop "Shops at"`, that arrow is drawn there instead.
 
 Every system other than the one in view gets its own color, so that you can tell them
-apart. Without a view, that is every system drawn as a box, except the first one in a
-file with no containers.
+apart.
 
 | Line in a view | Meaning |
 |---|---|
@@ -206,8 +207,8 @@ space between the two boxes, in px, up to 10000. If you leave it out, the gap is
 the two needs it. It also grows when only one of the two is inside a system's outline, so
 that the other lands outside it. To place an element on both axes at once, write two placements, as in `db right-of web gap=190 below web gap=80`.
 
-Place boxes against other boxes rather than against a system drawn as an outline,
-so write `web right-of customer`, not `shop right-of customer`. Since the outline
+In the containers view of `shop`, the shop is an outline, so place `web right-of customer`
+there, not `shop right-of customer`. Since the outline
 sits 80 px outside its boxes, leave out `gap` between a box inside it and one
 outside, or write one that reaches past the outline. Also, boxes cannot overlap, and two elements cannot each be placed
 against the other.

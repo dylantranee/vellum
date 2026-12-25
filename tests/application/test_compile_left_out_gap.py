@@ -18,7 +18,7 @@ def draw(source):
         AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()
     ).execute(source)
     assert result.errors == ()
-    return parse_svg(result.svg), result.warnings
+    return parse_svg(result.drawings[-1].svg), result.warnings
 
 
 def context(lines, model=MODEL):

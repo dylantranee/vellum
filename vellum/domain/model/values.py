@@ -219,5 +219,9 @@ class Placement:
     y: AxisPlacement | None = None
 
     @property
+    def axes(self) -> tuple[AxisPlacement, ...]:
+        return tuple(p for p in (self.x, self.y) if p is not None)
+
+    @property
     def targets(self) -> tuple[ElementId, ...]:
         return tuple(p.target for p in (self.x, self.y) if isinstance(p, Directional | Aligned))

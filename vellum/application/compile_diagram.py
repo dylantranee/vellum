@@ -96,7 +96,9 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
     views: list[LaidOutView] = []
     warnings = [
         *parsed.warnings,
+        *locate.undrawn_container_warnings(parsed),
         *locate.undrawn_component_warnings(parsed),
+        *locate.undrawn_arrow_warnings(parsed),
         *locate.group_warnings(parsed),
     ]
     errors: list[DiagramError] = []
@@ -129,7 +131,10 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
             )
         )
     if errors:
+        # What is placed outside the views may go wrong the same way in several.
+        errors = list(dict.fromkeys(errors))
         return LayoutOutcome(errors=tuple(sorted(errors, key=lambda e: (e.line, e.col))))
+    warnings = list(dict.fromkeys(warnings))
     return LayoutOutcome(tuple(views), tuple(sorted(warnings, key=lambda w: (w.line, w.col))))
 
 

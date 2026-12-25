@@ -33,9 +33,10 @@ def test_mangahub_compiles_to_svg_with_a_summary(client):
     body = response.json()
     assert set(body) == {"drawings", "warnings"}
     assert body["warnings"] == []
-    [drawing] = body["drawings"]
+    context, drawing = body["drawings"]
+    assert (context["key"], context["label"]) == ("context-mangahub", "Context")
     assert set(drawing) == {"key", "label", "svg", "summary"}
-    assert (drawing["key"], drawing["label"]) == ("diagram", "")
+    assert (drawing["key"], drawing["label"]) == ("containers-mangahub", "Containers")
     assert "<svg" in drawing["svg"]
     assert drawing["summary"] == {
         "people": 2, "systems": 1, "containers": 7, "relationships": 8, "components": 0

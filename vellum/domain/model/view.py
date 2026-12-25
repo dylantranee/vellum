@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import replace
 from types import MappingProxyType
 
@@ -26,10 +26,12 @@ from vellum.domain.model.values import (
 
 
 class View:
-    """``id`` is None for the implicit view."""
+    """``id`` is None for the only drawing of a model with nothing to look inside. ``whole``
+    shows what the scope is not joined to as well."""
 
-    def __init__(self, id: ViewId | None) -> None:
+    def __init__(self, id: ViewId | None, whole: bool = False) -> None:
         self._id = id
+        self.whole = whole
         self._placements: dict[ElementId, Placement] = {}
         self._placed_against: dict[ElementId, list[ElementId]] = {}
         self._hidden: set[ElementId] = set()
@@ -54,6 +56,26 @@ class View:
 
     def placement_of(self, id: ElementId) -> Placement:
         return self._placements.get(id, Placement())
+
+    def with_declared(self, declared: View, shown: Collection[ElementId]) -> dict[ElementId, Placement]:
+        """Its own placements, and for each other shown element the declared one, less what
+        is against a box that is not shown or would close a cycle."""
+        merged = View(self._id)
+        for id, placement in self._placements.items():
+            for axis_placement in placement.axes:
+                merged._place(id, axis_placement)
+        for id, placement in declared.placements.items():
+            if id in self._placements or id not in shown:
+                continue
+            for axis_placement in placement.axes:
+                target = target_of(axis_placement)
+                if target is not None and target not in shown:
+                    continue
+                try:
+                    merged._place(id, axis_placement)
+                except PlacementCycle:
+                    continue
+        return merged._placements
 
     def _place(self, element: ElementId, placement: AxisPlacement) -> None:
         target = target_of(placement)

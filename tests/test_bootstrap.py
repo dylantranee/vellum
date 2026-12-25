@@ -13,7 +13,7 @@ NO_VIEWS = Path(__file__).parent / "fixtures" / "mangahub-no-views.c4"
 def test_vd_build_writes_the_mangahub_svg(tmp_path):
     output = tmp_path / "mangahub.svg"
 
-    status = main(["build", str(NO_VIEWS), "-o", str(output)])
+    status = main(["build", str(NO_VIEWS), "--view", "containers-mangahub", "-o", str(output)])
 
     assert status == 0
     doc = parse_svg(output.read_text(encoding="utf-8"))

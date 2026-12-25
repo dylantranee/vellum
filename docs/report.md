@@ -30,7 +30,7 @@ with the views.
   reader of the source and a reader of the model code use the same words.
 - **One statement per element.** Everything about an element (name, technology,
   shape, description) is in its declaration, once, however many views show it.
-  Its position belongs to a view, or to the declaration in a file with no view.
+  Its position is there too, unless a view gives its own.
   Relationships are separate statements.
 - **Newlines don't matter.** Long declarations can wrap freely, as they do in the
   MangaHub example.
@@ -211,7 +211,7 @@ than by convention:
   geometry is enforced here.
 - **Entities:** `Person`, `SoftwareSystem`, `Container`, `Component`,
   `Relationship`, and `View`, identified by its kind and scope and changed only
-  through the root. A file with no view has one implicit view.
+  through the root. A file with no view gets the views its contents call for.
 - **Value objects:** `ElementId`, `Name`, `Description`, `Technology`, `Color`,
   `Length`, `Theme`, `Placement` (per axis, one of `Directional`, `Aligned` or
   `Absolute`), `Side`, `ContainerShape`, `ViewKind`, `ArrowSides`, and
@@ -498,11 +498,10 @@ or were decisions for the student.
 - **Four kinds of view.** Context, landscape, container and component diagrams
   exist. There are no deployment, dynamic or code diagrams, no nested systems,
   and no titles, notes or legends in a drawing.
-- **Views are all or nothing.** Once a file has a view, placement and sides go
-  inside views only. A file with no view keeps the rules of a single container
-  diagram, where a system with containers is only a boundary and cannot be an
-  arrow's end. One without containers is a box. A file with no containers
-  at all is drawn as the context of its first system.
+- **Views are all or nothing.** A file with no view gets a context, containers and
+  components views as needed. Once it has one written view, only written views are drawn,
+  with warnings for what they leave out. The containers of two systems are never drawn
+  in one picture.
 - **Size is limited.** A file has at most 50 views and draws at most 5,000 arrows
   over all of them, about 240 times the MangaHub example. Routing time grows with
   the arrows drawn, and a compile that has started cannot be stopped.

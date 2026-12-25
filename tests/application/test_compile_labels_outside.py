@@ -19,7 +19,7 @@ def draw(source):
         AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()
     ).execute(source)
     assert result.errors == ()
-    return parse_svg(result.svg), result.warnings
+    return parse_svg(result.drawings[-1].svg), result.warnings
 
 
 def boxes(c="", pay=""):
@@ -58,17 +58,6 @@ def test_a_written_gap_without_the_room_grows_with_a_warning():
     assert_clear(doc, "c->pay", "s")
     [warning] = warnings
     assert warning.message.startswith("gap=150 is too small for the label of c -> pay; drawn as gap=")
-
-
-@pytest.mark.parametrize("arrow", ["a -> b", "b -> a"])
-def test_between_two_frames_it_stands_outside_both(arrow):
-    doc, warnings = draw(
-        'system s "Shop" { container a "A" }\nsystem t "Bank" { container b "B" }\n'
-        f'{arrow} "charges the cards of"\n'
-    )
-
-    assert_clear(doc, arrow.replace(" ", ""), "s", "t")
-    assert warnings == ()
 
 
 def test_in_a_containers_view():

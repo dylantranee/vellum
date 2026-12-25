@@ -169,11 +169,6 @@ class NoSuchArrow(ModelError):
 type ViewMistake = NotInView | HiddenInView | NoSuchArrow
 
 
-class OutsideView(ModelError):
-    def __init__(self, what: str, element_ids: tuple[ElementId, ...]) -> None:
-        super().__init__(f"{what} go inside a view", element_ids)
-
-
 class UnknownViewKind(ModelError):
     def __init__(self, kind: str) -> None:
         super().__init__(

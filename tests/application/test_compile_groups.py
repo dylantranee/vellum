@@ -51,7 +51,7 @@ def test_other_views_draw_no_group(compile_diagram):
 def test_the_label_of_a_persons_arrow_stays_outside_the_group(compile_diagram):
     result = compile_diagram.execute(BANK + "view landscape { atm right-of buyer gap=500 clerk below atm }\n")
 
-    assert (result.errors, result.warnings) == ((), ())
+    assert result.errors == ()
     doc = parse_svg(result.svg)
     x, _, w, _ = label_rect(doc.labels()["buyer->atm"])
     assert x + w <= doc.boundary("Big Bank").x

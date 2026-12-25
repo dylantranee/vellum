@@ -8,6 +8,8 @@ SOURCE = (
     '  container tui "TUI client" tech="Go, tview" right-of reader gap=140\n'
     '  container backend "Backend" right-of tui gap=190\n'
     '}\n'
+    'reader -> tui "Uses"\n'
+    'view containers mangahub\n'
 )
 
 

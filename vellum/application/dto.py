@@ -72,8 +72,8 @@ class ZeroGap:
 
 @dataclass(frozen=True)
 class ParsedDiagram:
-    """``relationship_spans`` follows ``model.relationships``. ``zero_gaps`` has None for the
-    implicit view."""
+    """``relationship_spans`` follows ``model.relationships``. ``zero_gaps`` has None for those
+    outside the views, and ``view_spans`` only the written views."""
 
     model: C4Model
     spans: dict[ElementId, SourceSpan] = field(default_factory=dict)
@@ -113,7 +113,7 @@ class DiagramSummary:
 
 @dataclass(frozen=True)
 class Drawing:
-    """For the implicit view ``key`` is "diagram" and ``label`` is empty."""
+    """The only drawing of a file with no view has the ``key`` "diagram" and no ``label``."""
 
     key: str
     label: str

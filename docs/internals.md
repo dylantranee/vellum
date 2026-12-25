@@ -12,7 +12,8 @@ white fill, with its stroke and text in its color. Relationships are dark grey
 white background.
 
 A system drawn as a box is external, except the scope of a `context` view, every
-system in a `landscape`, and the first system of a file with no view and no containers. External means outside the scope, not owned by someone else,
+system in a `landscape`, and the first system of a file that has a single drawing and
+no view. External means outside the scope, not owned by someone else,
 so a system in the scope's group is external too. The drawing does not say so, but
 each system external in some view has its own color, the same in all of them, in the order they are declared: orange `#b35900`, red
 `#b8152f`, purple `#7a3e9d`, teal `#0b7285`, magenta `#b0247a`, brown `#7a5230`,
@@ -32,24 +33,35 @@ A name is replaced by its hex value when the file is read, and `gray` is read as
 ## Boundaries
 
 A boundary is not placed: it is the bounding box of its members plus 80 px of
-padding, and a boundary inside another adds its own 80 px. In a file with no view, a
-system with a container is a boundary, and one without is a box. A boundary
-with nothing inside, as in `view containers s` for a system with no containers, is an empty boundary just big enough for its label, 20 px
+padding, and a boundary inside another adds its own 80 px. A boundary with nothing inside, as in `view containers s` for a system with no containers, is an empty boundary just big enough for its label, 20 px
 around it, laid out after the unconstrained elements in their row.
+
+## Files with no view
+
+A file with no `view` gets the views it would need, in this order: a context, a
+`containers` view for each system with containers, and a `components` view for each
+container with components, up to the 50 a file may have. Their keys are those of the
+written ones, so the open tab stays open when the author writes the view out.
+
+- The context is about the first system that has containers. Unlike a written one, it
+  shows every person and system and the containers outside a system, joined to its scope
+  or not, so nothing typed goes missing. With no system it is a landscape.
+- When no system has containers and no container has components, there is one drawing,
+  with the key `diagram` and no tabs. It is laid out like a context of the first system.
+
+Placement on a declaration, and `from` and `to` on an arrow, hold in every view that draws
+both ends. A view's own placement of an element replaces both axes of the declared one. A
+declared placement that would close a cycle with the view's own is left out.
 
 ## Boxes with no placement
 
-- A file with no view and no containers is laid out like a `context` view of its first
-  system, with what that system is not joined to in the outer columns. The next rules
-  for a file with no view are for one that has containers, or no system.
-- In a file with no view, or in a `containers` or `components` view, when nothing
+- In a `containers` or `components` view, when nothing
   is placed: people in a column on the left, 80 px apart, and everything else left
   to right in one row, lined up by the middle with the first person. Boxes are
   150 px apart, 80 px more for each boundary line between them, and further where
   the label between two of them needs it.
 - In a `landscape` view when nothing is placed, left to right in one row, lined up
   by the middle, with the same space between boxes.
-- In a file with no view where something is placed, left to right in one row.
 - In a `context` view, in three columns 230 px apart: people on the left, the
   scope in the middle, everything else on the right. Each column is stacked 80 px
   apart and centred on the same line. When the left and the right hold as many
@@ -172,8 +184,7 @@ relationship endpoints, view kinds and scopes, the `gap`, `x:` and `y:` limit) i
 the token it concerns, one error per token, so both unknown ends of an arrow
 are reported, and a bad side with them. A declaration with an error still
 declares its id: its own placements are skipped and references to it add no
-errors. In a file with views, placement or sides outside a view are one error, at
-the first, and each other one gets a note.
+errors.
 Whether a view shows what its lines name is checked once all of that is clean, and
 overlaps are found last, after layout. Errors are listed in source order. Every
 error has a line and column, counted in characters, the source line with carets
@@ -234,7 +245,6 @@ Some examples:
 | `desc="x" desc="y"` | `'desc' is already set` |
 | `person a "A" below a` | `'a' cannot be placed against itself` |
 | `below a above a` | `'b' is already placed on the y axis`, at `above` |
-| `a -> s` or `s -> a` for a system `s` with containers, in a file with no view | `'s' has containers, so an arrow that joins it needs a view`, hint `add view context s for its arrows and view containers s for its containers`, once for each system, at the first such arrow |
 | `person a "A" tech="x"` | `a person has no 'tech'; expected desc or color` |
 | `theme persn` | `unknown kind 'persn'; expected person, system, container or component` |
 | `x: below a` | `'below' places on the y axis; use 'y:'` |
@@ -252,8 +262,6 @@ Some examples:
 | `component x "X" below y` | `a component is placed in a view` |
 | `component x "X" shape=box` | `a component has no 'shape'; expected desc, tech or color` |
 | `s -> c "x"` for a container `c` of system `s`, in a file with views | `'s' contains 'c'; no arrow can join them` |
-| `person a "A" below b` in a file with views | `'a' is placed outside a view`, hint `move it into a view` |
-| `a -> b "x" from=left` in a file with views | `the sides of a -> b are set outside a view`, hint `move them into a view` |
 
 In these, `s` is a system with a container `c`, and `p` is a person:
 
@@ -284,7 +292,10 @@ container, or after an element's id in a view.
 Warnings do not stop the drawing. `gap=150 is too small for
 the label of a -> b; drawn as gap=180` is reported at the line that places the box. `no room for the arrow a -> b` is reported
 at a `gap=0` between two elements an arrow joins, `the components of 'c' are not
-drawn; add view components c` at a container whose components have no view, and
+drawn; add view components c` at a container whose components have no view, `the
+containers of 's' are not drawn; add view containers s` at a system no view looks inside,
+`arrows that join 's' itself are not drawn; add view context s` once for each system, at the
+first arrow no view draws, and
 `'s' has no containers` or `'c' has no components` at the scope of a view with
 nothing inside. A group with no members, or in a file with no `landscape` view, gets a
 warning too. Every other warning names the arrow it concerns and is reported

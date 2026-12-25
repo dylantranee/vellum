@@ -144,12 +144,9 @@ def test_a_view_of_something_empty_warns_at_its_scope(warnings):
     ]
 
 
-@pytest.mark.parametrize("views", ["", "view containers shop\n"])
-def test_components_with_no_view_of_their_own_are_a_warning_at_the_container(
-    compile_diagram, views
-):
+def test_components_with_no_view_of_their_own_are_a_warning_at_the_container(compile_diagram):
     model = MODEL.replace('orders -> bank "Pays with"\n', "")
-    result = compile_diagram.execute(model + views)
+    result = compile_diagram.execute(model + "view containers shop\n")
 
     assert (4, 13, 3, "the components of 'api' are not drawn; add view components api") in _rows(
         result.warnings, 0

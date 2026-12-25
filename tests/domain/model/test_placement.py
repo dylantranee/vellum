@@ -125,14 +125,3 @@ def test_a_longer_cycle_reports_every_element_on_its_path(model):
 
     assert caught.value.path == (eid("reader"), eid("backend"), eid("tui"), eid("reader"))
     assert "reader, backend, tui, reader" in str(caught.value)
-
-
-def test_a_system_is_not_placed_in_a_model_without_views(model):
-    model.add_system(eid("mangahub"), Name("MangaHub"))
-    model.add_container(eid("web"), Name("Web"), system=eid("mangahub"))
-
-    with pytest.raises(SystemReference) as caught:
-        model.place(eid("mangahub"), Absolute(Axis.X, Length(5)))
-
-    assert str(caught.value) == "place a container of 'mangahub', not the system"
-    assert model.placement_of(eid("mangahub")) == Placement()

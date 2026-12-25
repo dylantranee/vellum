@@ -35,7 +35,6 @@ COMPONENTS = ViewId(ViewKind.COMPONENTS, eid("api"))
 @pytest.fixture
 def model() -> C4Model:
     model = C4Model()
-    model.use_views()
     model.add_system(eid("bank"), Name("Bank"))
     model.add_system(eid("shop"), Name("Shop"))
     model.add_system(eid("post"), Name("Post"))
@@ -237,35 +236,6 @@ def test_a_view_whose_scope_has_nothing_inside_is_an_empty_boundary(model):
     assert [(b.element.id, b.members) for b in projection.boundaries] == [(eid("post"), ())]
 
 
-def test_with_no_view_component_arrows_are_lifted_to_the_containers():
-    model = C4Model()
-    model.add_container(eid("web"), Name("Web"))
-    model.add_container(eid("api"), Name("API"))
-    model.add_component(eid("orders"), Name("Orders"), container=eid("api"))
-    model.relate(
-        eid("web"), eid("orders"), Description("Orders"), Technology("HTTP"), from_side=Side.TOP
-    )
-
-    projection = model.project()
-
-    assert boxes(projection) == ["web", "api"]
-    assert projection.arrows == (
-        ShownArrow(
-            0, eid("web"), eid("api"), Description("Orders"), Technology("HTTP"), Side.TOP, None
-        ),
-    )
-
-
-def test_with_no_view_a_written_arrow_replaces_the_lifted_ones():
-    model = C4Model()
-    model.add_container(eid("web"), Name("Web"))
-    model.add_container(eid("api"), Name("API"))
-    model.add_component(eid("orders"), Name("Orders"), container=eid("api"))
-    relate(model, "web orders Orders", "web api Calls")
-
-    assert arrows(model.project()) == ["web api Calls"]
-
-
 def test_an_arrow_or_a_view_added_after_a_projection_is_in_the_next_one(model):
     relate(model, "web bank")
     assert boxes(show(model, CONTAINERS)) == ["web", "api", "bank"]
@@ -327,7 +297,6 @@ def test_a_view_that_draws_all_it_names_has_no_mistakes(model):
 
 def test_a_system_in_the_group_of_the_one_in_view_is_external_too():
     model = C4Model()
-    model.use_views()
     model.add_group(Name("Company"))
     model.add_system(eid("shop"), Name("Shop"), group=Name("Company"))
     model.add_system(eid("stock"), Name("Stock"), group=Name("Company"))
