@@ -76,7 +76,8 @@ the arrow to `web`, and Context draws it to the shop.
 Boxes you have not placed are arranged for you and may move, while the placed ones stay
 together. A person or another system appears beside the containers once an arrow joins it
 to one of them, so placing a box against it works from then on. When two other systems are
-joined to the same container, the one whose arrow comes first stands on top.
+joined to the same container, the one whose arrow comes first stands level with it and the
+other below.
 
 The placement on a declaration holds in every drawing that shows both boxes, and so do
 `from` and `to` on an arrow. When a box belongs elsewhere in the drawing of a container's

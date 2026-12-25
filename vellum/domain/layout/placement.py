@@ -24,6 +24,7 @@ from vellum.domain.layout.scene import Placements, Push
 BOUNDARY_PADDING = 80.0
 ROOT_GAP = 80.0
 ROW_GAP = 180.0
+OUTSIDE_GAP = 100.0  # as below a box, so that the rows inside and outside a system line up
 TIGHT_GAP = 150.0  # for a gap that is not written, where a larger one does not fit
 COLUMN_GAP = 230.0
 # How often gaps may grow to clear boundaries, since one that moves can reach another.
@@ -58,15 +59,19 @@ def _row_middles(stacks: list[list[LayoutNode]]) -> list[float]:
 
 
 def _in_order(wanted: list[float]) -> list[float]:
-    """The nearest to ``wanted``, by least squares, of which none is less than the one before."""
-    runs: list[tuple[float, int]] = []
+    """The nearest to ``wanted``, by the sum of the distances, of which none is less than the one
+    before. Those that would be are the same as the middle one of them, or the first of the two."""
+    runs: list[list[float]] = []
     for value in wanted:
-        total, count = value, 1
-        while runs and runs[-1][0] / runs[-1][1] > total / count:
-            earlier = runs.pop()
-            total, count = total + earlier[0], count + earlier[1]
-        runs.append((total, count))
-    return [total / count for total, count in runs for _ in range(count)]
+        run = [value]
+        while runs and _upper_middle(runs[-1]) > _upper_middle(run):
+            run = sorted(runs.pop() + run)
+        runs.append(run)
+    return [_upper_middle(run) for run in runs for _ in run]
+
+
+def _upper_middle(ordered: list[float]) -> float:
+    return ordered[len(ordered) // 2]
 
 
 class _Nesting:
@@ -348,8 +353,9 @@ class _Solver:
         rects: dict[str, Rect],
         edges: Sequence[LayoutEdge],
     ) -> None:
-        """Each as level as the others allow with the middle of the boxes it is connected to. Of
-        two that would be equally high, the one with the first arrow goes on top."""
+        """Each level with the middle of the boxes it is connected to, or close to it when others
+        are in the way. Of two that would be equally high, the one with the first arrow goes on
+        top."""
         ends: dict[str, list[float]] = {id: [] for id in groups}
         first: dict[str, int] = {}
         for index, edge in enumerate(edges):
@@ -369,7 +375,7 @@ class _Solver:
         # From the middle of the first one, when all stand as close as they can.
         offsets = [0.0]
         for id, following in zip(heads, heads[1:]):
-            offsets.append(offsets[-1] + frames[id].bottom - frames[following].top + ROOT_GAP)
+            offsets.append(offsets[-1] + frames[id].bottom - frames[following].top + OUTSIDE_GAP)
         tops = _in_order([level[id] - offset for id, offset in zip(heads, offsets)])
         bottom = float("-inf")
         for id, top, offset in zip(heads, tops, offsets):
@@ -381,7 +387,7 @@ class _Solver:
             for member in groups[id]:
                 self._resolved[(member, Axis.X)] += x
                 self._resolved[(member, Axis.Y)] += down
-            bottom = frame.bottom + ROOT_GAP
+            bottom = frame.bottom + OUTSIDE_GAP
 
     def _root(self, id: str, axis: Axis) -> str:
         """The box that ``id`` moves with along ``axis``."""
