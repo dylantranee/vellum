@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
+from functools import cached_property
 
 from vellum.domain.layout.geometry import Point, Rect, Side
-from vellum.domain.layout.grid import Grid, overlaps
 from vellum.domain.layout.paths import (
     LANE_GAP,
     PORT_GAP,
     along,
     grown,
     path_crosses,
-    segment,
     simplify,
 )
 
@@ -32,11 +31,7 @@ CROSSED_OUTLINE = 300.0
 COVERED_NAME = 400.0
 OFF_CENTRE = 0.3
 
-_End = tuple[float, tuple[Point, ...]]
-
-
-def _length(points: Sequence[Point]) -> float:
-    return sum(abs(q.x - p.x) + abs(q.y - p.y) for p, q in zip(points, points[1:]))
+_Interval = tuple[float, float]
 
 
 def _flipped(rect: Rect) -> Rect:
@@ -100,6 +95,77 @@ class Detours:
         return points, _side(points[0], points[1]), _side(points[-1], points[-2])
 
 
+class _Line:
+    """What an arrow meets on one endless level or upright line, by where along it."""
+
+    def __init__(
+        self,
+        boxes: Sequence[tuple[str, float, float]],
+        beside: Sequence[_Interval],
+        across: Sequence[float],
+    ) -> None:
+        self._boxes = boxes
+        self._beside = beside
+        self._across = across
+
+    def is_clear(self, p: float, q: float, ends: Collection[str]) -> bool:
+        """Of boxes other than ``ends``."""
+        lo, hi = (p, q) if p < q else (q, p)
+        for id, start, stop in self._boxes:
+            if lo < stop and start < hi and id not in ends:
+                return False
+        return True
+
+    def shared(self, p: float, q: float) -> float:
+        """For the arrows it crosses, and more for those it runs along."""
+        lo, hi = (p, q) if p < q else (q, p)
+        cost = 0.0
+        for start, stop in self._beside:
+            if min(hi, stop) - max(lo, start) > 1:
+                cost += SHARED_LINE
+        for at in self._across:
+            if lo - 1 < at < hi + 1:
+                cost += CROSSED_ARROW
+        return cost
+
+
+class _Lines:
+    """The lines of one direction. An interval is where along them a box or arrow is, a coord
+    which line it is on."""
+
+    def __init__(self, boxes: Sequence[tuple[str, _Interval, _Interval]]) -> None:
+        """``boxes`` by id, with where they are along the lines and which lines they meet."""
+        self._boxes = boxes
+        self._beside: list[tuple[float, _Interval]] = []
+        self._across: list[tuple[float, _Interval]] = []
+        self._met: dict[float, list[tuple[str, float, float]]] = {}
+        self._found: dict[float, _Line] = {}
+
+    def add_beside(self, coord: float, interval: _Interval) -> None:
+        self._beside.append((coord, interval))
+        self._found.clear()
+
+    def add_across(self, at: float, interval: _Interval) -> None:
+        self._across.append((at, interval))
+        self._found.clear()
+
+    def at(self, coord: float) -> _Line:
+        line = self._found.get(coord)
+        if line is None:
+            boxes = self._met.get(coord)
+            if boxes is None:
+                boxes = self._met[coord] = [
+                    (id, *along) for id, along, (lo, hi) in self._boxes if lo < coord < hi
+                ]
+            near = LANE_GAP - 1
+            line = self._found[coord] = _Line(
+                boxes,
+                [span for other, span in self._beside if coord - near < other < coord + near],
+                [at for at, (lo, hi) in self._across if lo - 1 < coord < hi + 1],
+            )
+        return line
+
+
 class _Lanes:
     """The ways whose longest part, the lane, is level."""
 
@@ -110,19 +176,25 @@ class _Lanes:
         outlines: Sequence[Rect],
         names: Collection[Rect],
     ) -> None:
-        self._boxes = boxes
-        self._bodies = bodies
+        self.boxes = boxes
+        self.bodies = bodies
         self._outlines = outlines
         self._names = names
-        self._near = Grid()
-        for id, rect in boxes.items():
-            self._near.add(id, grown(rect, CLEARANCE))
-        self._arrows = Grid()
+        near = [(id, grown(rect, CLEARANCE)) for id, rect in boxes.items()]
+        self.level = _Lines([(id, (r.left, r.right), (r.top, r.bottom)) for id, r in near])
+        self.upright = _Lines([(id, (r.top, r.bottom), (r.left, r.right)) for id, r in near])
         self._ports: dict[tuple[str, Side], list[float]] = {}
 
     def add(self, source: str, target: str, points: Sequence[Point]) -> None:
         for p, q in zip(points, points[1:]):
-            self._arrows.add("", segment(p, q))
+            if p.y == q.y:
+                span = min(p.x, q.x), max(p.x, q.x)
+                self.level.add_beside(p.y, span)
+                self.upright.add_across(p.y, span)
+            else:
+                span = min(p.y, q.y), max(p.y, q.y)
+                self.upright.add_beside(p.x, span)
+                self.level.add_across(p.x, span)
         for id, at, onward in ((source, *points[:2]), (target, *points[:-3:-1])):
             side = _side(at, onward)
             coord = at.y if side in (Side.LEFT, Side.RIGHT) else at.x
@@ -132,7 +204,7 @@ class _Lanes:
         self, source: str, target: str, limit: float = float("inf")
     ) -> tuple[float, tuple[Point, ...]] | None:
         """One that costs less than ``limit``."""
-        a, b = self._boxes[source], self._boxes[target]
+        a, b = self.boxes[source], self.boxes[target]
         nearer, farther = sorted((a, b), key=lambda r: r.right)
         between = nearer.right + LONGEST_STUB, farther.left - LONGEST_STUB
         apart = max(farther.left - nearer.right, 0.0)
@@ -140,34 +212,41 @@ class _Lanes:
         def least(y: float) -> float:
             return apart + sum(max(r.top - y, y - r.bottom, 0.0) for r in (a, b))
 
+        leaving, arriving = _Ends(self, source), _Ends(self, target)
+        ends = source, target
+        needed = [
+            _lines_crossed((a.center, Point(b.center.x, a.center.y), b.center), area) % 2
+            for area in self._outlines
+        ]
         found = None
         open_lanes = good_lanes = 0
         for y in sorted(self._lanes(source, target), key=least):
             if least(y) >= limit or open_lanes == MAX_OPEN_LANES or good_lanes == MAX_GOOD_LANES:
                 break
-            if between[0] < between[1]:
-                middle = Point(between[0], y), Point(between[1], y)
-                if not self._is_clear(middle, (source, target)):
-                    continue
-            starts = self._ends(source, y)
-            stops = self._ends(target, y) if starts else []
+            line = self.level.at(y)
+            if between[0] < between[1] and not line.is_clear(*between, ends):
+                continue
+            starts = leaving.to(y)
+            stops = arriving.to(y) if starts else []
             open_lanes += bool(stops)
+            within = [(r.left, r.right) for r in (a, b) if r.top < y < r.bottom]
             good = False
-            for cost, start in starts:
-                for more, stop in stops:
-                    total = cost + more + abs(stop[-1].x - start[-1].x)
+            for start in starts:
+                for stop in stops:
+                    length = start.length + stop.length + abs(stop.x - start.x)
+                    if length >= limit or not line.is_clear(start.x, stop.x, ends):
+                        continue
+                    lo, hi = min(start.x, stop.x), max(start.x, stop.x)
+                    if any(lo < right and left < hi for left, right in within):
+                        continue
+                    total = length + start.flaws + stop.flaws
                     if total >= limit:
                         continue
-                    points = simplify((*start, *reversed(stop)))
+                    points = simplify((*start.points, *reversed(stop.points)))
                     total += BEND * (len(points) - 2)
-                    if total >= limit or len(points) < 2:
+                    if total >= limit or len(points) < 2 or along(points, self._outlines):
                         continue
-                    lane = (start[-1], stop[-1])
-                    if not self._is_clear(lane, (source, target)) or path_crosses(points, (a, b)):
-                        continue
-                    if along(points, self._outlines):
-                        continue
-                    flaws = self._shared(lane) + self._outline_cost(points, a, b)
+                    flaws = line.shared(start.x, stop.x) + self._outline_cost(points, needed)
                     good = good or flaws < COVERED_NAME
                     total += flaws
                     if total < limit:
@@ -176,12 +255,12 @@ class _Lanes:
         return found
 
     def _lanes(self, source: str, target: str) -> list[float]:
-        a, b = self._boxes[source], self._boxes[target]
+        a, b = self.boxes[source], self.boxes[target]
         left, right = min(a.left, b.left), max(a.right, b.right)
         beside = sorted(
-            (r.top, r.bottom) for r in self._boxes.values() if r.left < right and left < r.right
+            (r.top, r.bottom) for r in self.boxes.values() if r.left < right and left < r.right
         )
-        found = {self._bodies[id].center.y for id in (source, target)}
+        found = {self.bodies[id].center.y for id in (source, target)}
         bottom = beside[0][0] - 4 * LANE_OFFSET
         for top, end in (*beside, (max(e for _, e in beside) + 4 * LANE_OFFSET, 0.0)):
             if top - bottom >= 2 * CLEARANCE:
@@ -194,73 +273,90 @@ class _Lanes:
         for area in self._outlines:
             if area.left < right and left < area.right:
                 found.update((area.top - LANE_OFFSET, area.bottom + LANE_OFFSET))
-        lo, hi = sorted(self._bodies[id].center.y for id in (source, target))
+        lo, hi = sorted(self.bodies[id].center.y for id in (source, target))
         return sorted(found, key=lambda y: (max(lo - y, y - hi, 0.0), abs(y - (lo + hi) / 2), y))[:MAX_LANES]
 
-    def _ends(self, id: str, y: float) -> list[_End]:
-        """What it costs to get from the box to the lane at ``y``, and how."""
-        box, body = self._boxes[id], self._bodies[id]
-        ways: list[tuple[Point, ...]] = []
-        for side, edge, room in (
-            (Side.TOP, box.top, box.top - y),
-            (Side.BOTTOM, box.bottom, y - box.bottom),
-        ):
-            if room >= STUB:
-                ways += [
-                    (Point(x, edge), Point(x, y)) for x in self._free(id, side, body.left, body.right)
-                ]
+    def is_free(self, id: str, side: Side, coord: float) -> bool:
+        return all(abs(coord - used) >= PORT_GAP for used in self._ports.get((id, side), ()))
+
+    def free(self, id: str, side: Side, start: float, stop: float) -> list[float]:
+        at = (start + (stop - start) * part for part in (1 / 2, 1 / 3, 2 / 3, 1 / 6, 5 / 6))
+        return [coord for coord in at if self.is_free(id, side, coord)][:2]
+
+    def _outline_cost(self, points: Sequence[Point], needed: Sequence[int]) -> float:
+        cost = COVERED_NAME * sum(path_crosses(points, (name,)) for name in self._names)
+        for area, least in zip(self._outlines, needed):
+            cost += CROSSED_OUTLINE * (_lines_crossed(points, area) - least)
+        return cost
+
+
+class _End:
+    """A way from a box to a lane, which it meets at ``x``."""
+
+    def __init__(self, lanes: _Lanes, length: float, points: tuple[Point, ...]) -> None:
+        self._lanes = lanes
+        self.length = length
+        self.points = points
+        self.x = points[-1].x
+
+    @cached_property
+    def flaws(self) -> float:
+        cost = 0.0
+        for p, q in zip(self.points, self.points[1:]):
+            if p.y == q.y:
+                cost += self._lanes.level.at(p.y).shared(p.x, q.x)
+            else:
+                cost += self._lanes.upright.at(p.x).shared(p.y, q.y)
+        return cost
+
+
+class _Ends:
+    """The ways from one box to any lane."""
+
+    def __init__(self, lanes: _Lanes, id: str) -> None:
+        self._lanes = lanes
+        self._ids = (id,)
+        self._id = id
+        box, body = lanes.boxes[id], lanes.bodies[id]
+        self._body = body
+        centre = body.center
+        self._over: list[tuple[Side, float, list[tuple[float, float]]]] = []
+        for side, edge in ((Side.TOP, box.top), (Side.BOTTOM, box.bottom)):
+            ports = lanes.free(id, side, body.left, body.right)
+            self._over.append((side, edge, [(x, OFF_CENTRE * abs(x - centre.x)) for x in ports]))
+        self._beside: list[tuple[Side, float, list[tuple[Point, Point, float]]]] = []
         for side, edge, way in ((Side.LEFT, box.left, -1), (Side.RIGHT, box.right, 1)):
-            if body.top + PORT_GAP <= y <= body.bottom - PORT_GAP and self._is_free(id, side, y):
-                ways.append((Point(edge, y),))
-            for at in self._free(id, side, body.top, body.bottom):
+            stubs = []
+            for at in lanes.free(id, side, body.top, body.bottom):
                 for out in (LONGEST_STUB - LANE_GAP, LONGEST_STUB):
                     x = edge + way * out
-                    ways.append((Point(edge, at), Point(x, at), Point(x, y)))
+                    if lanes.level.at(at).is_clear(edge, x, self._ids):
+                        stubs.append((Point(edge, at), Point(x, at), out))
+            self._beside.append((side, edge, stubs))
 
-        def base(points: tuple[Point, ...]) -> float:
-            at = points[0]
-            off = at.x - body.center.x if at.y in (box.top, box.bottom) else at.y - body.center.y
-            return _length(points) + OFF_CENTRE * abs(off)
-
+    def to(self, y: float) -> list[_End]:
+        """The shortest to the lane at ``y``."""
+        body, middle = self._body, self._body.center.y
+        ways: list[tuple[float, tuple[Point, ...]]] = []
+        for side, edge, ports in self._over:
+            room = edge - y if side is Side.TOP else y - edge
+            if room >= STUB:
+                ways += [(room + off, (Point(x, edge), Point(x, y))) for x, off in ports]
+        for side, edge, stubs in self._beside:
+            if body.top + PORT_GAP <= y <= body.bottom - PORT_GAP and self._lanes.is_free(
+                self._id, side, y
+            ):
+                ways.append((OFF_CENTRE * abs(y - middle), (Point(edge, y),)))
+            for start, turn, out in stubs:
+                length = out + abs(y - turn.y) + OFF_CENTRE * abs(turn.y - middle)
+                ways.append((length, (start, turn, Point(turn.x, y))))
+        ways.sort(key=lambda way: way[0])
         ends: list[_End] = []
-        for points in sorted(ways, key=base):
-            if self._is_clear(points, (id,)) and not path_crosses(points, (box,)):
-                ends.append((base(points) + self._shared(points), points))
+        for length, points in ways:
+            if len(points) == 1 or self._lanes.upright.at(points[-1].x).is_clear(
+                points[-2].y, y, self._ids
+            ):
+                ends.append(_End(self._lanes, length, points))
                 if len(ends) == MAX_ENDS:
                     break
         return ends
-
-    def _is_free(self, id: str, side: Side, coord: float) -> bool:
-        return all(abs(coord - used) >= PORT_GAP for used in self._ports.get((id, side), ()))
-
-    def _free(self, id: str, side: Side, start: float, stop: float) -> list[float]:
-        at = (start + (stop - start) * part for part in (1 / 2, 1 / 3, 2 / 3, 1 / 6, 5 / 6))
-        return [coord for coord in at if self._is_free(id, side, coord)][:2]
-
-    def _is_clear(self, points: Sequence[Point], ends: Collection[str]) -> bool:
-        return all(id in ends for id in self._near.crossed(points))
-
-    def _shared(self, points: Sequence[Point]) -> float:
-        """For the arrows it crosses, and more for those it runs along."""
-        cost = 0.0
-        for p, q in zip(points, points[1:]):
-            part = segment(p, q)
-            level = part.h == 0
-            for _, other in self._arrows.overlapping(grown(part, LANE_GAP - 1)):
-                if (other.h == 0) is level:
-                    together = (
-                        min(part.right, other.right) - max(part.left, other.left)
-                        if level
-                        else min(part.bottom, other.bottom) - max(part.top, other.top)
-                    )
-                    cost += SHARED_LINE if together > 1 else 0.0
-                elif overlaps(grown(part, 0.5), grown(other, 0.5)):
-                    cost += CROSSED_ARROW
-        return cost
-
-    def _outline_cost(self, points: Sequence[Point], a: Rect, b: Rect) -> float:
-        cost = COVERED_NAME * sum(path_crosses(points, (name,)) for name in self._names)
-        for area in self._outlines:
-            needed = _lines_crossed((a.center, Point(b.center.x, a.center.y), b.center), area) % 2
-            cost += CROSSED_OUTLINE * (_lines_crossed(points, area) - needed)
-        return cost
