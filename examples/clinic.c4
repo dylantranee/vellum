@@ -37,6 +37,8 @@ group "City clinic" {
   system records "Patient records" desc="Stores notes, results and referrals." below booking
   booking -> records "Adds visits to"
   doctor -> records "Writes notes in"
+
+  patient above booking
 }
 
 system sms "Twilio" desc="Delivers text messages."
