@@ -330,6 +330,9 @@ States:
   since a first visit loads the example. If the example cannot load because
   the server is down, the server-unreachable line shows instead.
 
+Pasted lines keep their indentation to each other and move together to the block they are
+pasted in; pasted right between `{` and `}`, they open it (25 December 2026).
+
 An error on the line being typed waits until the cursor leaves the line, the editor
 loses focus or typing pauses for 1.5 s (25 December 2026). Until then the drawing stays
 undimmed, since 40% of the steps of typing a correct file are errors. Errors on other
