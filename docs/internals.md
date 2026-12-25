@@ -74,7 +74,8 @@ left out.
 - In those two views, the systems outside the outline stand in a column 180 px to the
   right of it, at least 80 px apart, each with its middle level with the box it is
   connected to, or halfway between the highest and the lowest of several. Those that
-  would come closer share the shift. One that a box inside the outline or a person is
+  would come closer share the shift, and of those that would be equally high, the one whose
+  arrow is written first goes on top. One that a box inside the outline or a person is
   placed against stays in the row.
 - In a `landscape` view when nothing is placed, left to right in one row, lined up
   by the middle, with the same space between boxes.
