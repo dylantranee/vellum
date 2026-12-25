@@ -234,7 +234,8 @@ def _crosses(points, x, y, right, bottom) -> bool:
 def test_no_arrow_runs_through_a_box_or_under_another_arrows_label(path, key):
     # The gaps are tuned to real text widths, so this runs with the real layout only.
     result = _compile(path, EstimatedTextLayout())
-    assert result.warnings == ()
+    view = key.replace("-", " ")
+    assert [w for w in result.warnings if w.message.endswith(f"in view {view}")] == []
     doc = parse_svg(result.drawing(key).svg)
 
     for edge in doc.edges():

@@ -44,7 +44,7 @@ def test_system_theme_colors_the_boundary(compile_diagram):
     )
 
     assert result.errors == ()
-    assert _colors(parse_svg(result.svg).boundary("s")) == {"#123456"}
+    assert _colors(parse_svg(result.drawing("containers-s").svg).boundary("s")) == {"#123456"}
 
 
 def test_unknown_theme_kind_is_an_error_at_the_kind(compile_diagram):

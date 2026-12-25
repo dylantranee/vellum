@@ -36,18 +36,22 @@ A boundary is not placed: it is the bounding box of its members plus 80 px of
 padding, and a boundary inside another adds its own 80 px. A boundary with nothing inside, as in `view containers s` for a system with no containers, is an empty boundary just big enough for its label, 20 px
 around it, laid out after the unconstrained elements in their row.
 
-## Files with no view
+## Views nobody wrote
 
-A file with no `view` gets the views it would need, in this order: a context, a
-`containers` view for each system with containers, and a `components` view for each
-container with components, up to the 50 a file may have. Their keys are those of the
-written ones, so the open tab stays open when the author writes the view out.
+Every file gets the views it calls for: a context, a `containers` view for each system with
+containers, and a `components` view for each container with components. A written view
+replaces the made one with its kind and scope, and any written context replaces the made
+context. Their keys are the same, so the open tab stays open when the author writes the
+view out. Written ones come first in the 50 a file may have.
+
+Drawings go from landscape to components, and within a kind in the order their scopes are
+declared, so writing a view never moves a tab.
 
 - The context is about the first system that has containers. Unlike a written one, it
   shows every person and system and the containers outside a system, joined to its scope
   or not, so nothing typed goes missing. With no system it is a landscape.
-- When no system has containers and no container has components, there is one drawing,
-  with the key `diagram` and no tabs. It is laid out like a context of the first system.
+- When no system has containers, no container has components and no view is written, there
+  is one drawing, with the key `diagram` and no tabs. It is laid out like a context of the first system.
 
 Placement on a declaration, and `from` and `to` on an arrow, hold in every view that draws
 both ends. A view's own placement of an element replaces both axes of the declared one. A
@@ -293,7 +297,8 @@ Warnings do not stop the drawing. `gap=150 is too small for
 the label of a -> b; drawn as gap=180` is reported at the line that places the box. `no room for the arrow a -> b` is reported
 at a `gap=0` between two elements an arrow joins, `the components of 'c' are not
 drawn; add view components c` at a container whose components have no view, `the
-containers of 's' are not drawn; add view containers s` at a system no view looks inside,
+containers of 's' are not drawn; add view containers s` at a system (both only past the
+limit of 50 views),
 `arrows that join 's' itself are not drawn; add view context s` once for each system, at the
 first arrow no view draws, and
 `'s' has no containers` or `'c' has no components` at the scope of a view with

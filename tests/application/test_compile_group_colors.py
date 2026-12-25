@@ -48,14 +48,16 @@ def test_the_fourth_group_starts_again(colors):
 
 @pytest.mark.parametrize("groups, distinct", [(1, 6), (2, 4), (3, 2)])
 def test_each_system_outside_has_its_own_color_until_they_run_out(colors, groups, distinct):
-    outside = "".join(f'system o{i} "O"\n' for i in range(distinct + 1))
-    found = colors("".join(group(n) for n in range(1, groups + 1)) + outside + "view landscape\n")
+    def outside(count):
+        systems = "".join(f'system o{i} "O"\n' for i in range(count))
+        found = colors("".join(group(n) for n in range(1, groups + 1)) + systems + "view landscape\n")
+        return found, [found[f"o{i}"] for i in range(count)]
 
-    own = [found[f"o{i}"] for i in range(distinct + 1)]
+    found, own = outside(distinct)
     inside = {found[f"{kind}{n}0"] for kind in "ps" for n in range(1, groups + 1)}
-    assert len(set(own[:distinct])) == distinct
+    assert len(set(own)) == distinct
     assert not set(own) & (inside | {"green"})
-    assert own[distinct] == own[0]
+    assert set(outside(distinct + 1)[1]) == set(own)
 
 
 def test_a_system_outside_keeps_the_color_of_its_other_views_when_it_is_free(colors):

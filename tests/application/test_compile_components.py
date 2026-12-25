@@ -112,7 +112,7 @@ def test_component_colors_come_from_their_theme_and_the_boundary_from_the_contai
 
 
 def test_components_are_counted_in_the_summary(compile_diagram):
-    summary = compile_diagram.execute(MODEL + "view components api\n").summary
+    summary = compile_diagram.execute(MODEL + "view components api\n").drawing("components-api").summary
 
     assert (summary.people, summary.systems, summary.containers) == (0, 2, 2)
     assert (summary.components, summary.relationships) == (2, 3)

@@ -19,7 +19,7 @@ def test_a_landscape_draws_a_group_around_its_members(compile_diagram):
     result = compile_diagram.execute(BANK + "view landscape\n")
 
     assert result.errors == ()
-    doc = parse_svg(result.svg)
+    doc = parse_svg(result.drawing("landscape").svg)
     [group] = doc.boundaries()
     assert (group.id, group.kind, group.lines()) == ("Big Bank", "group", ["Big Bank"])
     for id in ("clerk", "atm"):
@@ -32,7 +32,7 @@ def test_a_landscape_draws_a_group_around_its_members(compile_diagram):
 
 
 def test_a_group_is_dotted_with_the_rounded_corners_of_a_boundary(compile_diagram):
-    [group] = parse_svg(compile_diagram.execute(BANK + "view landscape\n").svg).boundaries()
+    [group] = parse_svg(compile_diagram.execute(BANK + "view landscape\n").drawing("landscape").svg).boundaries()
     [rect] = [el for el in group.el if el.tag.endswith("rect")]
 
     assert (rect.get("stroke-dasharray"), rect.get("stroke-linecap")) == ("0.1 6", "round")
@@ -52,7 +52,7 @@ def test_the_label_of_a_persons_arrow_stays_outside_the_group(compile_diagram):
     result = compile_diagram.execute(BANK + "view landscape { atm right-of buyer gap=500 clerk below atm }\n")
 
     assert result.errors == ()
-    doc = parse_svg(result.svg)
+    doc = parse_svg(result.drawing("landscape").svg)
     x, _, w, _ = label_rect(doc.labels()["buyer->atm"])
     assert x + w <= doc.boundary("Big Bank").x
 
@@ -90,11 +90,11 @@ def test_an_empty_group_warns(compile_diagram):
     result = compile_diagram.execute('system a "A"\ngroup "B" { }\nview landscape\n')
 
     assert [(w.message, w.line) for w in result.warnings] == [('group "B" has no people or systems', 2)]
-    assert parse_svg(result.svg).boundaries() == []
+    assert parse_svg(result.drawing("landscape").svg).boundaries() == []
 
 
 def test_a_group_can_share_its_name_with_an_id(compile_diagram):
     result = compile_diagram.execute('group "atm" { system atm "ATM" }\nview landscape\n')
 
     assert result.errors == ()
-    assert [b.id for b in parse_svg(result.svg).boundaries()] == ["atm"]
+    assert [b.id for b in parse_svg(result.drawing("landscape").svg).boundaries()] == ["atm"]

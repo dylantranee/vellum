@@ -511,7 +511,9 @@ a context and a containers view for each system
 and join the arrow to the outer box. No tool that could be checked rejects the arrow.
 Not picked: making views only when an arrow joins a system with containers (the tabs
 would vanish when that arrow moves to a container), a button that writes the views into
-the file, and arrows that end on the outline. IcePanel, Ilograph, Eraser and
+the file, and arrows that end on the outline. A written view replaces only the made one
+of the same drawing, so that placing one component does not close the other tabs; not
+picked: any written view turning the made ones off. IcePanel, Ilograph, Eraser and
 C4-PlantUML were read about, not run.
 
 Phone tables (6 sites checked at 390 px): Figma puts the row name above the

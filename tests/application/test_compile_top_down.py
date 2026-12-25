@@ -50,23 +50,21 @@ def test_writing_the_made_views_out_draws_the_same(compile_diagram):
     assert written.drawings == made.drawings
 
 
-def test_a_view_that_leaves_containers_out_says_so(compile_diagram):
-    result = compile_diagram.execute(people_and_systems(inside=WEB) + ARROWS + "view context shop\n")
+@pytest.mark.parametrize("view", ["context shop", "containers shop"])
+def test_writing_one_view_keeps_the_others(compile_diagram, view):
+    source = people_and_systems(inside=WEB) + ARROWS
 
-    assert messages(result) == ["the containers of 'shop' are not drawn; add view containers shop"]
+    result = compile_diagram.execute(source + f"view {view}\n")
+
+    assert messages(result) == []
+    assert result.drawings == compile_diagram.execute(source).drawings
 
 
-def test_the_arrows_a_view_leaves_out_are_one_warning_for_each_system(compile_diagram):
-    result = compile_diagram.execute(people_and_systems(inside=WEB) + ARROWS + "view containers shop\n")
+def test_the_arrows_of_a_system_outside_the_written_context_are_one_warning(compile_diagram):
+    result = compile_diagram.execute(people_and_systems(inside=WEB) + ARROWS + "view context stripe\n")
 
     assert messages(result) == ["arrows that join 'shop' itself are not drawn; add view context shop"]
     assert (result.warnings[0].line, result.warnings[0].col) == (7, 1)
-
-
-def test_a_view_of_the_components_alone_is_no_reason_to_warn_about_containers(compile_diagram):
-    source = 'system s "S" {\n  container a "A" { component c "C" }\n}\nview components a\n'
-
-    assert messages(compile_diagram.execute(source)) == []
 
 
 def test_no_room_for_an_arrow_outside_the_views_is_one_warning(compile_diagram):

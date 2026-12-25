@@ -148,9 +148,10 @@ async function goLive(
     view,
     problems: byId("hero-problems"),
     sheet: drawing,
-    onDrawings: ([{ svg }]) => {
+    // The last shows the most detail, as the server draws it.
+    onDrawings: (drawings) => {
       drawing.querySelector(":scope > svg")?.remove();
-      drawing.insertAdjacentHTML("afterbegin", svg);
+      drawing.insertAdjacentHTML("afterbegin", drawings.at(-1)!.svg);
     },
     onSlow: createRenderMark(drawing),
   });

@@ -143,3 +143,11 @@ def parse_svg(svg: str) -> SvgDoc:
     root = ET.fromstring(svg)
     assert root.tag == f"{{{SVG_NS}}}svg", f"root is {root.tag}, not svg"
     return SvgDoc(root)
+
+
+def drawn(result, source: str):
+    """The drawing of the last view that ``source`` writes, or without one the closest."""
+    written = re.findall(r"^view (\w+)(?: (\w+))?", source, re.M)
+    if not written:
+        return parse_svg(result.drawings[-1].svg)
+    return parse_svg(result.drawing("-".join(filter(None, written[-1]))).svg)

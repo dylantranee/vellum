@@ -45,10 +45,9 @@ make gen         # regenerate the Python parser and the JS lexer from Vellum.g4 
 ## CLI
 
 ```sh
-vellum build examples/hero.c4 -o hero.svg      # write an SVG file
-vellum build examples/hero.c4 > hero.svg       # or write to stdout
-vellum build examples/mangahub.c4 -o diagrams  # several views: one file each, in a directory
+vellum build examples/mangahub.c4 -o diagrams  # one SVG file for each drawing, in a directory
 vellum build examples/mangahub.c4 --view context-mangahub -o context.svg  # or pick one
+vellum build examples/mangahub.c4 --view context-mangahub > context.svg   # or write it to stdout
 vellum check examples/mangahub.c4              # validate without writing SVG
 vellum serve --port 5050 --host 127.0.0.1      # serve the site
 ```
@@ -180,8 +179,9 @@ view containers mangahub {
 }
 ```
 
-A file needs no view: Vellum then draws a context, the containers of each system and
-the components of each container that has any. Placement can also go on the
+A file needs no view: Vellum draws a context, the containers of each system and the
+components of each container that has any. A written view changes one of those, or adds
+a landscape. Placement can also go on the
 declarations, as in [`examples/hero.c4`](examples/hero.c4).
 
 The full language is described in [`docs/language.md`](docs/language.md), and

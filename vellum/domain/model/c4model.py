@@ -10,8 +10,8 @@
 - within a view, each element has at most one constraint per axis, placement has
   no cycles, and the scope is not hidden
 - the lines of a projected view name only what it draws (``check_view``)
-- with no view written, the model makes its own: the first system in its context with
-  everything else around it, then the containers and the components that there are
+- the model makes the views nobody wrote: the first system in its context with everything
+  else around it, unless a context is written, then the containers and the components
 - placement and arrow sides outside a view hold in every view that shows both ends,
   unless the view has its own for that element or arrow
 """
@@ -19,7 +19,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping
 from contextlib import contextmanager
 
 from vellum.domain.model.entities import (
@@ -91,7 +91,7 @@ class C4Model:
         self._themes: dict[ElementKind, Theme] = {}
         self._declared = View(None)
         self._views: dict[ViewId, View] = {}
-        self._generated: dict[ViewId | None, View] | None = None
+        self._all_views: dict[ViewId | None, View] | None = None
         self._projectors: dict[ViewId | None, Projector] = {}
         self._turns: dict[ElementId, int] | None = None
 
@@ -355,26 +355,36 @@ class C4Model:
 
     @property
     def _shown_views(self) -> Mapping[ViewId | None, View]:
-        if self._views:
-            return self._views
-        if self._generated is None:
-            self._generated = {view.id: view for view in self._generate_views()}
-        return self._generated
+        if self._all_views is None:
+            made = self._made_views()
+            if not self._views and len(made) == 1:
+                made = [self._declared]
+            views = [*self._views.values(), *made[: MAX_VIEWS - len(self._views)]]
+            self._all_views = {view.id: view for view in sorted(views, key=self._view_order())}
+        return self._all_views
 
-    def _generate_views(self) -> list[View]:
-        """A lone drawing has no id. Those past ``MAX_VIEWS`` are left out."""
+    def _made_views(self) -> list[View]:
+        """The views that the model calls for and nobody wrote."""
         systems = dict.fromkeys(c.system for c in self._containers.values() if c.system is not None)
         containers = dict.fromkeys(c.container for c in self._components.values())
-        if not systems and not containers:
-            return [self._declared]
-        main = next(iter(systems or self._systems), None)
-        kind = ViewKind.LANDSCAPE if main is None else ViewKind.CONTEXT
-        ids = [
-            ViewId(kind, main),
+        inside = [
             *(ViewId(ViewKind.CONTAINERS, id) for id in systems),
             *(ViewId(ViewKind.COMPONENTS, id) for id in containers),
         ]
-        return [View(id, whole=n == 0) for n, id in enumerate(ids[:MAX_VIEWS])]
+        made = [View(id) for id in inside if id not in self._views]
+        main = next(iter(systems or self._systems), None)
+        overview = ViewId(ViewKind.LANDSCAPE if main is None else ViewKind.CONTEXT, main)
+        if overview.kind not in {view.kind for view in self._views}:
+            made.insert(0, View(overview, whole=True))
+        return made
+
+    def _view_order(self) -> Callable[[View], tuple[int, int]]:
+        """From the widest kind to the closest, then as their scopes are declared."""
+        kinds = {kind: n for n, kind in enumerate(ViewKind)}
+        declared = {element.id: n for n, element in enumerate(self.elements)}
+        return lambda view: (
+            (0, 0) if view.id is None else (kinds[view.id.kind], declared.get(view.id.scope, 0))
+        )
 
     def view(self, id: ViewId | None) -> View:
         view = self._shown_views.get(id)
@@ -411,7 +421,7 @@ class C4Model:
 
     def _forget_projections(self) -> None:
         self._projectors.clear()
-        self._generated = None
+        self._all_views = None
         self._turns = None
 
     @property

@@ -1,6 +1,6 @@
 import pytest
 
-from tests.svgquery import label_rect, parse_svg, tspan_lines
+from tests.svgquery import drawn, label_rect, parse_svg, tspan_lines
 from vellum.adapters.antlr.parser import AntlrModelSourceParser
 from vellum.adapters.svg.renderer import SvgSceneRenderer
 from vellum.adapters.text.estimated import EstimatedTextLayout
@@ -43,7 +43,7 @@ def test_components_in_a_view_with_nothing_placed_do_too(compile_diagram):
         'ann -> a "Uses"\nbob -> b "Uses"\nview components api\n'
     )
 
-    doc = parse_svg(result.svg)
+    doc = parse_svg(result.drawing("components-api").svg)
     assert doc.node("ann").x == doc.node("bob").x
     assert middle(doc.node("a")) == pytest.approx(middle(doc.node("ann")), abs=0.02)
 
@@ -56,7 +56,7 @@ def test_people_alone_stay_in_a_row(compile_diagram):
 
 def test_a_landscape_is_one_row_lined_up_by_the_middle(compile_diagram):
     source = 'person a "A"\nperson b "B"\nsystem s "S"\na -> s "Uses"\nview landscape\n'
-    doc = parse_svg(compile_diagram.execute(source).svg)
+    doc = parse_svg(compile_diagram.execute(source).drawing("landscape").svg)
 
     a, b, s = (doc.node(id) for id in "abs")
     assert a.right < b.x < b.right < s.x
@@ -66,7 +66,7 @@ def test_a_landscape_is_one_row_lined_up_by_the_middle(compile_diagram):
 def draw(source):
     result = CompileDiagram(AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()).execute(source)
     assert (result.errors, result.warnings) == ((), ())
-    return parse_svg(result.drawings[-1].svg)
+    return drawn(result, source)
 
 
 def clear_of_boxes(doc, key):
@@ -136,10 +136,12 @@ def test_the_label_of_an_arrow_past_a_box_stands_clear_of_it():
     )
     result = CompileDiagram(AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()).execute(source)
 
-    doc = parse_svg(result.svg)
+    doc = parse_svg(result.drawing("landscape").svg)
     assert clear_of_boxes(doc, "shop->pay")
     assert len(tspan_lines(doc.labels()["shop->pay"])) == 1
-    assert [w.message for w in result.warnings] == ["arrow shop -> pay crosses 'mid'"]
+    assert [w.message for w in result.warnings] == [
+        "arrow shop -> pay crosses 'mid' in view landscape"
+    ]
 
 
 def test_the_label_of_an_arrow_past_a_placed_box_goes_where_there_is_room():
@@ -150,6 +152,6 @@ def test_the_label_of_an_arrow_past_a_placed_box_goes_where_there_is_room():
     )
     result = CompileDiagram(AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()).execute(source)
 
-    doc = parse_svg(result.svg)
+    doc = parse_svg(result.drawing("landscape").svg)
     x, _, w, _ = label_rect(doc.labels()["shop->pay"])
     assert doc.node("shop").right < x and x + w < doc.node("mid").x

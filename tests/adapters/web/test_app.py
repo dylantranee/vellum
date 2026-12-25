@@ -43,13 +43,13 @@ def test_mangahub_compiles_to_svg_with_a_summary(client):
     }
 
 
-def test_compile_sends_a_drawing_per_view_in_the_order_of_the_source(client):
+def test_compile_sends_a_drawing_per_view_from_the_widest(client):
     source = 'person a "A"\nsystem s "S"\na -> s "uses"\nview context s\nview landscape\n'
 
     body = client.post("/compile", json={"source": source}).json()
 
     assert [(d["key"], d["label"]) for d in body["drawings"]] == [
-        ("context-s", "Context"), ("landscape", "Landscape")
+        ("landscape", "Landscape"), ("context-s", "Context")
     ]
     assert set(body) == {"drawings", "warnings"}
 

@@ -217,14 +217,14 @@ def test_external_systems_take_turns_in_declaration_order_whatever_view_shows_th
     assert (shop.external, shop.color) == (None, Color("#aa0000"))
 
 
-def test_a_system_hidden_in_the_only_view_it_is_external_in_takes_no_turn(model):
+def test_a_hidden_system_keeps_the_turn_it_has_in_another_view(model):
     relate(model, "web bank", "web post")
     model.add_view("context", eid("shop"))
     assert [b.external for b in model.project(CONTEXT).boxes] == [None, 0, 1]
 
     model.hide(eid("bank"), CONTEXT)
 
-    assert [b.external for b in model.project(CONTEXT).boxes] == [None, 0]
+    assert [b.external for b in model.project(CONTEXT).boxes] == [None, 1]
 
 
 def test_a_view_whose_scope_has_nothing_inside_is_an_empty_boundary(model):
@@ -248,7 +248,7 @@ def test_an_arrow_or_a_view_added_after_a_projection_is_in_the_next_one(model):
     before = [b.external for b in model.project(CONTAINERS).boxes if b.external is not None]
     model.add_view("context", eid("bank"))
     after = [b.external for b in model.project(CONTAINERS).boxes if b.external is not None]
-    assert (before, after) == ([0, 1], [0, 3])
+    assert (before, after) == ([0, 2], [0, 3])
 
 
 def test_a_view_that_names_what_it_does_not_draw_is_not_projected(model):

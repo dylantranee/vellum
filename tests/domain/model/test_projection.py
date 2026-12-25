@@ -78,10 +78,53 @@ def test_the_centre_is_the_first_system_with_containers():
     assert model.project(model.views[0].id).centre == eid("shop")
 
 
-def test_a_written_view_replaces_the_made_ones(model):
+def views(model):
+    return [(str(view.id), view.whole) for view in model.views]
+
+
+def test_a_written_view_replaces_only_the_made_one_of_the_same_drawing(model):
+    model.add_view("containers", eid("mangahub"))
+    assert views(model) == [("context mangahub", True), ("containers mangahub", False)]
+
+    model.add_view("landscape")
+    assert [id for id, _ in views(model)] == ["landscape", "context mangahub", "containers mangahub"]
+
+
+def test_any_written_context_replaces_the_made_one(model):
+    model.add_view("context", eid("anilist"))
+
+    assert views(model) == [("context anilist", False), ("containers mangahub", False)]
+
+
+def test_views_run_from_the_widest_to_the_closest_in_the_order_of_their_elements(model):
+    model.add_view("containers", eid("mangahub"))
+    model.add_view("context", eid("anilist"))
+    model.add_view("context", eid("mangahub"))
     model.add_view("landscape")
 
-    assert [str(view.id) for view in model.views] == ["landscape"]
+    assert [id for id, _ in views(model)] == [
+        "landscape", "context mangahub", "context anilist", "containers mangahub",
+    ]
+
+
+def test_a_context_is_made_beside_a_landscape_when_nothing_has_an_inside():
+    model = C4Model()
+    model.add_system(eid("shop"), Name("Shop"))
+    model.add_view("landscape")
+
+    assert views(model) == [("landscape", False), ("context shop", True)]
+
+
+def test_written_views_come_before_made_ones_within_the_limit():
+    model = C4Model()
+    for n in range(MAX_VIEWS + 5):
+        model.add_system(eid(f"s{n}"), Name("S"))
+        model.add_container(eid(f"c{n}"), Name("C"), system=eid(f"s{n}"))
+    last = eid(f"s{MAX_VIEWS + 4}")
+    model.add_view("containers", last)
+
+    assert len(model.views) == MAX_VIEWS
+    assert ViewId(ViewKind.CONTAINERS, last) in [view.id for view in model.views]
 
 
 def test_a_made_view_cannot_be_changed(model):
@@ -194,8 +237,9 @@ def test_an_arrow_is_undrawn_when_no_view_joins_even_what_holds_its_ends(joined)
     joined.relate(eid("reader"), eid("mangahub"), Description("Buys"))
     assert joined.undrawn_arrows() == ()
 
-    joined.add_view("containers", eid("mangahub"))
+    joined.add_view("context", eid("anilist"))
     assert joined.undrawn_arrows() == (2,)
 
+    joined.add_view("containers", eid("mangahub"))
     joined.hide(eid("anilist"), CONTAINERS)
     assert joined.undrawn_arrows() == (2,)

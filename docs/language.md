@@ -96,23 +96,20 @@ either, people are green and everything else is blue.
 
 ## Views
 
-Use views to draw the same system at several levels of detail.
-
-You can start without them. Write the people and systems first, and they are drawn as
-the context of the first system. Once a system has containers, Vellum adds a containers
-drawing for it, and once a container has components, a components drawing for that. The
+Vellum draws the same system at several levels of detail, one drawing for each. Write the
+people and systems first, and they are drawn as the context of the first system. Once a
+system has containers, Vellum adds a containers drawing for it, and once a container has components, a components drawing for that. The
 context is then about the first system that has containers, and it shows everything else
 around that one, joined to it or not.
 
-Write views yourself to choose which drawings there are and what each one shows. As soon
-as a file has one `view`, only the views in it are drawn. A warning names what they
-leave out, such as the containers of a system that no view looks inside.
+You need a `view` only to change one of these drawings, or to add one that Vellum doesn't
+make, such as a landscape. It replaces the drawing of the same name, and the others stay.
+A context you write replaces the one Vellum makes, whichever system it is about, and
+shows only what that system is joined to.
 
-For example, add these to the first diagram:
+For example, this places the boxes of the first diagram's containers drawing:
 
 ```
-view context shop
-
 view containers shop {
   web right-of customer gap=230
   api right-of web gap=150
@@ -154,13 +151,14 @@ apart.
 | `web -> api from=right to=left` | choose the sides of an arrow |
 
 Use `hide` for something the reader of that view doesn't need. It still shows in your
-other views. If an arrow crosses a box, move a box instead.
+other views. The drawings always go from the widest to the closest, in any order you write
+them. If an arrow crosses a box, move a box instead.
 
 A line can only name what the view shows. A file can have up to 50 views, with up
 to 5000 arrows over all of them.
 
-When you build a file with several views on the command line, give a directory to
-get one file per view: `vellum build shop.c4 -o drawings`.
+When a file has several drawings, give the command line a directory to get one file for
+each, `vellum build shop.c4 -o drawings`, or pick one with `--view containers-shop`.
 
 ## Groups
 

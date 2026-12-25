@@ -75,7 +75,7 @@ def test_the_lines_of_a_view_place_hide_and_route_in_that_view_only():
         "view context shop\n"
     )
 
-    containers, context = parsed.model.views
+    containers, context = parsed.model.view(CONTAINERS), parsed.model.view(CONTEXT)
     assert containers.placement_of(WEB) == Placement(
         x=Directional(Direction.RIGHT_OF, READER, Length(230)), y=Absolute(Axis.Y, Length(40))
     )
@@ -87,7 +87,7 @@ def test_the_lines_of_a_view_place_hide_and_route_in_that_view_only():
 def test_a_view_may_stand_before_what_it_shows():
     parsed = _parse("view context shop { shop right-of reader }\n" + MODEL)
 
-    assert [v.id for v in parsed.model.views] == [CONTEXT]
+    assert parsed.model.view(CONTEXT).placement_of(ElementId("shop")).x is not None
 
 
 def test_the_spans_of_a_view_say_where_its_parts_are():

@@ -126,10 +126,9 @@ def undrawn_component_warnings(parsed: ParsedDiagram) -> Iterator[DiagramWarning
 
 
 def undrawn_container_warnings(parsed: ParsedDiagram) -> Iterator[DiagramWarning]:
-    """For the systems no view looks inside, not even at the components."""
+    """Only past the limit on views is one not made."""
     model = parsed.model
-    scopes = [view.id.scope for view in model.views if view.id and view.id.kind.draws_boundary]
-    drawn = {id for scope in scopes for id in (scope, *model.ancestors(scope))}
+    drawn = {view.id.scope for view in model.views if view.id and view.id.kind is ViewKind.CONTAINERS}
     for system in dict.fromkeys(c.system for c in model.containers if c.system is not None):
         if system not in drawn:
             message = (

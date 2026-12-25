@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from tests.svgquery import label_rect, parse_svg, tspan_lines
+from tests.svgquery import drawn, label_rect, tspan_lines
 from vellum.adapters.antlr.parser import AntlrModelSourceParser
 from vellum.adapters.svg.renderer import SvgSceneRenderer
 from vellum.adapters.text.estimated import EstimatedTextLayout
@@ -23,7 +23,7 @@ MODEL = (
 def draw(source):
     result = CompileDiagram(AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()).execute(source)
     assert result.errors == ()
-    return parse_svg(result.drawings[-1].svg), result.warnings
+    return drawn(result, source), result.warnings
 
 
 def view(lines):
@@ -46,9 +46,9 @@ def test_a_small_gap_grows_until_the_label_fits_outside(gap):
     assert gap < tui.x - reader.right <= 200
     # Everything past the boundary line moved together.
     assert (api.x - tui.right, mail.x - api.right) == pytest.approx((200, 300))
-    drawn = round(tui.x - reader.right)
+    room = round(tui.x - reader.right)
     assert [(w.message, w.line) for w in warnings if "label" in w.message] == [
-        (f"gap={gap} is too small for the label of reader -> tui; drawn as gap={drawn}", 11)
+        (f"gap={gap} is too small for the label of reader -> tui; drawn as gap={room} in view containers mangahub", 11)
     ]
 
 
@@ -76,7 +76,7 @@ def test_a_label_never_hides_the_whole_arrow_outside():
     space = doc.boundary("mangahub").y - doc.node("reader").bottom
     _, _, _, h = label_rect(doc.labels()["reader->tui"])
     assert space - h >= 12
-    assert re.fullmatch(r"gap=105 is too small for the label of reader -> tui; drawn as gap=\d+", warnings[0].message)
+    assert re.fullmatch(r"gap=105 is too small for the label of reader -> tui; drawn as gap=\d+ in view containers mangahub", warnings[0].message)
 
 
 def test_a_gap_that_leaves_a_word_alone_grows():

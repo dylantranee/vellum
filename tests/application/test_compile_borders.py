@@ -2,7 +2,7 @@
 
 import pytest
 
-from tests.svgquery import parse_svg
+from tests.svgquery import drawn
 
 BESIDE = 8
 
@@ -12,7 +12,7 @@ def draw(compile_diagram):
     def draw(source):
         result = compile_diagram.execute(source)
         assert result.errors == ()
-        return parse_svg(result.svg)
+        return drawn(result, source)
 
     return draw
 
