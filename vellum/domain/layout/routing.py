@@ -6,7 +6,7 @@ from math import ceil
 
 from vellum.domain.layout.errors import named
 from vellum.domain.layout.geometry import Point, Rect, Side
-from vellum.domain.layout.detour import Detours
+from vellum.domain.layout.detour import CLEARANCE, Detours
 from vellum.domain.layout.grid import Grid, overlaps
 from vellum.domain.layout.metrics import LABEL_PADDING, head_height, outline_inset
 from vellum.domain.layout.paths import (
@@ -50,6 +50,8 @@ LINE_ROOM = 24.0  # the same where no gap is written, so the boxes may move furt
 # part, which holds the label, is on the outer side. Arrows that would share the
 # bend's line are LANE_GAP apart, and one that can reach the inner box level runs straight.
 BEND_OFFSET = 32.0
+MAX_LANES = 4  # each way, tried for the bends of an arrow
+SHARED_LINE = 10  # arrows crossed that are as bad as one to run along
 MIN_STEP = 20.0  # a smaller one moves the outer end instead, when only it is there
 
 
@@ -871,6 +873,35 @@ class _Member:
     free: Rect | None
 
 
+class _Lines:
+    """The arrows drawn so far, by index."""
+
+    def __init__(self, paths: Sequence[tuple[Point, ...]]) -> None:
+        self._grid = Grid()
+        self._version = [0] * len(paths)
+        for i, points in enumerate(paths):
+            self._add(i, points)
+
+    def _add(self, index: int, points: Sequence[Point]) -> None:
+        for p, q in zip(points, points[1:]):
+            self._grid.add(f"{index} {self._version[index]}", segment(p, q))
+
+    def replace(self, index: int, points: Sequence[Point]) -> None:
+        self._version[index] += 1
+        self._add(index, points)
+
+    def in_the_way(self, index: int, points: Sequence[Point]) -> int:
+        """How many other arrows ``points`` crosses, and more for those it runs along."""
+        count = 0
+        for p, q in zip(points, points[1:]):
+            part = segment(p, q)
+            for id, other in self._grid.overlapping(grown(part, LANE_GAP / 2)):
+                of, version = map(int, id.split())
+                if of != index and version == self._version[of]:
+                    count += SHARED_LINE if (part.h == 0) is (other.h == 0) else 1
+        return count
+
+
 @dataclass(frozen=True)
 class _Drawing:
     placed: Mapping[str, Rect]
@@ -948,7 +979,71 @@ class _Drawing:
                     ),
                 )
             paths.append(points)
+        lines = _Lines(paths)
+        for i, plan in enumerate(plans):
+            if plan[0] and i not in skip:
+                bent = self._to_middle(i, plan, ports, paths[i], lines)
+                if bent != paths[i]:
+                    paths[i] = bent
+                    lines.replace(i, bent)
         return paths, steps
+
+    def _to_middle(
+        self,
+        index: int,
+        plan: _Plan,
+        ports: Mapping[tuple[int, str], float],
+        straight: tuple[Point, ...],
+        lines: _Lines,
+    ) -> tuple[Point, ...]:
+        """``straight``, or a path with two bends if its arrowhead would be near a corner and
+        that crosses no more arrows."""
+        edge, (_, source_side, target_side) = self.edges[index], plan
+        a, b = self.placed[edge.source], self.placed[edge.target]
+        level = straight[0].y == straight[-1].y
+        at = straight[0].y if level else straight[0].x
+        target = self.bodies[edge.target]
+        start, size = (target.top, target.h) if level else (target.left, target.w)
+        if start + size / 6 - 0.01 <= at <= start + size * 5 / 6 + 0.01:
+            return straight
+        leave = ports.get((index, "source"), _midpoint_coord(self.bodies[edge.source], source_side))
+        enter = ports.get((index, "target"), _midpoint_coord(target, target_side))
+        bent = _path(a, b, source_side, target_side, leave, enter)
+        if len(bent) != 4 or abs(leave - enter) < MIN_STEP:
+            return straight
+        first, last = (bent[0].x, bent[3].x) if level else (bent[0].y, bent[3].y)
+        way = 1 if last > first else -1
+        # Near the box inside more outlines, so the part outside them holds the label.
+        depth = sum(_inside(a, area) for area in self.boundaries) - sum(
+            _inside(b, area) for area in self.boundaries
+        )
+        turn = (first + last) / 2
+        if depth and abs(last - first) > 2 * BEND_OFFSET:
+            turn = first + way * BEND_OFFSET if depth > 0 else last - way * BEND_OFFSET
+        best, least = straight, lines.in_the_way(index, straight)
+        for step in range(MAX_LANES + 1):
+            for by in dict.fromkeys((step * LANE_GAP, -step * LANE_GAP)):
+                to = turn + by
+                if min(abs(to - first), abs(last - to)) < ARROW_CLEARANCE or not (
+                    min(first, last) < to < max(first, last)
+                ):
+                    continue
+                moved = _moved(bent, 1, to)
+                if self._is_near_a_box(moved, edge):
+                    continue
+                if along(moved, self.boundaries):
+                    continue
+                cost = lines.in_the_way(index, moved)
+                if cost < least or (best is straight and cost == least):
+                    best, least = moved, cost
+        return best
+
+    def _is_near_a_box(self, points: Sequence[Point], edge: LayoutEdge) -> bool:
+        return any(
+            id not in (edge.source, edge.target)
+            for p, q in zip(points, points[1:])
+            for id, _ in self.obstacles.overlapping(grown(segment(p, q), CLEARANCE - 0.1))
+        )
 
     def blocked(self, paths: Sequence[tuple[Point, ...]]) -> list[int]:
         """The edges that cross a box and whose sides are not chosen."""

@@ -56,20 +56,20 @@ def test_a_straight_edge_sharing_only_its_source_side_points_at_the_target_centr
     assert to_db.points == (Point(360, 260), Point(360, 340))
 
 
-def test_a_spread_port_outside_the_overlap_is_clamped_so_the_edge_stays_straight():
+def test_a_spread_port_outside_the_overlap_is_clamped_when_there_is_no_room_to_bend():
     # a's bottom runs x 0..300 at y 50. Ports: c (cx -150) -> x 50, b (cx 320) -> x 250.
     # a and b overlap only on x 270..300, and b's centre (320) lies outside it,
     # so b's port is clamped to 270.
     placed = {
         "a": Rect(0, 0, 300, 50),
-        "b": Rect(270, 150, 100, 50),
+        "b": Rect(270, 75, 100, 50),
         "c": Rect(-200, 150, 100, 50),
     }
     edges = [LayoutEdge("a", "b"), LayoutEdge("a", "c", from_side=Side.BOTTOM)]
 
     to_b, to_c = OrthogonalRouter(no_wrap).route(placed, edges).routes
 
-    assert to_b.points == (Point(270, 50), Point(270, 150))
+    assert to_b.points == (Point(270, 50), Point(270, 75))
     assert to_c.points == (Point(50, 50), Point(50, 175), Point(-100, 175))
 
 

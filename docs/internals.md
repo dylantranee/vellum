@@ -132,7 +132,9 @@ grow for this together.
 
 - **Straight**, when the two boxes overlap horizontally or vertically. The
   arrow points at the target's centre when that centre lies in the overlap and
-  no other arrow uses that side of the target.
+  no other arrow uses that side of the target. When it would meet the outer sixth of
+  that side, it bends twice instead, into the middle, if that keeps clear of the boxes and crosses no
+  more arrows.
 - **L-shape** (one bend) otherwise, choosing the variant that does not cross
   another node.
 - **Z-shape** (two bends) through the midline between the two boxes, when both
