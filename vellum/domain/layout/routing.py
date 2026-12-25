@@ -6,8 +6,19 @@ from math import ceil
 
 from vellum.domain.layout.errors import named
 from vellum.domain.layout.geometry import Point, Rect, Side
-from vellum.domain.layout.grid import Grid, crosses, overlaps
+from vellum.domain.layout.detour import Detours
+from vellum.domain.layout.grid import Grid, overlaps
 from vellum.domain.layout.metrics import LABEL_PADDING, head_height, outline_inset
+from vellum.domain.layout.paths import (
+    BORDER_CLEARANCE,
+    LANE_GAP,
+    PORT_GAP,
+    along,
+    grown,
+    path_crosses,
+    segment,
+    simplify,
+)
 from vellum.domain.layout.problem import (
     Axis,
     DirectionalConstraint,
@@ -29,6 +40,8 @@ SLIDE_STEP = 10.0  # by which a label moves along its line, off another arrow
 MAX_SLIDES = 12  # each way
 MAX_KEPT_OFF = 200  # with more arrows hardly a spot is off all of them, and looking takes too long
 ROOM_STEP = 10.0  # by which a gap too small for a label is tried larger
+MAX_AROUND = 50  # arrows that look for a way around the boxes, which takes a while for each
+MAX_ROUNDS = 3
 MAX_BETWEEN = 8  # with more boxes crossed, looking between them takes too long
 OUTLINE = 1.0  # half the width of a line, which a label's background may not cover
 LINE_CLEARANCE = 6.0  # where a boundary line ends the part a label is on
@@ -37,10 +50,7 @@ LINE_ROOM = 24.0  # the same where no gap is written, so the boxes may move furt
 # part, which holds the label, is on the outer side. Arrows that would share the
 # bend's line are LANE_GAP apart, and one that can reach the inner box level runs straight.
 BEND_OFFSET = 32.0
-LANE_GAP = 14.0
 MIN_STEP = 20.0  # a smaller one moves the outer end instead, when only it is there
-BORDER_CLEARANCE = 12.0  # between a boundary line and an arrow beside it
-PORT_GAP = 12.0  # between a level arrow and the others, or a corner, on the inner side
 
 
 def _on_side(rect: Rect, side: Side, coord: float) -> Point:
@@ -129,24 +139,6 @@ def _step(point: Point, side: Side, distance: float) -> Point:
     return Point(point.x + distance, point.y)
 
 
-def _simplify(points: Sequence[Point]) -> tuple[Point, ...]:
-    out: list[Point] = []
-    for point in points:
-        if out and out[-1] == point:
-            continue
-        if len(out) >= 2:
-            o, m = out[-2], out[-1]
-            same_line = (o.x == m.x == point.x) or (o.y == m.y == point.y)
-            onward = min(o.x, point.x) <= m.x <= max(o.x, point.x) and min(
-                o.y, point.y
-            ) <= m.y <= max(o.y, point.y)
-            if same_line and onward:
-                out[-1] = point
-                continue
-        out.append(point)
-    return tuple(out)
-
-
 def _detour(
     a: Rect,
     b: Rect,
@@ -178,12 +170,12 @@ def _detour(
     middles += [(Point(s.x, y), Point(t.x, y)) for y in ys]
     best: tuple[tuple[int, int, int, float], tuple[Point, ...]] | None = None
     for middle in middles:
-        points = _simplify((p, s, *middle, t, q))
+        points = simplify((p, s, *middle, t, q))
         if any(m.x != n.x and m.y != n.y for m, n in zip(points, points[1:])):
             continue
         score = (
-            sum(_path_crosses(points, [r]) for r in (a, b)),
-            sum(_path_crosses(points, [r]) for r in obstacles),
+            sum(path_crosses(points, [r]) for r in (a, b)),
+            sum(path_crosses(points, [r]) for r in obstacles),
             len(points) - 2,
             sum(abs(n.x - m.x) + abs(n.y - m.y) for m, n in zip(points, points[1:])),
         )
@@ -196,10 +188,6 @@ def _detour(
 def _quoted(ids: Sequence[str]) -> str:
     words = [f"'{id}'" for id in ids]
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
-
-
-def _grown(rect: Rect, by: float) -> Rect:
-    return Rect(rect.x - by, rect.y - by, rect.w + 2 * by, rect.h + 2 * by)
 
 
 def _inside(rect: Rect, area: Rect) -> bool:
@@ -225,7 +213,7 @@ def _straddles(rect: Rect, area: Rect) -> bool:
 
 
 def _covers(label: Rect, name: Rect) -> bool:
-    return overlaps(_grown(label, LABEL_PADDING), name)
+    return overlaps(grown(label, LABEL_PADDING), name)
 
 
 def _length(p: Point, q: Point) -> float:
@@ -277,7 +265,7 @@ def _is_squeezed(
 ) -> bool:
     """The part of the arrow it is on or beside is too short to show at both ends of it."""
     r = label.rect
-    near = _grown(r, LABEL_GAP + 1)
+    near = grown(r, LABEL_GAP + 1)
     for p, q in zip(points, points[1:]):
         if not _is_on(near, p, q):
             continue
@@ -288,31 +276,6 @@ def _is_squeezed(
             if lo <= middle <= hi:
                 return hi - lo < size + 2 * (LABEL_PADDING + clearance)
     return False
-
-
-def _path_crosses(points: Sequence[Point], obstacles: Sequence[Rect]) -> bool:
-    return any(
-        crosses(p, q, r) for p, q in zip(points, points[1:]) for r in obstacles
-    )
-
-
-def _along(points: Sequence[Point], boundaries: Sequence[Rect]) -> list[int]:
-    """The parts, by index, that run on or right beside a boundary line."""
-    found = []
-    for i, (p, q) in enumerate(zip(points, points[1:])):
-        level = p.y == q.y
-        lo, hi = sorted((p.x, q.x) if level else (p.y, q.y))
-        at = p.y if level else p.x
-        for r in boundaries:
-            lines, start, stop = (
-                ((r.top, r.bottom), r.left, r.right) if level else ((r.left, r.right), r.top, r.bottom)
-            )
-            if min(hi, stop) - max(lo, start) > 1 and any(
-                abs(at - line) < BORDER_CLEARANCE - 0.01 for line in lines
-            ):
-                found.append(i)
-                break
-    return found
 
 
 def _moved(points: Sequence[Point], part: int, to: float) -> tuple[Point, ...]:
@@ -333,7 +296,7 @@ def _off_borders(
 ) -> tuple[Point, ...]:
     """Each part beside a boundary line moves off it by the least that keeps the ends on their
     boxes, clear of the ports ``taken`` there, and crosses no more boxes. One that cannot stays."""
-    crossed = sum(_path_crosses(points, [r]) for r in others)
+    crossed = sum(path_crosses(points, [r]) for r in others)
 
     def fits(moved: tuple[Point, ...]) -> bool:
         for box, used, end, before, onward, after in (
@@ -353,11 +316,11 @@ def _off_borders(
             if out * was <= 0 or abs(out) < min(abs(was), ARROW_CLEARANCE):
                 return False
         return (
-            not _path_crosses(moved, ends)
-            and sum(_path_crosses(moved, [r]) for r in others) <= crossed
+            not path_crosses(moved, ends)
+            and sum(path_crosses(moved, [r]) for r in others) <= crossed
         )
 
-    while beside := _along(points, boundaries):
+    while beside := along(points, boundaries):
         better = None
         for part in beside:
             level = points[part].y == points[part + 1].y
@@ -370,7 +333,7 @@ def _off_borders(
                 key=lambda to: abs(to - at),
             ):
                 moved = _moved(points, part, to)
-                if len(_along(moved, boundaries)) < len(beside) and fits(moved):
+                if len(along(moved, boundaries)) < len(beside) and fits(moved):
                     better = moved
                     break
             if better is not None:
@@ -409,67 +372,13 @@ class OrthogonalRouter:
         plans = [
             self._plan(placed, bodies, columns, edge, obstacles, boundaries) for edge in edges
         ]
-        ports = _spread_ports(bodies, edges, plans)
-        steps = _column_steps(bodies, columns, edges, plans, ports)
-        on_side: dict[tuple[str, Side], dict[int, float]] = {}
-        for i, (edge, (_, *sides)) in enumerate(zip(edges, plans)):
-            for id, side, end in zip((edge.source, edge.target), sides, ("source", "target")):
-                if (i, end) in ports:
-                    on_side.setdefault((id, side), {})[i] = ports[(i, end)]
-        paths: list[tuple[Point, ...]] = []
-        for i, (edge, (straight, source_side, target_side)) in enumerate(
-            zip(edges, plans)
-        ):
-            a, b = placed[edge.source], placed[edge.target]
-            body_a, body_b = bodies[edge.source], bodies[edge.target]
-            step = steps.get(i)
-            if step is not None and not obstacles.is_crossed(step.points):
-                points = step.points
-            elif straight:
-                if source_side in (Side.TOP, Side.BOTTOM):
-                    lo, hi = max(a.left, b.left), min(a.right, b.right)
-                else:
-                    lo, hi = max(body_a.top, body_b.top), min(body_a.bottom, body_b.bottom)
-                centre = _midpoint_coord(body_b, target_side)
-                if lo < centre < hi and (i, "target") not in ports:
-                    # Point at the target's centre when a straight line can and no
-                    # other edge shares the target's side.
-                    coord = centre
-                else:
-                    coord = ports.get((i, "source"), ports.get((i, "target"), (lo + hi) / 2))
-                    coord = min(max(coord, lo), hi)
-                points = (
-                    _on_side(a, source_side, coord),
-                    _on_side(b, target_side, coord),
-                )
-            else:
-                exit_coord = ports.get((i, "source"), _midpoint_coord(body_a, source_side))
-                entry_coord = ports.get((i, "target"), _midpoint_coord(body_b, target_side))
-                points = _path(a, b, source_side, target_side, exit_coord, entry_coord)
-                if _path_crosses(points, [a, b]):
-                    others = [
-                        r for k, r in placed.items() if k not in (edge.source, edge.target)
-                    ]
-                    points = _detour(
-                        a, b, source_side, target_side, exit_coord, entry_coord, others
-                    )
-            if boundaries and _along(points, boundaries):
-                points = _off_borders(
-                    points,
-                    (a, b),
-                    (body_a, body_b),
-                    boundaries,
-                    [r for k, r in placed.items() if k not in (edge.source, edge.target)],
-                    (
-                        [at for k, at in on_side.get((edge.source, source_side), {}).items() if k != i],
-                        [at for k, at in on_side.get((edge.target, target_side), {}).items() if k != i],
-                    ),
-                )
-            paths.append(points)
+        drawn = _Drawing(placed, bodies, columns, edges, obstacles, boundaries)
+        paths, steps = drawn.paths(plans, ())
+        self._go_around(drawn, plans, paths, steps, names)
         lines = Grid()
         for i, points in enumerate(paths if len(paths) <= MAX_KEPT_OFF else ()):
             for p, q in zip(points, points[1:]):
-                lines.add(str(i), _segment(p, q))
+                lines.add(str(i), segment(p, q))
         routes = []
         warnings: list[RouteWarning] = []
         pushes: list[Push] = []
@@ -479,7 +388,7 @@ class OrthogonalRouter:
             part = step.label_part if step is not None and points == step.points else None
 
             def covers_arrow(label: Rect, own: str = str(i)) -> bool:
-                return lines.hits_other(_grown(label, LABEL_PADDING), own)
+                return lines.hits_other(grown(label, LABEL_PADDING), own)
 
             crossed = obstacles.crossed(points)
             if crossed:
@@ -552,7 +461,7 @@ class OrthogonalRouter:
                         f" {named(hidden[0])}"
                     )
                     warnings.append(RouteWarning(message, i))
-                other = lines.first_overlap(_grown(label.rect, LABEL_PADDING), skip=(str(i),))
+                other = lines.first_overlap(grown(label.rect, LABEL_PADDING), skip=(str(i),))
                 if clear and other is not None and not _same_ends(edge, edges[int(other)]):
                     message = f"label of {_arrow(edge)} covers the arrow {_arrow(edges[int(other)])}"
                     warnings.append(RouteWarning(message, i))
@@ -570,6 +479,42 @@ class OrthogonalRouter:
             points = (start, *points[1:-1], end)
             routes.append(Route(edge.source, edge.target, points, label))
         return Routes(tuple(routes), tuple(warnings), tuple(pushes))
+
+    def _go_around(
+        self,
+        drawn: _Drawing,
+        plans: list[_Plan],
+        paths: list[tuple[Point, ...]],
+        steps: dict[int, _Step],
+        names: Mapping[str, Rect],
+    ) -> None:
+        """Changes ``plans``, ``paths`` and ``steps`` for the arrows that cross a box."""
+        around = set(drawn.blocked(paths)[:MAX_AROUND])
+        if not around:
+            return
+        first = list(paths)
+        # Without them the others spread anew over the sides, which can put one across a box.
+        for _ in range(MAX_ROUNDS):
+            paths[:], new = drawn.paths(plans, around)
+            more = set(drawn.blocked(paths)[: MAX_AROUND - len(around)]) - around
+            if not more:
+                break
+            around |= more
+        steps.clear()
+        steps.update(new)
+        detours = Detours(drawn.placed, drawn.bodies, drawn.boundaries, names.values())
+        for edge, points in zip(drawn.edges, paths):
+            if points:
+                detours.add(edge.source, edge.target, points)
+        for i in sorted(around, key=lambda i: (_length(first[i][0], first[i][-1]), i)):
+            edge = drawn.edges[i]
+            found = detours.find(edge.source, edge.target)
+            if found is None:
+                paths[i] = first[i]
+            else:
+                paths[i], *sides = found
+                plans[i] = (False, *sides)
+            detours.add(edge.source, edge.target, paths[i])
 
     def _push(
         self,
@@ -710,9 +655,9 @@ class OrthogonalRouter:
         if covers_arrow is not None:
             candidates = (*candidates, *_slid(candidates[0], p, q, cut))
         for rect in candidates:
-            background = _grown(rect, LABEL_PADDING + OUTLINE)
+            background = grown(rect, LABEL_PADDING + OUTLINE)
             if (
-                not taken.hits(_grown(rect, margin))
+                not taken.hits(grown(rect, margin))
                 and not any(_straddles(background, area) for area in boundaries)
                 and not any(_covers(rect, name) for name in names)
                 and (covers_arrow is None or not covers_arrow(rect))
@@ -861,7 +806,7 @@ class OrthogonalRouter:
             if not clear(*sides):
                 continue
             ends = _midpoint_coord(body_a, sides[0]), _midpoint_coord(body_b, sides[1])
-            if not _along(_path(a, b, *sides, *ends), boundaries):
+            if not along(_path(a, b, *sides, *ends), boundaries):
                 return (False, *sides)
             first = first or sides
         return (False, *(first or candidates[0]))
@@ -876,10 +821,6 @@ def _arrow(edge: LayoutEdge) -> str:
 
 def _same_ends(edge: LayoutEdge, other: LayoutEdge) -> bool:
     return {edge.source, edge.target} == {other.source, other.target}
-
-
-def _segment(p: Point, q: Point) -> Rect:
-    return Rect(min(p.x, q.x), min(p.y, q.y), abs(q.x - p.x), abs(q.y - p.y))
 
 
 def _slid(slot: Rect, p: Point, q: Point, cut: bool) -> list[Rect]:
@@ -930,19 +871,108 @@ class _Member:
     free: Rect | None
 
 
+@dataclass(frozen=True)
+class _Drawing:
+    placed: Mapping[str, Rect]
+    bodies: Mapping[str, Rect]
+    columns: Mapping[str, int]
+    edges: Sequence[LayoutEdge]
+    obstacles: Grid
+    boundaries: Sequence[Rect]
+
+    def paths(
+        self, plans: Sequence[_Plan], skip: Collection[int]
+    ) -> tuple[list[tuple[Point, ...]], dict[int, _Step]]:
+        """By edge. Those in ``skip`` take no room and have no points."""
+        placed, bodies, edges = self.placed, self.bodies, self.edges
+        obstacles, boundaries = self.obstacles, self.boundaries
+        ports = _spread_ports(bodies, edges, plans, skip)
+        steps = _column_steps(bodies, self.columns, edges, plans, ports, skip)
+        on_side: dict[tuple[str, Side], dict[int, float]] = {}
+        for i, (edge, (_, *sides)) in enumerate(zip(edges, plans)):
+            if i in skip:
+                continue
+            for id, side, end in zip((edge.source, edge.target), sides, ("source", "target")):
+                if (i, end) in ports:
+                    on_side.setdefault((id, side), {})[i] = ports[(i, end)]
+        paths: list[tuple[Point, ...]] = []
+        for i, (edge, (straight, source_side, target_side)) in enumerate(
+            zip(edges, plans)
+        ):
+            if i in skip:
+                paths.append(())
+                continue
+            a, b = placed[edge.source], placed[edge.target]
+            body_a, body_b = bodies[edge.source], bodies[edge.target]
+            step = steps.get(i)
+            if step is not None and not obstacles.is_crossed(step.points):
+                points = step.points
+            elif straight:
+                if source_side in (Side.TOP, Side.BOTTOM):
+                    lo, hi = max(a.left, b.left), min(a.right, b.right)
+                else:
+                    lo, hi = max(body_a.top, body_b.top), min(body_a.bottom, body_b.bottom)
+                centre = _midpoint_coord(body_b, target_side)
+                if lo < centre < hi and (i, "target") not in ports:
+                    # Point at the target's centre when a straight line can and no
+                    # other edge shares the target's side.
+                    coord = centre
+                else:
+                    coord = ports.get((i, "source"), ports.get((i, "target"), (lo + hi) / 2))
+                    coord = min(max(coord, lo), hi)
+                points = (
+                    _on_side(a, source_side, coord),
+                    _on_side(b, target_side, coord),
+                )
+            else:
+                exit_coord = ports.get((i, "source"), _midpoint_coord(body_a, source_side))
+                entry_coord = ports.get((i, "target"), _midpoint_coord(body_b, target_side))
+                points = _path(a, b, source_side, target_side, exit_coord, entry_coord)
+                if path_crosses(points, [a, b]):
+                    others = [
+                        r for k, r in placed.items() if k not in (edge.source, edge.target)
+                    ]
+                    points = _detour(
+                        a, b, source_side, target_side, exit_coord, entry_coord, others
+                    )
+            if boundaries and along(points, boundaries):
+                points = _off_borders(
+                    points,
+                    (a, b),
+                    (body_a, body_b),
+                    boundaries,
+                    [r for k, r in placed.items() if k not in (edge.source, edge.target)],
+                    (
+                        [at for k, at in on_side.get((edge.source, source_side), {}).items() if k != i],
+                        [at for k, at in on_side.get((edge.target, target_side), {}).items() if k != i],
+                    ),
+                )
+            paths.append(points)
+        return paths, steps
+
+    def blocked(self, paths: Sequence[tuple[Point, ...]]) -> list[int]:
+        """The edges that cross a box and whose sides are not chosen."""
+        return [
+            i
+            for i, (edge, points) in enumerate(zip(self.edges, paths))
+            if not (edge.from_side or edge.to_side) and self.obstacles.is_crossed(points)
+        ]
+
+
 def _column_steps(
     bodies: Mapping[str, Rect],
     columns: Mapping[str, int],
     edges: Sequence[LayoutEdge],
     plans: Sequence[_Plan],
     ports: Mapping[tuple[int, str], float],
+    skip: Collection[int],
 ) -> dict[int, _Step]:
     """By edge, the paths between neighbouring columns: from the middle of the outer box to
     a bend near the inner one, or straight across when the two are about level."""
     sides: dict[tuple[str, Side], list[_Member]] = {}
     for i, (edge, (straight, source_side, target_side)) in enumerate(zip(edges, plans)):
         column, other = columns.get(edge.source), columns.get(edge.target)
-        if column is None or other is None or abs(column - other) != 1:
+        if i in skip or column is None or other is None or abs(column - other) != 1:
             continue
         sideways = source_side in (Side.LEFT, Side.RIGHT) and target_side is _opposite(source_side)
         if straight or edge.from_side or edge.to_side or not sideways:
@@ -999,12 +1029,17 @@ def _side_steps(inner_body: Rect, side: Side, members: Sequence[_Member]) -> dic
 
 
 def _spread_ports(
-    placed: Mapping[str, Rect], edges: Sequence[LayoutEdge], plans: Sequence[_Plan]
+    placed: Mapping[str, Rect],
+    edges: Sequence[LayoutEdge],
+    plans: Sequence[_Plan],
+    skip: Collection[int],
 ) -> dict[tuple[int, str], float]:
     """By (edge, end), over the middle two thirds of each shared side, ordered by the
     position of the other end."""
     groups: dict[tuple[str, Side], list[tuple[float, int, str]]] = {}
     for i, (edge, (_, source_side, target_side)) in enumerate(zip(edges, plans)):
+        if i in skip:
+            continue
         ends = (
             (edge.source, source_side, edge.target, "source"),
             (edge.target, target_side, edge.source, "target"),

@@ -81,7 +81,7 @@ def test_a_drawing_with_nothing_placed_has_no_warning_about_its_arrows(compile_d
 
 
 def test_one_with_a_placed_box_does(compile_diagram):
-    found = messages(compile_diagram.execute(ROW + " { b right-of a c right-of b }\n"))
+    found = messages(compile_diagram.execute(ROW + " { b right-of a c right-of b a -> c from=right to=left }\n"))
 
     assert "arrow a -> c crosses 'b'" in found[0]
 

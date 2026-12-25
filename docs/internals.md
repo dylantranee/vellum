@@ -130,8 +130,14 @@ grow for this together.
 - **L-shape** (one bend) otherwise, choosing the variant that does not cross
   another node.
 - **Z-shape** (two bends) through the midline between the two boxes, when both
-  L-shapes would cross a node. If every option crosses a node, Vellum keeps the
-  first L and prints a warning.
+  L-shapes would cross a node.
+- **Around the boxes** when all of these, or a straight line, would cross a node. The
+  arrow takes a lane between the boxes or outside them, 12 px or more from each, and
+  meets either end on any side. Of the ways it compares, Vellum takes the shortest,
+  counting bends, other arrows, boundary lines and boundary names along the way as extra
+  length. The page grows when the arrow goes outside. If there is no way, it keeps the
+  first shape and prints a warning. This holds for the first 50 such arrows in a drawing,
+  and not for one with `from=` or `to=`.
 - In a `context` view, an arrow between neighbouring columns leaves the outer
   box at the middle of its side and bends 32 px from the scope, or runs straight
   when it is level with the scope. Where several would share that bend, the next
@@ -176,7 +182,7 @@ that would make boxes overlap, the room is made as for a written gap. When a
 boundary around only one of the two boxes reaches the other box, or the boundary around
 it, a gap that is left out grows, without a warning, until they are 80 px apart. A label keeps off a boundary's
 name, and covers it, with a warning, only when it has no other clear spot. An arrow
-may run through the name; Vellum does not route around it.
+may run through the name; only one that goes around a box looks for a way past it.
 
 ## Adding a word to the language
 

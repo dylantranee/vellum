@@ -122,9 +122,8 @@ Attributes go after the name or description, but before any `{`.
 | `from` | arrow | the side it leaves: `top`, `bottom`, `left` or `right` |
 | `to` | arrow | the side it enters: `top`, `bottom`, `left` or `right` |
 
-Arrows go around boxes where they can. However, if a warning says an arrow crosses
-a box, move one of the boxes. You can also use `from` and `to` to choose the
-sides.
+Arrows go around the boxes in their way. With `from` and `to` you choose the sides, and
+the arrow then takes that path even across a box, with a warning.
 
 The color names are `green`, `blue`, `orange`, `red`, `purple`, `teal`, `magenta`,
 `brown` and `grey`. They are darker than the CSS colors, so that text is easy to read on
@@ -170,7 +169,7 @@ apart.
 
 Use `hide` for something the reader of that view doesn't need. It still shows in your
 other views. The drawings always go from the widest to the closest, in any order you write
-them. If an arrow crosses a box, move a box instead.
+them.
 
 A line that names something the view does not show, or the very thing it looks inside, is left out, with a warning. A file can have up to 50 views, with up
 to 5000 arrows over all of them.

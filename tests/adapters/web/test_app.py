@@ -55,7 +55,7 @@ def test_compile_sends_a_drawing_per_view_from_the_widest(client):
 
 
 def test_a_warning_carries_the_position_of_its_relationship(client):
-    source = 'person a "A" x: 0 y: 0\nperson b "B" x: 300 y: 0\nperson c "C" x: 600 y: 0\na -> c "x"\n'
+    source = 'person a "A" x: 0 y: 0\nperson b "B" x: 300 y: 0\nperson c "C" x: 600 y: 0\na -> c "x" from=right to=left\n'
 
     warning = client.post("/compile", json={"source": source}).json()["warnings"][0]
 
@@ -64,7 +64,7 @@ def test_a_warning_carries_the_position_of_its_relationship(client):
         "line": 4,
         "col": 1,
         "length": 6,
-        "snippet": 'a -> c "x"\n^^^^^^',
+        "snippet": 'a -> c "x" from=right to=left\n^^^^^^',
     }
 
 

@@ -131,14 +131,14 @@ def test_the_web_templates_and_500_page_ship_inside_the_package(name):
 def test_vd_check_prints_a_warning_at_its_relationship(tmp_path, capsys):
     source = tmp_path / "through.c4"
     source.write_text(
-        'person a "A" x: 0 y: 0\nperson b "B" x: 300 y: 0\nperson c "C" x: 600 y: 0\na -> c "x"\n',
+        'person a "A" x: 0 y: 0\nperson b "B" x: 300 y: 0\nperson c "C" x: 600 y: 0\na -> c "x" from=right to=left\n',
         encoding="utf-8",
     )
 
     assert main(["check", str(source)]) == 0
     assert capsys.readouterr().err.split("\n") == [
         f"{source}:4:1: warning: arrow a -> c crosses 'b'",
-        'a -> c "x"',
+        'a -> c "x" from=right to=left',
         "^^^^^^",
         "",
     ]

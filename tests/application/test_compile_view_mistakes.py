@@ -159,7 +159,8 @@ def test_a_route_warning_names_its_view_and_points_at_the_relationship(warnings)
         "  buyer x: 0 y: 0\n  web x: 900 y: 0\n  api x: 900 y: 400\n  bank x: 500 y: 0\n}\n"
     )
 
-    [warning, *_] = warnings(crossing)
+    chosen = MODEL.replace('"Buys on"', '"Buys on" from=right to=left')
+    [warning, *_] = warnings(crossing, chosen)
 
     assert warning == (-3, 1, 12, "arrow buyer -> web crosses 'bank' in view containers shop")
 
@@ -176,7 +177,7 @@ def test_a_route_warning_points_at_the_side_line_when_there_is_one(warnings):
 
 def test_a_route_warning_does_not_name_the_only_view(compile_diagram):
     result = compile_diagram.execute(
-        'person a "A"\nperson b "B"\nperson c "C"\na -> c "x"\n'
+        'person a "A"\nperson b "B"\nperson c "C"\na -> c "x" from=right to=left\n'
         "view landscape {\n  a x: 0 y: 0\n  b x: 300 y: 0\n  c x: 600 y: 0\n}\n"
     )
 

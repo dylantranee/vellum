@@ -145,7 +145,7 @@ def test_the_label_of_an_arrow_past_a_box_stands_clear_of_it():
 def test_the_label_of_an_arrow_past_a_placed_box_goes_where_there_is_room():
     source = (
         'system shop "Shop"\nsystem mid "Mid"\nsystem pay "Payments"\n'
-        'shop -> pay "Charges cards through"\n'
+        'shop -> pay "Charges cards through" from=right to=left\n'
         "view landscape { mid right-of shop gap=200  pay right-of mid gap=60 }\n"
     )
     result = CompileDiagram(AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()).execute(source)

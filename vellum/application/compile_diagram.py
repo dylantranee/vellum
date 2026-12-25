@@ -17,7 +17,7 @@ from vellum.application.dto import (
 from vellum.application.ports import ModelSourceParser, SceneRenderer, TextLayout
 from vellum.application.translators import label_wrapper, to_layout_problem
 from vellum.domain.layout.errors import LayoutError
-from vellum.domain.layout.geometry import Rect
+from vellum.domain.layout.geometry import Point, Rect
 from vellum.domain.layout.metrics import LABEL_PADDING
 from vellum.domain.layout.placement import PlacementSolver, grown_together
 from vellum.domain.layout.problem import Axis, DirectionalConstraint, LayoutProblem, growing_gap
@@ -25,6 +25,7 @@ from vellum.domain.layout.routing import OrthogonalRouter
 from vellum.domain.layout.scene import (
     Placements,
     Push,
+    Route,
     RouteWarning,
     Scene,
     SceneBoundary,
@@ -35,6 +36,7 @@ from vellum.domain.model.projection import Projection
 from vellum.domain.model.values import ViewId, ViewKind
 
 MARGIN = 40.0
+ARROW_MARGIN = 20.0
 # Routing takes most of a compile's time and nothing can stop it once it runs.
 MAX_ARROWS = 5000
 # How often a drawing may be spread and routed again to make room for labels.
@@ -208,7 +210,7 @@ def _lay_out_view(
             grown[push.edge] = grown.get(push.edge, 0.0) + push.by
         placements = solver.spread(problem, _placements(scene), pushes)
     warnings = (*_grown_warnings(problem, grown), *routes.warnings)
-    return _fit_labels(replace(scene, edges=routes.routes)), warnings
+    return _fit_arrows(replace(scene, edges=routes.routes)), warnings
 
 
 def _placements(scene: Scene) -> Placements:
@@ -294,11 +296,32 @@ def _compose(problem: LayoutProblem, placements: Placements) -> Scene:
     )
 
 
-def _fit_labels(scene: Scene) -> Scene:
-    width, height = scene.width, scene.height
+def _fit_arrows(scene: Scene) -> Scene:
+    """Large enough for the arrows, which may go around the outermost boxes, and their labels."""
+    width, height, left, top = scene.width, scene.height, 0.0, 0.0
     for route in scene.edges:
+        for point in route.points:
+            left, top = min(left, point.x - ARROW_MARGIN), min(top, point.y - ARROW_MARGIN)
+            width, height = max(width, point.x + ARROW_MARGIN), max(height, point.y + ARROW_MARGIN)
         if route.label is not None:
             r = route.label.rect
+            left = min(left, r.left - LABEL_PADDING - ARROW_MARGIN)
+            top = min(top, r.top - LABEL_PADDING - ARROW_MARGIN)
             width = max(width, r.right + LABEL_PADDING + MARGIN)
             height = max(height, r.bottom + LABEL_PADDING + MARGIN)
-    return replace(scene, width=width, height=height)
+    if not (left or top):
+        return replace(scene, width=width, height=height)
+    dx, dy = -left, -top
+
+    def moved(route: Route) -> Route:
+        points = tuple(Point(p.x + dx, p.y + dy) for p in route.points)
+        label = route.label and replace(route.label, rect=route.label.rect.moved(dx, dy))
+        return replace(route, points=points, label=label)
+
+    return Scene(
+        width=width + dx,
+        height=height + dy,
+        nodes=tuple(replace(n, rect=n.rect.moved(dx, dy)) for n in scene.nodes),
+        boundaries=tuple(replace(b, rect=b.rect.moved(dx, dy)) for b in scene.boundaries),
+        edges=tuple(moved(route) for route in scene.edges),
+    )

@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 import pytest
 
-from vellum.domain.layout.geometry import Rect, Size
+from vellum.domain.layout.geometry import Rect, Side, Size
 from vellum.domain.layout.problem import LayoutEdge, TextBlock, TextLine
 from vellum.domain.layout.routing import OrthogonalRouter
 
@@ -150,7 +150,7 @@ def test_label_stays_centred_with_a_warning_when_every_slot_hits_a_node():
     placed = {**STRAIGHT, "n": Rect(150, -100, 200, 250)}
 
     routes = OrthogonalRouter(FixedLabelWrapper()).route(
-        placed, [LayoutEdge("a", "b", LABEL)]
+        placed, [LayoutEdge("a", "b", LABEL, Side.RIGHT, Side.LEFT)]
     )
 
     assert routes.routes[0].label.rect == Rect(220, 20, 60, 40)
