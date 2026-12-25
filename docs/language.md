@@ -55,6 +55,11 @@ system shop "Shop" {
 }
 ```
 
+You can also start wider, with `customer -> shop "Buys shoes in"` before the shop has any
+containers. Once it has them, change `shop` to `web` in that line instead of writing a
+second arrow. The wider drawings stay the same, because Vellum draws an arrow to a box
+inside the shop as one to the shop.
+
 Boxes you have not placed are arranged for you and may move, while the placed ones stay
 together. A person or another system appears beside the containers once an arrow joins it
 to one of them, so placing a box against it works from then on.
