@@ -65,7 +65,8 @@ export function structure(braces: Braces): Extension {
       return block ? { from: block.open + 1, to: block.close } : null;
     }),
     codeFolding({ placeholderText: "⋯" }),
-    foldGutter({ markerDOM: chevron }),
+    // A handled mousedown keeps the cursor in the code.
+    foldGutter({ markerDOM: chevron, domEventHandlers: { mousedown: () => true } }),
     keymap.of(foldKeymap),
     guidePlugin,
     blockIndent(braces),
