@@ -1,8 +1,11 @@
 import type { Block } from "./blocks.ts";
 
-const UNIT = 2;
+/** The first and last line of a block that spans several. */
+export type Span = readonly [first: number, last: number];
 
-function indentWidth(line: string, tabSize: number): number {
+/** Null for a blank line. */
+export function indentWidth(line: string, tabSize: number): number | null {
+  if (line.trim() === "") return null;
   let width = 0;
   for (const ch of line) {
     if (ch === " ") width += 1;
@@ -12,43 +15,29 @@ function indentWidth(line: string, tabSize: number): number {
   return width;
 }
 
-/** A blank line gets the fewer of its neighbours' guides, where the brace closing the
- *  block counts one level deeper than its own indentation. */
-export function guideCounts(
-  lines: readonly string[],
-  tabSize = 4,
-  inside: readonly boolean[] = lines.map(() => true),
-): number[] {
-  const levels = lines.map((line) =>
-    line.trim() === "" ? null : Math.floor(indentWidth(line, tabSize) / UNIT),
-  );
-  const below: number[] = new Array(lines.length);
-  let next = 0;
-  for (let i = lines.length - 1; i >= 0; i -= 1) {
-    below[i] = next;
-    const level = levels[i];
-    if (level !== null && level !== undefined) next = inside[i] ? level : level + 1;
-  }
-  let above = 0;
-  return levels.map((level, i) => {
-    if (!inside[i]) {
-      if (level !== null) above = 0;
-      return 0;
+/** The columns of each line's guides: one for every block around it, where the block's
+ *  statement starts. A guide never touches the line's text. */
+export function guideColumns(indents: readonly (number | null)[], spans: readonly Span[]): number[][] {
+  const columns = indents.map((): number[] => []);
+  for (const [first, last] of spans) {
+    // A declaration broken by hand has its opening brace on an indented line.
+    const at = Math.min(indents[first] ?? 0, indents[last] ?? 0);
+    for (let n = first + 1; n < last; n += 1) {
+      const indent = indents[n];
+      if ((indent == null || at < indent) && !columns[n]!.includes(at)) columns[n]!.push(at);
     }
-    if (level === null) return Math.min(above, below[i]!);
-    above = level;
-    return level;
-  });
+  }
+  return columns.map((found) => found.sort((a, b) => a - b));
 }
 
-export interface BlockLines {
-  /** Between a block's opening and closing lines. */
-  inside: boolean[];
-  /** Only a block that closes on a later line counts. */
-  opens: boolean[];
+export function guideStyle(columns: readonly number[]): string {
+  const line = "linear-gradient(var(--divider), var(--divider))";
+  return `background-image: ${columns.map(() => line).join(", ")}; background-position: ${columns
+    .map((column) => `calc(${column}ch + 6px) 0`)
+    .join(", ")}`;
 }
 
-export function blockLines(source: string, found: readonly Block[]): BlockLines {
+export function blockSpans(source: string, found: readonly Block[]): Span[] {
   const starts = [0];
   for (let i = source.indexOf("\n"); i >= 0; i = source.indexOf("\n", i + 1)) starts.push(i + 1);
   const lineOf = (offset: number): number => {
@@ -61,13 +50,7 @@ export function blockLines(source: string, found: readonly Block[]): BlockLines 
     }
     return lo;
   };
-  const inside = starts.map(() => false);
-  const opens = starts.map(() => false);
-  for (const { open, close } of found) {
-    const first = lineOf(open);
-    const last = lineOf(close);
-    if (last > first) opens[first] = true;
-    for (let n = first + 1; n < last; n += 1) inside[n] = true;
-  }
-  return { inside, opens };
+  return found
+    .map(({ open, close }): Span => [lineOf(open), lineOf(close)])
+    .filter(([first, last]) => last > first);
 }

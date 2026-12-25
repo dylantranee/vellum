@@ -397,8 +397,8 @@ status bar, I1 and I2):
   touch they always show; a folded block's chevron always shows. The active
   line is tinted `--subtle` from the divider on. `{ ... }` blocks fold to
   `{ ⋯ }`, and a folded line is tinted from the divider on in `--accent` at
-  13 %, about twice the active line's tint. Inside a block, a 1 px guide in `--divider` marks every two spaces
-  of a line's indentation, at the left edge of the column; multi-line statements do not fold (the
+  13 %, about twice the active line's tint. Each block draws a 1 px guide in `--divider` from its
+  opening line to its closing one, under the start of its statement; multi-line statements do not fold (the
   boards fold only the system block). Brackets match.
 - Indentation: Enter after `{` goes two spaces in, with the closing brace on its
   own line below; elsewhere a new line keeps the indentation above. A `}` typed on

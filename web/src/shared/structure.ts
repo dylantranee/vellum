@@ -15,23 +15,22 @@ import {
 } from "@codemirror/view";
 import { codeFolding, foldGutter, foldKeymap, foldService } from "@codemirror/language";
 import { blocks, type Block } from "../core/blocks.ts";
-import { blockLines, guideCounts } from "../core/guides.ts";
+import { blockSpans, guideColumns, guideStyle, indentWidth } from "../core/guides.ts";
 import { chevron } from "./chevron.ts";
 import { blockIndent, type Braces } from "./indent.ts";
 import { lexTokens } from "./tokens.ts";
 
 function guides(state: EditorState, found: readonly Block[]): DecorationSet {
   const source = state.doc.toString();
-  const counts = guideCounts(source.split("\n"), state.tabSize, blockLines(source, found).inside);
+  const indents = source.split("\n").map((line) => indentWidth(line, state.tabSize));
+  const columns = guideColumns(indents, blockSpans(source, found));
   const builder = new RangeSetBuilder<Decoration>();
-  counts.forEach((count, i) => {
-    if (count === 0) return;
-    const line = state.doc.line(i + 1);
-    builder.add(
-      line.from,
-      line.from,
-      Decoration.line({ class: "cm-indent-guide", attributes: { style: `--guides: ${count}` } }),
-    );
+  indents.forEach((indent, i) => {
+    const at = columns[i]!;
+    if (!indent && at.length === 0) return;
+    const { from } = state.doc.line(i + 1);
+    const style = [`--indent: ${indent ?? 0}`, ...(at.length ? [guideStyle(at)] : [])].join("; ");
+    builder.add(from, from, Decoration.line({ class: at.length ? "cm-indent-guide" : "", attributes: { style } }));
   });
   return builder.finish();
 }
