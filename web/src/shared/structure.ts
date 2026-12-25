@@ -25,10 +25,12 @@ function guides(state: EditorState, found: readonly Block[]): DecorationSet {
   const indents = source.split("\n").map((line) => indentWidth(line, state.tabSize));
   const columns = guideColumns(indents, blockSpans(source, found));
   const builder = new RangeSetBuilder<Decoration>();
-  columns.forEach((at, i) => {
-    if (at.length === 0) return;
+  indents.forEach((indent, i) => {
+    const at = columns[i]!;
+    if (!indent && at.length === 0) return;
     const { from } = state.doc.line(i + 1);
-    builder.add(from, from, Decoration.line({ class: "cm-indent-guide", attributes: { style: guideStyle(at) } }));
+    const style = [`--indent: ${indent ?? 0}`, ...(at.length ? [guideStyle(at)] : [])].join("; ");
+    builder.add(from, from, Decoration.line({ class: at.length ? "cm-indent-guide" : "", attributes: { style } }));
   });
   return builder.finish();
 }

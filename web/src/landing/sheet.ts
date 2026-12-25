@@ -15,10 +15,12 @@ export function dressSheet(sheet: HTMLElement): void {
   const source = lines.join("\n");
   const { open = "", close = "" } = sheet.dataset;
   const spans = blockSpans(source, open && close ? blocks(lexTokens(source), open, close) : []);
-  const columns = guideColumns(lines.map((line) => indentWidth(line, TAB_SIZE)), spans);
+  const indents = lines.map((line) => indentWidth(line, TAB_SIZE));
+  const columns = guideColumns(indents, spans);
   const opens = new Set(spans.map(([first]) => first));
   rows.forEach((row, i) => {
     const text = texts[i];
+    if (indents[i]) text?.style.setProperty("--indent", String(indents[i]));
     if (text && columns[i]?.length) {
       text.classList.add("cm-indent-guide");
       text.style.cssText += guideStyle(columns[i]);
