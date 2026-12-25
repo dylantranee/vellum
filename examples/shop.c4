@@ -3,7 +3,7 @@ person customer "Customer" desc="Orders shoes online."
 group "Shoe company" {
   system shop "Online shop" desc="Shows shoes and takes orders." {
     container web "Storefront" tech="Next.js" shape=browser desc="Shows the catalogue and the cart."
-    customer -> web "Orders shoes using"
+    customer -> web "Browses shoes and pays in"
 
     container orders "Order API" tech="Python, FastAPI" desc="Prices carts and tracks orders." {
       component cart "Cart" tech="FastAPI router" desc="Prices items and applies discounts."
@@ -12,33 +12,42 @@ group "Shoe company" {
       component checkout "Checkout" tech="FastAPI router" desc="Turns a paid cart into an order." below cart
       web -> checkout "Pays through" tech="HTTPS"
       checkout -> cart "Gets the total from"
-      checkout -> stripe "Charges cards with" tech="HTTPS"
-      checkout -> warehouse "Sends paid orders to" tech="Kafka"
+      checkout -> stripe "Charges the total with" tech="HTTPS"
+      checkout -> warehouse "Publishes each paid order to" tech="Kafka"
 
       component store "Order store" tech="SQLAlchemy" desc="Loads and saves orders." below checkout
       checkout -> store "Saves orders with"
-      store -> db "Reads and writes" tech="SQL"
+      store -> db "Loads and saves orders in" tech="SQL"
       db right-of store
 
       component tracking "Order tracking" tech="FastAPI router" desc="Reports where an order is." below store
-      desk -> tracking "Looks up orders in" tech="HTTPS"
+      desk -> tracking "Asks where an order is" tech="HTTPS"
       tracking -> store "Finds orders with"
     }
     web -> orders "Places orders with" tech="HTTPS"
+    orders -> stripe "Charges cards with" tech="HTTPS"
+    orders -> warehouse "Queues paid orders for" tech="Kafka"
+    desk -> orders "Looks up orders through" tech="HTTPS"
 
     container db "Order database" tech="PostgreSQL" shape=database desc="Stores orders and customers." below orders
+    orders -> db "Reads and writes" tech="SQL"
   }
+  customer -> shop "Orders shoes using"
 
   system warehouse "Warehouse" desc="Tracks stock and packs orders." below shop
+  shop -> warehouse "Sends paid orders to"
 
   person agent "Support agent" desc="Answers questions from customers."
 
   system desk "Support desk" desc="Collects questions and refunds." below agent
   agent -> desk "Answers questions in"
+  desk -> shop "Looks up orders in"
 
   customer above shop
 }
 
 system stripe "Stripe" desc="Takes card payments."
+shop -> stripe "Takes payments through"
+
 system courier "DHL" desc="Delivers parcels." below stripe
 warehouse -> courier "Books parcels with" tech="HTTPS"
