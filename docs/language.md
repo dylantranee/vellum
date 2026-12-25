@@ -76,18 +76,7 @@ system shop "Shop" {
 ```
 
 Inside a system, such a line is for the drawing of its containers. Both replace what the
-declaration says. For the other drawings, or to hide something, use a view:
-
-```
-view containers shop {
-  web right-of customer
-  api below web gap=150
-  db right-of api
-}
-```
-
-Where a view places an element itself, that replaces both of these. Add `gap`,
-`from` and `to` only for what still looks wrong.
+declaration says. Add `gap`, `from` and `to` only for what still looks wrong.
 
 ## Elements and arrows
 
@@ -157,10 +146,20 @@ system has containers, Vellum adds a containers drawing for it, and once a conta
 components, a components drawing for that. The context is then about the first system that
 has containers, and it shows everything else around that one, joined to it or not.
 
-You need a `view` only to change one of these drawings, or to add one that Vellum doesn't
-make, such as a landscape. It replaces the drawing of the same name, and the others stay.
-A context you write replaces the one Vellum makes, whichever system it is about, and
-shows only what that system is joined to.
+You rarely need to write a `view`. It is for what the rest of the language can't do: a
+landscape, a context of another system, placing a box in the context only, and leaving a
+box out or choosing an arrow's sides in one drawing only.
+
+```
+view context shop {
+  customer below shop
+}
+```
+
+A view replaces the drawing of the same name, and the others stay. A context you write
+replaces the one Vellum makes, whichever system it is about, and shows only what that
+system is joined to. What a view says about a placement or an arrow's sides replaces what
+the braces and the declaration say.
 
 | View | Shows |
 |---|---|
