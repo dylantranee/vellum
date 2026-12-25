@@ -33,7 +33,7 @@ _TOP_LEVEL_KEYWORDS = [*_TOP_LEVEL_KINDS, "group", "theme", "view"]
 _LINE_KEYWORDS = [*_TOP_LEVEL_KEYWORDS, "component", "hide"]
 _STATEMENT_STARTS = {*(_LITERAL[word] for word in _LINE_KEYWORDS), VellumParser.ID, VellumParser.SOURCE, VellumParser.PLACED}
 BLOCKS = {
-    VellumParser.GroupDeclContext: "people, systems and arrows can go inside a group",
+    VellumParser.GroupDeclContext: "people, systems, placement and arrows can go inside a group",
     VellumParser.SystemDeclContext: "containers, placement and arrows can go inside a system",
     VellumParser.ContainerDeclContext: "components, placement and arrows can go inside a container",
     VellumParser.ViewDeclContext: "placement, hide and arrows can go inside a view",
@@ -338,7 +338,7 @@ def _meant(recognizer, offending, e):
     if isinstance(statement, VellumParser.RelationshipDeclContext) and expected == {_LITERAL["->"]}:
         source = statement.start
         if first_on_line(stream, source) and offending.type in PLACEMENT_STARTS and same_line:
-            return "placement goes on a declaration or inside a system, container or view", offending, None
+            return "placement goes on a declaration or inside a group, system, container or view", offending, None
         attribute = source.text in _ATTRIBUTE_NAMES
         if offending.type == VellumParser.STRING and previous is source and not attribute:
             return f"expected {either(_TOP_LEVEL_KINDS)} before '{source.text}'", source, None

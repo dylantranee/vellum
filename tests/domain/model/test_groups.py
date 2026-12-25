@@ -44,12 +44,15 @@ def test_no_other_view_shows_groups(model, kind):
     assert model.project(ViewId(kind, eid("atm"))).groups == ()
 
 
-def test_a_drawing_without_a_view_shows_no_groups():
+def test_only_a_group_with_members_makes_a_landscape():
     model = C4Model()
     model.add_group(BANK)
-    model.add_person(eid("clerk"), Name("Clerk"), group=BANK)
+    model.add_person(eid("buyer"), Name("Buyer"))
+    assert [view.id for view in model.views] == [None]
 
-    assert model.project().groups == ()
+    model.add_person(eid("clerk"), Name("Clerk"), group=BANK)
+    assert [view.id for view in model.views] == [LANDSCAPE]
+    assert model.project(LANDSCAPE).groups == (ShownGroup(BANK, (eid("clerk"),)),)
 
 
 def test_a_group_name_is_used_once(model):

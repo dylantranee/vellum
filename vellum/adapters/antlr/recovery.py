@@ -99,7 +99,7 @@ def mark_view_lines(stream) -> None:
 def mark_block_placements(stream) -> None:
     """``stream`` must be filled."""
     tokens = [t for t in stream.tokens if t.channel == Token.DEFAULT_CHANNEL]
-    holds = {_LITERAL["system"], _LITERAL["container"]}
+    holds = {_LITERAL["group"], _LITERAL["system"], _LITERAL["container"]}
     blocks: list[int | None] = []
     ahead: int | None = None
     for previous, token, following in zip([None, *tokens], tokens, tokens[1:]):

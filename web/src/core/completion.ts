@@ -149,7 +149,7 @@ function contextOf(text: string, tokens: readonly Token[], from: number, v: Voca
     return { before, start: line < 0 ? before.length : brace + 1 + line, block };
   }
 
-  if (block && isLiteral(block[0], v.theme_targets)) {
+  if (block && isLiteral(block[0], Object.keys(v.blocks.holds))) {
     const line = placementLineStart(before, text, from, v);
     if (line !== null) return { before, start: line, block };
   }

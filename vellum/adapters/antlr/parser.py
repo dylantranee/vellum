@@ -427,17 +427,17 @@ class _Translator:
             self.errors.append(self.error(f"{word} must be at most {error.limit:g}", number))
             return None
 
-    def place_inside(self, scope: ElementId, line) -> None:
-        """A placement line in the braces of ``scope``."""
+    def place_inside(self, scope: ElementId | Name, line) -> None:
+        """A placement line in the braces of ``scope``, an element or a group."""
         element = line.PLACED().getSymbol()
         known = [self._known(element)]
         known.extend(self._known(placement.ID().getSymbol()) for placement in line.placement())
-        if not all(known) or scope not in self.spans:
+        if not all(known) or scope not in {**self.spans, **self.group_spans}:
             return
         for placement in line.placement():
             self._place(element, placement, None, scope)
 
-    def _place(self, element, placement, view: ViewId | None, scope: ElementId | None = None) -> None:
+    def _place(self, element, placement, view: ViewId | None, scope: ElementId | Name | None = None) -> None:
         """With ``scope`` it is for the drawing of what that holds."""
         element_id = ElementId(element.text)
 
@@ -452,7 +452,8 @@ class _Translator:
             if scope is None:
                 self.model.place(element_id, axis_placement, view)
             else:
-                drawing.append(self.model.place_inside(scope, element_id, axis_placement))
+                holder = scope if isinstance(scope, ElementId) else None
+                drawing.append(self.model.place_inside(holder, element_id, axis_placement))
 
         keyword = (placement.direction() or placement.alignment()).start
         written = placement.gap().NUMBER().getSymbol() if placement.gap() is not None else None
@@ -462,7 +463,7 @@ class _Translator:
         axis_placement = _axis_placement(placement, gap)
         placed = self.run(lambda: put(axis_placement), placement.ID().getSymbol(), locate)
         if placed and scope is not None:
-            self._note_inside(drawing[0], _span(element), (element, placement.ID().getSymbol()))
+            self._note_inside(drawing[0], scope, _span(element), (element, placement.ID().getSymbol()))
         elif placed and view is None:
             self.target_spans.setdefault(
                 (element_id, axis_placement.target), _span(placement.ID().getSymbol())
@@ -474,8 +475,9 @@ class _Translator:
             else:
                 self.inside_gaps[drawing[0]] = (*self.inside_gaps.get(drawing[0], ()), zero)
 
-    def _note_inside(self, view: ViewId, span: SourceSpan, named) -> None:
-        spans = self.inside_spans.setdefault(view, ViewSpans(self.spans[view.scope]))
+    def _note_inside(self, view: ViewId, scope: ElementId | Name, span: SourceSpan, named) -> None:
+        block = self.spans[scope] if isinstance(scope, ElementId) else self.group_spans[scope]
+        spans = self.inside_spans.setdefault(view, ViewSpans(block))
         spans.placed.setdefault(ElementId(named[0].text), span)
         references = tuple((ElementId(token.text), _span(token)) for token in named)
         self.inside_spans[view] = replace(spans, references=(*spans.references, *references))
@@ -726,7 +728,12 @@ class AntlrModelSourceParser:
         for statement in tree.statement():
             if statement.themeDecl() is not None:
                 translator.theme(statement.themeDecl())
-        declarations = _declarations(tree, translator.group)
+        groups = {
+            s.groupDecl(): translator.group(s.groupDecl())
+            for s in tree.statement()
+            if s.groupDecl() is not None
+        }
+        declarations = _declarations(tree, groups.get)
         for decl, parent in declarations:
             translator.declare(decl, parent)
         for decl, _ in declarations:
@@ -735,6 +742,9 @@ class AntlrModelSourceParser:
             if isinstance(decl, (VellumParser.SystemDeclContext, VellumParser.ContainerDeclContext)):
                 for line in decl.blockPlacement():
                     translator.place_inside(ElementId(decl.ID().getText()), line)
+        for group, name in groups.items():
+            for line in group.blockPlacement() if name is not None else ():
+                translator.place_inside(name, line)
         for arrow in _relationships(tree):
             translator.relate(arrow)
         for view in views:

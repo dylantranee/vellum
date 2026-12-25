@@ -234,7 +234,7 @@ def test_view_as_the_scope_of_a_view_says_it_is_a_keyword(rest):
     [
         ('component c "C"\n', (1, 1, "a component goes inside a container", None)),
         (f"{P}hide p\n", (2, 1, "hide goes inside a view", None)),
-        (f"{P}p right-of q\n", (2, 3, "placement goes on a declaration or inside a system, container or view", None)),
+        (f"{P}p right-of q\n", (2, 3, "placement goes on a declaration or inside a group, system, container or view", None)),
         ("viw landscape\n", (1, 1, "unknown keyword 'viw'", "view")),
         ("component c 'C'\n", (1, 13, "names use double quotes", None)),
         (

@@ -100,7 +100,7 @@ def test_it_grows_past_the_line_of_a_frame_without_a_warning():
 def test_a_drawing_where_it_has_no_room_to_grow_still_compiles():
     # 2 px between s and p, less than s would move by.
     doc, _ = draw(
-        MODEL.replace("buys from", LONG) + 'system p "Payments"\nview landscape {\n'
+        MODEL.replace("buys from", LONG) + 'system p "Payments"\ns -> p "pays"\nview landscape {\n'
         "  s right-of u\n  p right-of u gap=356\n}\n"
     )
 

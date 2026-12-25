@@ -141,10 +141,12 @@ class NotInView(ModelError):
     def __init__(
         self, element_id: ElementId, view: ViewId, unjoined: bool = False, inside: bool = False
     ) -> None:
-        """``inside`` is for a line in the braces of the scope instead of a view."""
-        where = f"the {view.kind.value} drawing of '{view.scope}'" if inside else "this view"
+        """``inside`` is for a line in the braces of the scope or a group instead of a view."""
+        where = "this view"
+        if inside:
+            where = f"the {view.kind.value} drawing of '{view.scope}'" if view.scope else "the landscape"
         message = f"'{element_id}' is not in {where}"
-        if unjoined:
+        if unjoined and view.scope:
             inside = {ViewKind.CONTAINERS: "a container of ", ViewKind.COMPONENTS: "a component of "}
             message += f"; no arrow joins it to {inside.get(view.kind, '')}'{view.scope}'"
         super().__init__(message, (element_id,))

@@ -197,3 +197,8 @@ test("no template for a word that is not a keyword or not at the start of a line
     assert.equal(templateAt(text, lexTokens(text), text.length, LANGUAGE), null, text);
   }
 });
+
+test("a box in a group can be placed on a line of its own", () => {
+  assert.ok(words('group "Bank" {\n  system atm "ATM"\n  atm |\n}', true)?.includes("right-of"));
+  assert.ok(words('group "Bank" {\n  system atm "ATM"\n  system pay "Pay"\n  atm below |\n}', true)?.includes("pay"));
+});
