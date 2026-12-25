@@ -9,7 +9,6 @@
 - each view's kind and scope are unique, and the scope is of the kind it takes
 - within a view, each element has at most one constraint per axis, placement has
   no cycles, and the scope is not hidden
-- the lines of a projected view name only what it draws (``check_view``)
 - the model makes the views nobody wrote: the first system in its context with everything
   else around it, unless a context is written, then the containers and the components
 - placement and arrow sides outside a view hold in every view that shows both ends,
@@ -403,10 +402,19 @@ class C4Model:
         return self._projector(view).mistakes()
 
     def project(self, view: ViewId | None = None) -> Projection:
-        """Raises the first of ``check_view``'s mistakes, if any."""
-        for mistake in self.check_view(view) if view is not None else ():
-            raise mistake
+        """Lines of the view that are among ``check_view``'s mistakes are left out."""
         return self._projector(view).project(self._external_turns.get)
+
+    def idle_placements(self) -> tuple[tuple[ElementId, ElementId], ...]:
+        """Each element declared with a placement against one that no view shows it with.
+        Hiding either does not count."""
+        found = [p.shown | p.hidden for p in (self._projector(view.id) for view in self.views)]
+        return tuple(
+            (id, target)
+            for id, placement in self._declared.placements.items()
+            for target in dict.fromkeys(placement.targets)
+            if not any({id, target} <= ids for ids in found)
+        )
 
     def undrawn_arrows(self) -> tuple[int, ...]:
         """Indexes in ``relationships`` of those no view draws, not even between what holds

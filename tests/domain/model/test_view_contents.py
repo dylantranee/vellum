@@ -3,7 +3,6 @@
 import pytest
 
 from vellum.domain.model.c4model import C4Model
-from vellum.domain.model.errors import NotInView
 from vellum.domain.model.projection import ShownArrow
 from vellum.domain.model.values import (
     ArrowSides,
@@ -251,14 +250,14 @@ def test_an_arrow_or_a_view_added_after_a_projection_is_in_the_next_one(model):
     assert (before, after) == ([0, 2], [0, 3])
 
 
-def test_a_view_that_names_what_it_does_not_draw_is_not_projected(model):
+def test_a_view_leaves_out_a_placement_against_what_it_does_not_draw(model):
     model.add_view("containers", eid("shop"))
     model.place(eid("web"), Directional(Direction.RIGHT_OF, eid("buyer"), Length(10)), CONTAINERS)
+    model.place(eid("web"), Directional(Direction.BELOW, eid("api"), Length(10)), CONTAINERS)
 
-    with pytest.raises(NotInView) as caught:
-        model.project(CONTAINERS)
+    [web] = [box for box in model.project(CONTAINERS).boxes if box.element.id == eid("web")]
 
-    assert (caught.value.element_id, caught.value.view) == (eid("buyer"), CONTAINERS)
+    assert web.placement == Placement(y=Directional(Direction.BELOW, eid("api"), Length(10)))
 
 
 def test_a_view_line_names_only_what_its_view_draws(model):
@@ -276,10 +275,10 @@ def test_a_view_line_names_only_what_its_view_draws(model):
     mistakes = model.check_view(CONTAINERS)
 
     assert [str(m) for m in mistakes] == [
-        "'post' is not in this view",
+        "'post' is not in this view; no arrow joins it to a container of 'shop'",
         "'buyer' is hidden",
-        "'clerk' is not in this view",
-        "'proxy' is not in this view",
+        "'clerk' is not in this view; no arrow joins it to a container of 'shop'",
+        "'proxy' is not in this view; no arrow joins it to a container of 'shop'",
         "no arrow api -> web in this view",
     ]
     assert {m.view for m in mistakes} == {CONTAINERS}

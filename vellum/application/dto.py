@@ -73,7 +73,8 @@ class ZeroGap:
 @dataclass(frozen=True)
 class ParsedDiagram:
     """``relationship_spans`` follows ``model.relationships``. ``zero_gaps`` has None for those
-    outside the views, and ``view_spans`` only the written views."""
+    outside the views, and ``view_spans`` only the written views. ``target_spans`` is where
+    each declaration names what its element is placed against."""
 
     model: C4Model
     spans: dict[ElementId, SourceSpan] = field(default_factory=dict)
@@ -82,6 +83,7 @@ class ParsedDiagram:
     warnings: tuple[DiagramWarning, ...] = ()
     view_spans: dict[ViewId, ViewSpans] = field(default_factory=dict)
     zero_gaps: dict[ViewId | None, tuple[ZeroGap, ...]] = field(default_factory=dict)
+    target_spans: dict[tuple[ElementId, ElementId], SourceSpan] = field(default_factory=dict)
     group_spans: dict[Name, SourceSpan] = field(default_factory=dict)
 
 

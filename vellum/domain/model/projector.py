@@ -174,7 +174,9 @@ class Projector:
         drawn = {(a.source, a.target) for a in self.arrows()}
         return (
             *(
-                (HiddenInView if id in self.hidden else NotInView)(id, view.id)
+                HiddenInView(id, view.id)
+                if id in self.hidden
+                else NotInView(id, view.id, unjoined=self._stand_in(id) == id)
                 for id in missing
             ),
             *(

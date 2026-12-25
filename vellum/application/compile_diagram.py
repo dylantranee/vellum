@@ -99,6 +99,7 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
         *locate.undrawn_container_warnings(parsed),
         *locate.undrawn_component_warnings(parsed),
         *locate.undrawn_arrow_warnings(parsed),
+        *locate.idle_placement_warnings(parsed),
         *locate.group_warnings(parsed),
     ]
     errors: list[DiagramError] = []
@@ -106,10 +107,8 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
     projections: list[Projection] = []
     for view in parsed.model.views:
         mistakes = parsed.model.check_view(view.id) if view.id is not None else ()
-        if mistakes:
-            errors.extend(locate.view_mistake(m, parsed) for m in mistakes)
-        else:
-            projections.append(parsed.model.project(view.id))
+        warnings.extend(locate.view_mistake(m, parsed) for m in mistakes)
+        projections.append(parsed.model.project(view.id))
     if sum(len(p.arrows) for p in projections) > MAX_ARROWS:
         errors.append(locate.too_many_arrows(projections, MAX_ARROWS, parsed))
         projections = []

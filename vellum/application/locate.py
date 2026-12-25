@@ -53,7 +53,8 @@ def too_many_arrows(
     return replace(_error(message, span, parsed), hint="split it into smaller files")
 
 
-def view_mistake(mistake: ViewMistake, parsed: ParsedDiagram) -> DiagramError:
+def view_mistake(mistake: ViewMistake, parsed: ParsedDiagram) -> DiagramWarning:
+    """The view is drawn without the line."""
     spans = parsed.view_spans[mistake.view]
     message = str(mistake)
     if isinstance(mistake, NoSuchArrow):
@@ -65,7 +66,13 @@ def view_mistake(mistake: ViewMistake, parsed: ParsedDiagram) -> DiagramError:
         span = (others or named)[0]
         if isinstance(mistake, HiddenInView):
             message = f"{message} on line {spans.hidden[mistake.element_id].line}"
-    return _error(message, span, parsed)
+    return _warning(message, span, parsed)
+
+
+def idle_placement_warnings(parsed: ParsedDiagram) -> Iterator[DiagramWarning]:
+    for id, target in parsed.model.idle_placements():
+        message = f"'{id}' is placed against '{target}', but no drawing shows both"
+        yield _warning(message, parsed.target_spans[id, target], parsed)
 
 
 def route_warning(

@@ -58,18 +58,13 @@ class View:
         return self._placements.get(id, Placement())
 
     def with_declared(self, declared: View, shown: Collection[ElementId]) -> dict[ElementId, Placement]:
-        """Its own placements, and for each other shown element the declared one, less what
-        is against a box that is not shown or would close a cycle."""
+        """Its own placements, and for each other element the declared one, less what is not
+        shown at both ends or would close a cycle."""
         merged = View(self._id)
-        for id, placement in self._placements.items():
+        others = {id: p for id, p in declared.placements.items() if id not in self._placements}
+        for id, placement in (*self._placements.items(), *others.items()):
             for axis_placement in placement.axes:
-                merged._place(id, axis_placement)
-        for id, placement in declared.placements.items():
-            if id in self._placements or id not in shown:
-                continue
-            for axis_placement in placement.axes:
-                target = target_of(axis_placement)
-                if target is not None and target not in shown:
+                if not {id, target_of(axis_placement) or id} <= set(shown):
                     continue
                 try:
                     merged._place(id, axis_placement)

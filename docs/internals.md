@@ -189,8 +189,7 @@ the token it concerns, one error per token, so both unknown ends of an arrow
 are reported, and a bad side with them. A declaration with an error still
 declares its id: its own placements are skipped and references to it add no
 errors.
-Whether a view shows what its lines name is checked once all of that is clean, and
-overlaps are found last, after layout. Errors are listed in source order. Every
+Overlaps are found last, after layout. Errors are listed in source order. Every
 error has a line and column, counted in characters, the source line with carets
 under the problem and, for a near miss, a "did you mean" suggestion; a suggested
 element names the line it is declared on: `did you mean 'catalog' (line 21)?`.
@@ -279,13 +278,10 @@ In these, `s` is a system with a container `c`, and `p` is a person:
 | `view context c` | `'c' is a container; a context view takes a system` |
 | `view landscape s` | `a landscape view takes no scope` |
 | `view context s` twice | `view context s is already declared on line 12` |
-| `c right-of p` in `view context s` | `'c' is not in this view` |
-| `c right-of p` in a view with `hide p` | `'p' is hidden on line 14` |
 | `p right-of s` in `view containers s` | `place against a container of 's', not the system` |
 | `p` alone in a view | `expected a placement or '->' after 'p'` |
 | `p -> c "x"` in a view | `an arrow in a view takes no description`, hint `write the arrow outside the view` |
 | `p -> c` in a view | `expected from= or to= for p -> c` |
-| `p -> c from=left` in a view with no such arrow | `no arrow p -> c in this view` |
 | `hide s` in `view context s` | `'s' is what the view shows; it cannot be hidden` |
 | `hide p` outside a view | `hide goes inside a view` |
 
@@ -293,7 +289,11 @@ A misspelt keyword is suggested only where that keyword can stand: a statement
 keyword at the start of a statement, a placement keyword after a person or a
 container, or after an element's id in a view.
 
-Warnings do not stop the drawing. `gap=150 is too small for
+Warnings do not stop the drawing. A view line that names what its view does not draw is
+left out and gets one, so that deleting an arrow never breaks a finished file: `'p' is not
+in this view; no arrow joins it to a container of 's'`, `'c' is not in this view` for one
+inside another box, `'p' is hidden on line 14`, or `no arrow p -> c in this view`. A
+declared placement gets `'c' is placed against 'p', but no drawing shows both` at `p`. `gap=150 is too small for
 the label of a -> b; drawn as gap=180` is reported at the line that places the box. `no room for the arrow a -> b` is reported
 at a `gap=0` between two elements an arrow joins, `the components of 'c' are not
 drawn; add view components c` at a container whose components have no view, `the

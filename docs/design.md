@@ -517,6 +517,14 @@ of the same drawing, so that placing one component does not close the other tabs
 picked: any written view turning the made ones off. IcePanel, Ilograph, Eraser and
 C4-PlantUML were read about, not run.
 
+Order of drawing (checked 25 December 2026): elements, arrows, then layout in the view.
+Structurizr, LikeC4, C4-PlantUML and IcePanel introduce them in that order; tools that
+place on the element (TikZ, Pikchr) make a single drawing. The grammar stays: placement in
+the view for several drawings, on the declaration for a small file. Not picked: a
+direction on the arrow, as C4-PlantUML has, since one arrow is drawn in several views and
+a direction that suits one can be wrong in another. Open: an automatic containers layout
+that follows the arrows instead of one row.
+
 Phone tables (6 sites checked at 390 px): Figma puts the row name above the
 columns; Linear, Supabase and Warp show one column at a time; Stripe uses
 cards; Raycast scrolls sideways.

@@ -34,6 +34,39 @@ Each element has an id (`web`), which the rest of the file uses, and a name
 (`"Web app"`), which the drawing shows. For a longer example, open Examples in the
 playground and choose MangaHub.
 
+## Arranging a drawing
+
+Write the elements first, then the arrows, and arrange the boxes last. The arrows decide
+which people and other systems appear beside the containers, so a box can only be placed
+against one of those once an arrow joins them.
+
+Context usually looks right as it is. For Containers, add a view and place the main path
+from left to right, then what hangs off it:
+
+```
+view containers shop {
+  web right-of customer gap=230
+  api right-of web gap=150
+  db below api gap=120
+}
+```
+
+Unplaced boxes move out of the way of the placed ones, so place every box before you judge
+the result. Add `gap`, `from` and `to` only for what still looks wrong.
+
+In a small file, you can place an element on the line that declares it instead:
+
+```
+person customer "Customer"
+system shop "Shop" {
+  container web "Web app" right-of customer gap=230
+}
+customer -> web "Buys shoes in"
+```
+
+That placement holds in every drawing that shows both boxes, and so do `from` and `to` on
+an arrow. Where a view places an element itself, that replaces what its declaration says.
+
 ## Elements and arrows
 
 | Statement | Example |
@@ -98,36 +131,14 @@ either, people are green and everything else is blue.
 
 Vellum draws the same system at several levels of detail, one drawing for each. Write the
 people and systems first, and they are drawn as the context of the first system. Once a
-system has containers, Vellum adds a containers drawing for it, and once a container has components, a components drawing for that. The
-context is then about the first system that has containers, and it shows everything else
-around that one, joined to it or not.
+system has containers, Vellum adds a containers drawing for it, and once a container has
+components, a components drawing for that. The context is then about the first system that
+has containers, and it shows everything else around that one, joined to it or not.
 
 You need a `view` only to change one of these drawings, or to add one that Vellum doesn't
 make, such as a landscape. It replaces the drawing of the same name, and the others stay.
 A context you write replaces the one Vellum makes, whichever system it is about, and
 shows only what that system is joined to.
-
-For example, this places the boxes of the first diagram's containers drawing:
-
-```
-view containers shop {
-  web right-of customer gap=230
-  api right-of web gap=150
-  db below api gap=120
-  api -> db from=bottom to=top
-}
-```
-
-You can also place an element on the line that declares it, and write `from` and `to` on
-the arrow itself. They then hold in every view that draws both ends. Where a view places
-an element itself, that replaces what its declaration says.
-
-```
-person customer "Customer"
-system shop "Shop" right-of customer {
-  container web "Web app" right-of customer gap=230
-}
-```
 
 | View | Shows |
 |---|---|
@@ -154,7 +165,7 @@ Use `hide` for something the reader of that view doesn't need. It still shows in
 other views. The drawings always go from the widest to the closest, in any order you write
 them. If an arrow crosses a box, move a box instead.
 
-A line can only name what the view shows. A file can have up to 50 views, with up
+A line that names something the view does not show is left out, with a warning. A file can have up to 50 views, with up
 to 5000 arrows over all of them.
 
 When a file has several drawings, give the command line a directory to get one file for

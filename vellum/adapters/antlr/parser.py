@@ -172,6 +172,7 @@ class _Translator:
         self.themed: dict[ElementKind, int] = {}
         self.drawn: dict[tuple[ElementId, ElementId, Description], tuple[str, int]] = {}
         self.zero_gaps: dict[ViewId | None, tuple[ZeroGap, ...]] = {}
+        self.target_spans: dict[tuple[ElementId, ElementId], SourceSpan] = {}
         self.reported: set[tuple[int, int, str]] = set()
 
     def run(self, step, token, locate=None) -> bool:
@@ -452,6 +453,10 @@ class _Translator:
             relation.ID().getSymbol(),
             locate,
         )
+        if placed and view is None:
+            self.target_spans.setdefault(
+                (element_id, axis_placement.target), _span(relation.ID().getSymbol())
+            )
         if placed and gap is not None and gap.value == 0:
             zero = ZeroGap(element_id, axis_placement.target, _span(written))
             self.zero_gaps[view] = (*self.zero_gaps.get(view, ()), zero)
@@ -717,5 +722,6 @@ class AntlrModelSourceParser:
             tuple(translator.relationship_spans),
             view_spans=translator.view_spans,
             zero_gaps=translator.zero_gaps,
+            target_spans=translator.target_spans,
             group_spans=translator.group_spans,
         )

@@ -136,15 +136,18 @@ class InvalidColor(ModelError):
 
 
 class NotInView(ModelError):
-    """``view`` is None for a component placed, or placed against, outside a view."""
+    """``view`` is None for a component placed, or placed against, outside a view. With
+    ``unjoined`` an arrow is all it lacks to be drawn there."""
 
-    def __init__(self, element_id: ElementId, view: ViewId | None) -> None:
-        super().__init__(
-            f"'{element_id}' is a component; it is only drawn in a view"
-            if view is None
-            else f"'{element_id}' is not in this view",
-            (element_id,),
-        )
+    def __init__(self, element_id: ElementId, view: ViewId | None, unjoined: bool = False) -> None:
+        if view is None:
+            message = f"'{element_id}' is a component; it is only drawn in a view"
+        else:
+            message = f"'{element_id}' is not in this view"
+        if view is not None and unjoined:
+            inside = {ViewKind.CONTAINERS: "a container of ", ViewKind.COMPONENTS: "a component of "}
+            message += f"; no arrow joins it to {inside.get(view.kind, '')}'{view.scope}'"
+        super().__init__(message, (element_id,))
         self.element_id = element_id
         self.view = view
 
