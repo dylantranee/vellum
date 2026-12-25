@@ -52,9 +52,10 @@ export function menuLabel(tab: ViewTab, view: View): string {
   return tab.id !== COMPONENTS && view.label.startsWith(kind) ? view.label.slice(kind.length) : view.label;
 }
 
-export function openKey(views: readonly View[], chosen: string | null): string | null {
-  if (views.some((view) => view.key === chosen)) return chosen;
-  return grouped(views, "")[0]?.views[0].key ?? null;
+/** The first of `wanted` that is still there, otherwise the first tab's. */
+export function openKey(views: readonly View[], wanted: readonly string[]): string | null {
+  const known = wanted.find((key) => views.some((view) => view.key === key));
+  return known ?? grouped(views, "")[0]?.views[0].key ?? null;
 }
 
 /** The drawing an edit added, if it added one and took none away. */

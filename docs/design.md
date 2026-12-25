@@ -259,7 +259,7 @@ are no tabs.
 - A drawing's text cannot be selected on any page, since dragging moves the drawing.
   It stays selectable in a downloaded SVG.
 - The tabs are a real tablist with arrow keys. The chosen tab stays open across
-  edits; when its view is deleted, the first opens. Switching fits the drawing.
+  edits; when its view is deleted, the one open before it opens again. Switching fits the drawing.
 - An edit that adds one drawing opens it (25 December 2026), as the first container
   does with Containers: the context drawing doesn't show the new box, so the edit
   seemed to do nothing. Several added at once, or another file, open nothing by

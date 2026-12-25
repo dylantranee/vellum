@@ -122,12 +122,15 @@ for (const item of [...drawingItems, presentButton]) item.setAttribute("aria-dis
 // The drawings of the last good compile, and the open one (core/views.ts).
 let drawings: Drawing[] = [];
 let open: Drawing | undefined;
+/** The keys of the drawings opened in this file, the last one first. */
+let recent: string[] = [];
 
 function openDrawing(key: string): void {
   const next = drawings.find((drawing) => drawing.key === key);
   if (!next) return;
   if (next.key !== open?.key) preview.fitNext();
   open = next;
+  recent = [key, ...recent.filter((other) => other !== key)];
   const tabs = viewTabs(drawings, tabsBar.dataset.components ?? "");
   body.toggleAttribute("data-views", tabs.length > 0);
   viewTabsBar.show(tabs, key);
@@ -149,12 +152,13 @@ let linked: string | null | undefined;
 let replaced = false;
 
 function showDrawings(next: Drawing[]): void {
-  const chosen = linked === undefined ? (open?.key ?? null) : linked;
+  if (replaced) recent = recent.slice(0, 1);
+  const wanted = linked === undefined ? recent : linked === null ? [] : [linked];
   const added = replaced ? null : addedKey(drawings, next);
   linked = undefined;
   replaced = false;
   drawings = next;
-  const key = added ?? openKey(next, chosen);
+  const key = added ?? openKey(next, wanted);
   if (key !== null) openDrawing(key);
 }
 

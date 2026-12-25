@@ -79,17 +79,22 @@ test("the shared tab reads Components until one is open, then that container's n
 });
 
 test("the open drawing is kept by its key across compiles", () => {
-  assert.equal(openKey([CONTEXT, CONTAINERS, BACKEND], CONTAINERS.key), CONTAINERS.key);
-  assert.equal(openKey([BACKEND, CONTAINERS], CONTAINERS.key), CONTAINERS.key);
+  assert.equal(openKey([CONTEXT, CONTAINERS, BACKEND], [CONTAINERS.key]), CONTAINERS.key);
+  assert.equal(openKey([BACKEND, CONTAINERS], [CONTAINERS.key]), CONTAINERS.key);
 });
 
 test("without a chosen drawing, or once it is gone, the first tab opens", () => {
-  assert.equal(openKey([CONTEXT, CONTAINERS], null), CONTEXT.key);
-  assert.equal(openKey([CONTEXT, CONTAINERS], BACKEND.key), CONTEXT.key);
-  assert.equal(openKey([BACKEND, CONTEXT], null), CONTEXT.key);
-  assert.equal(openKey([BACKEND, TUI], null), BACKEND.key);
-  assert.equal(openKey([view("diagram", "")], CONTEXT.key), "diagram");
-  assert.equal(openKey([], CONTEXT.key), null);
+  assert.equal(openKey([CONTEXT, CONTAINERS], []), CONTEXT.key);
+  assert.equal(openKey([CONTEXT, CONTAINERS], [BACKEND.key]), CONTEXT.key);
+  assert.equal(openKey([BACKEND, CONTEXT], []), CONTEXT.key);
+  assert.equal(openKey([BACKEND, TUI], []), BACKEND.key);
+  assert.equal(openKey([view("diagram", "")], [CONTEXT.key]), "diagram");
+  assert.equal(openKey([], [CONTEXT.key]), null);
+});
+
+test("when the open drawing is gone, the one open before it opens again", () => {
+  assert.equal(openKey([CONTEXT, CONTAINERS], [BACKEND.key, CONTAINERS.key, CONTEXT.key]), CONTAINERS.key);
+  assert.equal(openKey([CONTEXT, CONTAINERS], [BACKEND.key, TUI.key, CONTEXT.key]), CONTEXT.key);
 });
 
 const ONLY = view("diagram", "");
