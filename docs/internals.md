@@ -198,14 +198,16 @@ missing at the end of a line.
 
 A misspelt declaration is blamed instead of its references. When two or more
 references use a name declared nowhere, a single declared id is its near miss,
-and that id has fewer references of its own, the one error is at the
+and nothing refers to that id, the one error is at the
 declaration, `3 references use 'catalog', not 'catalo'` with the hint
 `rename it 'catalog'`, and each reference gets a note,
-`declared as 'catalo' on line 21`. Otherwise (one reference, or a well-used
-declaration) each reference keeps its error and the near miss's declaration
-gets a note, `used as 'redaer' on line 3`. An unknown element with no near miss
-has the hint `declare it with person, system, container or component`. When two declared ids are
-equally near, or one id is the near miss of two names, there are no notes.
+`declared as 'catalo' on line 21`. Otherwise the error is at the first reference,
+`unknown element 'redaer', used 2 times`, with a note at each of the others, and the
+near miss's declaration gets a note too, `used as 'redaer' on lines 3 and 4`. An unknown element with no near miss
+has the hint `declare it with person, system, container or component`. A near miss differs
+by at most a third of its letters, so `backend` is not one of `backend_db`. When two declared ids are
+equally near, or one id is the near miss of two names, neither is blamed. What an id
+declared twice is used for adds no errors, since either element may be meant.
 Notes are not errors: they are not counted, and the CLI prints them after the
 errors as `file:line:col: note: message`.
 

@@ -4,7 +4,7 @@ import pytest
 
 SOURCES = {
     "16,000 broken lines": "person a\n" * 16000,
-    "16,000 unknown references": 'person a "A"\n' + 'a -> zz "x"\n' * 16000,
+    "16,000 unknown references": 'person a "A"\n' + "".join(f'a -> zz{n} "x"\n' for n in range(16000)),
 }
 
 

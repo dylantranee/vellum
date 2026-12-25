@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from antlr4 import CommonTokenStream, InputStream, Token
 
-from vellum.adapters.antlr.diagnostics import either, snippet, suggest
+from vellum.adapters.antlr.diagnostics import either, snippet, suggest, suggest_id
 from vellum.adapters.antlr.errors import CollectingErrorListener
 from vellum.adapters.antlr.generated.VellumLexer import VellumLexer
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
@@ -168,6 +168,7 @@ class _Translator:
         self.unknown: list[UnknownReference] = []
         self.references: Counter[str] = Counter()
         self.failed: set[int] = set()
+        self.declared_twice: set[ElementId] = set()
         self.failed_ids: set[str] = set()
         self.themed: dict[ElementKind, int] = {}
         self.drawn: dict[tuple[ElementId, ElementId, Description], tuple[str, int]] = {}
@@ -182,6 +183,10 @@ class _Translator:
         except ModelError as error:
             if isinstance(error, UnknownElement) and error.element_id.value in self.failed_ids:
                 return False
+            if isinstance(error, DuplicateElement):
+                self.declared_twice.add(error.element_id)
+            elif not isinstance(error, UnknownElement) and self.declared_twice & set(error.element_ids):
+                return False
             if isinstance(error, TooManyViews):
                 if self.over_view_limit:
                     return False
@@ -190,7 +195,7 @@ class _Translator:
                 token = locate(error) or token
             suggestion = suggestion_line = None
             if isinstance(error, UnknownElement):
-                suggestion = suggest(error.element_id.value, self._declared_ids())
+                suggestion = suggest_id(error.element_id.value, self._declared_ids())
                 if suggestion is not None:
                     suggestion_line = self.spans[ElementId(suggestion)].line
             elif isinstance(error, InvalidColor):
