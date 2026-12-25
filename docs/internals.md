@@ -54,8 +54,11 @@ declared, so writing a view never moves a tab.
   is one drawing, with the key `diagram` and no tabs. It is laid out like a context of the first system.
 
 Placement on a declaration, and `from` and `to` on an arrow, hold in every view that draws
-both ends. A view's own placement of an element replaces both axes of the declared one. A
-declared placement that would close a cycle with the view's own is left out.
+both ends. A placement line in the braces of a system or a container is for its
+`containers` or `components` drawing, written or not. For each element, the first of these
+with a placement gives both axes: the view, the braces of its scope, the declaration. A
+placement from the braces or a declaration that would close a cycle with a nearer one is
+left out.
 
 ## Boxes with no placement
 
@@ -200,7 +203,7 @@ line that starts a statement (a keyword, `}` or an id not followed by `=`), so
 every broken line is reported and the lines after it add no errors of their
 own. A `#` comment at the start of a line or a `/* */` comment is one error,
 at its first character, and the parser reads past it. A statement that cannot
-stand in a block is `only containers and arrows can go inside a system`, `only components
+stand in a block is `only containers, placement and arrows can go inside a system`, `only components
 and arrows can go inside a container` or `only placement, hide and arrows can go inside a
 view` when a later `}` closes the block, and `missing '}' to close system 's'`
 (or `container 'c'`, or `'view context s'`) when none does. Every rule of the language that the grammar cannot express (unique and declared
@@ -259,7 +262,7 @@ Some examples:
 | `gap 20` | `missing '=' after 'gap'` |
 | `desc= right-of b` | `expected a value after 'desc='` |
 | `system s "S" {` with no `}` | `missing '}' to close system 's'` |
-| `person p "P"` inside a system closed later | `only containers and arrows can go inside a system` |
+| `person p "P"` inside a system closed later | `only containers, placement and arrows can go inside a system` |
 | `right of b` | `unknown keyword 'right'`, did you mean `right-of` |
 | `gap=20px` | `a number takes no unit`, hint `write 20` |
 | `person a "A" x=200` | `a person has no 'x'; expected desc or color`, hint `write x: 200` |
@@ -316,7 +319,9 @@ in this view; no arrow joins it to a container of 's'`, `'c' is not in this view
 inside another box, `'p' is hidden on line 14`, `no arrow p -> c in this view`, or `place against a
 container of 's', not the system` for the box the view looks inside. Arrows and labels get
 no warning in a drawing where nothing is placed, since that is their one cause. A
-declared placement gets `'c' is placed against 'p', but no drawing shows both` at `p`. `gap=150 is too small for
+declared placement gets `'c' is placed against 'p', but no drawing shows both` at `p`. A line in the
+braces of 'api' gets `'p' is not in the components drawing of 'api'`, or `'api' has no components
+drawing to place 'p' in`. `gap=150 is too small for
 the label of a -> b; drawn as gap=180` is reported at the line that places the box. `no room for the arrow a -> b` is reported
 at a `gap=0` between two elements an arrow joins, `the components of 'c' are not
 drawn; add view components c` at a container whose components have no view, `the

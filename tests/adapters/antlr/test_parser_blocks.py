@@ -72,15 +72,15 @@ def test_statements_after_an_unclosed_block_are_still_checked():
     [
         (
             'system s "S" {\n  container c "C" {\n    person p "P"\n  }\n}\n',
-            (3, 5, "only components and arrows can go inside a container"),
+            (3, 5, "only components, placement and arrows can go inside a container"),
         ),
         (
             'system s "S" {\n  container c "C" {\n    component d "D"\n  }\n  component e "E"\n}\n',
-            (5, 3, "only containers and arrows can go inside a system"),
+            (5, 3, "only containers, placement and arrows can go inside a system"),
         ),
         (
             'system s "S" {\n  view context s {\n    s x: 0\n  }\n  container c "C"\n}\n',
-            (2, 3, "only containers and arrows can go inside a system"),
+            (2, 3, "only containers, placement and arrows can go inside a system"),
         ),
         ('view landscape {\n  person p "P"\n}\n', (2, 3, VIEW_LINES)),
         (f"{P}view landscape {{\n  container c \"C\" {{\n  }}\n  hide p\n}}\n", (3, 3, VIEW_LINES)),
@@ -235,7 +235,7 @@ def test_view_as_the_scope_of_a_view_says_it_is_a_keyword(rest):
     [
         ('component c "C"\n', (1, 1, "a component goes inside a container", None)),
         (f"{P}hide p\n", (2, 1, "hide goes inside a view", None)),
-        (f"{P}p right-of q\n", (2, 3, "placement goes on a declaration or inside a view", None)),
+        (f"{P}p right-of q\n", (2, 3, "placement goes on a declaration or inside a system, container or view", None)),
         ("viw landscape\n", (1, 1, "unknown keyword 'viw'", "view")),
         ("component c 'C'\n", (1, 13, "names use double quotes", None)),
         (

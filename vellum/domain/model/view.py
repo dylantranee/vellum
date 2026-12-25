@@ -46,6 +46,11 @@ class View:
         return MappingProxyType(self._placements)
 
     @property
+    def named(self) -> list[ElementId]:
+        """What its placements name."""
+        return [n for id, p in self._placements.items() for n in (id, *p.targets)]
+
+    @property
     def hidden(self) -> frozenset[ElementId]:
         return frozenset(self._hidden)
 
@@ -57,12 +62,17 @@ class View:
     def placement_of(self, id: ElementId) -> Placement:
         return self._placements.get(id, Placement())
 
-    def with_declared(self, declared: View, shown: Collection[ElementId]) -> dict[ElementId, Placement]:
-        """Its own placements, and for each other element the declared one, less what is not
-        shown at both ends or would close a cycle."""
+    def with_outer(
+        self, outer: Iterable[View], shown: Collection[ElementId]
+    ) -> dict[ElementId, Placement]:
+        """Its own placements, and for each other element that of the first of ``outer`` with
+        one, less what is not shown at both ends or would close a cycle."""
         merged = View(self._id)
-        others = {id: p for id, p in declared.placements.items() if id not in self._placements}
-        for id, placement in (*self._placements.items(), *others.items()):
+        placements = dict(self._placements)
+        for view in outer:
+            for id, placement in view.placements.items():
+                placements.setdefault(id, placement)
+        for id, placement in placements.items():
             for axis_placement in placement.axes:
                 if not {id, target_of(axis_placement) or id} <= set(shown):
                     continue

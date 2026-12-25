@@ -29,7 +29,7 @@ def _error(source: str):
         ('person a "A" }\n', "unexpected '}'"),
         ('person a "A" "extra"\n', "unexpected '\"extra\"'"),
         ('system s "S" {\n  container c "C"\n', "missing '}' to close system 's'"),
-        ('system s "S" {\n  person p "P"\n}\n', "only containers and arrows can go inside a system"),
+        ('system s "S" {\n  person p "P"\n}\n', "only containers, placement and arrows can go inside a system"),
         ("a ->\n", "expected an element id after '->'"),
         ("a\n", "expected '->' after 'a'"),
         ('person 1a "A"\n', "an id must start with a letter or '_'"),

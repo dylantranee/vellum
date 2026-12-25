@@ -134,6 +134,15 @@ class VellumListener(ParseTreeListener):
         pass
 
 
+    # Enter a parse tree produced by VellumParser#blockPlacement.
+    def enterBlockPlacement(self, ctx:VellumParser.BlockPlacementContext):
+        pass
+
+    # Exit a parse tree produced by VellumParser#blockPlacement.
+    def exitBlockPlacement(self, ctx:VellumParser.BlockPlacementContext):
+        pass
+
+
     # Enter a parse tree produced by VellumParser#viewHide.
     def enterViewHide(self, ctx:VellumParser.ViewHideContext):
         pass

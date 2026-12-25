@@ -39,6 +39,8 @@ from vellum.domain.model.errors import (
     HiddenScope,
     InvalidColor,
     MissingSides,
+    NoDrawing,
+    NotInView,
     ModelError,
     SelfRelationship,
     SystemReference,
@@ -88,6 +90,7 @@ class C4Model:
         self._drawn: set[tuple[ElementId, ElementId, Description]] = set()
         self._themes: dict[ElementKind, Theme] = {}
         self._declared = View(None)
+        self._inside: dict[ViewId, View] = {}
         self._views: dict[ViewId, View] = {}
         self._all_views: dict[ViewId | None, View] | None = None
         self._projectors: dict[ViewId | None, Projector] = {}
@@ -212,13 +215,21 @@ class C4Model:
         self, element: ElementId, placement: AxisPlacement, view: ViewId | None = None
     ) -> None:
         with self._changing(view) as changed:
-            self.element(element)
-            target = target_of(placement)
-            if target is not None:
-                self._ensure_box(target, element, "place against", view)
-            self._ensure_box(element, element, "place", view)
+            self._ensure_placeable(element, placement, view)
             changed._place(element, placement)
             self._forget_projections()
+
+    def place_inside(
+        self, scope: ElementId, element: ElementId, placement: AxisPlacement
+    ) -> ViewId:
+        """For the drawing of what ``scope`` holds, written or not. Returns its id."""
+        kind = _kind_of(self.element(scope))
+        view = ViewId(next(k for k in ViewKind if k.draws_boundary and k.scope_kind is kind), scope)
+        with self._changing(self._inside.setdefault(view, View(view))) as changed:
+            self._ensure_placeable(element, placement, view)
+            changed._place(element, placement)
+            self._forget_projections()
+        return view
 
     def hide(self, element: ElementId, view: ViewId) -> None:
         with self._changing(view) as changed:
@@ -239,16 +250,26 @@ class C4Model:
             changed._route_sides(source, target, sides)
 
     @contextmanager
-    def _changing(self, view: ViewId | None) -> Iterator[View]:
+    def _changing(self, view: View | ViewId | None) -> Iterator[View]:
         """None is for what is declared outside the views. Only a written view changes."""
+        id = view.id if isinstance(view, View) else view
         try:
-            changed = self._declared if view is None else self._views.get(view)
+            changed = view if isinstance(view, View) else self._declared if view is None else self._views.get(view)
             if changed is None:
-                raise UnknownView(view)
+                raise UnknownView(id)
             yield changed
         except ModelError as error:
-            error.view = view
+            error.view = id
             raise
+
+    def _ensure_placeable(
+        self, element: ElementId, placement: AxisPlacement, view: ViewId | None
+    ) -> None:
+        self.element(element)
+        target = target_of(placement)
+        if target is not None:
+            self._ensure_box(target, element, "place against", view)
+        self._ensure_box(element, element, "place", view)
 
     def _ensure_new(self, id: ElementId) -> None:
         if self._is_declared(id):
@@ -396,6 +417,17 @@ class C4Model:
         """Each element it does not show, once, then each side line that matches no arrow."""
         return self._projector(view).mistakes()
 
+    def check_inside(self) -> tuple[NotInView | NoDrawing, ...]:
+        """What the placements in the braces of a system or a container name that its drawing
+        does not show."""
+        found: list[NotInView | NoDrawing] = []
+        for id, inside in self._inside.items():
+            if id in self._shown_views:
+                found.extend(self._projector(id).not_drawn(inside))
+            elif inside.placements:
+                found.append(NoDrawing(next(iter(inside.placements)), id))
+        return tuple(found)
+
     def project(self, view: ViewId | None = None) -> Projection:
         """Lines of the view that are among ``check_view``'s mistakes are left out."""
         return self._projector(view).project(self._external_turns.get)
@@ -419,8 +451,13 @@ class C4Model:
 
     def _projector(self, view: ViewId | None) -> Projector:
         if view not in self._projectors:
-            self._projectors[view] = Projector(self, self.view(view), self._declared)
+            self._projectors[view] = Projector(self, self.view(view), self._outer(view))
         return self._projectors[view]
+
+    def _outer(self, view: ViewId | None) -> tuple[View, ...]:
+        """Where what ``view`` does not place itself may be placed, nearest first."""
+        inside = self._inside.get(view) if view is not None else None
+        return (inside, self._declared) if inside is not None else (self._declared,)
 
     def _forget_projections(self) -> None:
         self._projectors.clear()

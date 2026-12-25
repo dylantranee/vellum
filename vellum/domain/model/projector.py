@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Iterable
 from typing import TYPE_CHECKING
 
 from vellum.domain.model.entities import Component, Container, Element, Person, SoftwareSystem
@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 class Projector:
     """``hidden`` are the boxes that would show without the view's ``hide`` lines."""
 
-    def __init__(self, model: C4Model, view: View, declared: View) -> None:
+    def __init__(self, model: C4Model, view: View, outer: Iterable[View]) -> None:
         self._model = model
         self._view = view
         self._boundaries: Collection[ElementId] = model.boundaries(view.id)
@@ -32,7 +32,7 @@ class Projector:
         found = self._found()
         self.hidden = found & view.hidden
         self.shown = found - view.hidden
-        self.placements = view.with_declared(declared, self.shown)
+        self.placements = view.with_outer(outer, self.shown)
         self.joined = {
             index for index, _, source, target in self._joined if {source, target} <= found
         }
@@ -166,14 +166,18 @@ class Projector:
             )
         return tuple(arrows)
 
+    def not_drawn(self, inside: View) -> tuple[NotInView, ...]:
+        """What the lines of ``inside`` name that would not show here without ``hide`` either."""
+        assert self._view.id is not None
+        missing = dict.fromkeys(id for id in inside.named if id not in self.shown | self.hidden)
+        return tuple(
+            NotInView(id, self._view.id, self._stand_in(id) == id, inside=True) for id in missing
+        )
+
     def mistakes(self) -> tuple[ViewMistake, ...]:
         view = self._view
         assert view.id is not None
-        named = [
-            id
-            for element, placement in view.placements.items()
-            for id in (element, *placement.targets)
-        ]
+        named = view.named
         # A hidden element was in the view, so only its own line may name it.
         named += [id for id in sorted(view.hidden) if id not in self.hidden]
         named += [end for arrow in view.sides for end in arrow]

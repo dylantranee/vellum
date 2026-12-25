@@ -13,6 +13,7 @@ from vellum.adapters.antlr.generated.VellumParser import VellumParser
 from vellum.adapters.antlr.recovery import (
     StatementRecovery,
     hide_foreign_comments,
+    mark_block_placements,
     mark_relationship_sources,
     mark_view_lines,
     mark_view_scopes,
@@ -167,6 +168,8 @@ class _Translator:
         self.source = source
         self.model = C4Model()
         self.view_spans: dict[ViewId, ViewSpans] = {}
+        self.inside_spans: dict[ViewId, ViewSpans] = {}
+        self.inside_gaps: dict[ViewId, tuple[ZeroGap, ...]] = {}
         self.over_view_limit = False
         self.spans: dict[ElementId, SourceSpan] = {}
         self.group_spans: dict[Name, SourceSpan] = {}
@@ -430,13 +433,35 @@ class _Translator:
             self.errors.append(self.error(f"{word} must be at most {error.limit:g}", number))
             return None
 
-    def _place(self, element, placement, view: ViewId | None) -> None:
+    def place_inside(self, scope: ElementId, line) -> None:
+        """A placement line in the braces of ``scope``."""
+        element = line.PLACED().getSymbol()
+        known = [self._known(element)]
+        for placement in line.placement():
+            relation = placement.relation()
+            if relation is not None:
+                known.append(self._known(relation.ID().getSymbol()))
+        if not all(known) or scope not in self.spans:
+            return
+        for placement in line.placement():
+            self._place(element, placement, None, scope)
+
+    def _place(self, element, placement, view: ViewId | None, scope: ElementId | None = None) -> None:
+        """With ``scope`` it is for the drawing of what that holds."""
         element_id = ElementId(element.text)
 
         def locate(error: ModelError):
             if isinstance(error, SystemReference) and error.use == "place":
                 return element
             return keyword if isinstance(error, ConflictingPlacement) else None
+
+        drawing: list[ViewId] = []
+
+        def put(axis_placement: AxisPlacement) -> None:
+            if scope is None:
+                self.model.place(element_id, axis_placement, view)
+            else:
+                drawing.append(self.model.place_inside(scope, element_id, axis_placement))
 
         if placement.NUMBER() is not None:
             keyword = placement.AXIS().getSymbol()
@@ -445,7 +470,8 @@ class _Translator:
             if length is None:
                 return
             absolute = Absolute(axis, length)
-            self.run(lambda: self.model.place(element_id, absolute, view), keyword, locate)
+            if self.run(lambda: put(absolute), keyword, locate) and scope is not None:
+                self._note_inside(drawing[0], _span(element), (element,))
             return
         relation = placement.relation()
         keyword = (relation.direction() or relation.alignment()).start
@@ -464,18 +490,25 @@ class _Translator:
                 )
             )
             return
-        placed = self.run(
-            lambda: self.model.place(element_id, axis_placement, view),
-            relation.ID().getSymbol(),
-            locate,
-        )
-        if placed and view is None:
+        placed = self.run(lambda: put(axis_placement), relation.ID().getSymbol(), locate)
+        if placed and scope is not None:
+            self._note_inside(drawing[0], _span(element), (element, relation.ID().getSymbol()))
+        elif placed and view is None:
             self.target_spans.setdefault(
                 (element_id, axis_placement.target), _span(relation.ID().getSymbol())
             )
         if placed and gap is not None and gap.value == 0:
             zero = ZeroGap(element_id, axis_placement.target, _span(written))
-            self.zero_gaps[view] = (*self.zero_gaps.get(view, ()), zero)
+            if scope is None:
+                self.zero_gaps[view] = (*self.zero_gaps.get(view, ()), zero)
+            else:
+                self.inside_gaps[drawing[0]] = (*self.inside_gaps.get(drawing[0], ()), zero)
+
+    def _note_inside(self, view: ViewId, span: SourceSpan, named) -> None:
+        spans = self.inside_spans.setdefault(view, ViewSpans(self.spans[view.scope]))
+        spans.placed.setdefault(ElementId(named[0].text), span)
+        references = tuple((ElementId(token.text), _span(token)) for token in named)
+        self.inside_spans[view] = replace(spans, references=(*spans.references, *references))
 
     def view(self, decl) -> None:
         kind = decl.viewKind().kind
@@ -712,6 +745,7 @@ class AntlrModelSourceParser:
         mark_relationship_sources(stream)
         mark_view_scopes(stream)
         mark_view_lines(stream)
+        mark_block_placements(stream)
         parser._errHandler = StatementRecovery(lexer_errors, stream)
         tree = parser.diagram()
         if lexer_errors or listener.errors:
@@ -728,6 +762,10 @@ class AntlrModelSourceParser:
             translator.declare(decl, parent)
         for decl, _ in declarations:
             translator.place(decl)
+        for decl, _ in declarations:
+            if isinstance(decl, (VellumParser.SystemDeclContext, VellumParser.ContainerDeclContext)):
+                for line in decl.blockPlacement():
+                    translator.place_inside(ElementId(decl.ID().getText()), line)
         for arrow in _relationships(tree):
             translator.relate(arrow)
         for view in views:
@@ -748,6 +786,8 @@ class AntlrModelSourceParser:
             tuple(translator.relationship_spans),
             tuple(translator.warnings),
             view_spans=translator.view_spans,
+            inside_spans=translator.inside_spans,
+            inside_gaps=translator.inside_gaps,
             zero_gaps=translator.zero_gaps,
             target_spans=translator.target_spans,
             group_spans=translator.group_spans,

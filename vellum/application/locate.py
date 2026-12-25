@@ -21,6 +21,10 @@ def layout_error(error: LayoutError, view: ViewId | None, parsed: ParsedDiagram)
 
 def _layout_error(error: LayoutError, view: ViewId | None, parsed: ParsedDiagram) -> DiagramError:
     spans = parsed.view_spans.get(view)
+    inside = parsed.inside_spans.get(view)
+    if inside is not None and ElementId(error.at) in inside.placed:
+        if spans is None or ElementId(error.at) not in spans.placed:
+            return _error(str(error), inside.placed[ElementId(error.at)], parsed)
     if spans is not None and (
         ElementId(error.at) in spans.placed or not _placed_outside(error.at, parsed)
     ):
@@ -69,6 +73,14 @@ def view_mistake(mistake: ViewMistake, parsed: ParsedDiagram) -> DiagramWarning:
     return _warning(message, span, parsed)
 
 
+def inside_mistakes(parsed: ParsedDiagram) -> Iterator[DiagramWarning]:
+    """The drawing is made without the line."""
+    for mistake in parsed.model.check_inside():
+        references = parsed.inside_spans[mistake.view].references
+        span = next(span for id, span in references if id == mistake.element_id)
+        yield _warning(str(mistake), span, parsed)
+
+
 def idle_placement_warnings(parsed: ParsedDiagram) -> Iterator[DiagramWarning]:
     for id, target in parsed.model.idle_placements():
         message = f"'{id}' is placed against '{target}', but no drawing shows both"
@@ -84,7 +96,7 @@ def route_warning(
         message = f"{message} in view {projection.view}"
     if warning.node is not None:
         id = ElementId(warning.node)
-        placed = {**parsed.spans, **_view_spans(projection, parsed).placed}
+        placed = {**parsed.spans, **_inside_placed(projection, parsed), **_view_spans(projection, parsed).placed}
         if id in placed:
             return _warning(message, placed[id], parsed)
     span = _view_spans(projection, parsed).sides.get((arrow.source, arrow.target))
@@ -99,10 +111,19 @@ def _view_spans(projection: Projection, parsed: ParsedDiagram) -> ViewSpans:
     return parsed.view_spans.get(projection.view, ViewSpans(SourceSpan(0, 0)))
 
 
+def _inside_placed(projection: Projection, parsed: ParsedDiagram) -> dict[ElementId, SourceSpan]:
+    spans = parsed.inside_spans.get(projection.view)
+    return spans.placed if spans is not None else {}
+
+
 def gap_warnings(projection: Projection, parsed: ParsedDiagram) -> Iterator[DiagramWarning]:
     drawn = {frozenset((a.source, a.target)): a for a in reversed(projection.arrows)}
     own = _view_spans(projection, parsed).placed
-    outside = [gap for gap in parsed.zero_gaps.get(None, ()) if gap.element not in own]
+    inside = _inside_placed(projection, parsed)
+    outside = [
+        *(g for g in parsed.zero_gaps.get(None, ()) if g.element not in {*own, *inside}),
+        *(g for g in parsed.inside_gaps.get(projection.view, ()) if g.element not in own),
+    ]
     written = parsed.zero_gaps.get(projection.view, ()) if projection.view is not None else ()
     for gap in (*outside, *written):
         arrow = drawn.get(frozenset((gap.element, gap.target)))

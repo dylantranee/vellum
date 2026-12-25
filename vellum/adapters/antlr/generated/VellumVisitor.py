@@ -79,6 +79,11 @@ class VellumVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by VellumParser#blockPlacement.
+    def visitBlockPlacement(self, ctx:VellumParser.BlockPlacementContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by VellumParser#viewHide.
     def visitViewHide(self, ctx:VellumParser.ViewHideContext):
         return self.visitChildren(ctx)

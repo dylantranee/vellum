@@ -102,6 +102,7 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
         *locate.undrawn_component_warnings(parsed),
         *locate.undrawn_arrow_warnings(parsed),
         *locate.idle_placement_warnings(parsed),
+        *locate.inside_mistakes(parsed),
         *locate.group_warnings(parsed),
     ]
     errors: list[DiagramError] = []

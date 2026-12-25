@@ -26,6 +26,7 @@ from vellum.application.snippets import line_offsets, snippet
 _LITERAL = {name.strip("'"): i for i, name in enumerate(VellumParser.literalNames)}
 _KEYWORD_STARTS = {
     VellumParser.SOURCE,
+    VellumParser.PLACED,
     *(_LITERAL[word] for word in ("theme", "person", "container", "component", "system", "group", "view", "hide", "}")),
 }
 # Statements that end a skipped block whose '}' is missing.
@@ -93,6 +94,32 @@ def mark_view_lines(stream) -> None:
             and following.type in PLACEMENT_STARTS
         ):
             token.type = VellumParser.SOURCE
+
+
+def mark_block_placements(stream) -> None:
+    """``stream`` must be filled."""
+    tokens = [t for t in stream.tokens if t.channel == Token.DEFAULT_CHANNEL]
+    holds = {_LITERAL["system"], _LITERAL["container"]}
+    blocks: list[int | None] = []
+    ahead: int | None = None
+    for previous, token, following in zip([None, *tokens], tokens, tokens[1:]):
+        after_view = previous is not None and previous.type == _LITERAL["view"]
+        if token.type == _LITERAL["{"]:
+            blocks.append(ahead)
+            ahead = None
+        elif token.type == _LITERAL["}"]:
+            if blocks:
+                blocks.pop()
+        elif token.type in _BLOCK_ENDS and not after_view:
+            ahead = token.type
+        elif (
+            blocks
+            and blocks[-1] in holds
+            and token.type == VellumParser.ID
+            and previous.line < token.line == following.line
+            and following.type in PLACEMENT_STARTS
+        ):
+            token.type = VellumParser.PLACED
 
 
 def _unmark_view_line(stream) -> None:

@@ -31,11 +31,11 @@ _TOP_LEVEL_KINDS = [kind.value for kind in ElementKind if kind is not ElementKin
 _TOP_LEVEL_KEYWORDS = [*_TOP_LEVEL_KINDS, "group", "theme", "view"]
 # Every keyword that starts a statement or a line of a block.
 _LINE_KEYWORDS = [*_TOP_LEVEL_KEYWORDS, "component", "hide"]
-_STATEMENT_STARTS = {*(_LITERAL[word] for word in _LINE_KEYWORDS), VellumParser.ID, VellumParser.SOURCE}
+_STATEMENT_STARTS = {*(_LITERAL[word] for word in _LINE_KEYWORDS), VellumParser.ID, VellumParser.SOURCE, VellumParser.PLACED}
 BLOCKS = {
     VellumParser.GroupDeclContext: "people, systems and arrows can go inside a group",
-    VellumParser.SystemDeclContext: "containers and arrows can go inside a system",
-    VellumParser.ContainerDeclContext: "components and arrows can go inside a container",
+    VellumParser.SystemDeclContext: "containers, placement and arrows can go inside a system",
+    VellumParser.ContainerDeclContext: "components, placement and arrows can go inside a container",
     VellumParser.ViewDeclContext: "placement, hide and arrows can go inside a view",
 }
 _HELD_KEYWORDS = {
@@ -50,6 +50,7 @@ _TOKEN_WORDS = {
     VellumParser.ID: "an element id",
     VellumParser.SOURCE: "an element id",
     VellumParser.SCOPE: "an element id",
+    VellumParser.PLACED: "an element id",
     VellumParser.NUMBER: "a number",
     VellumParser.HEX: "a color",
     VellumParser.AXIS: "x: or y:",
@@ -283,7 +284,7 @@ def _plain(recognizer, offending, e) -> str:
     if expected == {_LITERAL['=']}:
         return f"missing '=' after '{after}'"
     if expected == {_LITERAL['->']}:
-        line_ended = at_end or offending.type == VellumParser.SOURCE
+        line_ended = at_end or offending.type in (VellumParser.SOURCE, VellumParser.PLACED)
         if after in _ATTRIBUTE_NAMES and (line_ended or offending.type in _VALUE_TOKENS):
             return f"missing '=' after '{after}'"
         return f"expected '->' after '{after}'"
@@ -338,7 +339,7 @@ def _meant(recognizer, offending, e):
     if isinstance(statement, VellumParser.RelationshipDeclContext) and expected == {_LITERAL["->"]}:
         source = statement.start
         if first_on_line(stream, source) and offending.type in PLACEMENT_STARTS and same_line:
-            return "placement goes on a declaration or inside a view", offending, None
+            return "placement goes on a declaration or inside a system, container or view", offending, None
         attribute = source.text in _ATTRIBUTE_NAMES
         if offending.type == VellumParser.STRING and previous is source and not attribute:
             return f"expected {either(_TOP_LEVEL_KINDS)} before '{source.text}'", source, None

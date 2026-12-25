@@ -3,8 +3,9 @@ grammar Vellum;
 // The lexer never makes SOURCE: the parser adapter retypes an ID that starts a
 // line and is followed by '->', so no statement before it can take it. Nor does
 // it make SCOPE: the adapter retypes the id after a view's kind on the same line,
-// so a view without one never takes it from the next line.
-tokens { SOURCE, SCOPE }
+// so a view without one never takes it from the next line. An ID that starts a
+// placement line in the braces of a system or a container is retyped to PLACED.
+tokens { SOURCE, SCOPE, PLACED }
 
 // Newlines are insignificant. Comments start with // (# is for hex colors).
 
@@ -27,9 +28,9 @@ themeKind[int line] : {$start.line == $line}? kind=( 'person' | 'container' | 's
 
 personDecl    : 'person' ID STRING property* ;
 
-containerDecl : 'container' ID STRING property* ( '{' ( componentDecl | relationshipDecl )* '}' )? ;
+containerDecl : 'container' ID STRING property* ( '{' ( componentDecl | relationshipDecl | blockPlacement )* '}' )? ;
 
-systemDecl    : 'system' ID STRING property* ( '{' ( containerDecl | relationshipDecl )* '}' )? ;
+systemDecl    : 'system' ID STRING property* ( '{' ( containerDecl | relationshipDecl | blockPlacement )* '}' )? ;
 
 groupDecl     : 'group' STRING '{' ( personDecl | systemDecl | relationshipDecl )* '}' ;
 
@@ -49,6 +50,9 @@ viewLine      : viewPlacement
               ;
 
 viewPlacement : ID placement+ ;
+
+// For the drawing of what the system or container holds.
+blockPlacement : PLACED placement+ ;
 
 viewHide      : 'hide' ID ;
 

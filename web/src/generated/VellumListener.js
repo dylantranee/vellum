@@ -131,6 +131,15 @@ export default class VellumListener extends antlr4.tree.ParseTreeListener {
 	}
 
 
+	// Enter a parse tree produced by VellumParser#blockPlacement.
+	enterBlockPlacement(ctx) {
+	}
+
+	// Exit a parse tree produced by VellumParser#blockPlacement.
+	exitBlockPlacement(ctx) {
+	}
+
+
 	// Enter a parse tree produced by VellumParser#viewHide.
 	enterViewHide(ctx) {
 	}

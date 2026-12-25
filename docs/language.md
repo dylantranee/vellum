@@ -60,7 +60,23 @@ together. A person or another system appears beside the containers once an arrow
 to one of them, so placing a box against it works from then on.
 
 The placement on a declaration holds in every drawing that shows both boxes, and so do
-`from` and `to` on an arrow. When one drawing needs something else, arrange it in a view:
+`from` and `to` on an arrow. When a box belongs elsewhere in the drawing of a container's
+components, place it on a line inside that container:
+
+```
+system shop "Shop" {
+  container api "API" {
+    component cart "Cart"
+    component store "Store" below cart
+    store -> db "Reads"
+    db right-of store
+  }
+  container db "Database"
+}
+```
+
+Inside a system, such a line is for the drawing of its containers. Both replace what the
+declaration says. For the other drawings, or to hide something, use a view:
 
 ```
 view containers shop {
@@ -70,7 +86,7 @@ view containers shop {
 }
 ```
 
-Where a view places an element itself, that replaces what its declaration says. Add `gap`,
+Where a view places an element itself, that replaces both of these. Add `gap`,
 `from` and `to` only for what still looks wrong.
 
 ## Elements and arrows

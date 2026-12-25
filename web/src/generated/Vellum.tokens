@@ -30,6 +30,7 @@ LINE_COMMENT=29
 WS=30
 SOURCE=31
 SCOPE=32
+PLACED=33
 'theme'=1
 'person'=2
 'container'=3
