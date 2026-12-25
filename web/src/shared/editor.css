@@ -52,18 +52,16 @@
   color: var(--ink-secondary);
 }
 
-/* Indent guides inside a block, at the left edge of every second column of the indentation. */
+/* Indent guides, one for each block around the line. core/guides.ts places them. */
 .vellum-editor.cm-editor .cm-indent-guide,
 .code-sheet .cm-indent-guide {
-  background-image: repeating-linear-gradient(to right, var(--divider) 0 1px, transparent 1px 2ch);
   background-repeat: no-repeat;
-  background-size: calc(var(--guides) * 2ch) 100%;
-  background-position: 6px 0;
+  background-size: 1px 100%;
 }
 
 /* A wrapped line continues 4 columns in from where it starts. */
 .vellum-editor.cm-editor .cm-lineWrapping .cm-line {
-  --hang: calc(var(--guides, 0) * 2ch + 4ch);
+  --hang: calc(var(--indent, 0) * 1ch + 4ch);
   padding-left: calc(var(--hang) + 6px);
   text-indent: calc(var(--hang) * -1);
 }

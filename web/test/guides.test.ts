@@ -1,51 +1,49 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { blockLines, guideCounts } from "../src/core/guides.ts";
+import { blocks } from "../src/core/blocks.ts";
+import { blockSpans, guideColumns, indentWidth } from "../src/core/guides.ts";
+import { lexTokens } from "../src/shared/tokens.ts";
 
-test("a line gets one guide per two spaces before its text", () => {
-  assert.deepEqual(guideCounts(["a", " a", "  a", "   a", "      a"]), [0, 0, 1, 1, 3]);
+const spansOf = (source: string) => blockSpans(source, blocks(lexTokens(source), "{", "}"));
+const columnsOf = (source: string, tabSize = 2): number[][] =>
+  guideColumns(source.split("\n").map((line) => indentWidth(line, tabSize)), spansOf(source));
+
+test("a line gets one guide for each block around it", () => {
+  assert.deepEqual(columnsOf("system s {\n  container a {\n    component b\n  }\n}\na -> b"), [[], [0], [0, 2], [0], [], []]);
+});
+
+test("a line broken by hand gets no more guides than its statement", () => {
+  assert.deepEqual(columnsOf('system s {\n  container a "A"\n      desc="B"\n}'), [[], [0], [0], []]);
+});
+
+test("a block's guide stands under its statement when the brace is on a later line", () => {
+  assert.deepEqual(columnsOf('system s "S"\n    desc="D" {\n  container a "A"\n}'), [[], [], [0], []]);
+});
+
+test("guides follow blocks that are indented by more than two spaces", () => {
+  assert.deepEqual(columnsOf("system s {\n    container a {\n        component b\n    }\n}"), [[], [0], [0, 4], [0], []]);
 });
 
 test("a tab counts as the tab width", () => {
-  assert.deepEqual(guideCounts(["\ta"], 4), [2]);
+  assert.deepEqual(columnsOf("system s {\n\tcontainer a {\n\t\tcomponent b\n\t}\n}", 4), [[], [0], [0, 4], [0], []]);
 });
 
-test("a blank line keeps the guides its neighbours share", () => {
-  assert.deepEqual(guideCounts(["    a", "", "  ", "  b", "", "c"]), [2, 1, 1, 1, 0, 0]);
+test("a blank line gets the guides of the blocks around it", () => {
+  assert.deepEqual(columnsOf("system s {\n  container a {\n\n  }\n\n}\n\n"), [[], [0], [0, 2], [0], [0], [], [], []]);
 });
 
-test("blank lines at the end get no guides", () => {
-  assert.deepEqual(guideCounts(["  a", "", ""]), [1, 0, 0]);
+test("a guide never touches text that is not indented", () => {
+  assert.deepEqual(columnsOf("system s {\ncontainer a\n}"), [[], [], []]);
 });
 
-test("only lines inside a block get guides", () => {
-  const lines = ["system s {", "  container a", "      desc", "", "}", "a -> b", "      tech"];
-  const inside = [false, true, true, true, false, false, false];
-  assert.deepEqual(guideCounts(lines, 4, inside), [0, 1, 3, 1, 0, 0, 0]);
+test("two blocks opened on one line share a guide", () => {
+  assert.deepEqual(columnsOf("system s { container a {\n  component b\n} }"), [[], [0], []]);
 });
 
-test("lines between a block's braces are inside it, and its first line opens it", () => {
-  const source = "system s {\n  container a\n\n}\na -> b";
-  const found = [{ open: source.indexOf("{"), close: source.indexOf("}") }];
-  assert.deepEqual(blockLines(source, found), {
-    inside: [false, true, true, false, false],
-    opens: [true, false, false, false, false],
-  });
+test("a block closed on its own line spans nothing", () => {
+  assert.deepEqual(spansOf("system a { }\nb"), []);
 });
 
-test("a block closed on its own line opens nothing", () => {
-  const source = "a { }\nb";
-  assert.deepEqual(blockLines(source, [{ open: 2, close: 4 }]), { inside: [false, false], opens: [false, false] });
-});
-
-test("a nested block opens on its own line inside the outer one", () => {
-  const source = "a {\n  b {\n    c\n  }\n}";
-  const found = [
-    { open: source.indexOf("{", 4), close: source.indexOf("}") },
-    { open: source.indexOf("{"), close: source.lastIndexOf("}") },
-  ];
-  assert.deepEqual(blockLines(source, found), {
-    inside: [false, true, true, true, false],
-    opens: [true, true, false, false, false],
-  });
+test("a block spans from its opening line to its closing one", () => {
+  assert.deepEqual(spansOf("system a {\n  container b {\n  }\n}"), [[1, 2], [0, 3]]);
 });

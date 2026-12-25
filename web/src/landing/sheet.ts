@@ -2,7 +2,7 @@
 // renders each row's line number; this adds the indent guides inside blocks and
 // the fold chevrons, from the same rules the editor uses (core/guides.ts).
 import { blocks } from "../core/blocks.ts";
-import { blockLines, guideCounts } from "../core/guides.ts";
+import { blockSpans, guideColumns, guideStyle, indentWidth } from "../core/guides.ts";
 import { chevron } from "../shared/chevron.ts";
 import { lexTokens } from "../shared/tokens.ts";
 
@@ -14,14 +14,15 @@ export function dressSheet(sheet: HTMLElement): void {
   const lines = texts.map((text) => text?.textContent ?? "");
   const source = lines.join("\n");
   const { open = "", close = "" } = sheet.dataset;
-  const { inside, opens } = blockLines(source, open && close ? blocks(lexTokens(source), open, close) : []);
-  const counts = guideCounts(lines, TAB_SIZE, inside);
+  const spans = blockSpans(source, open && close ? blocks(lexTokens(source), open, close) : []);
+  const columns = guideColumns(lines.map((line) => indentWidth(line, TAB_SIZE)), spans);
+  const opens = new Set(spans.map(([first]) => first));
   rows.forEach((row, i) => {
     const text = texts[i];
-    if (text && counts[i]) {
+    if (text && columns[i]?.length) {
       text.classList.add("cm-indent-guide");
-      text.style.setProperty("--guides", String(counts[i]));
+      text.style.cssText += guideStyle(columns[i]);
     }
-    if (opens[i]) row.querySelector(".fold")?.append(chevron(true));
+    if (opens.has(i)) row.querySelector(".fold")?.append(chevron(true));
   });
 }
