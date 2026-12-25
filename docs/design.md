@@ -272,11 +272,16 @@ right; Esc exits too. The wheel, pinch and the drawing's keys still zoom and
 pan. Without a drawing the button is disabled. Phones don't have it. Mocked and
 not chosen: ways to hide only the editor (FV1-FV4, FV6-FV8).
 
+Long lines wrap at every width, and the rest continues 4 columns in from where
+the line starts (2 columns from the edge on phones). Not chosen, since arrows
+and `tech` run past the pane too: a second string for the description, `desc` in
+the braces, text above the element, and separate `desc` statements.
+
 Phone: a top pill with the wordmark, "?" and a More menu (Open; Source (.c4),
 SVG, PNG, Copy as PNG, Copy as SVG; MangaHub, Online shop, Clinic; Docs, Vellum on
 GitHub; separators between the groups, no headings, no icons). At the bottom, a
-Code / Drawing toggle on the left and, in the Drawing view, Fit on the right. Code lines wrap. The drawing opens
-fitted to the screen, upright or sideways; pinch zooms. (MangaHub's containers view fits at
+Code / Drawing toggle on the left and, in the Drawing view, Fit on the right.
+The drawing opens fitted to the screen, upright or sideways; pinch zooms. (MangaHub's containers view fits at
 about 22 % upright and 29 % sideways, too small to read descriptions, so
 reading detail means pinching in.) With several drawings the tabs are a
 full-width row under the top pill, in the Drawing view only (WP1). No zoom
