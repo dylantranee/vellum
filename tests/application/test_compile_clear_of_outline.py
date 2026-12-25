@@ -74,13 +74,23 @@ def test_a_box_inside_two_outlines_moves_away_from_the_one_outside(draw):
     assert doc.boundary("s").x - doc.node("u").right >= 79.9
 
 
-def test_a_box_already_clear_of_the_outline_does_not_move(draw):
+def test_a_gap_left_out_is_measured_from_the_outline_in_it(draw):
     doc = draw(
         'system s "Shop" {\n  container web "Web"\n  container db "Database" below web\n}\n'
         'system desk "Desk" right-of web\ndesk -> db "looks up"\n'
     )
 
-    assert doc.node("desk").x - doc.node("web").right == pytest.approx(180)
+    outline = doc.boundary("s")
+    assert doc.node("desk").x - (outline.x + outline.w) == pytest.approx(180)
+
+
+def test_a_written_gap_is_measured_from_the_box(draw):
+    doc = draw(
+        'system s "Shop" {\n  container web "Web"\n}\n'
+        'system desk "Desk" right-of web gap=200\ndesk -> web "looks up"\n'
+    )
+
+    assert doc.node("desk").x - doc.node("web").right == pytest.approx(200)
 
 
 def test_the_gap_left_out_grows_when_the_other_one_is_written(draw):

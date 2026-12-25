@@ -179,7 +179,8 @@ large enough and moves everything beyond it along, so `gap=150` can be drawn as
 an arrow from a person, between two unplaced boxes, and where one box is placed against
 the other. Any other label goes inside the boundary when it does not fit outside. When
 `gap=` is left out, the gap is 180 px beside a box, or 150 px where that does not
-fit, and 100 px above or below one. It grows without a warning, for the label of any
+fit, and 100 px above or below one. Each boundary line between the two adds 80 px, if there is
+room, so the gap is measured from the outline. It grows without a warning, for the label of any
 straight arrow between the two boxes, and what is placed against the moved box follows it.
 The text then stays 28 px from a boundary line and from the box outside it, where a written
 gap may leave 10 px, and gaps across the same line grow together. If

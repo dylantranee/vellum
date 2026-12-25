@@ -51,6 +51,13 @@ def test_in_a_container_it_is_for_the_components_drawing_alone(draw):
     assert middle(containers.node("db")) == pytest.approx(middle(containers.node("api")))
 
 
+def test_it_leaves_the_same_room_beside_the_container_as_the_row(draw):
+    doc = draw(source(api="    db right-of lib\n"), "components-api")
+
+    frame = doc.boundary("api")
+    assert doc.node("db").x - (frame.x + frame.w) == pytest.approx(180)
+
+
 def test_it_draws_what_the_same_line_in_a_view_does(compile_diagram):
     inside = compile_diagram.execute(source(api="    db right-of lib gap=200\n    web x: 0\n"))
     view = compile_diagram.execute(

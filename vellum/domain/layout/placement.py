@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Collection, Iterator, Sequence
+from collections.abc import Callable, Collection, Iterator, Sequence
 from dataclasses import replace
 
 from vellum.domain.layout.errors import BoundariesOverlap, BoundaryOverlap, LayoutError, NodeOverlap
@@ -662,16 +662,16 @@ class PlacementSolver:
             raise
 
     def drawable(self, problem: LayoutProblem) -> LayoutProblem:
-        """``problem`` with its boundaries cleared. If its boxes do not fit, what is inside the
-        innermost boundary comes last in the row, the gaps that are not written are tighter, or
-        the unplaced boxes go below the placed ones."""
-        clear = self._clear_boundaries(problem)
-        if not any(n.x or n.y for n in problem.nodes) or self._fits(clear):
-            return clear
+        """``problem`` with its boundaries cleared and room for the lines that the gaps which are
+        not written cross. If its boxes do not fit, what is inside the innermost boundary comes
+        last in the row, those gaps are tighter, or the unplaced boxes go below the placed
+        ones."""
+        if not any(n.x or n.y for n in problem.nodes):
+            return self._clear_boundaries(problem)
         later = _innermost_last(problem) if problem.grouped else problem
         below = replace(later, beside=None) if problem.grouped else problem
-        others = (later, _tight(problem), _tight(later), below, _tight(below))
-        for other in dict.fromkeys(others):
+        orders = (_roomy(problem), _roomy(later), problem, later)
+        for other in dict.fromkeys((*orders, _tight(problem), _tight(later), below, _tight(below))):
             candidate = self._clear_boundaries(other)
             if self._fits(candidate):
                 return candidate
@@ -778,14 +778,32 @@ def _innermost_last(problem: LayoutProblem) -> LayoutProblem:
     return replace(problem, nodes=tuple(sorted(problem.nodes, key=depth)))
 
 
-def _tight(problem: LayoutProblem) -> LayoutProblem:
-    def tight(node: LayoutNode) -> LayoutNode:
-        gap = node.x
-        if not isinstance(gap, DirectionalConstraint) or not gap.grows:
-            return node
-        return replace(node, x=replace(gap, gap=min(gap.gap, TIGHT_GAP)))
+def _with_growing(
+    problem: LayoutProblem, gap: Callable[[LayoutNode, DirectionalConstraint], float]
+) -> LayoutProblem:
+    def changed(node: LayoutNode) -> LayoutNode:
+        gaps = {
+            c.axis.value: replace(c, gap=gap(node, c))
+            for c in (node.x, node.y)
+            if isinstance(c, DirectionalConstraint) and c.grows
+        }
+        return replace(node, **gaps) if gaps else node
 
-    return replace(problem, nodes=tuple(tight(n) for n in problem.nodes))
+    return replace(problem, nodes=tuple(changed(n) for n in problem.nodes))
+
+
+def _roomy(problem: LayoutProblem) -> LayoutProblem:
+    """As between two boxes of the row, a gap is measured from the boundary lines in it."""
+    nesting = _Nesting(problem.boundaries)
+    return _with_growing(
+        problem, lambda n, c: c.gap + BOUNDARY_PADDING * nesting.lines_between(n.id, c.target)
+    )
+
+
+def _tight(problem: LayoutProblem) -> LayoutProblem:
+    return _with_growing(
+        problem, lambda _, c: min(c.gap, TIGHT_GAP) if c.axis is Axis.X else c.gap
+    )
 
 
 def _crowded(problem: LayoutProblem) -> Iterator[tuple[str, DirectionalConstraint, float]]:
