@@ -56,20 +56,20 @@ def test_a_straight_edge_sharing_only_its_source_side_points_at_the_target_centr
     assert to_db.points == (Point(360, 260), Point(360, 340))
 
 
-def test_a_spread_port_outside_the_overlap_is_clamped_so_the_edge_stays_straight():
+def test_a_spread_port_outside_the_overlap_is_clamped_when_there_is_no_room_to_bend():
     # a's bottom runs x 0..300 at y 50. Ports: c (cx -150) -> x 50, b (cx 320) -> x 250.
     # a and b overlap only on x 270..300, and b's centre (320) lies outside it,
     # so b's port is clamped to 270.
     placed = {
         "a": Rect(0, 0, 300, 50),
-        "b": Rect(270, 150, 100, 50),
+        "b": Rect(270, 75, 100, 50),
         "c": Rect(-200, 150, 100, 50),
     }
     edges = [LayoutEdge("a", "b"), LayoutEdge("a", "c", from_side=Side.BOTTOM)]
 
     to_b, to_c = OrthogonalRouter(no_wrap).route(placed, edges).routes
 
-    assert to_b.points == (Point(270, 50), Point(270, 150))
+    assert to_b.points == (Point(270, 50), Point(270, 75))
     assert to_c.points == (Point(50, 50), Point(50, 175), Point(-100, 175))
 
 
@@ -92,8 +92,9 @@ def test_a_straight_edge_points_at_the_target_centre_when_it_lies_in_the_overlap
 
 
 def test_ports_on_a_shared_side_spread_evenly_over_its_middle_two_thirds():
-    # a's bottom runs x 0..300 at y 50. Three edges leave it, ordered by target cx
-    # (m -950, l -150, r 450): ports at 1/6, 1/2 and 5/6 of the side -> x 50, 150, 250.
+    # a's bottom runs x 0..300 at y 50. Three edges leave it: ports at 1/6, 1/2
+    # and 5/6 of the side -> x 50, 150, 250. r turns right; l and m turn left, and l turns
+    # first, so it starts left of m.
     placed = {
         "a": Rect(0, 0, 300, 50),
         "l": Rect(-200, 200, 100, 50),
@@ -108,6 +109,6 @@ def test_ports_on_a_shared_side_spread_evenly_over_its_middle_two_thirds():
 
     to_l, to_r, to_m = OrthogonalRouter(no_wrap).route(placed, edges).routes
 
-    assert to_m.points[0] == Point(50, 50)
-    assert to_l.points[0] == Point(150, 50)
+    assert to_l.points[0] == Point(50, 50)
+    assert to_m.points[0] == Point(150, 50)
     assert to_r.points[0] == Point(250, 50)

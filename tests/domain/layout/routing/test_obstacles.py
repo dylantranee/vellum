@@ -5,6 +5,7 @@ from collections.abc import Sequence
 import pytest
 
 from vellum.domain.layout.geometry import Point, Rect, Side, Size
+from vellum.domain.layout.grid import crosses
 from vellum.domain.layout.problem import LayoutEdge, TextBlock
 from vellum.domain.layout.routing import OrthogonalRouter
 
@@ -50,7 +51,7 @@ def test_when_both_l_routes_cross_a_node_route_a_z_through_the_vertical_midline(
     assert routes.warnings == ()
 
 
-def test_when_every_route_crosses_a_node_keep_the_first_l_and_warn():
+def test_when_every_l_and_z_crosses_a_node_it_goes_around():
     # A third node on the midlines blocks both Z routes: x=200 between y 25..230
     # and y=125 between x 50..350.
     placed = {
@@ -63,5 +64,22 @@ def test_when_every_route_crosses_a_node_keep_the_first_l_and_warn():
 
     routes = OrthogonalRouter(no_wrap).route(placed, [LayoutEdge("a", "b")])
 
+    points = routes.routes[0].points
+    assert not any(crosses(p, q, r) for p, q in zip(points, points[1:]) for r in placed.values())
+    assert routes.warnings == ()
+
+
+def test_when_there_is_no_way_around_keep_the_first_l_and_warn():
+    placed = {
+        "a": A,
+        "b": B,
+        "n1": Rect(280, 140, 140, 50),
+        "n2": Rect(280, 270, 140, 50),
+        "n3": Rect(240, 140, 50, 180),
+        "n4": Rect(410, 140, 50, 180),
+    }
+
+    routes = OrthogonalRouter(no_wrap).route(placed, [LayoutEdge("a", "b")])
+
     assert routes.routes[0].points == (Point(100, 25), Point(350, 25), Point(350, 200))
-    assert [(w.message, w.edge) for w in routes.warnings] == [("arrow a -> b crosses 'n1'", 0)]
+    assert [w.message for w in routes.warnings] == ["arrow a -> b crosses 'n1'"]

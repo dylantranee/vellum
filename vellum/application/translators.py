@@ -46,7 +46,7 @@ MAX_GROWN_PERSON = 240.0  # likewise
 # c4model.com gives a box 1.13 times the width of a person and three quarters of its height.
 MIN_NODE_WIDTH = 204.0
 MIN_NODE_HEIGHT = 136.0
-DEFAULT_GAPS = {Axis.X: 150.0, Axis.Y: 100.0}
+DEFAULT_GAPS = {Axis.X: 180.0, Axis.Y: 100.0}
 PERSON_COLOR = values.COLOR_NAMES["green"]
 CONTAINER_COLOR = SYSTEM_COLOR = COMPONENT_COLOR = values.COLOR_NAMES["blue"]
 GROUP_COLOR = values.COLOR_NAMES["grey"]
@@ -210,12 +210,12 @@ def _node(box: ShownBox, text: TextLayout, person_floor: float) -> LayoutNode:
     return _box_node(box, text, "system", "box", "[Software System]", color)
 
 
-def _column(box: ShownBox, view: values.ViewId | None) -> int | None:
-    if view is None or view.kind is not values.ViewKind.CONTEXT:
+def _column(box: ShownBox, centre: values.ElementId | None) -> int | None:
+    if centre is None:
         return None
     if isinstance(box.element, Person):
         return 0
-    return 1 if box.element.id == view.scope else 2
+    return 1 if box.element.id == centre else 2
 
 
 def _beside(projection: Projection) -> tuple[str, ...]:
@@ -296,7 +296,7 @@ def to_layout_problem(projection: Projection, text: TextLayout) -> LayoutProblem
     colors = _landscape_colors(projection)
 
     def node(box: ShownBox) -> LayoutNode:
-        node = replace(_node(box, text, floor), column=_column(box, projection.view))
+        node = replace(_node(box, text, floor), column=_column(box, projection.centre))
         color = colors.get(box.element.id) if box.color is None else None
         return node if color is None else replace(node, color=color)
 

@@ -5,9 +5,9 @@ Try it at https://vellum-c4.up.railway.app
 Vellum is a small declarative language for C4 context, container and component
 diagrams, compiled to SVG.
 You say what each element is and where it sits relative to the others
-(`right-of reader gap=230`). Vellum works out the coordinates, sizes each box from its
+(`below backend`). Vellum works out the coordinates, sizes each box from its
 text, draws the boundaries and routes the relationships as orthogonal dashed
-arrows with labels. One file is one model, and each `view` in it is one drawing.
+arrows with labels. One file is one model, drawn at every level it describes.
 
 It is written in Python with an ANTLR 4 grammar, following Domain-Driven Design
 with a ports-and-adapters (hexagonal) architecture, and was built test-first.
@@ -16,7 +16,7 @@ with a landing page, docs and a playground with a live preview.
 
 ![MangaHub reference](docs/reference/mangahub.png)
 
-*The reference for the containers view of `examples/mangahub.c4`.*
+*The diagram that `tests/fixtures/mangahub-reference.c4` has to reproduce.*
 
 ## Install
 
@@ -45,10 +45,9 @@ make gen         # regenerate the Python parser and the JS lexer from Vellum.g4 
 ## CLI
 
 ```sh
-vellum build examples/hero.c4 -o hero.svg      # write an SVG file
-vellum build examples/hero.c4 > hero.svg       # or write to stdout
-vellum build examples/mangahub.c4 -o diagrams  # several views: one file each, in a directory
+vellum build examples/mangahub.c4 -o diagrams  # one SVG file for each drawing, in a directory
 vellum build examples/mangahub.c4 --view context-mangahub -o context.svg  # or pick one
+vellum build examples/mangahub.c4 --view context-mangahub > context.svg   # or write it to stdout
 vellum check examples/mangahub.c4              # validate without writing SVG
 vellum serve --port 5050 --host 127.0.0.1      # serve the site
 ```
@@ -157,39 +156,36 @@ and `make web-build`.
 
 ## Language
 
-A Vellum file declares people, systems, containers and components, and lists the
-relationships between them. Each view draws them at one level and places what it
-shows, one element relative to another:
+A Vellum file declares people, systems, containers and components, with the
+relationships between them beside the boxes they join:
 
 ```
 person reader "Reader" desc="Tracks manga and chats."
 
 system mangahub "MangaHub" {
   container tui "TUI client" tech="Go, tview" shape=browser
+  reader -> tui "Uses the terminal UI"
+
   container backend "Backend" tech="Go, Gin" shape=terminal
-}
+  tui -> backend "Calls the API" tech="HTTP :8080"
 
-reader -> tui     "Uses the terminal UI"
-tui    -> backend "Calls the API" tech="HTTP :8080"
-
-view context mangahub
-view containers mangahub {
-  tui right-of reader gap=230
-  backend right-of tui gap=190  below tui gap=80
-  tui -> backend from=right to=top
+  container db "backend.db" tech="SQLite" shape=database below backend
+  backend -> db "Reads and writes" tech="SQL"
 }
 ```
 
-A file with one drawing needs no view: placement then goes on the declarations, as
-in [`examples/hero.c4`](examples/hero.c4).
+A file needs no view: Vellum draws a context, the containers of each system and the
+components of each container that has any. It arranges the boxes, and a placement such as
+`below backend` moves the ones you want elsewhere. A written view changes one drawing, or
+adds a landscape, as in [`examples/shop.c4`](examples/shop.c4).
 
 The full language is described in [`docs/language.md`](docs/language.md), and
 the grammar is [`vellum/adapters/antlr/Vellum.g4`](vellum/adapters/antlr/Vellum.g4).
 The rules for layout, routing and error reporting are in
 [`docs/internals.md`](docs/internals.md).
-[`examples/mangahub.c4`](examples/mangahub.c4) has a context, a containers and a
-components view, each drawn after a diagram in
-[`docs/reference/`](docs/reference/).
+[`examples/mangahub.c4`](examples/mangahub.c4) is a whole system written this way.
+[`tests/fixtures/mangahub-reference.c4`](tests/fixtures/mangahub-reference.c4) places
+every box by hand in views, after the diagrams in [`docs/reference/`](docs/reference/).
 
 ## Docker
 

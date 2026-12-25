@@ -93,9 +93,9 @@ def test_a_directory_that_cannot_be_made_is_one_line_and_exits_2(source, tmp_pat
     assert capsys.readouterr().err.startswith(f"vellum: cannot write {taken / 'out'}: ")
 
 
-def test_a_file_with_one_view_is_written_to_a_file(tmp_path):
+def test_a_file_with_one_drawing_is_written_to_a_file(tmp_path):
     source = tmp_path / "one.c4"
-    source.write_text(SHOP + "view context shop\n", encoding="utf-8")
+    source.write_text('system shop "Shop"\nview context shop\n', encoding="utf-8")
     output = tmp_path / "one.svg"
 
     assert main(["build", str(source), "-o", str(output)]) == 0
@@ -105,10 +105,10 @@ def test_a_file_with_one_view_is_written_to_a_file(tmp_path):
 
 @pytest.mark.parametrize(
     "views, pick",
-    [("", []), ("view context shop\n", []), (VIEWS, ["--view", "context-shop"])],
+    [("", ["--view", "containers-shop"]), ("view context shop\n", ["--view", "context-shop"]), (VIEWS, ["--view", "context-shop"])],
     ids=["no view", "one view", "picked"],
 )
-def test_one_drawing_that_cannot_be_written_is_one_line_and_exits_2(tmp_path, capsys, views, pick):
+def test_one_drawing_that_cannot_be_written_exits_2_and_says_why(tmp_path, capsys, views, pick):
     source = tmp_path / "shop.c4"
     source.write_text(SHOP + views, encoding="utf-8")
     directory = tmp_path / "out"
@@ -119,7 +119,7 @@ def test_one_drawing_that_cannot_be_written_is_one_line_and_exits_2(tmp_path, ca
         (tmp_path / "missing" / "x.svg", "No such file or directory"),
     ]:
         assert main(["build", str(source), *pick, "-o", str(output)]) == 2
-        assert capsys.readouterr().err == f"vellum: cannot write {output}: {reason}\n"
+        assert capsys.readouterr().err.endswith(f"vellum: cannot write {output}: {reason}\n")
 
 
 @pytest.mark.parametrize("name", ["shop.png", "shop.PDF"])

@@ -196,12 +196,6 @@ def test_a_statement_broken_before_a_relationship_keeps_its_own_error(broken, co
     assert _errors(f'{_DECLARED}{broken}\nc -> d "y"\n') == [(5, col, message)]
 
 
-def test_a_relationship_inside_a_system_is_not_a_container():
-    source = f'{_DECLARED}system s "S" {{\n  a -> b "x"\n}}\n'
-
-    assert _errors(source) == [(6, 3, "an arrow goes outside the system")]
-
-
 @pytest.mark.parametrize(
     "split",
     ['a -> b\n"uses"\ntech="HTTP"\n', 'a ->\nb "uses"\n', 'a\n-> b "uses"\n'],

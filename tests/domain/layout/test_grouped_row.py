@@ -48,9 +48,9 @@ def test_the_row_keeps_members_together_and_leaves_80px_more_per_boundary_line_c
 
     assert {id: rect.x for id, rect in placed.nodes.items()} == {
         "a": 0,
-        "b": 250,  # no line crossed: the 150px between any two boxes of the row
-        "web": 580,  # out of api: 80 more
-        "reader": 910,  # out of shop: 80 more
+        "b": 280,  # no line crossed: the 180px between any two boxes of the row
+        "web": 640,  # out of api: 80 more
+        "reader": 1000,  # out of shop: 80 more
     }
     assert {rect.y for rect in placed.nodes.values()} == {0}
 
@@ -60,8 +60,8 @@ def test_the_row_counts_every_line_between_two_systems():
 
     placed = solve([node("a"), node("c")], [shop(), api("a"), crm])
 
-    # Out of api and shop, into crm: 150 and three times 80.
-    assert placed.nodes["c"].x == 490
+    # Out of api and shop, into crm: 180 and three times 80.
+    assert placed.nodes["c"].x == 520
 
 
 @pytest.mark.parametrize("order", list(permutations(["a", "b", "web", "reader", "c"])))
@@ -81,7 +81,7 @@ def test_unplaced_boxes_that_nothing_is_placed_against_go_below_everything_place
     assert placed.nodes["reader"] == Rect(0, 0, 100, 50)
     # shop ends at 50 + 80, and the row starts 80 below it.
     assert placed.nodes["new"] == Rect(0, 210, 100, 50)
-    assert placed.nodes["newer"] == Rect(250, 210, 100, 50)
+    assert placed.nodes["newer"] == Rect(280, 210, 100, 50)
 
 
 def test_a_new_member_goes_below_the_placed_boxes_inside_its_own_boundary():

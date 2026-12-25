@@ -137,15 +137,15 @@ def test_hide_and_side_lines_change_only_their_view(draw):
     assert edge.points[-1][1] == pytest.approx(context.node("shop").bottom)
 
 
-def test_drawings_are_labelled_for_their_tabs_in_source_order(compile_diagram):
+def test_drawings_are_labelled_for_their_tabs_from_the_widest_to_the_closest(compile_diagram):
     result = compile_diagram.execute(
         SHOP + "view containers shop\nview landscape\nview context shop\n"
     )
 
     assert [(d.key, d.label) for d in result.drawings] == [
-        ("containers-shop", "Containers"),
         ("landscape", "Landscape"),
         ("context-shop", "Context"),
+        ("containers-shop", "Containers"),
     ]
 
 
@@ -165,7 +165,7 @@ def test_two_containers_of_the_same_name_are_told_apart_by_their_system(compile_
         "view components a_api\nview components b_api\nview components api\n"
     )
 
-    assert [d.label for d in result.drawings] == ["API - A", "API - B", "API"]
+    assert [d.label for d in result.drawings[-3:]] == ["API - A", "API - B", "API"]
 
 
 def test_labels_that_the_name_of_the_system_cannot_tell_apart_use_the_id_of_the_scope(
@@ -184,7 +184,8 @@ def test_labels_that_the_name_of_the_system_cannot_tell_apart_use_the_id_of_the_
     )
 
     assert [d.label for d in result.drawings] == [
-        "API - one", "API - two", "Context - ctx", "Context - s", "Web - three", "Web - four",
+        "Context - s", "Containers",
+        "API - one", "API - two", "Context - ctx", "Web - three", "Web - four",
     ]
 
 

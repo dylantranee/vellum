@@ -1,9 +1,13 @@
-// Mod-/ in .c4: comments the selected lines out with //, or back in. A folded
-// block counts as one line, so all of it is commented and it stays folded.
+// Comments in .c4. Mod-/ comments the selected lines out with //, or back in. A folded
+// block counts as one line, so all of it is commented and it stays folded. Enter inside
+// a comment keeps the rest of it a comment; at its end the new line is a plain one.
 import { EditorSelection, EditorState, type ChangeSet, type Extension, type StateCommand } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
 import { toggleComment } from "@codemirror/commands";
 import { foldEffect, foldedRanges, unfoldEffect } from "@codemirror/language";
+import { lexTokens } from "./tokens.ts";
+
+const MARK = "//";
 
 interface Span {
   from: number;
@@ -47,7 +51,32 @@ export const toggleComments: StateCommand = ({ state, dispatch }) => {
   return true;
 };
 
+export const splitComment: StateCommand = ({ state, dispatch }) => {
+  if (state.readOnly) return false;
+  const comments = lexTokens(state.doc.toString()).filter((token) => token.kind === "comment");
+  const inside = state.selection.ranges.every(({ from, to }) =>
+    comments.some((c) => c.from + MARK.length <= from && to <= c.to && state.sliceDoc(to, c.to).trim() !== ""),
+  );
+  if (!inside) return false;
+  const split = state.changeByRange(({ from, to }) => {
+    const line = state.doc.lineAt(from);
+    const before = line.text.slice(0, from - line.from).trimEnd();
+    const after = state.sliceDoc(to, line.to);
+    const insert = `${state.lineBreak}${/^\s*/.exec(line.text)![0]}${MARK} `;
+    const start = line.from + before.length;
+    return {
+      changes: { from: start, to: to + after.length - after.trimStart().length, insert },
+      range: EditorSelection.cursor(start + insert.length),
+    };
+  });
+  dispatch(state.update(split, { scrollIntoView: true, userEvent: "input" }));
+  return true;
+};
+
 export const lineComments: Extension = [
-  EditorState.languageData.of(() => [{ commentTokens: { line: "//" } }]),
-  keymap.of([{ key: "Mod-/", run: toggleComments }]),
+  EditorState.languageData.of(() => [{ commentTokens: { line: MARK } }]),
+  keymap.of([
+    { key: "Mod-/", run: toggleComments },
+    { key: "Enter", run: splitComment },
+  ]),
 ];

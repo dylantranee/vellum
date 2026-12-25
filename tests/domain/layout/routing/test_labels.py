@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 import pytest
 
-from vellum.domain.layout.geometry import Rect, Size
+from vellum.domain.layout.geometry import Rect, Side, Size
 from vellum.domain.layout.problem import LayoutEdge, TextBlock, TextLine
 from vellum.domain.layout.routing import OrthogonalRouter
 
@@ -150,7 +150,7 @@ def test_label_stays_centred_with_a_warning_when_every_slot_hits_a_node():
     placed = {**STRAIGHT, "n": Rect(150, -100, 200, 250)}
 
     routes = OrthogonalRouter(FixedLabelWrapper()).route(
-        placed, [LayoutEdge("a", "b", LABEL)]
+        placed, [LayoutEdge("a", "b", LABEL, Side.RIGHT, Side.LEFT)]
     )
 
     assert routes.routes[0].label.rect == Rect(220, 20, 60, 40)
@@ -237,14 +237,21 @@ def test_a_label_sits_on_the_source_side_of_a_boundary_line_it_would_straddle():
 
 
 def test_a_label_that_only_meets_other_labels_warns_that_it_has_no_clear_spot():
+    placed = {"a": Rect(0, 0, 100, 40), "b": Rect(200, 0, 100, 40)}
+    edges = [LayoutEdge("a", "b", ("label",)) for _ in range(6)]
+
+    routes = OrthogonalRouter(FixedLabelWrapper()).route(placed, edges)
+
+    assert "no clear spot for the label of a -> b" in [w.message for w in routes.warnings]
+
+
+def test_three_labels_on_long_arrows_between_the_same_boxes_all_find_a_spot():
     placed = {"a": Rect(0, 0, 100, 40), "b": Rect(1000, 0, 100, 40)}
     edges = [LayoutEdge("a", "b", ("label",)) for _ in range(3)]
 
     routes = OrthogonalRouter(FixedLabelWrapper()).route(placed, edges)
 
-    assert [(w.message, w.edge) for w in routes.warnings] == [
-        ("no clear spot for the label of a -> b", 2)
-    ]
+    assert routes.warnings == ()
 
 
 def test_a_label_is_not_squeezed_into_a_short_part_before_a_boundary_line():

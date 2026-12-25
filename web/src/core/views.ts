@@ -15,6 +15,7 @@ export interface ViewTab<V extends View = View> {
   views: V[];
 }
 
+const ONLY = "diagram";
 const COMPONENTS = "components";
 const SHARING = ["context", "containers", COMPONENTS];
 // The compiler writes "Context - Shop" when there are several.
@@ -51,9 +52,22 @@ export function menuLabel(tab: ViewTab, view: View): string {
   return tab.id !== COMPONENTS && view.label.startsWith(kind) ? view.label.slice(kind.length) : view.label;
 }
 
-export function openKey(views: readonly View[], chosen: string | null): string | null {
-  if (views.some((view) => view.key === chosen)) return chosen;
-  return grouped(views, "")[0]?.views[0].key ?? null;
+/** The first of `wanted` that is still there, otherwise the first tab's. */
+export function openKey(views: readonly View[], wanted: readonly string[]): string | null {
+  const known = wanted.find((key) => views.some((view) => view.key === key));
+  return known ?? grouped(views, "")[0]?.views[0].key ?? null;
+}
+
+/** The drawing an edit added, if it added one and took none away. */
+export function addedKey(before: readonly View[], after: readonly View[]): string | null {
+  let known = before.map((view) => view.key);
+  // A file's only drawing gets another key once there are more.
+  if (known.length === 1 && known[0] === ONLY && after.length > 1) {
+    known = [(after.find((view) => kindOf(view) === "context") ?? after[0]).key];
+  }
+  if (!known.length || !known.every((key) => after.some((view) => view.key === key))) return null;
+  const added = after.filter((view) => !known.includes(view.key));
+  return added.length === 1 ? added[0].key : null;
 }
 
 /** As `vellum build` names it, before the extension. */

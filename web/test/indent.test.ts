@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { EditorState, type StateCommand, type Transaction } from "@codemirror/state";
 import { indentUnit } from "@codemirror/language";
 import { insertNewlineAndIndent } from "@codemirror/commands";
-import { blockIndent, tabKey } from "../src/shared/indent.ts";
+import { blockIndent, pasted, tabKey } from "../src/shared/indent.ts";
 
 /** `|` marks the cursor. */
 function at(marked: string): EditorState {
@@ -97,4 +97,30 @@ test("Tab indents the selected lines and replaces no text", () => {
 
 test("Shift+Tab takes one level off the line, wherever the cursor is", () => {
   assert.equal(press(tabKey.shift, '    person a| "A"'), '  person a| "A"');
+});
+
+function paste(source: string, text: string): string {
+  const state = at(source);
+  const insert = pasted(text, state, { open: "{", close: "}" });
+  return state.update(state.replaceSelection(insert)).state.doc.toString();
+}
+
+const TWO = '  container a "A"\n  container b "B"';
+
+test("text pasted on an indented line is level with it", () => {
+  assert.equal(paste('system s "S" {\n  |\n}', TWO), `system s "S" {\n${TWO}\n}`);
+});
+
+test("on an empty line it takes the level of the block around it", () => {
+  assert.equal(paste('system s "S" {\n|\n}', TWO.trimStart()), `system s "S" {\n${TWO}\n}`);
+  assert.equal(paste('person p "P"\n|', TWO), 'person p "P"\ncontainer a "A"\ncontainer b "B"');
+});
+
+test("right between braces it opens the block", () => {
+  assert.equal(paste('system s "S" {|}', TWO), `system s "S" {\n${TWO}\n}`);
+  assert.equal(paste('  container a "A" { | }', 'component c "C"\n'), '  container a "A" { \n    component c "C"\n  }');
+});
+
+test("inside a line it is pasted as it is", () => {
+  assert.equal(paste('a -> b "|"', "  x "), 'a -> b "  x "');
 });

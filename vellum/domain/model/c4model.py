@@ -3,21 +3,22 @@
 - relationship and boundary references exist; no element relates to itself
 - no two relationships share both ends and their description
 - each container belongs to at most one system, each component to one container
-- without views, a system is a boundary if it is framed or has a container, else a box
 - group names are unique, and each person and system is in at most one group
 - no relationship joins an element and one that contains it
 - themes are valid, one for each kind
 - each view's kind and scope are unique, and the scope is of the kind it takes
 - within a view, each element has at most one constraint per axis, placement has
   no cycles, and the scope is not hidden
-- the lines of a projected view name only what it draws (``check_view``)
-- once the model has views, placement and arrow sides are inside them
+- the model makes the views nobody wrote: the first system in its context with everything
+  else around it, unless a context is written, then the containers and the components
+- placement and arrow sides outside a view hold in every view that shows both ends,
+  unless the view has its own for that element or arrow
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Iterator
+from collections.abc import Callable, Collection, Iterator, Mapping
 from contextlib import contextmanager
 
 from vellum.domain.model.entities import (
@@ -38,9 +39,9 @@ from vellum.domain.model.errors import (
     HiddenScope,
     InvalidColor,
     MissingSides,
-    ModelError,
+    NoDrawing,
     NotInView,
-    OutsideView,
+    ModelError,
     SelfRelationship,
     SystemReference,
     TooManyViews,
@@ -83,14 +84,15 @@ class C4Model:
         self._groups: dict[Name, None] = {}
         self._persons: dict[ElementId, Person] = {}
         self._systems: dict[ElementId, SoftwareSystem] = {}
-        self._frames: dict[ElementId, None] = {}
         self._containers: dict[ElementId, Container] = {}
         self._components: dict[ElementId, Component] = {}
         self._relationships: list[Relationship] = []
         self._drawn: set[tuple[ElementId, ElementId, Description]] = set()
         self._themes: dict[ElementKind, Theme] = {}
-        self._implicit: View | None = View(None)
+        self._declared = View(None)
+        self._inside: dict[ViewId, View] = {}
         self._views: dict[ViewId, View] = {}
+        self._all_views: dict[ViewId | None, View] | None = None
         self._projectors: dict[ViewId | None, Projector] = {}
         self._turns: dict[ElementId, int] | None = None
 
@@ -121,16 +123,12 @@ class C4Model:
         description: Description | None = None,
         color: Color | None = None,
         group: Name | None = None,
-        framed: bool = False,
     ) -> SoftwareSystem:
-        """``framed`` makes it a boundary in the implicit view even with no containers."""
         self._ensure_new(id)
         self._ensure_group(group)
         _ensure_color(color)
         system = SoftwareSystem(id, name, description, color, group)
         self._systems[id] = system
-        if framed:
-            self._frames[id] = None
         return system
 
     def add_container(
@@ -150,8 +148,6 @@ class C4Model:
         _ensure_color(color)
         container = Container(id, name, system, technology, description, shape, color)
         self._containers[id] = container
-        if system is not None:
-            self._frames[system] = None
         return container
 
     def add_component(
@@ -182,8 +178,6 @@ class C4Model:
         to_side: Side | None = None,
     ) -> Relationship:
         self._ensure_arrow(source, target, None)
-        if self._implicit is None and (from_side or to_side):
-            raise OutsideView("sides", (source, target))
         if (source, target, description) in self._drawn:
             raise DuplicateRelationship(source, target, description)
         self._drawn.add((source, target, description))
@@ -202,18 +196,6 @@ class C4Model:
         self._themes[theme.kind] = theme
         return theme
 
-    def use_views(self) -> None:
-        """From now on placement and sides go inside views, and an arrow may start or end at a
-        system. Raises ``OutsideView`` if the model already breaks that."""
-        if self._implicit is None:
-            return
-        if self._implicit.placements:
-            raise OutsideView("placements", tuple(self._implicit.placements))
-        for r in self._relationships:
-            if r.from_side or r.to_side:
-                raise OutsideView("sides", (r.source, r.target))
-        self._implicit = None
-
     def add_view(self, kind: str, scope: ElementId | None = None) -> View:
         if kind not in {k.value for k in ViewKind}:
             raise UnknownViewKind(kind)
@@ -225,7 +207,6 @@ class C4Model:
             raise DuplicateView(view)
         if len(self._views) >= MAX_VIEWS:
             raise TooManyViews(view, MAX_VIEWS)
-        self.use_views()
         self._views[view] = View(view)
         self._forget_projections()
         return self._views[view]
@@ -234,18 +215,21 @@ class C4Model:
         self, element: ElementId, placement: AxisPlacement, view: ViewId | None = None
     ) -> None:
         with self._changing(view) as changed:
-            if changed is None:
-                raise OutsideView("placements", (element,))
-            self.element(element)
-            target = target_of(placement)
-            if target is not None:
-                self._ensure_box(target, element, "place against", view)
-            if view is None:
-                for id in (element, target):
-                    if id in self._components:
-                        raise NotInView(id, None)
-            self._ensure_box(element, element, "place", view)
+            self._ensure_placeable(element, placement, view)
             changed._place(element, placement)
+            self._forget_projections()
+
+    def place_inside(
+        self, scope: ElementId, element: ElementId, placement: AxisPlacement
+    ) -> ViewId:
+        """For the drawing of what ``scope`` holds, written or not. Returns its id."""
+        kind = _kind_of(self.element(scope))
+        view = ViewId(next(k for k in ViewKind if k.draws_boundary and k.scope_kind is kind), scope)
+        with self._changing(self._inside.setdefault(view, View(view))) as changed:
+            self._ensure_placeable(element, placement, view)
+            changed._place(element, placement)
+            self._forget_projections()
+        return view
 
     def hide(self, element: ElementId, view: ViewId) -> None:
         with self._changing(view) as changed:
@@ -266,13 +250,26 @@ class C4Model:
             changed._route_sides(source, target, sides)
 
     @contextmanager
-    def _changing(self, view: ViewId | None) -> Iterator[View | None]:
-        """None for the implicit view of a model with written ones."""
+    def _changing(self, view: View | ViewId | None) -> Iterator[View]:
+        """None is for what is declared outside the views. Only a written view changes."""
+        id = view.id if isinstance(view, View) else view
         try:
-            yield self._implicit if view is None else self.view(view)
+            changed = view if isinstance(view, View) else self._declared if view is None else self._views.get(view)
+            if changed is None:
+                raise UnknownView(id)
+            yield changed
         except ModelError as error:
-            error.view = view
+            error.view = id
             raise
+
+    def _ensure_placeable(
+        self, element: ElementId, placement: AxisPlacement, view: ViewId | None
+    ) -> None:
+        self.element(element)
+        target = target_of(placement)
+        if target is not None:
+            self._ensure_box(target, element, "place against", view)
+        self._ensure_box(element, element, "place", view)
 
     def _ensure_new(self, id: ElementId) -> None:
         if self._is_declared(id):
@@ -300,12 +297,8 @@ class C4Model:
         raise SystemReference(id, referenced_by, use, has_members, ElementKind.CONTAINER)
 
     def _ensure_arrow(self, source: ElementId, target: ElementId, view: ViewId | None) -> None:
-        if view is None and self._implicit is None:
-            self._ensure_declared(source, referenced_by=target)
-            self._ensure_declared(target, referenced_by=source)
-        else:
-            self._ensure_box(source, target, "relate from", view)
-            self._ensure_box(target, source, "relate to", view)
+        self._ensure_box(source, target, "relate from", view)
+        self._ensure_box(target, source, "relate to", view)
         if source == target:
             raise SelfRelationship(source)
         for outer, inner in ((source, target), (target, source)):
@@ -368,24 +361,55 @@ class C4Model:
         raise UnknownElement(id)
 
     def placement_of(self, id: ElementId, view: ViewId | None = None) -> Placement:
-        return self.view(view).placement_of(id)
+        """Where ``view`` itself places it or, for None, its declaration."""
+        return (self._declared if view is None else self.view(view)).placement_of(id)
 
     @property
     def views(self) -> tuple[View, ...]:
-        """Without written views, the one implicit view, whose id is None."""
-        return tuple(self._views.values()) if self._implicit is None else (self._implicit,)
+        return tuple(self._shown_views.values())
+
+    @property
+    def _shown_views(self) -> Mapping[ViewId | None, View]:
+        if self._all_views is None:
+            made = self._made_views()
+            if not self._views and len(made) == 1:
+                made = [self._declared]
+            views = [*self._views.values(), *made[: MAX_VIEWS - len(self._views)]]
+            self._all_views = {view.id: view for view in sorted(views, key=self._view_order())}
+        return self._all_views
+
+    def _made_views(self) -> list[View]:
+        """The views that the model calls for and nobody wrote."""
+        systems = dict.fromkeys(c.system for c in self._containers.values() if c.system is not None)
+        containers = dict.fromkeys(c.container for c in self._components.values())
+        inside = [
+            *(ViewId(ViewKind.CONTAINERS, id) for id in systems),
+            *(ViewId(ViewKind.COMPONENTS, id) for id in containers),
+        ]
+        made = [View(id) for id in inside if id not in self._views]
+        main = next(iter(systems or self._systems), None)
+        overview = ViewId(ViewKind.LANDSCAPE if main is None else ViewKind.CONTEXT, main)
+        if overview.kind not in {view.kind for view in self._views}:
+            made.insert(0, View(overview, whole=True))
+        return made
+
+    def _view_order(self) -> Callable[[View], tuple[int, int]]:
+        """From the widest kind to the closest, then as their scopes are declared."""
+        kinds = {kind: n for n, kind in enumerate(ViewKind)}
+        declared = {element.id: n for n, element in enumerate(self.elements)}
+        return lambda view: (
+            (0, 0) if view.id is None else (kinds[view.id.kind], declared.get(view.id.scope, 0))
+        )
 
     def view(self, id: ViewId | None) -> View:
-        view = self._implicit if id is None else self._views.get(id)
+        view = self._shown_views.get(id)
         if view is None:
             raise UnknownView(id)
         return view
 
     def boundaries(self, view: ViewId | None = None) -> Collection[ElementId]:
         """Outer ones first."""
-        if view is None:
-            return self._frames.keys()
-        if view.kind.draws_boundary:
+        if view is not None and view.kind.draws_boundary:
             return (*reversed(self.ancestors(view.scope)), view.scope)
         return ()
 
@@ -393,27 +417,59 @@ class C4Model:
         """Each element it does not show, once, then each side line that matches no arrow."""
         return self._projector(view).mistakes()
 
+    def check_inside(self) -> tuple[NotInView | NoDrawing, ...]:
+        """What the placements in the braces of a system or a container name that its drawing
+        does not show."""
+        found: list[NotInView | NoDrawing] = []
+        for id, inside in self._inside.items():
+            if id in self._shown_views:
+                found.extend(self._projector(id).not_drawn(inside))
+            elif inside.placements:
+                found.append(NoDrawing(next(iter(inside.placements)), id))
+        return tuple(found)
+
     def project(self, view: ViewId | None = None) -> Projection:
-        """Raises the first of ``check_view``'s mistakes, if any."""
-        for mistake in self.check_view(view) if view is not None else ():
-            raise mistake
+        """Lines of the view that are among ``check_view``'s mistakes are left out."""
         return self._projector(view).project(self._external_turns.get)
+
+    def idle_placements(self) -> tuple[tuple[ElementId, ElementId], ...]:
+        """Each element declared with a placement against one that no view shows it with.
+        Hiding either does not count."""
+        found = [p.shown | p.hidden for p in (self._projector(view.id) for view in self.views)]
+        return tuple(
+            (id, target)
+            for id, placement in self._declared.placements.items()
+            for target in dict.fromkeys(placement.targets)
+            if not any({id, target} <= ids for ids in found)
+        )
+
+    def undrawn_arrows(self) -> tuple[int, ...]:
+        """Indexes in ``relationships`` of those no view draws, not even between what holds
+        their ends. Hiding an end does not count."""
+        drawn = set().union(*(self._projector(view.id).joined for view in self.views))
+        return tuple(n for n in range(len(self._relationships)) if n not in drawn)
 
     def _projector(self, view: ViewId | None) -> Projector:
         if view not in self._projectors:
-            self._projectors[view] = Projector(self, self.view(view))
+            self._projectors[view] = Projector(self, self.view(view), self._outer(view))
         return self._projectors[view]
+
+    def _outer(self, view: ViewId | None) -> tuple[View, ...]:
+        """Where what ``view`` does not place itself may be placed, nearest first."""
+        inside = self._inside.get(view) if view is not None else None
+        return (inside, self._declared) if inside is not None else (self._declared,)
 
     def _forget_projections(self) -> None:
         self._projectors.clear()
+        self._all_views = None
         self._turns = None
 
     @property
     def _external_turns(self) -> dict[ElementId, int]:
         if self._turns is None:
             external: set[ElementId] = set()
-            for view in self._views:
-                projector = self._projector(view)
+            for view in self.views:
+                projector = self._projector(view.id)
                 external.update(
                     id for id in projector.shown if projector.is_external(self.element(id))
                 )

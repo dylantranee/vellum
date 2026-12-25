@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from vellum.adapters.antlr.diagnostics import only_suggestion, snippet
+from vellum.adapters.antlr.diagnostics import only_id, snippet
 from vellum.application.dto import DiagramError, DiagramNote, SourceSpan
 
 
@@ -37,18 +37,20 @@ def blame_declarations(
     by_name: dict[str, list[DiagramError]] = {}
     for reference in unknown:
         by_name.setdefault(reference.name, []).append(reference.error)
-    matches = {name: only_suggestion(name, spans) for name in by_name}
+    matches = {name: only_id(name, spans) for name in by_name}
     claimed = Counter(d for d in matches.values() if d is not None)
     notes: list[DiagramNote] = []
     for name, reported in by_name.items():
         declared = matches[name]
         if declared is None or claimed[declared] > 1:
+            errors = _grouped(name, reported, errors, notes)
             continue
         span = spans[declared]
         col = span.col + 1
-        if len(reported) < 2 or references[declared] >= len(reported):
+        if len(reported) < 2 or references[declared]:
             note = f"used as '{name}' {_on_lines(reported)}"
             notes.append(DiagramNote(note, span.line, col, span.length))
+            errors = _grouped(name, reported, errors, notes)
             continue
         blamed = {id(e) for e in reported}
         errors = [e for e in errors if id(e) not in blamed]
@@ -67,3 +69,15 @@ def blame_declarations(
         notes.extend(DiagramNote(note, e.line, e.col, e.length) for e in reported)
     return errors, notes
 
+
+def _grouped(
+    name: str, reported: list[DiagramError], errors: list[DiagramError], notes: list[DiagramNote]
+) -> list[DiagramError]:
+    """One error at the first use, and a note at each of the others."""
+    if len(reported) < 2:
+        return errors
+    first, *others = sorted(reported, key=lambda e: (e.line, e.col))
+    notes.extend(DiagramNote(e.message, e.line, e.col, e.length) for e in others)
+    one = replace(first, message=f"{first.message}, used {len(reported)} times")
+    dropped = {id(e) for e in others}
+    return [one if e is first else e for e in errors if id(e) not in dropped]

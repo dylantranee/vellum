@@ -1,4 +1,4 @@
-"""The containers view of examples/mangahub.c4 against the facts read off
+"""The containers view of tests/fixtures/mangahub-reference.c4 against the facts read off
 docs/reference/mangahub.png."""
 
 from pathlib import Path
@@ -12,7 +12,7 @@ from vellum.adapters.svg.renderer import SvgSceneRenderer
 from vellum.adapters.text.estimated import EstimatedTextLayout
 from vellum.application.compile_diagram import CompileDiagram
 
-SOURCE = (Path(__file__).parents[2] / "examples" / "mangahub.c4").read_text(encoding="utf-8")
+SOURCE = (Path(__file__).parents[1] / "fixtures" / "mangahub-reference.c4").read_text(encoding="utf-8")
 
 LABELS = {
     "reader->tui": "Uses the terminal UI",
@@ -141,7 +141,7 @@ def test_backend_to_backend_db_points_straight_at_the_db_centre(doc):
 def test_arrows_on_backend_bottom_sit_symmetric_about_its_centre():
     # release -> Backend comes in and Backend -> backend.db goes out on Backend's
     # bottom, the same distance either side of its centre. The
-    # example's backend.db gap is tuned to real text widths, so this runs with
+    # file's backend.db gap is tuned to real text widths, so this runs with
     # the real EstimatedTextLayout only, not the fixed-width fake.
     result = CompileDiagram(
         parser=AntlrModelSourceParser(),

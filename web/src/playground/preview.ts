@@ -1,9 +1,10 @@
 // The drawing: shows the last good drawing, with zoom, pan, Fit and pinch. Only
 // the server draws; this module places the SVG. The view (scale and offset) is a
-// CSS transform on the canvas. A fitted drawing is fitted again after each compile;
-// once zoomed or panned, the view survives, so the area being looked at stays in place. The maths is in core/zoom.ts.
+// CSS transform on the canvas. A drawing that shows as a whole is fitted again when a
+// compile makes it reach out of sight; once zoomed in or panned away, the view survives, so
+// the area being looked at stays in place. The maths is in core/zoom.ts.
 import { required } from "../shared/dom.ts";
-import { fitView, zoomAt, pinchView, type Insets, type Point, type Size, type View } from "../core/zoom.ts";
+import { fitView, needsFit, pinchView, shownPart, zoomAt, type Insets, type Point, type Size, type View } from "../core/zoom.ts";
 
 const STEP = 1.25;
 
@@ -13,7 +14,7 @@ export interface PreviewOptions {
 }
 
 export interface Preview {
-  /** Fits the first one with anything drawn, and later ones until the view is zoomed or panned. */
+  /** Fits the first one with anything drawn, and later ones unless only a part was in view. */
   show(markup: string, drawn: boolean): void;
   fitNext(): void;
   zoomIn(): void;
@@ -61,6 +62,12 @@ export function createPreview(sheet: HTMLElement, { insets }: PreviewOptions): P
     if (!size) return;
     fitted = true;
     apply(fitView({ width: viewport.clientWidth, height: viewport.clientHeight }, size, insets()));
+  }
+
+  function shown(): number {
+    const size = drawingSize();
+    if (!size) return 0;
+    return shownPart(view, { width: viewport.clientWidth, height: viewport.clientHeight }, size, insets());
   }
 
   const local = (event: PointerEvent | WheelEvent): Point => {
@@ -123,9 +130,10 @@ export function createPreview(sheet: HTMLElement, { insets }: PreviewOptions): P
 
   return {
     show(markup, drawn) {
+      const before = shown();
       canvas.innerHTML = markup;
       svg = markup;
-      if (drawn && (!placed || fitted)) {
+      if (drawn && (!placed || fitted || needsFit(before, shown()))) {
         placed = true;
         fit();
       }

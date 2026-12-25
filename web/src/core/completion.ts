@@ -118,7 +118,16 @@ function viewLineStart(line: readonly Token[], v: Vocabulary): number {
   });
 }
 
-function contextOf(tokens: readonly Token[], from: number, v: Vocabulary): Context {
+/** In the braces of an element, where a line `db right-of lib` places one for its drawing. */
+function placementLineStart(before: readonly Token[], text: string, from: number, v: Vocabulary): number | null {
+  const lineFrom = text.lastIndexOf("\n", from - 1) + 1;
+  const first = before.findIndex((token) => token.from >= lineFrom);
+  if (first < 0 || before[first].kind !== "id") return null;
+  if (isLiteral(before[first - 1], [...placementWords(v), v.relationship_arrow, "="])) return null;
+  return isLiteral(before[first + 1], [v.relationship_arrow, "="]) ? null : first;
+}
+
+function contextOf(text: string, tokens: readonly Token[], from: number, v: Vocabulary): Context {
   const before = tokens.filter((t) => t.kind !== "comment" && t.to <= from);
   const { open, close } = v.blocks;
   const opened: number[] = [];
@@ -138,6 +147,11 @@ function contextOf(tokens: readonly Token[], from: number, v: Vocabulary): Conte
   if (block && brace !== undefined && isLiteral(block[0], [v.views.keyword])) {
     const line = viewLineStart(before.slice(brace + 1), v);
     return { before, start: line < 0 ? before.length : brace + 1 + line, block };
+  }
+
+  if (block && isLiteral(block[0], v.theme_targets)) {
+    const line = placementLineStart(before, text, from, v);
+    if (line !== null) return { before, start: line, block };
   }
 
   let start = before.length;
@@ -177,8 +191,7 @@ function morePlacement(statement: readonly Token[], v: Vocabulary): string[] {
   return [...placementWords(v), ...(afterDirection ? [v.placement.gap] : [])];
 }
 
-/** `inViews`: the file has a view, so placement and arrow sides are written there. */
-function propertyWords(statement: readonly Token[], kind: string, v: Vocabulary, inViews: boolean): string[] | null {
+function propertyWords(statement: readonly Token[], kind: string, v: Vocabulary): string[] | null {
   const last = statement.at(-1)!;
   if (!headDone(statement, kind, v)) {
     // `theme |`: the kinds a theme can style.
@@ -188,9 +201,8 @@ function propertyWords(statement: readonly Token[], kind: string, v: Vocabulary,
   }
   if (isLiteral(last, [v.placement.gap])) return null;
   const used = usedAttributes(statement);
-  const elsewhere = inViews && !v.statements.includes(kind) ? v.views.sides.map((a) => a.name) : [];
-  const attributes = (v.attributes[kind] ?? []).map((a) => a.name).filter((n) => !used.has(n) && !elsewhere.includes(n));
-  if (inViews || !v.placement.statements.includes(kind)) return attributes;
+  const attributes = (v.attributes[kind] ?? []).map((a) => a.name).filter((n) => !used.has(n));
+  if (!v.placement.statements.includes(kind)) return attributes;
   return [...attributes, ...morePlacement(statement, v)];
 }
 
@@ -226,7 +238,7 @@ export function completeAt(
   const prefix = text.slice(from, pos);
   if (prefix && !WORD_START.test(prefix)) return null;
 
-  const { before, start, block } = contextOf(tokens, from, v);
+  const { before, start, block } = contextOf(text, tokens, from, v);
   const statement = before.slice(start);
   const last = before.at(-1);
   const offer = (words: readonly string[] | null, always = false): Completion | null => {
@@ -245,7 +257,7 @@ export function completeAt(
   // A view's kind and scope stand on its own line.
   if (statement.length === 0 || (lineStart && (!continues || viewHead))) {
     if (inView) return offer([v.views.hide, ...sortedIds(tokens, v)]);
-    if (block !== null) return offer(v.blocks.holds[block[0].text] ?? []);
+    if (block !== null) return offer([...(v.blocks.holds[block[0].text] ?? []), ...sortedIds(tokens, v)]);
     return offer([...topLevel(v), ...sortedIds(tokens, v)]);
   }
 
@@ -257,6 +269,9 @@ export function completeAt(
     const attributes = inView ? v.views.sides : (v.attributes[kind] ?? []);
     return offer(attributes.find((a) => a.name === attribute)?.choices ?? null, true);
   }
+  if (statement[0].kind === "id" && !isLiteral(statement[1], [v.relationship_arrow])) {
+    return offer(viewLineWords(statement, undefined, tokens, v));
+  }
   if (inView) return offer(viewLineWords(statement, block?.[2]?.text, tokens, v));
   const own = statement[1]?.kind === "id" && v.statements.includes(kind) ? statement[1].text : undefined;
   if (isLiteral(last, placementWords(v))) {
@@ -264,7 +279,7 @@ export function completeAt(
   }
   if (last?.kind === "literal" && last.text === v.relationship_arrow) return offer(sortedIds(tokens, v));
   if (last?.kind === "axis") return offer(placementWords(v));
-  return offer(propertyWords(statement, kind, v, tokens.some((t) => isLiteral(t, [v.views.keyword]))));
+  return offer(propertyWords(statement, kind, v));
 }
 
 export function declarationAt(text: string, tokens: readonly Token[], pos: number, v: Vocabulary): Declaration | null {
@@ -293,7 +308,7 @@ export function templateAt(text: string, tokens: readonly Token[], pos: number, 
   const word = text.slice(from, pos);
   const element = v.theme_targets.includes(word);
   if (!v.statements.includes(word) || !(element || v.blocks.holds[word])) return null;
-  const { block } = contextOf(tokens, from, v);
+  const { block } = contextOf(text, tokens, from, v);
   if (!(block ? (v.blocks.holds[block[0].text] ?? []) : topLevel(v)).includes(word)) return null;
 
   const parts = [word, ...(element ? ["${id}"] : []), '"${Name}"'];

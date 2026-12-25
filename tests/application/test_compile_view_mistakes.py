@@ -39,8 +39,21 @@ def warnings(compile_diagram):
     return warnings
 
 
-def test_a_line_that_names_an_element_the_view_does_not_show(errors):
-    assert errors(
+@pytest.fixture
+def skipped(compile_diagram):
+    """The warnings of the view lines that name what their view does not draw."""
+
+    def skipped(views: str):
+        result = compile_diagram.execute(MODEL + views)
+        assert result.errors == ()
+        assert len(result.drawings) == 3
+        return [row for row in _rows(result.warnings) if "this view" in row[3] or "is hidden" in row[3]]
+
+    return skipped
+
+
+def test_a_line_that_names_an_element_the_view_does_not_show(skipped):
+    assert skipped(
         "view containers shop {\n"
         "  idle right-of buyer\n"
         "  web below orders\n"
@@ -51,35 +64,68 @@ def test_a_line_that_names_an_element_the_view_does_not_show(errors):
         "  bank -> orders from=left\n"
         "}\n"
     ) == [
-        (2, 3, 4, "'idle' is not in this view"),
+        (2, 3, 4, "'idle' is not in this view; no arrow joins it to a container of 'shop'"),
         (3, 13, 6, "'orders' is not in this view"),
-        (7, 8, 4, "'idle' is not in this view"),
+        (7, 8, 4, "'idle' is not in this view; no arrow joins it to 'shop'"),
         (8, 11, 6, "'orders' is not in this view"),
     ]
 
 
-def test_a_hidden_element_is_not_placed_and_the_line_that_places_it_is_blamed(errors):
-    assert errors("view containers shop {\n  hide buyer\n  web right-of buyer\n}\n") == [
+def test_a_hidden_element_is_not_placed_and_the_line_that_places_it_is_blamed(skipped):
+    assert skipped("view containers shop {\n  hide buyer\n  web right-of buyer\n}\n") == [
         (3, 16, 5, f"'buyer' is hidden on line {AT + 2}")
     ]
 
 
-def test_a_line_above_its_hide_line_is_blamed_too(errors):
-    assert errors("view containers shop {\n  web -> bank from=left\n  hide bank\n}\n") == [
+def test_a_line_above_its_hide_line_is_blamed_too(skipped):
+    assert skipped("view containers shop {\n  web -> bank from=left\n  hide bank\n}\n") == [
         (2, 10, 4, f"'bank' is hidden on line {AT + 3}")
     ]
 
 
-def test_an_element_the_view_would_not_show_anyway_is_not_called_hidden(errors):
-    assert errors("view containers shop {\n  hide idle\n  web right-of idle\n}\n") == [
-        (3, 16, 4, "'idle' is not in this view")
+def test_an_element_the_view_would_not_show_anyway_is_not_called_hidden(skipped):
+    assert skipped("view containers shop {\n  hide idle\n  web right-of idle\n}\n") == [
+        (3, 16, 4, "'idle' is not in this view; no arrow joins it to a container of 'shop'")
     ]
 
 
-def test_a_side_line_that_matches_no_arrow(errors):
-    assert errors("view containers shop {\n  web -> buyer from=left\n}\n") == [
+def test_a_side_line_that_matches_no_arrow(skipped):
+    assert skipped("view containers shop {\n  web -> buyer from=left\n}\n") == [
         (2, 3, 12, "no arrow web -> buyer in this view")
     ]
+
+
+def test_a_skipped_line_leaves_the_others_and_the_other_drawings_as_they_are(compile_diagram):
+    lines = "  web right-of buyer\n  api right-of web\n"
+    good = compile_diagram.execute(MODEL + f"view containers shop {{\n{lines}}}\n")
+    odd = compile_diagram.execute(
+        MODEL + f"view containers shop {{\n{lines}  idle below web\n  bank below idle\n  buyer -> api from=top\n}}\n"
+    )
+
+    assert odd.drawings == good.drawings
+    assert len(odd.warnings) == len(good.warnings) + 2
+
+
+def test_an_unknown_name_in_a_view_is_still_an_error(errors):
+    assert errors("view containers shop {\n  web right-of buyr\n}\n") == [(2, 16, 4, "unknown element 'buyr'")]
+
+
+def test_a_placement_that_no_drawing_can_show_is_a_warning_at_its_target(compile_diagram):
+    model = MODEL.replace('"Web"', '"Web" below idle').replace('"Idle"', '"Idle" below buyer')
+    result = compile_diagram.execute(model)
+
+    assert result.errors == ()
+    assert _rows(result.warnings, 0) == [
+        (3, 29, 4, "'web' is placed against 'idle', but no drawing shows both")
+    ]
+
+
+def test_a_placement_a_view_hides_or_replaces_is_no_reason_to_warn(compile_diagram):
+    model = MODEL.replace('"Web"', '"Web" right-of buyer')
+
+    for line in ("hide buyer", "web x: 400"):
+        result = compile_diagram.execute(model + f"view containers shop {{\n  {line}\n}}\n")
+        assert "no drawing shows" not in str(result.warnings)
 
 
 def test_mistakes_in_a_view_wait_until_the_arrows_are_right(errors):
@@ -101,7 +147,7 @@ def test_an_overlap_with_no_line_in_the_view_is_reported_at_its_scope(errors):
     ]
     [(line, col, length, message)] = errors(
         "view components api {\n  orders x: 300 y: 0\n  web x: 0 y: 0\n  bank x: 900 y: 0\n}\n"
-        "view containers shop {\n  web x: 300 y: 0\n  bank x: 300 y: 230\n  buyer x: 0 y: 0\n}\n"
+        "view containers shop {\n  web x: 300 y: 0\n  bank x: 300 y: 230\n  buyer x: 700 y: 0\n}\n"
     )
     assert (line, col, length) == (6, 17, 4)
     assert "which grew to hold 'api'" in message
@@ -113,7 +159,8 @@ def test_a_route_warning_names_its_view_and_points_at_the_relationship(warnings)
         "  buyer x: 0 y: 0\n  web x: 900 y: 0\n  api x: 900 y: 400\n  bank x: 500 y: 0\n}\n"
     )
 
-    [warning, *_] = warnings(crossing)
+    chosen = MODEL.replace('"Buys on"', '"Buys on" from=right to=left')
+    [warning, *_] = warnings(crossing, chosen)
 
     assert warning == (-3, 1, 12, "arrow buyer -> web crosses 'bank' in view containers shop")
 
@@ -130,7 +177,7 @@ def test_a_route_warning_points_at_the_side_line_when_there_is_one(warnings):
 
 def test_a_route_warning_does_not_name_the_only_view(compile_diagram):
     result = compile_diagram.execute(
-        'person a "A"\nperson b "B"\nperson c "C"\na -> c "x"\n'
+        'person a "A"\nperson b "B"\nperson c "C"\na -> c "x" from=right to=left\n'
         "view landscape {\n  a x: 0 y: 0\n  b x: 300 y: 0\n  c x: 600 y: 0\n}\n"
     )
 
@@ -142,18 +189,6 @@ def test_a_view_of_something_empty_warns_at_its_scope(warnings):
         (1, 17, 4, "'idle' has no containers"),
         (2, 17, 3, "'web' has no components"),
     ]
-
-
-@pytest.mark.parametrize("views", ["", "view containers shop\n"])
-def test_components_with_no_view_of_their_own_are_a_warning_at_the_container(
-    compile_diagram, views
-):
-    model = MODEL.replace('orders -> bank "Pays with"\n', "")
-    result = compile_diagram.execute(model + views)
-
-    assert (4, 13, 3, "the components of 'api' are not drawn; add view components api") in _rows(
-        result.warnings, 0
-    )
 
 
 def test_no_gap_warns_where_a_lifted_arrow_is_drawn(warnings):

@@ -93,7 +93,7 @@ def test_the_docs_contents_start_with_the_first_diagram(client):
 def test_the_first_example_is_followed_by_its_drawing(client):
     html = client.get("/docs").text
     first = re.search(r"^```\n(.*?)^```", LANGUAGE_MD, re.S | re.M).group(1)
-    [drawing] = client.post("/compile", json={"source": first}).json()["drawings"]
+    drawing = client.post("/compile", json={"source": first}).json()["drawings"][-1]
 
     assert html.count('class="docs-drawing"') == 1
     example, rest = html.split("</pre>", 1)

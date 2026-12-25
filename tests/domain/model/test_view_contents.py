@@ -3,8 +3,6 @@
 import pytest
 
 from vellum.domain.model.c4model import C4Model
-from vellum.domain.model.errors import NotInView
-from vellum.domain.model.projection import ShownArrow
 from vellum.domain.model.values import (
     ArrowSides,
     Color,
@@ -35,7 +33,6 @@ COMPONENTS = ViewId(ViewKind.COMPONENTS, eid("api"))
 @pytest.fixture
 def model() -> C4Model:
     model = C4Model()
-    model.use_views()
     model.add_system(eid("bank"), Name("Bank"))
     model.add_system(eid("shop"), Name("Shop"))
     model.add_system(eid("post"), Name("Post"))
@@ -218,14 +215,14 @@ def test_external_systems_take_turns_in_declaration_order_whatever_view_shows_th
     assert (shop.external, shop.color) == (None, Color("#aa0000"))
 
 
-def test_a_system_hidden_in_the_only_view_it_is_external_in_takes_no_turn(model):
+def test_a_hidden_system_keeps_the_turn_it_has_in_another_view(model):
     relate(model, "web bank", "web post")
     model.add_view("context", eid("shop"))
     assert [b.external for b in model.project(CONTEXT).boxes] == [None, 0, 1]
 
     model.hide(eid("bank"), CONTEXT)
 
-    assert [b.external for b in model.project(CONTEXT).boxes] == [None, 0]
+    assert [b.external for b in model.project(CONTEXT).boxes] == [None, 1]
 
 
 def test_a_view_whose_scope_has_nothing_inside_is_an_empty_boundary(model):
@@ -235,35 +232,6 @@ def test_a_view_whose_scope_has_nothing_inside_is_an_empty_boundary(model):
 
     assert (projection.boxes, projection.arrows) == ((), ())
     assert [(b.element.id, b.members) for b in projection.boundaries] == [(eid("post"), ())]
-
-
-def test_with_no_view_component_arrows_are_lifted_to_the_containers():
-    model = C4Model()
-    model.add_container(eid("web"), Name("Web"))
-    model.add_container(eid("api"), Name("API"))
-    model.add_component(eid("orders"), Name("Orders"), container=eid("api"))
-    model.relate(
-        eid("web"), eid("orders"), Description("Orders"), Technology("HTTP"), from_side=Side.TOP
-    )
-
-    projection = model.project()
-
-    assert boxes(projection) == ["web", "api"]
-    assert projection.arrows == (
-        ShownArrow(
-            0, eid("web"), eid("api"), Description("Orders"), Technology("HTTP"), Side.TOP, None
-        ),
-    )
-
-
-def test_with_no_view_a_written_arrow_replaces_the_lifted_ones():
-    model = C4Model()
-    model.add_container(eid("web"), Name("Web"))
-    model.add_container(eid("api"), Name("API"))
-    model.add_component(eid("orders"), Name("Orders"), container=eid("api"))
-    relate(model, "web orders Orders", "web api Calls")
-
-    assert arrows(model.project()) == ["web api Calls"]
 
 
 def test_an_arrow_or_a_view_added_after_a_projection_is_in_the_next_one(model):
@@ -278,17 +246,17 @@ def test_an_arrow_or_a_view_added_after_a_projection_is_in_the_next_one(model):
     before = [b.external for b in model.project(CONTAINERS).boxes if b.external is not None]
     model.add_view("context", eid("bank"))
     after = [b.external for b in model.project(CONTAINERS).boxes if b.external is not None]
-    assert (before, after) == ([0, 1], [0, 3])
+    assert (before, after) == ([0, 2], [0, 3])
 
 
-def test_a_view_that_names_what_it_does_not_draw_is_not_projected(model):
+def test_a_view_leaves_out_a_placement_against_what_it_does_not_draw(model):
     model.add_view("containers", eid("shop"))
     model.place(eid("web"), Directional(Direction.RIGHT_OF, eid("buyer"), Length(10)), CONTAINERS)
+    model.place(eid("web"), Directional(Direction.BELOW, eid("api"), Length(10)), CONTAINERS)
 
-    with pytest.raises(NotInView) as caught:
-        model.project(CONTAINERS)
+    [web] = [box for box in model.project(CONTAINERS).boxes if box.element.id == eid("web")]
 
-    assert (caught.value.element_id, caught.value.view) == (eid("buyer"), CONTAINERS)
+    assert web.placement == Placement(y=Directional(Direction.BELOW, eid("api"), Length(10)))
 
 
 def test_a_view_line_names_only_what_its_view_draws(model):
@@ -306,10 +274,10 @@ def test_a_view_line_names_only_what_its_view_draws(model):
     mistakes = model.check_view(CONTAINERS)
 
     assert [str(m) for m in mistakes] == [
-        "'post' is not in this view",
+        "'post' is not in this view; no arrow joins it to a container of 'shop'",
         "'buyer' is hidden",
-        "'clerk' is not in this view",
-        "'proxy' is not in this view",
+        "'clerk' is not in this view; no arrow joins it to a container of 'shop'",
+        "'proxy' is not in this view; no arrow joins it to a container of 'shop'",
         "no arrow api -> web in this view",
     ]
     assert {m.view for m in mistakes} == {CONTAINERS}
@@ -327,7 +295,6 @@ def test_a_view_that_draws_all_it_names_has_no_mistakes(model):
 
 def test_a_system_in_the_group_of_the_one_in_view_is_external_too():
     model = C4Model()
-    model.use_views()
     model.add_group(Name("Company"))
     model.add_system(eid("shop"), Name("Shop"), group=Name("Company"))
     model.add_system(eid("stock"), Name("Stock"), group=Name("Company"))

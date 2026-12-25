@@ -1,4 +1,4 @@
-"""A gap that is not written is at least 150 px beside a box and 100 px above or below one, and
+"""A gap that is not written is 180 px beside a box and 100 px above or below one, and
 grows to fit the label of the arrow."""
 
 import pytest
@@ -9,7 +9,7 @@ from vellum.adapters.svg.renderer import SvgSceneRenderer
 from vellum.adapters.text.estimated import EstimatedTextLayout
 from vellum.application.compile_diagram import CompileDiagram
 
-LONG = "charges cards with"
+LONG = "sends messages through"
 MODEL = 'person u "User"\nsystem s "Shop"\nu -> s "buys from"\n'
 
 
@@ -18,7 +18,7 @@ def draw(source):
         AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()
     ).execute(source)
     assert result.errors == ()
-    return parse_svg(result.svg), result.warnings
+    return parse_svg(result.drawings[-1].svg), result.warnings
 
 
 def context(lines, model=MODEL):
@@ -33,7 +33,7 @@ def label(doc, edge="u->s"):
 def test_it_grows_until_no_word_of_the_label_is_alone(line):
     doc, warnings = draw(context(line, MODEL.replace("buys from", LONG)))
 
-    assert 150 < doc.node("s").x - doc.node("u").right < 200
+    assert 180 < doc.node("s").x - doc.node("u").right < 230
     assert label(doc) == [LONG]
     assert warnings == ()
 
@@ -45,16 +45,16 @@ def test_it_grows_without_a_view():
     assert warnings == ()
 
 
-def test_it_stays_150_when_the_label_fits():
+def test_it_stays_180_when_the_label_fits():
     doc, _ = draw(context("s right-of u"))
 
-    assert doc.node("s").x - doc.node("u").right == pytest.approx(150)
+    assert doc.node("s").x - doc.node("u").right == pytest.approx(180)
 
 
-def test_it_stays_150_without_an_arrow():
+def test_it_stays_180_without_an_arrow():
     doc, _ = draw('person u "User"\nsystem s "Shop" right-of u\n')
 
-    assert doc.node("s").x - doc.node("u").right == pytest.approx(150)
+    assert doc.node("s").x - doc.node("u").right == pytest.approx(180)
 
 
 def test_a_written_gap_is_drawn_as_written():

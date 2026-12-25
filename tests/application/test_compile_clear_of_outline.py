@@ -26,7 +26,7 @@ def draw(compile_diagram):
     def draw(source):
         result = compile_diagram.execute(source)
         assert result.errors == ()
-        return parse_svg(result.svg)
+        return parse_svg(result.drawings[-1].svg)
 
     return draw
 
@@ -66,29 +66,31 @@ def test_what_is_placed_against_the_moved_box_follows_it(draw):
 def test_a_box_inside_two_outlines_moves_away_from_the_one_outside(draw):
     doc = draw(
         'person u "User"\n'
-        'system s "Shop" {\n  container api "API" {\n    component cart "Cart"\n  }\n}\n'
-        'u -> cart "adds"\n'
-        "view components api {\n  cart right-of u\n}\n"
+        'system s "Shop" {\n  container api "API" {\n    component cart "Cart"\n  }\n  container web "Web"\n}\n'
+        'u -> cart "adds"\nweb -> cart "asks"\n'
+        "view components api {\n  cart right-of u\n  web below cart\n}\n"
     )
 
     assert doc.boundary("s").x - doc.node("u").right >= 79.9
 
 
-def test_two_systems_placed_through_their_containers_keep_apart(draw):
+def test_a_gap_left_out_is_measured_from_the_outline_in_it(draw):
     doc = draw(
-        'system s1 "S1" {\n  container a "A"\n}\n'
-        'system s2 "S2" {\n  container b "B" right-of a\n}\n'
+        'system s "Shop" {\n  container web "Web"\n  container db "Database" below web\n}\n'
+        'system desk "Desk" right-of web\ndesk -> db "looks up"\n'
     )
 
-    assert doc.boundary("s2").x - doc.boundary("s1").right == pytest.approx(80)
+    outline = doc.boundary("s")
+    assert doc.node("desk").x - (outline.x + outline.w) == pytest.approx(180)
 
 
-def test_a_box_already_clear_of_the_outline_does_not_move(draw):
+def test_a_written_gap_is_measured_from_the_box(draw):
     doc = draw(
-        'system s "Shop" {\n  container web "Web"\n}\nsystem desk "Desk" right-of web\n'
+        'system s "Shop" {\n  container web "Web"\n}\n'
+        'system desk "Desk" right-of web gap=200\ndesk -> web "looks up"\n'
     )
 
-    assert doc.node("desk").x - doc.node("web").right == pytest.approx(150)
+    assert doc.node("desk").x - doc.node("web").right == pytest.approx(200)
 
 
 def test_the_gap_left_out_grows_when_the_other_one_is_written(draw):

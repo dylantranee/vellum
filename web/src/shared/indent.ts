@@ -5,6 +5,8 @@
 import { EditorState, type Extension, type StateCommand } from "@codemirror/state";
 import { indentLess, indentMore } from "@codemirror/commands";
 import { indentOnInput, indentService, indentUnit } from "@codemirror/language";
+import { EditorView } from "@codemirror/view";
+import { reindent } from "../core/pasteindent.ts";
 import { lexTokens } from "./tokens.ts";
 import type { LanguageReference } from "./api.ts";
 
@@ -20,6 +22,27 @@ const tab: StateCommand = ({ state, dispatch }) => {
 
 /** Tab adds spaces at the cursor and indents only selected lines. */
 export const tabKey = { key: "Tab", run: tab, shift: indentLess };
+
+/** On a line of its own, pasted text lines up with its block; between braces it opens them. */
+export function pasted(text: string, state: EditorState, { open, close }: Braces): string {
+  const { from, to } = state.selection.main;
+  const line = state.doc.lineAt(from);
+  const before = line.text.slice(0, from - line.from);
+  const unit = state.facet(indentUnit).length;
+  if (before.trim() === "") {
+    if (before) return reindent(text, before.length);
+    const braces = lexTokens(state.sliceDoc(0, from)).filter((t) => t.kind === "literal");
+    const depth = braces.reduce((n, t) => (t.text === open ? n + 1 : t.text === close ? Math.max(0, n - 1) : n), 0);
+    return " ".repeat(depth * unit) + reindent(text, depth * unit);
+  }
+  const after = state.sliceDoc(to, state.doc.lineAt(to).to);
+  if (!before.trimEnd().endsWith(open) || !after.trimStart().startsWith(close)) return text;
+  const outer = /^ */.exec(line.text)![0];
+  const inner = outer + " ".repeat(unit);
+  // What stands before the closing brace stays there.
+  const end = outer.slice(after.length - after.trimStart().length);
+  return `\n${inner}${reindent(text.trimEnd(), inner.length)}\n${end}`;
+}
 
 export function blockIndent({ open, close }: Braces): Extension {
   const loneClose = { test: (text: string): boolean => text.trim() === close };
@@ -41,6 +64,7 @@ export function blockIndent({ open, close }: Braces): Extension {
       if (last.from < context.state.doc.lineAt(pos).from) return null;
       return context.lineIndent(last.from) + context.unit;
     }),
+    EditorView.clipboardInputFilter.of((text, state) => pasted(text, state, { open, close })),
     EditorState.languageData.of(() => [{ indentOnInput: loneClose }]),
     indentOnInput(),
   ];

@@ -134,10 +134,10 @@ test("after from= and to= in a view the sides are offered without asking", () =>
   assert.deepEqual(inView("  reader -> tui from=right to=l|", false), ["left"]);
 });
 
-test("in a file with a view, placement and sides are not offered outside it", () => {
-  const view = "\nview landscape\n";
-  assert.deepEqual(words(`container web "Web" |${view}`), ["desc", "tech", "shape", "color"]);
-  assert.deepEqual(words(`reader -> tui "Uses" |${view}`), ["tech"]);
+test("a view changes nothing in what is offered outside it", () => {
+  for (const line of [`container web "Web" |`, `reader -> tui "Uses" |`]) {
+    assert.deepEqual(words(`${line}\nview landscape\n`), words(`${line}\n`));
+  }
 });
 
 test("a view kind is not taken for an element of the same name", () => {
@@ -147,4 +147,21 @@ test("a view kind is not taken for an element of the same name", () => {
     text: 'system mangahub "MangaHub"',
     line: 2,
   });
+});
+
+const inBackend = (line: string): string[] | null => {
+  const text = MODEL.replace('    component library "library"\n', `    component library "library"\n${line.replace("|", "")}\n`);
+  const pos = text.indexOf(line.replace("|", "")) + line.indexOf("|");
+  return completeAt(text, lexTokens(text), pos, LANGUAGE, true)?.words ?? null;
+};
+
+test("a line that starts with an element in the braces of another takes a placement", () => {
+  assert.deepEqual(inBackend("    tui |"), PLACEMENT);
+  assert.deepEqual(inBackend("    tui right-of |"), IDS.filter((id) => id !== "tui"));
+  assert.deepEqual(inBackend("    tui right-of library |"), [...PLACEMENT, "gap"]);
+});
+
+test("an arrow there is completed as elsewhere", () => {
+  assert.deepEqual(inBackend("    tui -> |"), IDS);
+  assert.deepEqual(inBackend('    tui -> library "Uses" from=|'), ["top", "bottom", "left", "right"]);
 });

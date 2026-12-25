@@ -75,7 +75,7 @@ def test_the_lines_of_a_view_place_hide_and_route_in_that_view_only():
         "view context shop\n"
     )
 
-    containers, context = parsed.model.views
+    containers, context = parsed.model.view(CONTAINERS), parsed.model.view(CONTEXT)
     assert containers.placement_of(WEB) == Placement(
         x=Directional(Direction.RIGHT_OF, READER, Length(230)), y=Absolute(Axis.Y, Length(40))
     )
@@ -87,7 +87,7 @@ def test_the_lines_of_a_view_place_hide_and_route_in_that_view_only():
 def test_a_view_may_stand_before_what_it_shows():
     parsed = _parse("view context shop { shop right-of reader }\n" + MODEL)
 
-    assert [v.id for v in parsed.model.views] == [CONTEXT]
+    assert parsed.model.view(CONTEXT).placement_of(ElementId("shop")).x is not None
 
 
 def test_the_spans_of_a_view_say_where_its_parts_are():
@@ -152,9 +152,6 @@ def test_a_mistake_in_a_view_statement_is_one_error(views, expected):
         ("web x: below admin", (5, "'below' places on the y axis; use 'y:'", None)),
         ("web x: 20000", (8, "x must be at most 10000", None)),
         ("web right-of admin gap=20000", (24, "gap must be at most 10000", None)),
-        ("web right-of shop", (14, "place against a container of 'shop', not the system", None)),
-        ("shop x: 0 y: 0", (1, "place a container of 'shop', not the system", None)),
-        ("shop right-of admin", (1, "place a container of 'shop', not the system", None)),
         ("hide shop", (6, "'shop' is what the view shows; it cannot be hidden", None)),
         ("hide web hide web", (15, "'web' is already hidden", None)),
         ("reader -> web", (14, "expected from= or to= for reader -> web", None)),
@@ -165,7 +162,6 @@ def test_a_mistake_in_a_view_statement_is_one_error(views, expected):
             (15, "an arrow in a view takes no description", "write the arrow outside the view"),
         ),
         ("reader -> web from=left from=left", (25, "'from' is already set", None)),
-        ("reader -> shop from=left", (11, "relate to a container of 'shop', not the system", None)),
         ("web -> web from=left", (8, "'web' cannot relate to itself", None)),
         (
             "reader -> web from=left reader -> web to=left",
@@ -225,49 +221,20 @@ def test_a_zero_gap_in_a_view_is_kept_with_its_place():
     assert parsed.zero_gaps == {CONTAINERS: (ZeroGap(WEB, READER, SourceSpan(AT + 2, 26, 1)),)}
 
 
-OUTSIDE = (
-    'person a "A" x: 0\n'
-    'person b "B" right-of a gap=300\n'
-    'system s "S" right-of b\n'
-    'a -> b "uses" from=right to=left\n'
-)
+def test_placement_and_sides_may_stand_outside_the_views():
+    parsed = _parse(
+        'person a "A"\nsystem s "S" right-of a gap=300\n'
+        'a -> s "uses" from=right to=left\nview context s\n'
+    )
 
-
-def test_placement_and_sides_outside_the_first_view_are_one_error_and_notes():
-    with pytest.raises(SourceError) as caught:
-        _parse(OUTSIDE + "view context s\n")
-
-    [error] = caught.value.errors
-    assert (error.line, error.col, error.length) == (1, 14, 2)
-    assert (error.message, error.hint) == ("'a' is placed outside a view", "move it into a view")
-    assert [(n.line, n.col, n.length, n.message) for n in caught.value.notes] == [
-        (2, 14, 8, "'b' is placed outside a view"),
-        (3, 14, 8, "'s' is placed outside a view"),
-        (4, 15, 4, "the sides of a -> b are set outside a view"),
-        (4, 26, 2, "the sides of a -> b are set outside a view"),
-    ]
-
-
-def test_the_first_error_outside_a_view_is_the_first_in_the_source():
-    with pytest.raises(SourceError) as caught:
-        _parse('a -> b "uses" from=right\nview landscape\nperson a "A"\nperson b "B" below a\n')
-
-    [error] = caught.value.errors
-    assert (error.line, error.message) == (1, "the sides of a -> b are set outside a view")
-    assert error.hint == "move them into a view"
-    assert [n.line for n in caught.value.notes] == [4]
+    assert parsed.model.placement_of(ElementId("s")).x is not None
+    assert parsed.model.placement_of(ElementId("s"), parsed.model.views[0].id).x is None
 
 
 def test_a_broken_view_does_not_change_the_rules_of_its_file():
     source = 'system a "A"\nsystem b "B"\na -> b "uses"\nview contxt a\n'
 
     assert [e[:2] for e in _errors(source)] == [(4, 6)]
-
-
-def test_two_placements_on_a_component_without_views_are_one_error():
-    source = 'container c "C" {\n  component d "D" x: 0 y: 0\n}\n'
-
-    assert _errors(source) == [(2, 19, "a component is placed in a view", None)]
 
 
 def test_an_id_misspelt_where_it_is_declared_is_blamed_once_for_two_views():
@@ -296,8 +263,7 @@ def test_references_inside_views_keep_a_well_used_declaration_from_being_blamed(
     )
 
     assert [e[:3] for e in _errors(source)] == [
-        (3, 6, "unknown element 'shp'"),
-        (4, 6, "unknown element 'shp'"),
+        (3, 6, "unknown element 'shp', used 2 times"),
     ]
 
 
@@ -309,4 +275,4 @@ def test_placements_outside_a_view_keep_their_target_from_being_blamed():
         "view landscape\n"
     )
 
-    assert "unknown element 'shp'" in [e[2] for e in _errors(source)]
+    assert "unknown element 'shp', used 2 times" in [e[2] for e in _errors(source)]

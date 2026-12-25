@@ -8,7 +8,7 @@ THROUGH_B = (
     'person a "A" x: 0 y: 0\n'
     'person b "B" x: 200 y: 0\n'
     'person c "C" x: 400 y: 0\n'
-    'a -> c "goes through b with a long description label"\n'
+    'a -> c "goes through b with a long description label" from=right to=left\n'
 )
 
 CROWDED = (
@@ -32,7 +32,7 @@ def test_a_warning_is_placed_on_the_relationship_it_concerns(compile_diagram):
         (4, 1, 6, "label of a -> c overlaps 'b'"),
     ]
     assert result.warnings[0].snippet == (
-        'a -> c "goes through b with a long description label"\n^^^^^^'
+        'a -> c "goes through b with a long description label" from=right to=left\n^^^^^^'
     )
 
 

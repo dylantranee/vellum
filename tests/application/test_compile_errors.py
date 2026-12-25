@@ -67,6 +67,7 @@ def test_person_overlapping_a_boundary_is_reported_at_its_declaration(compile_di
         '  container a "A"\n'
         '}\n'
         'person p "P" right-of a gap=20\n'
+        'p -> a "uses"\n'
     )
 
     # The boundary reaches 80px right of a, so p (20px right of a) is inside it.
@@ -83,6 +84,7 @@ def test_layout_error_carries_a_snippet_of_the_declaration(compile_diagram):
         '  container a "A"\n'
         '}\n'
         'person p "P" right-of a gap=20\n'
+        'p -> a "uses"\n'
     )
 
     [error] = result.errors

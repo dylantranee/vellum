@@ -44,7 +44,7 @@ def test_no_other_view_shows_groups(model, kind):
     assert model.project(ViewId(kind, eid("atm"))).groups == ()
 
 
-def test_the_implicit_view_shows_no_groups():
+def test_a_drawing_without_a_view_shows_no_groups():
     model = C4Model()
     model.add_group(BANK)
     model.add_person(eid("clerk"), Name("Clerk"), group=BANK)

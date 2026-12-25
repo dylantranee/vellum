@@ -14,7 +14,7 @@ the relationships. A file is one model, and its views draw it as system context,
 landscape, container and component diagrams.
 
 The acceptance target was a real diagram: the MangaHub container diagram in
-`docs/reference/mangahub.png`. `examples/mangahub.c4` has to reproduce its
+`docs/reference/mangahub.png`. `tests/fixtures/mangahub-reference.c4` has to reproduce its
 structure and style, though not its exact pixels. The context diagram and the
 component diagram of its backend, in the same folder, were added as targets
 with the views.
@@ -30,7 +30,7 @@ with the views.
   reader of the source and a reader of the model code use the same words.
 - **One statement per element.** Everything about an element (name, technology,
   shape, description) is in its declaration, once, however many views show it.
-  Its position belongs to a view, or to the declaration in a file with no view.
+  Its position is there too, unless a view gives its own.
   Relationships are separate statements.
 - **Newlines don't matter.** Long declarations can wrap freely, as they do in the
   MangaHub example.
@@ -211,7 +211,7 @@ than by convention:
   geometry is enforced here.
 - **Entities:** `Person`, `SoftwareSystem`, `Container`, `Component`,
   `Relationship`, and `View`, identified by its kind and scope and changed only
-  through the root. A file with no view has one implicit view.
+  through the root. The root makes the views that its contents call for and nobody wrote.
 - **Value objects:** `ElementId`, `Name`, `Description`, `Technology`, `Color`,
   `Length`, `Theme`, `Placement` (per axis, one of `Directional`, `Aligned` or
   `Absolute`), `Side`, `ContainerShape`, `ViewKind`, `ArrowSides`, and
@@ -301,7 +301,7 @@ rewriting it, so this section records the deviation instead.
 
 ### 5.3 MangaHub acceptance
 
-`tests/application/test_mangahub_acceptance.py` compiles `examples/mangahub.c4`
+`tests/application/test_mangahub_acceptance.py` compiles `tests/fixtures/mangahub-reference.c4`
 twice, once with the estimated text layout and once with the fixed-width fake.
 For the containers view it checks facts read off the reference image:
 
@@ -498,10 +498,9 @@ or were decisions for the student.
 - **Four kinds of view.** Context, landscape, container and component diagrams
   exist. There are no deployment, dynamic or code diagrams, no nested systems,
   and no titles, notes or legends in a drawing.
-- **Views are all or nothing.** Once a file has a view, placement and sides go
-  inside views only. A file with no view keeps the rules of a single container
-  diagram, where a system written with braces is only a boundary and cannot be an
-  arrow's end. One without braces is a box.
+- **Drawings cannot be turned off.** A file always gets a context, containers and
+  components drawing for what it has; a written view changes one of them or adds one. The
+  containers of two systems are never drawn in one picture.
 - **Size is limited.** A file has at most 50 views and draws at most 5,000 arrows
   over all of them, about 240 times the MangaHub example. Routing time grows with
   the arrows drawn, and a compile that has started cannot be stopped.

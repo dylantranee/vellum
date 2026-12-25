@@ -194,6 +194,7 @@
     "statements": [
       "person",
       "container",
+      "component",
       "system"
     ]
   },

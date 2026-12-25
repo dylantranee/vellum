@@ -54,11 +54,6 @@ class VellumVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
-    # Visit a parse tree produced by VellumParser#strayPlacement.
-    def visitStrayPlacement(self, ctx:VellumParser.StrayPlacementContext):
-        return self.visitChildren(ctx)
-
-
     # Visit a parse tree produced by VellumParser#relationshipDecl.
     def visitRelationshipDecl(self, ctx:VellumParser.RelationshipDeclContext):
         return self.visitChildren(ctx)
@@ -81,6 +76,11 @@ class VellumVisitor(ParseTreeVisitor):
 
     # Visit a parse tree produced by VellumParser#viewPlacement.
     def visitViewPlacement(self, ctx:VellumParser.ViewPlacementContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by VellumParser#blockPlacement.
+    def visitBlockPlacement(self, ctx:VellumParser.BlockPlacementContext):
         return self.visitChildren(ctx)
 
 

@@ -22,7 +22,7 @@ import { shareHash, sourceFromHash, viewFromHash } from "../core/share.ts";
 import { platformOf, shortcutFor, type Shortcut } from "../core/shortcuts.ts";
 import { keepsMenuOpen } from "../core/menuitems.ts";
 import { problemsLabel } from "../core/problems.ts";
-import { exportName, openKey, viewTabs } from "../core/views.ts";
+import { addedKey, exportName, openKey, viewTabs } from "../core/views.ts";
 import { createProblemsHeader } from "./problems.ts";
 import { createViewTabs } from "./viewtabs.ts";
 import type { Drawing } from "../shared/api.ts";
@@ -122,12 +122,15 @@ for (const item of [...drawingItems, presentButton]) item.setAttribute("aria-dis
 // The drawings of the last good compile, and the open one (core/views.ts).
 let drawings: Drawing[] = [];
 let open: Drawing | undefined;
+/** The keys of the drawings opened in this file, the last one first. */
+let recent: string[] = [];
 
 function openDrawing(key: string): void {
   const next = drawings.find((drawing) => drawing.key === key);
   if (!next) return;
   if (next.key !== open?.key) preview.fitNext();
   open = next;
+  recent = [key, ...recent.filter((other) => other !== key)];
   const tabs = viewTabs(drawings, tabsBar.dataset.components ?? "");
   body.toggleAttribute("data-views", tabs.length > 0);
   viewTabsBar.show(tabs, key);
@@ -145,12 +148,17 @@ const viewTabsBar = createViewTabs(tabsBar, viewport, (key) => {
 
 /** The drawing a shared link asked for, until its source compiles. */
 let linked: string | null | undefined;
+/** Another file is in the editor, whose drawings are not additions to the last one's. */
+let replaced = false;
 
 function showDrawings(next: Drawing[]): void {
-  const chosen = linked === undefined ? (open?.key ?? null) : linked;
+  if (replaced) recent = recent.slice(0, 1);
+  const wanted = linked === undefined ? recent : linked === null ? [] : [linked];
+  const added = replaced ? null : addedKey(drawings, next);
   linked = undefined;
+  replaced = false;
   drawings = next;
-  const key = openKey(next, chosen);
+  const key = added ?? openKey(next, wanted);
   if (key !== null) openDrawing(key);
 }
 
@@ -234,6 +242,7 @@ const sourceFiles = createFiles({
     fileTab.show(name);
   },
   onReplaced: () => {
+    replaced = true;
     preview.fitNext();
     void compileLoop.now();
   },

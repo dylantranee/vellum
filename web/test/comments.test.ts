@@ -1,9 +1,9 @@
 // Ctrl+/ in the editor (docs/design.md, "Keyboard shortcuts") comments lines out with //.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EditorState, type Transaction } from "@codemirror/state";
+import { EditorSelection, EditorState, type Transaction } from "@codemirror/state";
 import { codeFolding, foldEffect, foldedRanges } from "@codemirror/language";
-import { lineComments, toggleComments } from "../src/shared/comments.ts";
+import { lineComments, splitComment, toggleComments } from "../src/shared/comments.ts";
 
 function toggle(doc: string, anchor: number, head = anchor): string {
   let state = EditorState.create({ doc, selection: { anchor, head }, extensions: [lineComments] });
@@ -66,4 +66,52 @@ for (const [where, cursor] of [["start", "system"], ["closing brace", "}"]] as c
 test("a selection that ends where a folded line starts leaves the block alone", () => {
   const state = folded("person p").update({ selection: { anchor: 0, head: FOLDED.indexOf("system") } }).state;
   assert.equal(run(state).doc.toString(), `// ${FOLDED}`);
+});
+
+/** Enter at the | (or over the text between two), null when the key is left to the editor. */
+function enter(text: string): string | null {
+  const [before, over, after] = text.split("|").length === 3 ? text.split("|") : [text.split("|")[0], "", text.split("|")[1]];
+  let state = EditorState.create({
+    doc: before + over + after,
+    selection: { anchor: before.length, head: before.length + over.length },
+  });
+  const handled = splitComment({ state, dispatch: (tr: Transaction) => (state = tr.state) });
+  if (!handled) return null;
+  const { head } = state.selection.main;
+  return `${state.sliceDoc(0, head)}|${state.sliceDoc(head)}`;
+}
+
+test("Enter inside a comment keeps the rest of it a comment, without the space it splits at", () => {
+  assert.equal(enter("// one| two"), "// one\n// |two");
+  assert.equal(enter("// one |two"), "// one\n// |two");
+  assert.equal(enter("//|one"), "//\n// |one");
+  assert.equal(enter("// a |b| c"), "// a\n// |c");
+});
+
+test("the new comment line has the indentation of the line it comes from", () => {
+  assert.equal(enter('  person p "P" // one| two'), '  person p "P" // one\n  // |two');
+});
+
+test("Enter elsewhere is left to the editor", () => {
+  assert.equal(enter("// one|"), null);
+  assert.equal(enter("// one|  "), null);
+  assert.equal(enter("|// one"), null);
+  assert.equal(enter("/|/ one"), null);
+  assert.equal(enter('person p "a // b| c"'), null);
+  assert.equal(enter('// one |two\nperson| p "P"'), null);
+});
+
+test("every cursor has to be inside a comment", () => {
+  const doc = "// one two\n// three";
+  const at = (...heads: number[]) =>
+    EditorState.create({
+      doc,
+      selection: EditorSelection.create(heads.map((head) => EditorSelection.cursor(head))),
+      extensions: [EditorState.allowMultipleSelections.of(true)],
+    });
+  let text = "";
+  const dispatch = (tr: Transaction) => (text = tr.state.doc.toString());
+  assert.equal(splitComment({ state: at(6, 16), dispatch }), true);
+  assert.equal(text, "// one\n// two\n// th\n// ree");
+  assert.equal(splitComment({ state: at(6, doc.length), dispatch }), false);
 });

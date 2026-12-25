@@ -33,28 +33,29 @@ def test_mangahub_compiles_to_svg_with_a_summary(client):
     body = response.json()
     assert set(body) == {"drawings", "warnings"}
     assert body["warnings"] == []
-    [drawing] = body["drawings"]
+    context, drawing = body["drawings"]
+    assert (context["key"], context["label"]) == ("context-mangahub", "Context")
     assert set(drawing) == {"key", "label", "svg", "summary"}
-    assert (drawing["key"], drawing["label"]) == ("diagram", "")
+    assert (drawing["key"], drawing["label"]) == ("containers-mangahub", "Containers")
     assert "<svg" in drawing["svg"]
     assert drawing["summary"] == {
         "people": 2, "systems": 1, "containers": 7, "relationships": 8, "components": 0
     }
 
 
-def test_compile_sends_a_drawing_per_view_in_the_order_of_the_source(client):
+def test_compile_sends_a_drawing_per_view_from_the_widest(client):
     source = 'person a "A"\nsystem s "S"\na -> s "uses"\nview context s\nview landscape\n'
 
     body = client.post("/compile", json={"source": source}).json()
 
     assert [(d["key"], d["label"]) for d in body["drawings"]] == [
-        ("context-s", "Context"), ("landscape", "Landscape")
+        ("landscape", "Landscape"), ("context-s", "Context")
     ]
     assert set(body) == {"drawings", "warnings"}
 
 
 def test_a_warning_carries_the_position_of_its_relationship(client):
-    source = 'person a "A" x: 0 y: 0\nperson b "B" x: 300 y: 0\nperson c "C" x: 600 y: 0\na -> c "x"\n'
+    source = 'person a "A" x: 0 y: 0\nperson b "B" x: 300 y: 0\nperson c "C" x: 600 y: 0\na -> c "x" from=right to=left\n'
 
     warning = client.post("/compile", json={"source": source}).json()["warnings"][0]
 
@@ -63,7 +64,7 @@ def test_a_warning_carries_the_position_of_its_relationship(client):
         "line": 4,
         "col": 1,
         "length": 6,
-        "snippet": 'a -> c "x"\n^^^^^^',
+        "snippet": 'a -> c "x" from=right to=left\n^^^^^^',
     }
 
 
@@ -248,7 +249,7 @@ def test_language_carries_blocks_and_placement_statements(client):
         "close": "}",
         "holds": {"container": ["component"], "system": ["container"], "group": ["person", "system"]},
     }
-    assert language["placement"]["statements"] == ["person", "container", "system"]
+    assert language["placement"]["statements"] == ["person", "container", "component", "system"]
 
 
 def test_the_playground_tests_use_the_language_reference_as_served(client):

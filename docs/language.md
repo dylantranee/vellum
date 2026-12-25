@@ -5,7 +5,7 @@ the playground, the drawing appears beside it, and Download then saves it as SVG
 or PNG.
 
 If you prefer the command line, `vellum check shop.c4` looks for errors and
-`vellum build shop.c4 -o shop.svg` draws the file.
+`vellum build shop.c4 -o drawings` writes its drawings to a directory.
 
 ## First diagram
 
@@ -23,6 +23,9 @@ web -> api "Calls" tech="HTTPS"
 api -> db "Reads and writes" tech="SQL"
 ```
 
+This gives two drawings: Context, with the shop as one box, and Containers, with what
+is inside it.
+
 A system is a whole product, while a container is a part of it that runs on its
 own, such as an app or a database. A component, in turn, is a part inside a
 container.
@@ -30,6 +33,61 @@ container.
 Each element has an id (`web`), which the rest of the file uses, and a name
 (`"Web app"`), which the drawing shows. For a longer example, open Examples in the
 playground and choose MangaHub.
+
+## Building it up
+
+Work on one box at a time: add it, place it against one that is already there, then draw
+its arrow. An arrow can stand in the same braces, right below the box, so there is one
+place to look at.
+
+```
+person customer "Customer"
+
+system shop "Shop" {
+  container web "Web app" right-of customer
+  customer -> web "Buys shoes in"
+
+  container api "API" right-of web
+  web -> api "Calls" tech="HTTPS"
+
+  container db "Database" shape=database below api
+  api -> db "Reads and writes" tech="SQL"
+}
+```
+
+Boxes you have not placed are arranged for you and may move, while the placed ones stay
+together. A person or another system appears beside the containers once an arrow joins it
+to one of them, so placing a box against it works from then on.
+
+The placement on a declaration holds in every drawing that shows both boxes, and so do
+`from` and `to` on an arrow. When a box belongs elsewhere in the drawing of a container's
+components, place it on a line inside that container:
+
+```
+system shop "Shop" {
+  container api "API" {
+    component cart "Cart"
+    component store "Store" below cart
+    store -> db "Reads"
+    db right-of store
+  }
+  container db "Database"
+}
+```
+
+Inside a system, such a line is for the drawing of its containers. Both replace what the
+declaration says. For the other drawings, or to hide something, use a view:
+
+```
+view containers shop {
+  web right-of customer
+  api below web gap=150
+  db right-of api
+}
+```
+
+Where a view places an element itself, that replaces both of these. Add `gap`,
+`from` and `to` only for what still looks wrong.
 
 ## Elements and arrows
 
@@ -46,8 +104,7 @@ playground and choose MangaHub.
 
 A system holds containers, a container holds components, and a group holds people
 and systems. You can leave out the block in `{ }` when there is nothing to put in
-it, except for a group. For a system in a file with no view, that also changes
-[how it is drawn](#views). A container can also stand outside a system, but a
+it, except for a group. A container can also stand outside a system, but a
 component must be inside a container, and it shows only in a `components` view.
 
 An id is made of letters, digits and `_`, but it cannot start with a digit.
@@ -62,7 +119,9 @@ An arrow always needs a description, and it cannot join an element to itself or 
 something that contains it. If two arrows go the same way between the same
 elements, give them different descriptions.
 
-Statements can come in any order, and comments start with `//`. Line breaks do not
+An arrow can stand anywhere but in a view, where the same line sets its sides, and
+means the same everywhere. Statements can come in any order, except that the first system matters in a file with
+[no view](#views), and comments start with `//`. Line breaks do not
 matter either, except that `theme person` and `view context shop` each go on one
 line.
 
@@ -79,9 +138,8 @@ Attributes go after the name or description, but before any `{`.
 | `from` | arrow | the side it leaves: `top`, `bottom`, `left` or `right` |
 | `to` | arrow | the side it enters: `top`, `bottom`, `left` or `right` |
 
-Arrows go around boxes where they can. However, if a warning says an arrow crosses
-a box, move one of the boxes. You can also use `from` and `to` to choose the
-sides.
+Arrows go around the boxes in their way. With `from` and `to` you choose the sides, and
+the arrow then takes that path even across a box, with a warning.
 
 The color names are `green`, `blue`, `orange`, `red`, `purple`, `teal`, `magenta`,
 `brown` and `grey`. They are darker than the CSS colors, so that text is easy to read on
@@ -93,40 +151,16 @@ either, people are green and everything else is blue.
 
 ## Views
 
-Use views to draw the same system at several levels of detail.
+Vellum draws the same system at several levels of detail, one drawing for each. Write the
+people and systems first, and they are drawn as the context of the first system. Once a
+system has containers, Vellum adds a containers drawing for it, and once a container has
+components, a components drawing for that. The context is then about the first system that
+has containers, and it shows everything else around that one, joined to it or not.
 
-Without a view, the file is one drawing. The braces of a system decide how it is
-drawn there: with `{ }` it is an outline around its containers, and without them it
-is a box.
-
-```
-person customer "Customer"
-system shop "Shop" {
-  container web "Web app" right-of customer gap=230
-}
-system bank "Bank" right-of web gap=230
-
-customer -> web "Buys shoes in"
-web -> bank "Charges cards with"
-```
-
-Place each box on the line that declares it, as above. Arrows can join a system
-drawn as a box, but not one drawn as an outline, so draw those to its containers.
-
-With views, each view is a drawing of its own, so placement, `from` and `to` go
-inside the view instead. Arrows can then join any system, with or without braces.
-For example, add these to the first diagram to get two drawings:
-
-```
-view context shop
-
-view containers shop {
-  web right-of customer gap=230
-  api right-of web gap=150
-  db below api gap=120
-  api -> db from=bottom to=top
-}
-```
+You need a `view` only to change one of these drawings, or to add one that Vellum doesn't
+make, such as a landscape. It replaces the drawing of the same name, and the others stay.
+A context you write replaces the one Vellum makes, whichever system it is about, and
+shows only what that system is joined to.
 
 | View | Shows |
 |---|---|
@@ -150,13 +184,14 @@ apart.
 | `web -> api from=right to=left` | choose the sides of an arrow |
 
 Use `hide` for something the reader of that view doesn't need. It still shows in your
-other views. If an arrow crosses a box, move a box instead.
+other views. The drawings always go from the widest to the closest, in any order you write
+them.
 
-A line can only name what the view shows. A file can have up to 50 views, with up
+A line that names something the view does not show, or the very thing it looks inside, is left out, with a warning. A file can have up to 50 views, with up
 to 5000 arrows over all of them.
 
-When you build a file with several views on the command line, give a directory to
-get one file per view: `vellum build shop.c4 -o drawings`.
+When a file has several drawings, give the command line a directory to get one file for
+each, `vellum build shop.c4 -o drawings`, or pick one with `--view containers-shop`.
 
 ## Groups
 
@@ -199,18 +234,19 @@ You can place an element against another one, or at a coordinate.
 
 After `right-of`, `left-of`, `above` or `below`, you can add `gap=230` to set the
 space between the two boxes, in px, up to 10000. If you leave it out, the gap is
-150 beside a box and 100 above or below one, or more when the label of an arrow between
-the two needs it. It also grows when only one of the two is inside a system's outline, so
-that the other lands outside it. To place an element on both axes at once, write two placements, as in `db right-of web gap=190 below web gap=80`.
+180 beside a box and 100 above or below one, or more when the label of an arrow between
+the two needs it. When only one of the two is inside an outline, the gap you leave out is
+measured from that outline, while one you write is measured from the box. To place an element on both axes at once, write two placements, as in `db right-of web gap=190 below web gap=80`.
 
-Place boxes against other boxes rather than against a system drawn as an outline,
-so write `web right-of customer`, not `shop right-of customer`. Since the outline
+In the containers view of `shop`, the shop is an outline, so place `web right-of customer`
+there, not `shop right-of customer`. Since the outline
 sits 80 px outside its boxes, leave out `gap` between a box inside it and one
 outside, or write one that reaches past the outline. Also, boxes cannot overlap, and two elements cannot each be placed
 against the other.
 
-With nothing placed, Vellum arranges the boxes for you. However, once you place
-one, others may move, so it is best to place every box in that drawing. If the
+Vellum arranges the boxes you don't place: people on the left, the rest in one row,
+and external systems on the right, level with the boxes they are connected to. Place only the ones you want elsewhere. The others stay in the row and move
+along when a placed box needs the room. If the
 space outside a system is too small for the label of an arrow into or out of it,
 Vellum can widen it, with a warning where you placed the box.
 

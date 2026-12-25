@@ -87,11 +87,13 @@ async def _read_body(request: Request) -> bytes | None:
     return bytes(body)
 
 
-def _drawing(compile_diagram: CompileDiagram, source: str, key: str = "diagram") -> Markup:
+def _drawing(compile_diagram: CompileDiagram, source: str, key: str | None = None) -> Markup:
+    """Without a ``key``, the last drawing, which shows the most detail."""
     result = compile_diagram.execute(source)
     if result.errors:
         raise ValueError(f"a landing example does not compile: {result.errors[0]}")
-    return Markup(result.drawing(key).svg)
+    drawing = result.drawings[-1] if key is None else result.drawing(key)
+    return Markup(drawing.svg)
 
 
 def _first_error(compile_diagram: CompileDiagram, source: str) -> DiagramError:

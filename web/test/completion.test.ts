@@ -51,9 +51,9 @@ test("statement keywords are offered at the start of a line", () => {
   assert.deepEqual(words(`${MANGAHUB}p|`), ["person"]);
 });
 
-test("inside a system block only the statements it holds are offered", () => {
+test("inside a system block the statement it holds is offered, and the ids that start an arrow", () => {
   const text = MANGAHUB.replace("}", "  |\n}");
-  assert.deepEqual(words(text, true), ["container"]);
+  assert.deepEqual(words(text, true), ["container", "admin", "backend", "mangahub", "reader", "redis", "release", "tui"]);
 });
 
 test("at a relationship's start the declared ids are offered too, alphabetically", () => {
@@ -180,7 +180,7 @@ test("nothing is offered where a group's name goes", () => {
 
 test("inside a group people and systems are offered", () => {
   assert.deepEqual(words('group "Bank" {\n  |\n}', true), ["person", "system"]);
-  assert.deepEqual(words('group "Bank" {\n  system atm "ATM" {\n    |\n  }\n}', true), ["container"]);
+  assert.deepEqual(words('group "Bank" {\n  system atm "ATM" {\n    |\n  }\n}', true), ["container", "atm"]);
 });
 
 test("a component is offered, with its template, only inside a container", () => {

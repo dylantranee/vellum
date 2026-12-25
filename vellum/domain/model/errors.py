@@ -136,14 +136,28 @@ class InvalidColor(ModelError):
 
 
 class NotInView(ModelError):
-    """``view`` is None for a component placed, or placed against, outside a view."""
+    """With ``unjoined`` an arrow is all it lacks to be drawn there."""
 
-    def __init__(self, element_id: ElementId, view: ViewId | None) -> None:
+    def __init__(
+        self, element_id: ElementId, view: ViewId, unjoined: bool = False, inside: bool = False
+    ) -> None:
+        """``inside`` is for a line in the braces of the scope instead of a view."""
+        where = f"the {view.kind.value} drawing of '{view.scope}'" if inside else "this view"
+        message = f"'{element_id}' is not in {where}"
+        if unjoined:
+            inside = {ViewKind.CONTAINERS: "a container of ", ViewKind.COMPONENTS: "a component of "}
+            message += f"; no arrow joins it to {inside.get(view.kind, '')}'{view.scope}'"
+        super().__init__(message, (element_id,))
+        self.element_id = element_id
+        self.view = view
+
+
+class NoDrawing(ModelError):
+    """Placed in the braces of what holds nothing to draw."""
+
+    def __init__(self, element_id: ElementId, view: ViewId) -> None:
         super().__init__(
-            f"'{element_id}' is a component; it is only drawn in a view"
-            if view is None
-            else f"'{element_id}' is not in this view",
-            (element_id,),
+            f"'{view.scope}' has no {view.kind.value} drawing to place '{element_id}' in", (element_id,)
         )
         self.element_id = element_id
         self.view = view
@@ -167,11 +181,6 @@ class NoSuchArrow(ModelError):
 
 
 type ViewMistake = NotInView | HiddenInView | NoSuchArrow
-
-
-class OutsideView(ModelError):
-    def __init__(self, what: str, element_ids: tuple[ElementId, ...]) -> None:
-        super().__init__(f"{what} go inside a view", element_ids)
 
 
 class UnknownViewKind(ModelError):

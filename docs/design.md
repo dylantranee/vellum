@@ -119,8 +119,8 @@ lands where the visitor clicked.
 Sections, in order:
 
 1. Hero.
-2. One model, every level (LP2): "Declare each element once. Each view
-   statement draws it at one level: context, containers or components.", then
+2. One model, every level (LP2): "Declare each element once. Vellum
+   draws it at every level: context, containers and components.", then
    the code beside one large drawing, under the playground's tabs: Context,
    Containers and Components. The code is the whole of examples/mangahub.c4,
    the real example, in a panel that scrolls, and it draws exactly the three
@@ -237,8 +237,10 @@ are not on the desktop playground: the wordmark leads home and the Syntax
 panel's "Read the full docs" leads to Docs (option N0; mocked and not chosen:
 both in the top-left pill, a separate pill at the top right, a More menu).
 
-The drawing refits after each compile until it is zoomed or panned; then the view
-stays put until Fit, another view or another file.
+The drawing refits after each compile until it is zoomed or panned. Then the view
+stays put until Fit, another view or another file, or until an edit takes a drawing
+that showed as a whole (at least 90 % of its width and height) out of sight: a small
+scroll over the drawing must not turn fitting off.
 
 Tabs (W1, WM3, picked 22 December 2026): a file with several views gets a white
 pill of tabs centred over the drawing area, 16 px from the top, the open tab
@@ -257,7 +259,12 @@ are no tabs.
 - A drawing's text cannot be selected on any page, since dragging moves the drawing.
   It stays selectable in a downloaded SVG.
 - The tabs are a real tablist with arrow keys. The chosen tab stays open across
-  edits; when its view is deleted, the first opens. Switching fits the drawing.
+  edits; when its view is deleted, the one open before it opens again. Switching fits the drawing.
+- An edit that adds one drawing opens it (25 December 2026), as the first container
+  does with Containers: the context drawing doesn't show the new box, so the edit
+  seemed to do nothing. Several added at once, or another file, open nothing by
+  themselves. Not chosen: a tab that follows the cursor, which would switch while the
+  reader only looks around the code.
 
 Presenting (FV5, picked 22 December 2026): the Present button leaves only the
 drawing, fitted to the whole window, its tabs, and an "Exit" pill at the top
@@ -329,6 +336,15 @@ States:
   always in reach, and this state only appears after clearing the source,
   since a first visit loads the example. If the example cannot load because
   the server is down, the server-unreachable line shows instead.
+
+Pasted lines keep their indentation to each other and move together to the block they are
+pasted in; pasted right between `{` and `}`, they open it (25 December 2026).
+
+An error on the line being typed waits until the cursor leaves the line, the editor
+loses focus or typing pauses for 1.5 s (25 December 2026). Until then the drawing stays
+undimmed, since 40% of the steps of typing a correct file are errors. Errors on other
+lines show at once, and one already shown stays until its line is right. A warning waits
+the same way on that line and the one above, where the next arrow often settles it.
 
 Behaviour kept from the first playground: recompile 300 ms after typing
 stops, errors in the text and in a clickable list, the last good drawing kept
@@ -422,6 +438,7 @@ Keyboard shortcuts (Mac uses Cmd where this says Ctrl):
 | Close a panel | Esc | panel focused |
 | Stop presenting | Esc | while presenting |
 | Comment out, uncomment the selected lines (a folded block whole) | Ctrl+/ | editor focused |
+| Split a comment, whose rest stays one (at its end, a plain new line) | Enter | cursor inside a comment |
 | Fold, unfold a block | Ctrl+Shift+[ and ] (Mac: Cmd+Alt+[ and ]) | editor focused |
 | Fold all, unfold all | Ctrl+Alt+[ and ] | editor focused |
 | Declaration of the id at the cursor | Ctrl+K Ctrl+I | editor focused |
@@ -501,6 +518,30 @@ lists at the next element that can start one; Elm stops at the first phase that
 fails; ANTLR's DefaultErrorStrategy resynchronises on the follow set, which
 lands mid-statement and cascades, so Vellum's parser skips to the next line
 that starts a statement instead.
+
+Files with no view (checked and picked 25 December 2026): people draw from the top
+down, and the first container used to turn their arrows to the system into errors and
+freeze the drawing. Picked: always make the views, as Structurizr does with a landscape,
+a context and a containers view for each system
+([defaults](https://docs.structurizr.com/dsl/defaults)). LikeC4 makes a
+[landscape](https://likec4.dev/dsl/views/). D2 and Mermaid flowcharts keep one drawing
+and join the arrow to the outer box. No tool that could be checked rejects the arrow.
+Not picked: making views only when an arrow joins a system with containers (the tabs
+would vanish when that arrow moves to a container), a button that writes the views into
+the file, and arrows that end on the outline. A written view replaces only the made one
+of the same drawing, so that placing one component does not close the other tabs; not
+picked: any written view turning the made ones off. IcePanel, Ilograph, Eraser and
+C4-PlantUML were read about, not run.
+
+Order of drawing (25 December 2026): one box at a time, add it, place it, connect it.
+Writing all arrows first and the layout after was tried in the docs and dropped, since
+nobody works that way. Arrows may stand in the braces of a system, container or group;
+[Structurizr](https://docs.structurizr.com/dsl/language) allows them in the first two. A
+box, its place and its arrow are then together, and placement in a view is for the drawing
+that needs more. Tools that place on the element (TikZ, Pikchr) make a single drawing. Not
+picked: a direction on the arrow, as C4-PlantUML has, since one arrow is drawn in several
+views and a direction that suits one can be wrong in another. Open: an automatic containers
+layout that follows the arrows instead of one row.
 
 Phone tables (6 sites checked at 390 px): Figma puts the row name above the
 columns; Linear, Supabase and Warp show one column at a time; Stripe uses

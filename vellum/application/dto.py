@@ -72,8 +72,10 @@ class ZeroGap:
 
 @dataclass(frozen=True)
 class ParsedDiagram:
-    """``relationship_spans`` follows ``model.relationships``. ``zero_gaps`` has None for the
-    implicit view."""
+    """``relationship_spans`` follows ``model.relationships``. ``zero_gaps`` has None for those
+    outside the views, and ``view_spans`` only the written views. ``inside_spans`` and
+    ``inside_gaps`` are of the placements in the braces of a system or a container.
+    ``target_spans`` is where each declaration names what its element is placed against."""
 
     model: C4Model
     spans: dict[ElementId, SourceSpan] = field(default_factory=dict)
@@ -82,6 +84,9 @@ class ParsedDiagram:
     warnings: tuple[DiagramWarning, ...] = ()
     view_spans: dict[ViewId, ViewSpans] = field(default_factory=dict)
     zero_gaps: dict[ViewId | None, tuple[ZeroGap, ...]] = field(default_factory=dict)
+    inside_spans: dict[ViewId, ViewSpans] = field(default_factory=dict)
+    inside_gaps: dict[ViewId, tuple[ZeroGap, ...]] = field(default_factory=dict)
+    target_spans: dict[tuple[ElementId, ElementId], SourceSpan] = field(default_factory=dict)
     group_spans: dict[Name, SourceSpan] = field(default_factory=dict)
 
 
@@ -113,7 +118,7 @@ class DiagramSummary:
 
 @dataclass(frozen=True)
 class Drawing:
-    """For the implicit view ``key`` is "diagram" and ``label`` is empty."""
+    """The only drawing of a file with no view has the ``key`` "diagram" and no ``label``."""
 
     key: str
     label: str

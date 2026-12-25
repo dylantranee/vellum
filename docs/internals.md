@@ -11,8 +11,9 @@ white fill, with its stroke and text in its color. Relationships are dark grey
 (`#444444`) dashed lines with an open chevron, and labels are dark grey text on a
 white background.
 
-A system drawn as a box is external, except the scope of a `context` view and every
-system in a `landscape`. External means outside the scope, not owned by someone else,
+A system drawn as a box is external, except the scope of a `context` view, every
+system in a `landscape`, and the first system of a file that has a single drawing and
+no view. External means outside the scope, not owned by someone else,
 so a system in the scope's group is external too. The drawing does not say so, but
 each system external in some view has its own color, the same in all of them, in the order they are declared: orange `#b35900`, red
 `#b8152f`, purple `#7a3e9d`, teal `#0b7285`, magenta `#b0247a`, brown `#7a5230`,
@@ -32,34 +33,68 @@ A name is replaced by its hex value when the file is read, and `gray` is read as
 ## Boundaries
 
 A boundary is not placed: it is the bounding box of its members plus 80 px of
-padding, and a boundary inside another adds its own 80 px. In a file with no view, a
-system written with `{ }` is a boundary, and one without them is a box, drawn like a
-container and never external. A boundary
-with nothing inside is an empty boundary just big enough for its label, 20 px
+padding, and a boundary inside another adds its own 80 px. A `components` view draws the system's
+only when another container of that system is shown. A boundary with nothing inside, as in `view containers s` for a system with no containers, is an empty boundary just big enough for its label, 20 px
 around it, laid out after the unconstrained elements in their row.
+
+## Views nobody wrote
+
+Every file gets the views it calls for: a context, a `containers` view for each system with
+containers, and a `components` view for each container with components. A written view
+replaces the made one with its kind and scope, and any written context replaces the made
+context. Their keys are the same, so the open tab stays open when the author writes the
+view out. Written ones come first in the 50 a file may have.
+
+Drawings go from landscape to components, and within a kind in the order their scopes are
+declared, so writing a view never moves a tab.
+
+- The context is about the first system that has containers. Unlike a written one, it
+  shows every person and system and the containers outside a system, joined to its scope
+  or not, so nothing typed goes missing. With no system it is a landscape.
+- When no system has containers, no container has components and no view is written, there
+  is one drawing, with the key `diagram` and no tabs. It is laid out like a context of the first system.
+
+Placement on a declaration, and `from` and `to` on an arrow, hold in every view that draws
+both ends. A placement line in the braces of a system or a container is for its
+`containers` or `components` drawing, written or not. For each element, the first of these
+with a placement gives both axes: the view, the braces of its scope, the declaration. A
+placement from the braces or a declaration that would close a cycle with a nearer one is
+left out.
 
 ## Boxes with no placement
 
-- In a file with no view, or in a `containers` or `components` view, when nothing
-  is placed: people in a column on the left, 80 px apart, and everything else left
-  to right in one row, lined up by the middle with the first person. Boxes are
-  150 px apart, 80 px more for each boundary line between them, and further where
+- In a `containers` or `components` view, when nothing
+  is placed: people in a column on the left, 80 px apart, and the boxes inside the
+  system left to right in one row, lined up by the middle with the first person. Boxes are
+  180 px apart, 80 px more for each boundary line between them, and further where
   the label between two of them needs it.
+- In those two views, the systems outside the outline stand in a column 180 px to the
+  right of it, at least 80 px apart, each with its middle level with the box it is
+  connected to, or halfway between the highest and the lowest of several. Those that
+  would come closer share the shift. One that a box inside the outline or a person is
+  placed against stays in the row.
 - In a `landscape` view when nothing is placed, left to right in one row, lined up
   by the middle, with the same space between boxes.
-- In a file with no view where something is placed, left to right in one row.
 - In a `context` view, in three columns 230 px apart: people on the left, the
   scope in the middle, everything else on the right. Each column is stacked 80 px
   apart and centred on the same line. When the left and the right hold as many
   boxes and none is placed, the boxes stand level in pairs. Once some are placed,
   the unplaced ones on one side go level with the boxes across that have none
-  beside them, when there are as many. An unplaced box keeps its column when others
-  are placed. If its spot is taken, it moves down in that column until it is clear,
-  with the unplaced boxes after it below it. A box placed only by its height
+  beside them, when there are as many. People, or the boxes on the right, that
+  are placed only against each other stay centred on the scope together. An
+  unplaced box keeps its column when others are placed. If its spot is taken, it
+  moves down in that column until it is clear, with the unplaced boxes after it
+  below it. A box placed only by its height
   (`y: 400`, `align-top`, `align-middle` or `align-bottom`) also keeps its column.
-- In any other view, left to right in one row that keeps the members of a
-  boundary together. Once a box is placed, an unplaced one that nothing is placed
-  against goes below everything placed, inside its own boundary.
+- In a `containers`, `components` or `landscape` view, the unplaced boxes keep that
+  column and row when others are placed. If the spot of one is taken, a person moves
+  down and any other box moves right, together with what is placed against it. The
+  row keeps the members of a boundary together, and the container a `components` view
+  looks inside stands where it is declared among the others, or after them if the
+  boxes do not fit that way.
+- A box with nothing placed against it goes below everything placed, inside its own
+  boundary, when staying in the row would stretch that boundary over a box outside
+  it. All of them do when the drawing would otherwise have a layout error.
 
 Layout errors:
 
@@ -97,12 +132,20 @@ grow for this together.
 
 - **Straight**, when the two boxes overlap horizontally or vertically. The
   arrow points at the target's centre when that centre lies in the overlap and
-  no other arrow uses that side of the target.
+  no other arrow uses that side of the target. When it would meet the outer sixth of
+  that side, it bends twice instead, into the middle, if that keeps clear of the boxes and crosses no
+  more arrows.
 - **L-shape** (one bend) otherwise, choosing the variant that does not cross
   another node.
 - **Z-shape** (two bends) through the midline between the two boxes, when both
-  L-shapes would cross a node. If every option crosses a node, Vellum keeps the
-  first L and prints a warning.
+  L-shapes would cross a node.
+- **Around the boxes** when all of these, or a straight line, would cross a node. The
+  arrow takes a lane between the boxes or outside them, 12 px or more from each, and
+  meets either end on any side. Of the ways it compares, Vellum takes the shortest,
+  counting bends, other arrows, boundary lines and boundary names along the way as extra
+  length. The page grows when the arrow goes outside. If there is no way, it keeps the
+  first shape and prints a warning. This holds for the first 50 such arrows in a drawing,
+  and not for one with `from=` or `to=`.
 - In a `context` view, an arrow between neighbouring columns leaves the outer
   box at the middle of its side and bends 32 px from the scope, or runs straight
   when it is level with the scope. Where several would share that bend, the next
@@ -120,31 +163,37 @@ grow for this together.
 - When several arrows use the same side of a box, their attachment points are
   spread evenly over its middle two thirds, symmetric about its centre (two
   arrows sit at 1/6 and 5/6, three at 1/6, 1/2 and 5/6), ordered by where the
-  other end is.
+  other end is. Of those with one bend that turn the same way, the one that turns first
+  is nearest to where they turn, so they don't cross.
 
 ## Labels
 
 The label is the description followed by `[tech]`. It is wrapped to at most
 180 px, narrower on a short horizontal segment. It is placed on the longest
-segment, moved aside if it would cover a node, an earlier label or the arrowhead, and drawn on a white background. On an arrow that crosses up to eight
+segment, moved aside or along it if it would cover a node, an earlier label, another arrow
+or the arrowhead, and drawn on a white background. With no spot off the other arrows it
+covers one, with the warning `label of a -> b covers the arrow c -> d`, unless both join
+the same boxes. A drawing of more than 200 arrows does not look for one. On an arrow that crosses up to eight
 boxes, it goes between two of them where there is room. A label never sits across a
 boundary line, and its background touches no line of a box or a boundary where another
 spot is clear. The label of an arrow that crosses a boundary stays outside it, on the
 arrow's part there. When the gap there is too small for it, Vellum makes the gap just
 large enough and moves everything beyond it along, so `gap=150` can be drawn as
-`gap=180`. It says so in a warning if one of the two boxes is placed. It does this for
+`gap=170`. It says so in a warning if one of the two boxes is placed. It does this for
 an arrow from a person, between two unplaced boxes, and where one box is placed against
 the other. Any other label goes inside the boundary when it does not fit outside. When
-`gap=` is left out, the gap is 150 px beside a box and 100 px above or below
-one, and grows without a warning, for the label of any
+`gap=` is left out, the gap is 180 px beside a box, or 150 px where that does not
+fit, and 100 px above or below one. Each boundary line between the two adds 80 px, if there is
+room, so the gap is measured from the outline. It grows without a warning, for the label of any
 straight arrow between the two boxes, and what is placed against the moved box follows it.
 The text then stays 28 px from a boundary line and from the box outside it, where a written
-gap may leave 10 px, and gaps across the same line grow together. If
+gap may leave 10 px, and gaps across the same line grow together. Boxes placed only `below`, or only
+`above`, boxes that stand level get their middles level too, by growing gaps that are left out. If
 that would make boxes overlap, the room is made as for a written gap. When a
 boundary around only one of the two boxes reaches the other box, or the boundary around
 it, a gap that is left out grows, without a warning, until they are 80 px apart. A label keeps off a boundary's
 name, and covers it, with a warning, only when it has no other clear spot. An arrow
-may run through the name; Vellum does not route around it.
+may run through the name; only one that goes around a box looks for a way past it.
 
 ## Adding a word to the language
 
@@ -160,8 +209,8 @@ line that starts a statement (a keyword, `}` or an id not followed by `=`), so
 every broken line is reported and the lines after it add no errors of their
 own. A `#` comment at the start of a line or a `/* */` comment is one error,
 at its first character, and the parser reads past it. A statement that cannot
-stand in a block is `only containers can go inside a system`, `only components
-can go inside a container` or `only placement, hide and arrows can go inside a
+stand in a block is `only containers, placement and arrows can go inside a system`, `only components
+and arrows can go inside a container` or `only placement, hide and arrows can go inside a
 view` when a later `}` closes the block, and `missing '}' to close system 's'`
 (or `container 'c'`, or `'view context s'`) when none does. Every rule of the language that the grammar cannot express (unique and declared
 ids, attribute names and values, quoting, escapes, empty names and
@@ -170,10 +219,8 @@ relationship endpoints, view kinds and scopes, the `gap`, `x:` and `y:` limit) i
 the token it concerns, one error per token, so both unknown ends of an arrow
 are reported, and a bad side with them. A declaration with an error still
 declares its id: its own placements are skipped and references to it add no
-errors. In a file with views, placement or sides outside a view are one error, at
-the first, and each other one gets a note.
-Whether a view shows what its lines name is checked once all of that is clean, and
-overlaps are found last, after layout. Errors are listed in source order. Every
+errors.
+Overlaps are found last, after layout. Errors are listed in source order. Every
 error has a line and column, counted in characters, the source line with carets
 under the problem and, for a near miss, a "did you mean" suggestion; a suggested
 element names the line it is declared on: `did you mean 'catalog' (line 21)?`.
@@ -182,14 +229,16 @@ missing at the end of a line.
 
 A misspelt declaration is blamed instead of its references. When two or more
 references use a name declared nowhere, a single declared id is its near miss,
-and that id has fewer references of its own, the one error is at the
+and nothing refers to that id, the one error is at the
 declaration, `3 references use 'catalog', not 'catalo'` with the hint
 `rename it 'catalog'`, and each reference gets a note,
-`declared as 'catalo' on line 21`. Otherwise (one reference, or a well-used
-declaration) each reference keeps its error and the near miss's declaration
-gets a note, `used as 'redaer' on line 3`. An unknown element with no near miss
-has the hint `declare it with person, system, container or component`. When two declared ids are
-equally near, or one id is the near miss of two names, there are no notes.
+`declared as 'catalo' on line 21`. Otherwise the error is at the first reference,
+`unknown element 'redaer', used 2 times`, with a note at each of the others, and the
+near miss's declaration gets a note too, `used as 'redaer' on lines 3 and 4`. An unknown element with no near miss
+has the hint `declare it with person, system, container or component`. A near miss differs
+by at most a third of its letters, so `backend` is not one of `backend_db`. When two declared ids are
+equally near, or one id is the near miss of two names, neither is blamed. What an id
+declared twice is used for adds no errors, since either element may be meant.
 Notes are not errors: they are not counted, and the CLI prints them after the
 errors as `file:line:col: note: message`.
 
@@ -219,8 +268,7 @@ Some examples:
 | `gap 20` | `missing '=' after 'gap'` |
 | `desc= right-of b` | `expected a value after 'desc='` |
 | `system s "S" {` with no `}` | `missing '}' to close system 's'` |
-| `person p "P"` inside a system closed later | `only containers can go inside a system` |
-| `a -> b "x"` inside a system closed later | `an arrow goes outside the system` |
+| `person p "P"` inside a system closed later | `only containers, placement and arrows can go inside a system` |
 | `right of b` | `unknown keyword 'right'`, did you mean `right-of` |
 | `gap=20px` | `a number takes no unit`, hint `write 20` |
 | `person a "A" x=200` | `a person has no 'x'; expected desc or color`, hint `write x: 200` |
@@ -232,8 +280,6 @@ Some examples:
 | `desc="x" desc="y"` | `'desc' is already set` |
 | `person a "A" below a` | `'a' cannot be placed against itself` |
 | `below a above a` | `'b' is already placed on the y axis`, at `above` |
-| `a -> s` for a system `s` with containers, in a file with no view | `relate to a container of 's', not the system` |
-| `person a "A" below s` for `system s "S" { }`, in a file with no view | `'s' has no containers to place against`, hint `remove its { } to draw it as a box` |
 | `person a "A" tech="x"` | `a person has no 'tech'; expected desc or color` |
 | `theme persn` | `unknown kind 'persn'; expected person, system, container or component` |
 | `x: below a` | `'below' places on the y axis; use 'y:'` |
@@ -248,11 +294,8 @@ Some examples:
 | `color="#fff"` | `color takes a value without quotes`, hint `write #fff` |
 | `x: 20000` | `x must be at most 10000` |
 | `component x "X"` outside a container | `a component goes inside a container` |
-| `component x "X" below y` | `a component is placed in a view` |
 | `component x "X" shape=box` | `a component has no 'shape'; expected desc, tech or color` |
 | `s -> c "x"` for a container `c` of system `s`, in a file with views | `'s' contains 'c'; no arrow can join them` |
-| `person a "A" below b` in a file with views | `'a' is placed outside a view`, hint `move it into a view` |
-| `a -> b "x" from=left` in a file with views | `the sides of a -> b are set outside a view`, hint `move them into a view` |
 
 In these, `s` is a system with a container `c`, and `p` is a person:
 
@@ -266,13 +309,9 @@ In these, `s` is a system with a container `c`, and `p` is a person:
 | `view context c` | `'c' is a container; a context view takes a system` |
 | `view landscape s` | `a landscape view takes no scope` |
 | `view context s` twice | `view context s is already declared on line 12` |
-| `c right-of p` in `view context s` | `'c' is not in this view` |
-| `c right-of p` in a view with `hide p` | `'p' is hidden on line 14` |
-| `p right-of s` in `view containers s` | `place against a container of 's', not the system` |
 | `p` alone in a view | `expected a placement or '->' after 'p'` |
 | `p -> c "x"` in a view | `an arrow in a view takes no description`, hint `write the arrow outside the view` |
 | `p -> c` in a view | `expected from= or to= for p -> c` |
-| `p -> c from=left` in a view with no such arrow | `no arrow p -> c in this view` |
 | `hide s` in `view context s` | `'s' is what the view shows; it cannot be hidden` |
 | `hide p` outside a view | `hide goes inside a view` |
 
@@ -280,10 +319,22 @@ A misspelt keyword is suggested only where that keyword can stand: a statement
 keyword at the start of a statement, a placement keyword after a person or a
 container, or after an element's id in a view.
 
-Warnings do not stop the drawing. `gap=150 is too small for
+Warnings do not stop the drawing. A view line that names what its view does not draw is
+left out and gets one, so that deleting an arrow never breaks a finished file: `'p' is not
+in this view; no arrow joins it to a container of 's'`, `'c' is not in this view` for one
+inside another box, `'p' is hidden on line 14`, `no arrow p -> c in this view`, or `place against a
+container of 's', not the system` for the box the view looks inside. Arrows and labels get
+no warning in a drawing where nothing is placed, since that is their one cause. A
+declared placement gets `'c' is placed against 'p', but no drawing shows both` at `p`. A line in the
+braces of 'api' gets `'p' is not in the components drawing of 'api'`, or `'api' has no components
+drawing to place 'p' in`. `gap=150 is too small for
 the label of a -> b; drawn as gap=180` is reported at the line that places the box. `no room for the arrow a -> b` is reported
 at a `gap=0` between two elements an arrow joins, `the components of 'c' are not
-drawn; add view components c` at a container whose components have no view, and
+drawn; add view components c` at a container whose components have no view, `the
+containers of 's' are not drawn; add view containers s` at a system (both only past the
+limit of 50 views),
+`arrows that join 's' itself are not drawn; add view context s` once for each system, at the
+first arrow no view draws, and
 `'s' has no containers` or `'c' has no components` at the scope of a view with
 nothing inside. A group with no members, or in a file with no `landscape` view, gets a
 warning too. Every other warning names the arrow it concerns and is reported

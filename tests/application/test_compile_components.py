@@ -112,14 +112,17 @@ def test_component_colors_come_from_their_theme_and_the_boundary_from_the_contai
 
 
 def test_components_are_counted_in_the_summary(compile_diagram):
-    summary = compile_diagram.execute(MODEL + "view components api\n").summary
+    summary = compile_diagram.execute(MODEL + "view components api\n").drawing("components-api").summary
 
     assert (summary.people, summary.systems, summary.containers) == (0, 2, 2)
     assert (summary.components, summary.relationships) == (2, 3)
 
 
-def test_a_file_with_components_and_no_view_draws_its_container_diagram(compile_diagram):
-    doc = _drawing(compile_diagram, MODEL.replace('orders -> bank "Pays with"\n', ""), "diagram")
+def test_a_file_with_components_and_no_view_draws_every_level(compile_diagram):
+    result = compile_diagram.execute(MODEL.replace('orders -> bank "Pays with"\n', ""))
 
-    assert sorted(n.id for n in doc.nodes()) == ["api", "bank", "buyer", "web"]
+    assert [d.key for d in result.drawings] == ["context-shop", "containers-shop", "components-api"]
+    doc = parse_svg(result.drawing("containers-shop").svg)
+
+    assert sorted(n.id for n in doc.nodes()) == ["api", "buyer", "web"]
     assert set(doc.labels()) == {"buyer->web", "web->api"}

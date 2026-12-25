@@ -17,7 +17,7 @@ from vellum.application.dto import (
 from vellum.application.ports import ModelSourceParser, SceneRenderer, TextLayout
 from vellum.application.translators import label_wrapper, to_layout_problem
 from vellum.domain.layout.errors import LayoutError
-from vellum.domain.layout.geometry import Rect
+from vellum.domain.layout.geometry import Point, Rect
 from vellum.domain.layout.metrics import LABEL_PADDING
 from vellum.domain.layout.placement import PlacementSolver, grown_together
 from vellum.domain.layout.problem import Axis, DirectionalConstraint, LayoutProblem, growing_gap
@@ -25,6 +25,7 @@ from vellum.domain.layout.routing import OrthogonalRouter
 from vellum.domain.layout.scene import (
     Placements,
     Push,
+    Route,
     RouteWarning,
     Scene,
     SceneBoundary,
@@ -35,6 +36,7 @@ from vellum.domain.model.projection import Projection
 from vellum.domain.model.values import ViewId, ViewKind
 
 MARGIN = 40.0
+ARROW_MARGIN = 20.0
 # Routing takes most of a compile's time and nothing can stop it once it runs.
 MAX_ARROWS = 5000
 # How often a drawing may be spread and routed again to make room for labels.
@@ -96,7 +98,11 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
     views: list[LaidOutView] = []
     warnings = [
         *parsed.warnings,
+        *locate.undrawn_container_warnings(parsed),
         *locate.undrawn_component_warnings(parsed),
+        *locate.undrawn_arrow_warnings(parsed),
+        *locate.idle_placement_warnings(parsed),
+        *locate.inside_mistakes(parsed),
         *locate.group_warnings(parsed),
     ]
     errors: list[DiagramError] = []
@@ -104,10 +110,8 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
     projections: list[Projection] = []
     for view in parsed.model.views:
         mistakes = parsed.model.check_view(view.id) if view.id is not None else ()
-        if mistakes:
-            errors.extend(locate.view_mistake(m, parsed) for m in mistakes)
-        else:
-            projections.append(parsed.model.project(view.id))
+        warnings.extend(locate.view_mistake(m, parsed) for m in mistakes)
+        projections.append(parsed.model.project(view.id))
     if sum(len(p.arrows) for p in projections) > MAX_ARROWS:
         errors.append(locate.too_many_arrows(projections, MAX_ARROWS, parsed))
         projections = []
@@ -119,7 +123,9 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
             continue
         warnings.extend(locate.empty_view_warnings(projection, parsed))
         warnings.extend(locate.gap_warnings(projection, parsed))
-        warnings.extend(locate.route_warning(w, projection, parsed) for w in route_warnings)
+        # With nothing placed yet, every one of these would have that one cause.
+        if any(box.placement.axes for box in projection.boxes):
+            warnings.extend(locate.route_warning(w, projection, parsed) for w in route_warnings)
         views.append(
             LaidOutView(
                 drawing_key(projection.view),
@@ -129,7 +135,10 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
             )
         )
     if errors:
+        # What is placed outside the views may go wrong the same way in several.
+        errors = list(dict.fromkeys(errors))
         return LayoutOutcome(errors=tuple(sorted(errors, key=lambda e: (e.line, e.col))))
+    warnings = list(dict.fromkeys(warnings))
     return LayoutOutcome(tuple(views), tuple(sorted(warnings, key=lambda w: (w.line, w.col))))
 
 
@@ -170,7 +179,7 @@ def _lay_out_view(
 ) -> tuple[Scene, tuple[RouteWarning, ...]]:
     """Raises ``LayoutError`` when the view's boxes cannot be placed."""
     solver, router = PlacementSolver(), OrthogonalRouter(label_wrapper(text))
-    problem = solver.clear_boundaries(to_layout_problem(projection, text))
+    problem = solver.drawable(to_layout_problem(projection, text))
     placements = solver.solve(problem)
     grown: dict[int, float] = {}
     widenings, left = MAX_WIDENINGS, MAX_SPREADS
@@ -187,7 +196,7 @@ def _lay_out_view(
             break
         if widenings:
             widenings -= 1
-            wider = _widened(problem, routes.pushes)
+            wider = solver.levelled(_widened(problem, routes.pushes))
             try:
                 placements = solver.solve(wider)
             except LayoutError:
@@ -202,7 +211,7 @@ def _lay_out_view(
             grown[push.edge] = grown.get(push.edge, 0.0) + push.by
         placements = solver.spread(problem, _placements(scene), pushes)
     warnings = (*_grown_warnings(problem, grown), *routes.warnings)
-    return _fit_labels(replace(scene, edges=routes.routes)), warnings
+    return _fit_arrows(replace(scene, edges=routes.routes)), warnings
 
 
 def _placements(scene: Scene) -> Placements:
@@ -288,11 +297,32 @@ def _compose(problem: LayoutProblem, placements: Placements) -> Scene:
     )
 
 
-def _fit_labels(scene: Scene) -> Scene:
-    width, height = scene.width, scene.height
+def _fit_arrows(scene: Scene) -> Scene:
+    """Large enough for the arrows, which may go around the outermost boxes, and their labels."""
+    width, height, left, top = scene.width, scene.height, 0.0, 0.0
     for route in scene.edges:
+        for point in route.points:
+            left, top = min(left, point.x - ARROW_MARGIN), min(top, point.y - ARROW_MARGIN)
+            width, height = max(width, point.x + ARROW_MARGIN), max(height, point.y + ARROW_MARGIN)
         if route.label is not None:
             r = route.label.rect
+            left = min(left, r.left - LABEL_PADDING - ARROW_MARGIN)
+            top = min(top, r.top - LABEL_PADDING - ARROW_MARGIN)
             width = max(width, r.right + LABEL_PADDING + MARGIN)
             height = max(height, r.bottom + LABEL_PADDING + MARGIN)
-    return replace(scene, width=width, height=height)
+    if not (left or top):
+        return replace(scene, width=width, height=height)
+    dx, dy = -left, -top
+
+    def moved(route: Route) -> Route:
+        points = tuple(Point(p.x + dx, p.y + dy) for p in route.points)
+        label = route.label and replace(route.label, rect=route.label.rect.moved(dx, dy))
+        return replace(route, points=points, label=label)
+
+    return Scene(
+        width=width + dx,
+        height=height + dy,
+        nodes=tuple(replace(n, rect=n.rect.moved(dx, dy)) for n in scene.nodes),
+        boundaries=tuple(replace(b, rect=b.rect.moved(dx, dy)) for b in scene.boundaries),
+        edges=tuple(moved(route) for route in scene.edges),
+    )

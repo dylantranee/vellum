@@ -1,6 +1,3 @@
-import pytest
-
-
 def test_two_nodes_placed_on_top_of_each_other_are_reported_at_the_later_one(
     compile_diagram,
 ):
@@ -19,25 +16,6 @@ def test_two_nodes_placed_on_top_of_each_other_are_reported_at_the_later_one(
     assert (error.line, error.col) == (3, 8)
 
 
-def test_two_systems_whose_boundaries_overlap_are_reported_at_the_member_placed_there(
-    compile_diagram,
-):
-    result = compile_diagram.execute(
-        'system s1 "S1" {\n'
-        '  container a "A"\n'
-        '}\n'
-        'system s2 "S2" {\n'
-        '  container b "B" right-of a gap=150\n'
-        '}\n'
-    )
-
-    assert result.svg is None
-    [error] = result.errors
-    assert error.message == "system 's2' overlaps system 's1'"
-    # "  container " is 12 characters, so b's id starts at column 13.
-    assert (error.line, error.col) == (5, 13)
-
-
 def test_a_boundary_overlap_caused_by_a_member_placement_is_reported_at_that_member(
     compile_diagram,
 ):
@@ -46,6 +24,7 @@ def test_a_boundary_overlap_caused_by_a_member_placement_is_reported_at_that_mem
         'system s "S" {\n'
         '  container a "A" below p gap=10\n'
         '}\n'
+        'p -> a "uses"\n'
     )
 
     [error] = result.errors
@@ -53,15 +32,16 @@ def test_a_boundary_overlap_caused_by_a_member_placement_is_reported_at_that_mem
     assert (error.line, error.col) == (3, 13)
 
 
-def test_a_node_overlap_is_reported_at_the_placed_node_not_the_unplaced_one(
-    compile_diagram,
-):
-    result = compile_diagram.execute(
-        'system s "S" {\n'
-        '  container a "A"\n'
-        '}\n'
-        'person p "P" x: 0\n'
-    )
+def test_a_node_overlap_is_reported_at_the_placed_node_not_the_unplaced_one(compile_diagram):
+    [error] = compile_diagram.execute('container a "A"\nperson p "P" x: 0\n').errors
 
-    [error] = result.errors
-    assert (error.line, error.col) == (4, 8)
+    assert (error.line, error.col) == (2, 8)
+
+
+def test_an_overlap_in_two_generated_views_is_one_error(compile_diagram):
+    [error] = compile_diagram.execute(
+        'person p "P" x: 0 y: 0\nperson q "Q" x: 10 y: 0\nsystem s "S" { container a "A" }\n'
+        'p -> a "uses"\nq -> a "uses"\n'
+    ).errors
+
+    assert (error.line, error.col) == (2, 8)

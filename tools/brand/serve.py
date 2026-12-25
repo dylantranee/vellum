@@ -40,7 +40,7 @@ def main(port: int) -> None:
 
     @app.get("/_brand/og", response_class=HTMLResponse)
     def og(request: Request) -> HTMLResponse:
-        return templates.TemplateResponse(request, "og.html.j2", {"svg": Markup(hero.svg)})
+        return templates.TemplateResponse(request, "og.html.j2", {"svg": Markup(hero.drawings[-1].svg)})
 
     @app.get("/_brand/icon/{size}", response_class=HTMLResponse)
     def icon(size: int) -> HTMLResponse:

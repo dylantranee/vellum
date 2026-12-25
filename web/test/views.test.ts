@@ -3,7 +3,7 @@
 // gives the tab of component drawings.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exportName, menuLabel, openKey, tabLabel, viewTabs, type View } from "../src/core/views.ts";
+import { addedKey, exportName, menuLabel, openKey, tabLabel, viewTabs, type View } from "../src/core/views.ts";
 
 const view = (key: string, label: string): View => ({ key, label });
 const CONTEXT = view("context-mangahub", "Context");
@@ -79,17 +79,45 @@ test("the shared tab reads Components until one is open, then that container's n
 });
 
 test("the open drawing is kept by its key across compiles", () => {
-  assert.equal(openKey([CONTEXT, CONTAINERS, BACKEND], CONTAINERS.key), CONTAINERS.key);
-  assert.equal(openKey([BACKEND, CONTAINERS], CONTAINERS.key), CONTAINERS.key);
+  assert.equal(openKey([CONTEXT, CONTAINERS, BACKEND], [CONTAINERS.key]), CONTAINERS.key);
+  assert.equal(openKey([BACKEND, CONTAINERS], [CONTAINERS.key]), CONTAINERS.key);
 });
 
 test("without a chosen drawing, or once it is gone, the first tab opens", () => {
-  assert.equal(openKey([CONTEXT, CONTAINERS], null), CONTEXT.key);
-  assert.equal(openKey([CONTEXT, CONTAINERS], BACKEND.key), CONTEXT.key);
-  assert.equal(openKey([BACKEND, CONTEXT], null), CONTEXT.key);
-  assert.equal(openKey([BACKEND, TUI], null), BACKEND.key);
-  assert.equal(openKey([view("diagram", "")], CONTEXT.key), "diagram");
-  assert.equal(openKey([], CONTEXT.key), null);
+  assert.equal(openKey([CONTEXT, CONTAINERS], []), CONTEXT.key);
+  assert.equal(openKey([CONTEXT, CONTAINERS], [BACKEND.key]), CONTEXT.key);
+  assert.equal(openKey([BACKEND, CONTEXT], []), CONTEXT.key);
+  assert.equal(openKey([BACKEND, TUI], []), BACKEND.key);
+  assert.equal(openKey([view("diagram", "")], [CONTEXT.key]), "diagram");
+  assert.equal(openKey([], [CONTEXT.key]), null);
+});
+
+test("when the open drawing is gone, the one open before it opens again", () => {
+  assert.equal(openKey([CONTEXT, CONTAINERS], [BACKEND.key, CONTAINERS.key, CONTEXT.key]), CONTAINERS.key);
+  assert.equal(openKey([CONTEXT, CONTAINERS], [BACKEND.key, TUI.key, CONTEXT.key]), CONTEXT.key);
+});
+
+const ONLY = view("diagram", "");
+const LANDSCAPE = view("landscape", "Landscape");
+
+test("an edit that adds one drawing says which", () => {
+  assert.equal(addedKey([CONTEXT, CONTAINERS], [CONTEXT, CONTAINERS, BACKEND]), BACKEND.key);
+  assert.equal(addedKey([CONTEXT, CONTAINERS, BACKEND], [CONTEXT, CONTAINERS, TUI, BACKEND]), TUI.key);
+});
+
+test("the only drawing of a file is the context, or the landscape, once there are more", () => {
+  assert.equal(addedKey([ONLY], [CONTEXT, CONTAINERS]), CONTAINERS.key);
+  assert.equal(addedKey([ONLY], [LANDSCAPE, CONTEXT]), LANDSCAPE.key);
+  assert.equal(addedKey([ONLY], [LANDSCAPE, BACKEND]), BACKEND.key);
+});
+
+test("no drawing counts as added by a first compile, several at once, none, a removal or a rename", () => {
+  assert.equal(addedKey([], [CONTEXT]), null);
+  assert.equal(addedKey([ONLY], [CONTEXT, CONTAINERS, BACKEND]), null);
+  assert.equal(addedKey([ONLY], [ONLY]), null);
+  assert.equal(addedKey([CONTEXT, CONTAINERS], [CONTEXT, CONTAINERS]), null);
+  assert.equal(addedKey([CONTEXT, CONTAINERS], [ONLY]), null);
+  assert.equal(addedKey([CONTEXT, BACKEND], [CONTEXT, TUI]), null);
 });
 
 test("an export is named after the file, with the drawing's key when there are several", () => {

@@ -218,12 +218,12 @@ def test_the_download_clip_opens_the_playgrounds_download_menu(page, client):
     )
 
 
-def test_every_level_says_what_a_view_statement_does(page):
+def test_every_level_says_that_each_is_drawn(page):
     section = page.find("section", id="levels")
 
     assert section.find("p", cls="lead").words() == (
-        "Declare each element once. Each view statement draws it at one level: "
-        "context, containers or components."
+        "Declare each element once. Vellum draws it at every level: "
+        "context, containers and components."
     )
 
 

@@ -62,7 +62,11 @@ def _rule_name(context) -> str:
 
 def _blocks() -> BlockReference:
     holds = {
-        kind: tuple(inner for other, (inner, _) in ATTRIBUTES.items() if _has_rule(context, _rule_name(other)))
+        kind: tuple(
+            inner
+            for other, (inner, _) in ATTRIBUTES.items()
+            if inner != RELATIONSHIP and _has_rule(context, _rule_name(other))
+        )
         for context, (kind, _) in ATTRIBUTES.items()
     }
     return BlockReference(

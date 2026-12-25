@@ -2,9 +2,9 @@
 // A sequence number drops answers that a newer request has overtaken. Errors and
 // warnings become lint diagnostics in the editor and entries in the problem list; notes are
 // diagnostics only. The last good drawing stays on the sheet, dimmed, until the
-// source compiles again.
-import type { EditorState } from "@codemirror/state";
-import type { EditorView } from "@codemirror/view";
+// source compiles again. An error on the line being typed waits (core/typinghold.ts).
+import { StateEffect, type EditorState } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import {
   fetchJson,
@@ -18,6 +18,7 @@ import { errorSpan } from "../core/columns.ts";
 import { problemPosition } from "../core/problems.ts";
 import { problemLines } from "../core/suggestion.ts";
 import { createSlowMark } from "../core/slowmark.ts";
+import { createTypingHold } from "../core/typinghold.ts";
 import { moveCursor } from "./editor.ts";
 
 const DELAY_MS = 300;
@@ -61,6 +62,36 @@ export function createCompileLoop({
   let timer: ReturnType<typeof setTimeout> | undefined;
   let seq = 0;
   const slow = createSlowMark(onSlow);
+  let latest: { errors: SourceError[]; notes: SourceNote[] } = { errors: [], notes: [] };
+  const hold = createTypingHold(() => fail(latest.errors));
+  let latestDrawing: { drawings: Drawing[]; warnings: SourceWarning[] } = { drawings: [], warnings: [] };
+  const warningHold = createTypingHold(() => warn(latestDrawing.warnings), 1);
+
+  const cursorLine = (): number | null =>
+    view.hasFocus ? view.state.doc.lineAt(view.state.selection.main.head).number : null;
+  view.dispatch({
+    effects: StateEffect.appendConfig.of(
+      EditorView.updateListener.of((update) => {
+        if (!update.docChanged && (update.selectionSet || update.focusChanged)) {
+          // Showing errors dispatches, which an update may not do.
+          queueMicrotask(() => {
+            hold.moved(cursorLine());
+            warningHold.moved(cursorLine());
+          });
+        }
+      }),
+    ),
+  });
+
+  function warn(warnings: SourceWarning[]): void {
+    showWarnings(warnings);
+    onOutcome({ kind: "drawing", drawings: latestDrawing.drawings, warnings });
+  }
+
+  function fail(errors: SourceError[]): void {
+    showErrors(errors, latest.notes);
+    onOutcome({ kind: "error", errors });
+  }
 
   function listErrors(errors: SourceError[]): void {
     problems.replaceChildren(
@@ -181,22 +212,29 @@ export function createCompileLoop({
     }
     if (mine !== seq) return;
     if ("errors" in data) {
-      showErrors(data.errors, data.notes ?? []);
-      onOutcome({ kind: "error", errors: data.errors });
+      warningHold.sort([], cursorLine());
+      latest = { errors: data.errors, notes: data.notes ?? [] };
+      const errors = hold.sort(data.errors, cursorLine());
+      if (errors) fail(errors);
       return;
     }
-    showWarnings(data.warnings ?? []);
+    hold.sort([], cursorLine());
+    latestDrawing = { drawings: data.drawings, warnings: data.warnings ?? [] };
     sheet.classList.remove("is-stale");
     onDrawings(data.drawings);
-    onOutcome({ kind: "drawing", drawings: data.drawings, warnings: data.warnings ?? [] });
+    warn(warningHold.sort(latestDrawing.warnings, cursorLine()) ?? []);
   }
 
   return {
     schedule() {
+      hold.typed();
+      warningHold.typed();
       clearTimeout(timer);
       timer = setTimeout(run, DELAY_MS);
     },
     now() {
+      hold.replaced();
+      warningHold.replaced();
       clearTimeout(timer);
       return run();
     },

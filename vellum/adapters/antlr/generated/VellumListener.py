@@ -89,15 +89,6 @@ class VellumListener(ParseTreeListener):
         pass
 
 
-    # Enter a parse tree produced by VellumParser#strayPlacement.
-    def enterStrayPlacement(self, ctx:VellumParser.StrayPlacementContext):
-        pass
-
-    # Exit a parse tree produced by VellumParser#strayPlacement.
-    def exitStrayPlacement(self, ctx:VellumParser.StrayPlacementContext):
-        pass
-
-
     # Enter a parse tree produced by VellumParser#relationshipDecl.
     def enterRelationshipDecl(self, ctx:VellumParser.RelationshipDeclContext):
         pass
@@ -140,6 +131,15 @@ class VellumListener(ParseTreeListener):
 
     # Exit a parse tree produced by VellumParser#viewPlacement.
     def exitViewPlacement(self, ctx:VellumParser.ViewPlacementContext):
+        pass
+
+
+    # Enter a parse tree produced by VellumParser#blockPlacement.
+    def enterBlockPlacement(self, ctx:VellumParser.BlockPlacementContext):
+        pass
+
+    # Exit a parse tree produced by VellumParser#blockPlacement.
+    def exitBlockPlacement(self, ctx:VellumParser.BlockPlacementContext):
         pass
 
 
