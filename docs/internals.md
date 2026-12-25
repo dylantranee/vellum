@@ -60,10 +60,15 @@ declared placement that would close a cycle with the view's own is left out.
 ## Boxes with no placement
 
 - In a `containers` or `components` view, when nothing
-  is placed: people in a column on the left, 80 px apart, and everything else left
-  to right in one row, lined up by the middle with the first person. Boxes are
+  is placed: people in a column on the left, 80 px apart, and the boxes inside the
+  system left to right in one row, lined up by the middle with the first person. Boxes are
   180 px apart, 80 px more for each boundary line between them, and further where
   the label between two of them needs it.
+- In those two views, the systems outside the outline stand in a column 180 px to the
+  right of it, at least 80 px apart, each with its middle level with the box it is
+  connected to, or halfway between the highest and the lowest of several. Those that
+  would come closer share the shift. One that a box inside the outline or a person is
+  placed against stays in the row.
 - In a `landscape` view when nothing is placed, left to right in one row, lined up
   by the middle, with the same space between boxes.
 - In a `context` view, in three columns 230 px apart: people on the left, the

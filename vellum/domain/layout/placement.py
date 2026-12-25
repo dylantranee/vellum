@@ -16,6 +16,7 @@ from vellum.domain.layout.problem import (
     Direction,
     DirectionalConstraint,
     LayoutBoundary,
+    LayoutEdge,
     LayoutNode,
     LayoutProblem,
 )
@@ -55,6 +56,18 @@ def _row_middles(stacks: list[list[LayoutNode]]) -> list[float]:
         middles.append(middles[-1] + below + ROOT_GAP + above if middles else 0.0)
         below = max(n.size.h - _middle(n) for n in row)
     return [m - middles[-1] / 2 for m in middles]
+
+
+def _in_order(wanted: list[float]) -> list[float]:
+    """The nearest to ``wanted``, by least squares, of which none is less than the one before."""
+    runs: list[tuple[float, int]] = []
+    for value in wanted:
+        total, count = value, 1
+        while runs and runs[-1][0] / runs[-1][1] > total / count:
+            earlier = runs.pop()
+            total, count = total + earlier[0], count + earlier[1]
+        runs.append((total, count))
+    return [total / count for total, count in runs for _ in range(count)]
 
 
 class _Nesting:
@@ -210,14 +223,9 @@ class _Solver:
         ]
         row.extend(self._empty_sizes)
         placed = any(n.x or n.y for n in problem.nodes)
-        if problem.beside is not None and problem.grouped and placed:
-            self._lay_around_placed(problem.beside)
+        if problem.beside is not None and (problem.grouped or not placed):
+            self._arrange(problem.beside, problem)
             return
-        if problem.beside is not None and not placed:
-            others = [id for id in row if id not in problem.beside]
-            if others:
-                self._lay_beside(problem.beside, others)
-                return
         if not problem.grouped:
             self._lay_row(row)
             return
@@ -261,30 +269,10 @@ class _Solver:
             rects.update((id, self.empty.get(id) or self.rect(id)) for id in row)
             areas = self._nesting.enclose(rects)
 
-    def _lay_beside(self, stack: tuple[str, ...], row: list[str]) -> None:
-        """The middle of ``row`` is level with the first of ``stack``."""
-        row = self._nesting.grouped(row)
-        width = max((self._nodes[id].size.w for id in stack), default=0.0)
-        y = 0.0
-        for n, id in enumerate(stack):
-            node = self._nodes[id]
-            y = y if n else -_middle(node)
-            self._resolved[(id, Axis.X)] = (width - node.size.w) / 2
-            self._resolved[(id, Axis.Y)] = y
-            y += node.size.h + ROOT_GAP
-        lines = len(self._nesting.around(row[0]))
-        x = width + ROW_GAP + lines * BOUNDARY_PADDING if stack else 0.0
-        self._lay_row(row, x=x, line_gap=BOUNDARY_PADDING)
-        for id in row:
-            if id in self._nodes:
-                self._resolved[(id, Axis.Y)] = -_middle(self._nodes[id])
-            else:
-                rect = self.empty[id]
-                self.empty[id] = Rect(rect.x, -rect.h / 2, rect.w, rect.h)
-
-    def _lay_around_placed(self, people: tuple[str, ...]) -> None:
-        """The column and the row of ``_lay_beside`` for what has no placement. A person whose
-        spot is taken moves down and any other box moves right, with what is placed against it."""
+    def _arrange(self, people: tuple[str, ...], problem: LayoutProblem) -> None:
+        """What has no placement: ``people`` in a column, the rest in a row level with the first
+        of them, and what is outside every system in a column on the right. A person whose spot
+        is taken moves down and a box of the row moves right, with what is placed against it."""
         free = {
             axis: [n.id for n in self._nodes.values() if n.column is None and not _effective(n, axis)]
             for axis in Axis
@@ -292,8 +280,12 @@ class _Solver:
         others = [id for id in (*self._nodes, *self._empty_sizes) if id not in people]
         if not others:
             people = ()
+        outside: dict[str, list[str]] = {}
+        if any(b.kind != "group" for b in problem.boundaries):
+            outside = self._outside([id for id in free[Axis.X] if id not in people], people)
+        later = {id for group in outside.values() for id in group}
         stack = [id for id in free[Axis.Y] if id in people]
-        row = [id for id in free[Axis.X] if id not in people]
+        row = [id for id in free[Axis.X] if id not in people and id not in outside]
         row = self._nesting.grouped([*row, *self._empty_sizes])
         column = [id for id in free[Axis.X] if id in people]
         width = max((self._nodes[id].size.w for id in column), default=0.0)
@@ -301,7 +293,7 @@ class _Solver:
             self._resolved[(id, Axis.X)] = (width - self._nodes[id].size.w) / 2
         for id in free[Axis.Y]:
             self._resolved[(id, Axis.Y)] = -_middle(self._nodes[id])
-        for id in row:
+        for id in (*row, *outside):
             if id in self._nodes:
                 self._resolved[(id, Axis.X)] = 0.0
             else:
@@ -311,11 +303,62 @@ class _Solver:
             self.rect(id)
 
         moving = {id for ids in map(self._groups(Axis.X, row).get, row) for id in ids}
-        self._stack_down(stack, self._nodes.keys() - moving)
-        self._line_up(row, width if column else None)
-        rects = self._laid(skip=self._new)
+        self._stack_down(stack, self._nodes.keys() - moving - later)
+        self._line_up(row, width if column else None, later)
+        rects = self._laid(skip=later.union(self._new))
         self._settled = self._nesting.enclose(rects)
         self._lay_below(rects)
+        if outside:
+            self._lay_outside(outside, rects, problem.edges)
+
+    def _outside(self, free: list[str], people: Collection[str]) -> dict[str, list[str]]:
+        """Each box outside every system with what is placed against it, if that is outside too."""
+        heads = [id for id in free if id in self._nodes and not self._nesting.around(id)]
+        across, down = self._groups(Axis.X, heads), self._groups(Axis.Y, heads)
+        return {
+            id: across[id]
+            for id in heads
+            if across[id] == down[id]
+            and not any(self._nesting.around(m) or m in people for m in across[id])
+        }
+
+    def _lay_outside(
+        self,
+        groups: dict[str, list[str]],
+        rects: dict[str, Rect],
+        edges: Sequence[LayoutEdge],
+    ) -> None:
+        """Each as level as the others allow with the middle of the boxes it is connected to."""
+        ends: dict[str, list[float]] = {id: [] for id in groups}
+        for edge in edges:
+            for id, other in ((edge.source, edge.target), (edge.target, edge.source)):
+                if id in ends and other in rects and self._nesting.around(other):
+                    ends[id].append(rects[other].top + _middle(self._nodes[other]))
+        level = {id: (min(at) + max(at)) / 2 if at else 0.0 for id, at in ends.items()}
+        heads = sorted(groups, key=level.__getitem__)
+        frames = {id: _enclose([self.rect(m) for m in groups[id]], 0) for id in heads}
+        start = max(area.right for area in self._nesting.enclose(rects).values()) + ROW_GAP
+        width = max(self._nodes[id].size.w for id in heads)
+        taken = Grid()
+        for id, rect in rects.items():
+            if not self._nesting.around(id):
+                taken.add(id, rect)
+        # From the middle of the first one, when all stand as close as they can.
+        offsets = [0.0]
+        for id, following in zip(heads, heads[1:]):
+            offsets.append(offsets[-1] + frames[id].bottom - frames[following].top + ROOT_GAP)
+        tops = _in_order([level[id] - offset for id, offset in zip(heads, offsets)])
+        bottom = float("-inf")
+        for id, top, offset in zip(heads, tops, offsets):
+            x = max(start + (width - self._nodes[id].size.w) / 2, start - frames[id].left)
+            frame = frames[id].moved(x, max(top + offset, bottom - frames[id].top))
+            while hit := taken.first_overlap(_grown(frame, ROOT_GAP - 0.5, ROOT_GAP - 0.5)):
+                frame = frame.moved(dy=rects[hit].bottom + ROOT_GAP - frame.top)
+            down = frame.top - frames[id].top
+            for member in groups[id]:
+                self._resolved[(member, Axis.X)] += x
+                self._resolved[(member, Axis.Y)] += down
+            bottom = frame.bottom + ROOT_GAP
 
     def _root(self, id: str, axis: Axis) -> str:
         """The box that ``id`` moves with along ``axis``."""
@@ -360,11 +403,11 @@ class _Solver:
             settled.extend(known)
             y = self.rect(person).bottom + ROOT_GAP
 
-    def _line_up(self, row: list[str], x: float | None) -> None:
-        """``x`` is where the column on the left ends, if there is one."""
+    def _line_up(self, row: list[str], x: float | None, later: Collection[str]) -> None:
+        """``x`` is where the column on the left ends, if there is one. ``later`` has no place yet."""
         groups = self._groups(Axis.X, row)
         settled = _Settled(self._nesting)
-        settled.add({id: self.rect(id) for id in groups.get(None, ())})
+        settled.add({id: self.rect(id) for id in groups.get(None, ()) if id not in later})
         previous: str | None = None
         for id in row:
             group = groups[id]
