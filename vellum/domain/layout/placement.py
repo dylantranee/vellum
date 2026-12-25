@@ -674,8 +674,19 @@ class PlacementSolver:
         for other in dict.fromkeys((*orders, _tight(problem), _tight(later), below, _tight(below))):
             candidate = self._clear_boundaries(other)
             if self._fits(candidate):
-                return candidate
+                return self.levelled(candidate)
         return self._clear_boundaries(below)
+
+    def levelled(self, problem: LayoutProblem) -> LayoutProblem:
+        """With the gaps that are not written large enough that what is below, or above, the
+        boxes of one row is a row too, if everything still fits."""
+        level = problem
+        for _ in range(MAX_CLEARINGS):
+            wider = _with_level_rows(level)
+            if wider == level:
+                break
+            level = wider
+        return level if level == problem or self._fits(level) else problem
 
     def _fits(self, problem: LayoutProblem) -> bool:
         try:
@@ -776,6 +787,44 @@ def _innermost_last(problem: LayoutProblem) -> LayoutProblem:
         return 0 if node.id in people else len(nesting.around(node.id)) or outside
 
     return replace(problem, nodes=tuple(sorted(problem.nodes, key=depth)))
+
+
+def _with_level_rows(problem: LayoutProblem) -> LayoutProblem:
+    hanging = [
+        (n, n.y)
+        for n in problem.nodes
+        if n.column is None and n.x is None and isinstance(n.y, DirectionalConstraint) and n.y.grows
+    ]
+    if len(hanging) < 2:
+        return problem
+    nesting = _Nesting(problem.boundaries)
+    solver = _Solver(problem, nesting)
+    nodes = {n.id: n for n in problem.nodes}
+
+    def level(id: str) -> float:
+        return solver.rect(id).top + _middle(nodes[id])
+
+    rows: list[list[tuple[LayoutNode, DirectionalConstraint]]] = []
+    last: tuple[str, int, float] | None = None
+    for key, node, gap in sorted(
+        (
+            ((gap.direction.value, nesting.lines_between(node.id, gap.target), level(gap.target)), node, gap)
+            for node, gap in hanging
+        ),
+        key=lambda h: h[0],
+    ):
+        if last is None or key[:2] != last[:2] or key[2] - last[2] > 1:
+            rows.append([])
+        rows[-1].append((node, gap))
+        last = key
+    for row in rows:
+        way = 1 if row[0][1].direction is Direction.BELOW else -1
+        furthest = max(way * level(node.id) for node, _ in row)
+        for node, gap in row:
+            by = furthest - way * level(node.id)
+            if by > 0.01:
+                nodes[node.id] = replace(node, y=replace(gap, gap=gap.gap + by))
+    return replace(problem, nodes=tuple(nodes.values()))
 
 
 def _with_growing(

@@ -196,7 +196,7 @@ def _lay_out_view(
             break
         if widenings:
             widenings -= 1
-            wider = _widened(problem, routes.pushes)
+            wider = solver.levelled(_widened(problem, routes.pushes))
             try:
                 placements = solver.solve(wider)
             except LayoutError:

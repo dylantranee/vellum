@@ -185,7 +185,8 @@ fit, and 100 px above or below one. Each boundary line between the two adds 80 p
 room, so the gap is measured from the outline. It grows without a warning, for the label of any
 straight arrow between the two boxes, and what is placed against the moved box follows it.
 The text then stays 28 px from a boundary line and from the box outside it, where a written
-gap may leave 10 px, and gaps across the same line grow together. If
+gap may leave 10 px, and gaps across the same line grow together. Boxes placed only `below`, or only
+`above`, boxes that stand level get their middles level too, by growing gaps that are left out. If
 that would make boxes overlap, the room is made as for a written gap. When a
 boundary around only one of the two boxes reaches the other box, or the boundary around
 it, a gap that is left out grows, without a warning, until they are 80 px apart. A label keeps off a boundary's
