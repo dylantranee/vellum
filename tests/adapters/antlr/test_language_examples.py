@@ -77,7 +77,8 @@ FIRST, *OTHERS = re.findall(r"^```\n(.*?)^```", LANGUAGE_DOC, re.S | re.M)
 
 @pytest.mark.parametrize("block", [FIRST, *OTHERS], ids=lambda b: b.split("\n", 1)[0])
 def test_every_example_in_the_docs_draws_without_a_warning(compile_diagram, block):
-    source = f"{FIRST}\n{block}" if block.startswith("view") else block
+    declares = re.search(r"^\s*(person|system) ", block, re.M)
+    source = block if declares else f"{FIRST}\n{block}"
 
     result = compile_diagram.execute(source)
 
