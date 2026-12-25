@@ -8,7 +8,6 @@ def test_relationship_to_a_system_is_reported_at_the_system_reference(compile_di
     assert result.svg is None
     [error] = result.errors
     assert "'s'" in error.message
-    assert "system" in error.message
     # "a -> " is 5 characters, so the target starts at column 6.
     assert (error.line, error.col) == (3, 6)
 

@@ -7,8 +7,8 @@ PRELUDE = 'person a "A"\nperson b "B"\n'
     "source, message",
     [
         ('person a "A"\nperson a "B"\n', "'a' is already declared on line 1"),
-        ('person a "A"\nsystem s "S" { container c "C" }\na -> s "uses"\n', "relate to a container of 's', not the system"),
-        ('person a "A"\nsystem s "S" { container c "C" }\ns -> a "uses"\n', "relate from a container of 's', not the system"),
+        ('person a "A"\nsystem s "S" { container c "C" }\na -> s "uses"\n', "'s' has containers, so an arrow that joins it needs a view"),
+        ('person a "A"\nsystem s "S" { container c "C" }\ns -> a "uses"\n', "'s' has containers, so an arrow that joins it needs a view"),
         ('system s "S" { container c "C" }\nperson a "A" below s\n', "place against a container of 's', not the system"),
         ('person a "A"\na -> a "x"\n', "'a' cannot relate to itself"),
         ('person a "A" below b\nperson b "B" below a\n', "placement cycle: b, a, b"),

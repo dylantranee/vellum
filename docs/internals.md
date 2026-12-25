@@ -234,7 +234,7 @@ Some examples:
 | `desc="x" desc="y"` | `'desc' is already set` |
 | `person a "A" below a` | `'a' cannot be placed against itself` |
 | `below a above a` | `'b' is already placed on the y axis`, at `above` |
-| `a -> s` for a system `s` with containers, in a file with no view | `relate to a container of 's', not the system`, hint `add view context s to draw it as a box` |
+| `a -> s` or `s -> a` for a system `s` with containers, in a file with no view | `'s' has containers, so an arrow that joins it needs a view`, hint `add view context s for its arrows and view containers s for its containers`, once for each system, at the first such arrow |
 | `person a "A" tech="x"` | `a person has no 'tech'; expected desc or color` |
 | `theme persn` | `unknown kind 'persn'; expected person, system, container or component` |
 | `x: below a` | `'below' places on the y axis; use 'y:'` |

@@ -171,6 +171,7 @@ class _Translator:
         self.errors: list[DiagramError] = []
         self.unknown: list[UnknownReference] = []
         self.references: Counter[str] = Counter()
+        self.joined_frames: set[ElementId] = set()
         self.failed: set[int] = set()
         self.failed_ids: set[str] = set()
         self.themed: dict[ElementKind, int] = {}
@@ -189,6 +190,15 @@ class _Translator:
                 if self.over_view_limit:
                     return False
                 self.over_view_limit = True
+            joins_frame = (
+                isinstance(error, SystemReference)
+                and error.use in ("relate to", "relate from")
+                and not self.has_views
+            )
+            if joins_frame:
+                if error.element_id in self.joined_frames:
+                    return False
+                self.joined_frames.add(error.element_id)
             if locate is not None:
                 token = locate(error) or token
             suggestion = suggestion_line = None
@@ -214,6 +224,8 @@ class _Translator:
                 message = f"{message} on line {self.themed[error.kind]}"
             elif isinstance(error, DuplicateView):
                 message = f"{message} on line {self.view_spans[error.view].scope.line}"
+            elif joins_frame:
+                message = f"'{error.element_id}' has containers, so an arrow that joins it needs a view"
             if (token.line, token.column, message) in self.reported:
                 return False
             self.reported.add((token.line, token.column, message))
@@ -224,12 +236,9 @@ class _Translator:
             if isinstance(error, UnknownElement) and suggestion is None:
                 kinds = either(k.value for k in ElementKind)
                 reported = replace(reported, hint=f"declare it with {kinds}")
-            if (
-                isinstance(error, SystemReference)
-                and error.use in ("relate to", "relate from")
-                and not self.has_views
-            ):
-                hint = f"add view context {error.element_id} to draw it as a box"
+            if joins_frame:
+                id = error.element_id
+                hint = f"add view context {id} for its arrows and view containers {id} for its containers"
                 reported = replace(reported, hint=hint)
             self.errors.append(reported)
             if isinstance(error, UnknownElement):

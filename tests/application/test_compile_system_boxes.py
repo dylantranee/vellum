@@ -35,13 +35,32 @@ def test_a_system_with_empty_braces_is_drawn_like_one_without(compile_diagram, b
 
 
 @pytest.mark.parametrize("arrow", ["a -> s", "s -> a"])
-def test_an_arrow_to_a_frame_says_which_view_draws_it_as_a_box(compile_diagram, arrow):
+def test_an_arrow_that_joins_a_frame_says_which_views_to_add(compile_diagram, arrow):
     source = f'person a "A"\nsystem s "Shop" {{ container c "C" }}\n{arrow} "uses"\n'
 
     [error] = compile_diagram.execute(source).errors
 
-    assert error.hint == "add view context s to draw it as a box"
-    assert compile_diagram.execute(source + "view context s\n").errors == ()
+    assert error.hint == "add view context s for its arrows and view containers s for its containers"
+    assert compile_diagram.execute(source + "view context s\nview containers s\n").errors == ()
+
+
+def test_the_arrows_that_join_a_frame_are_one_error_for_each_frame(compile_diagram):
+    errors = compile_diagram.execute(
+        'person a "A"\n'
+        'system s "Shop" { container c "C" }\n'
+        'system t "Till" { container d "D" }\n'
+        'a -> s "uses"\n'
+        's -> a "tells"\n'
+        'c -> t "calls"\n'
+        't -> c "answers"\n'
+        'a -> x "asks"\n'
+    ).errors
+
+    assert [(e.line, e.col, e.message) for e in errors] == [
+        (4, 6, "'s' has containers, so an arrow that joins it needs a view"),
+        (6, 6, "'t' has containers, so an arrow that joins it needs a view"),
+        (8, 6, "unknown element 'x'"),
+    ]
 
 
 def test_placing_against_a_frame_has_no_hint_to_add_a_view(compile_diagram):
