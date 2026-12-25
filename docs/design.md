@@ -272,8 +272,9 @@ right; Esc exits too. The wheel, pinch and the drawing's keys still zoom and
 pan. Without a drawing the button is disabled. Phones don't have it. Mocked and
 not chosen: ways to hide only the editor (FV1-FV4, FV6-FV8).
 
-Long lines wrap at every width, and the rest continues 4 columns in from where
-the line starts (2 columns from the edge on phones). Not chosen, since arrows
+Long lines scroll sideways on desktop, so each statement is one row and the
+structure is easy to scan. They wrapped for a short time and that was harder to
+read. On phones they wrap, 2 columns in from the edge. Not chosen, since arrows
 and `tech` run past the pane too: a second string for the description, `desc` in
 the braces, text above the element, and separate `desc` statements.
 

@@ -1,6 +1,7 @@
 import "../shared/base.css";
 import "../shared/tabs.css";
 import "./style.css";
+import { Compartment } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { createEditor } from "../shared/editor.ts";
 import { createCompileLoop, type CompileLoop } from "../shared/compile.ts";
@@ -183,6 +184,8 @@ const cheatSheet = createCheatSheet(byId("cheatsheet"), byId("syntax"), (open) =
   tabsBar.inert = open && window.matchMedia(SHORT_QUERY).matches;
 });
 
+const wrapping = new Compartment();
+const wrap = (): ReturnType<Compartment["of"]> => wrapping.of(layout.phone.matches ? EditorView.lineWrapping : []);
 // The status bar's "Ln 12, Col 18" follows the main cursor; it is not announced.
 const cursorPosition = byId("cursor-position");
 const showCursor = EditorView.updateListener.of((update) => {
@@ -192,8 +195,7 @@ const showCursor = EditorView.updateListener.of((update) => {
   cursorPosition.textContent = cursorLabel(line.number, line.text, head - line.from);
 });
 const editor = createEditor(byId("editor"), {
-  extensions: [showCursor],
-  lineWrapping: true,
+  extensions: [wrap(), showCursor],
   lineWord: byId("editor").dataset.lineWord ?? "",
   onChange: (text) => {
     files?.autosave(text);
@@ -208,7 +210,10 @@ document.addEventListener("pointerdown", () => (keyboard = false), true);
 const sourceCard = required(document, ".source");
 editor.contentDOM.addEventListener("focus", () => sourceCard.classList.toggle("keyboard-focus", keyboard));
 editor.contentDOM.addEventListener("blur", () => sourceCard.classList.remove("keyboard-focus"));
-layout.phone.addEventListener("change", () => present.exit());
+layout.phone.addEventListener("change", () => {
+  present.exit();
+  editor.dispatch({ effects: wrapping.reconfigure(layout.phone.matches ? EditorView.lineWrapping : []) });
+});
 
 const compileLoop = createCompileLoop({
   view: editor,
