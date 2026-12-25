@@ -28,6 +28,8 @@ export interface Insets {
 
 export const MIN_SCALE = 0.1;
 export const MAX_SCALE = 8;
+// Less than one press of the zoom button hides, more than an accidental scroll does.
+const NEARLY_WHOLE = 0.9;
 
 export function clampScale(scale: number): number {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
@@ -50,6 +52,22 @@ export function fitView(viewport: Size, drawing: Size, insets: Insets): View {
     x: insets.left + (width - drawing.width * scale) / 2,
     y: insets.top + (height - drawing.height * scale) / 2,
   };
+}
+
+/** From 0 to 1: how much of the drawing's width or height shows, whichever shows less. */
+export function shownPart(view: View, viewport: Size, drawing: Size, insets: Insets): number {
+  const part = (from: number, length: number, start: number, end: number): number =>
+    Math.max(0, Math.min(from + length, end) - Math.max(from, start)) / length;
+  return Math.min(
+    part(view.x, drawing.width * view.scale, insets.left, viewport.width - insets.right),
+    part(view.y, drawing.height * view.scale, insets.top, viewport.height - insets.bottom),
+  );
+}
+
+/** Someone who saw the whole drawing, give or take a small scroll, still does after an
+ * edit; someone who had zoomed in on a part keeps their view. */
+export function needsFit(before: number, after: number): boolean {
+  return before >= NEARLY_WHOLE && after < before - 0.005;
 }
 
 const midpoint = ([a, b]: readonly [Point, Point]): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });

@@ -237,8 +237,10 @@ are not on the desktop playground: the wordmark leads home and the Syntax
 panel's "Read the full docs" leads to Docs (option N0; mocked and not chosen:
 both in the top-left pill, a separate pill at the top right, a More menu).
 
-The drawing refits after each compile until it is zoomed or panned; then the view
-stays put until Fit, another view or another file.
+The drawing refits after each compile until it is zoomed or panned. Then the view
+stays put until Fit, another view or another file, or until an edit takes a drawing
+that showed as a whole (at least 90 % of its width and height) out of sight: a small
+scroll over the drawing must not turn fitting off.
 
 Tabs (W1, WM3, picked 22 December 2026): a file with several views gets a white
 pill of tabs centred over the drawing area, 16 px from the top, the open tab

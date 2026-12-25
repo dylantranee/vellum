@@ -3,7 +3,7 @@
 // worked by hand; MangaHub's drawing is 1620.3 x 881.04.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clampScale, fitView, pinchView, zoomAt, MAX_SCALE, MIN_SCALE } from "../src/core/zoom.ts";
+import { clampScale, fitView, needsFit, pinchView, shownPart, zoomAt, MAX_SCALE, MIN_SCALE } from "../src/core/zoom.ts";
 
 const close = (actual: number, expected: number, digits = 2): void =>
   assert.ok(Math.abs(actual - expected) < 10 ** -digits, `${actual} is not about ${expected}`);
@@ -66,4 +66,28 @@ test("moving two fingers together pans without zooming", () => {
     [{ x: 130, y: 110 }, { x: 230, y: 110 }],
   );
   assert.deepEqual(view, { scale: 0.5, x: 40, y: 20 });
+});
+
+const SCREEN = { width: 1000, height: 600 };
+const EDGES = { top: 50, right: 50, bottom: 50, left: 50 };
+
+test("the part that shows is that of the side which shows less", () => {
+  const drawing = { width: 900, height: 500 };
+  assert.equal(shownPart(fitView(SCREEN, drawing, EDGES), SCREEN, drawing, EDGES), 1);
+  // Twice as large from the same corner: 900 of 1800 wide, 500 of 1000 high.
+  assert.equal(shownPart({ scale: 2, x: 50, y: 50 }, SCREEN, drawing, EDGES), 0.5);
+  // 90 of its 900 are left of the edge.
+  close(shownPart({ scale: 1, x: -40, y: 50 }, SCREEN, drawing, EDGES), 0.9);
+  assert.equal(shownPart({ scale: 1, x: 2000, y: 50 }, SCREEN, drawing, EDGES), 0);
+});
+
+test("an edit that takes a whole drawing out of sight fits it, also after a small scroll", () => {
+  assert.equal(needsFit(1, 0.7), true);
+  assert.equal(needsFit(0.93, 0.8), true);
+});
+
+test("an edit leaves the view alone when all still shows, nothing changed or a part was in view", () => {
+  assert.equal(needsFit(1, 1), false);
+  assert.equal(needsFit(0.93, 0.93), false);
+  assert.equal(needsFit(0.5, 0.3), false);
 });
