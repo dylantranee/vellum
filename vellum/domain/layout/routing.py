@@ -46,6 +46,7 @@ MAX_BETWEEN = 8  # with more boxes crossed, looking between them takes too long
 OUTLINE = 1.0  # half the width of a line, which a label's background may not cover
 LINE_CLEARANCE = 6.0  # where a boundary line ends the part a label is on
 LINE_ROOM = 24.0  # the same where no gap is written, so the boxes may move further
+TIGHT_LINE_ROOM = 16.0  # the least there, if it keeps them from moving
 # Between two columns an arrow bends this far from the inner one, so that its long
 # part, which holds the label, is on the outer side. Arrows that would share the
 # bend's line are LANE_GAP apart, and one that can reach the inner box level runs straight.
@@ -419,18 +420,27 @@ class OrthogonalRouter:
                     if clear and not inside and not squeezed and not covers_arrow(usual.rect):
                         label = usual
                 if crossed_areas and label is None:
-                    label = self._label_outside(
-                        edge, points, taken, boundaries, crossed_areas, names, clearance, covers_arrow
-                    )
+
+                    def outside(clearance: float) -> tuple[PlacedLabel | None, bool]:
+                        """And whether it has the room it needs."""
+                        label = self._label_outside(
+                            edge, points, taken, boundaries, crossed_areas, names, clearance, covers_arrow
+                        )
+                        return label, (
+                            label is not None
+                            and not _is_squeezed(label, points, crossed_areas, clearance)
+                            and not (from_person and self._leaves_a_word_alone(edge, label))
+                        )
+
+                    label, fits = outside(clearance)
+                    if unwritten and not fits:
+                        tight, fits = outside(TIGHT_LINE_ROOM)
+                        label = tight if fits else label
                     clear = True
                     # Boxes placed by hand against others stay where they are.
                     may_push = from_person or ends <= unplaced or _is_direct(edge, by_id)
                     alone = label is not None and self._leaves_a_word_alone(edge, label)
-                    if may_push and (
-                        label is None
-                        or _is_squeezed(label, points, crossed_areas, clearance)
-                        or (from_person and alone)
-                    ):
+                    if may_push and not fits:
                         push = self._push(edge, i, a, b, crossed_areas, points, clearance)
                         if push is not None:
                             pushes.append(push)

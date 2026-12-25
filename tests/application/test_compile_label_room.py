@@ -170,9 +170,31 @@ def test_a_label_wraps_rather_than_come_closer_than_28_px():
     doc, _ = draw(
         'person reader "Reader"\nperson admin "Admin"\n'
         'system s "S" {\n  container tui "TUI"\n  container cli "CLI"\n}\n'
-        'reader -> tui "Uses the terminal UI"\nadmin -> cli "Runs releases with"\n'
+        'reader -> tui "Uses the terminal UIs"\nadmin -> cli "Answers questions in"\n'
         "view containers s {\n  admin below reader gap=280\n  tui right-of reader\n  cli right-of admin\n}\n"
     )
 
     for label, box in (("reader->tui", "reader"), ("admin->cli", "admin")):
         assert min(room_outside(doc, label, box, "s")) >= 27.9
+
+
+LANDSCAPE = (
+    'view landscape\nperson customer "Customer" desc="Orders shoes online."\n'
+    'group "Shoe company" {\n  system shop "Online shop" desc="Shows shoes and takes orders."\n}\n'
+)
+
+
+def test_a_label_that_just_fits_beside_an_outline_moves_nothing():
+    before, _ = draw(LANDSCAPE)
+    after, _ = draw(LANDSCAPE + 'customer -> shop "Orders shoes using"\n')
+
+    assert after.node("shop").x == before.node("shop").x
+    assert min(room_outside(after, "customer->shop", "customer", "Shoe company")) >= 20
+
+
+def test_a_label_that_needs_more_room_still_makes_it():
+    before, _ = draw(LANDSCAPE)
+    after, _ = draw(LANDSCAPE + 'customer -> shop "Answers questions in"\n')
+
+    assert after.node("shop").x > before.node("shop").x
+    assert min(room_outside(after, "customer->shop", "customer", "Shoe company")) >= 27.9
