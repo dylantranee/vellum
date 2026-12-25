@@ -333,7 +333,8 @@ States:
 An error on the line being typed waits until the cursor leaves the line, the editor
 loses focus or typing pauses for 1.5 s (25 December 2026). Until then the drawing stays
 undimmed, since 40% of the steps of typing a correct file are errors. Errors on other
-lines show at once, and one already shown stays until its line is right.
+lines show at once, and one already shown stays until its line is right. A warning waits
+the same way on that line and the one above, where the next arrow often settles it.
 
 Behaviour kept from the first playground: recompile 300 ms after typing
 stops, errors in the text and in a clickable list, the last good drawing kept
@@ -522,13 +523,15 @@ of the same drawing, so that placing one component does not close the other tabs
 picked: any written view turning the made ones off. IcePanel, Ilograph, Eraser and
 C4-PlantUML were read about, not run.
 
-Order of drawing (checked 25 December 2026): elements, arrows, then layout in the view.
-Structurizr, LikeC4, C4-PlantUML and IcePanel introduce them in that order; tools that
-place on the element (TikZ, Pikchr) make a single drawing. The grammar stays: placement in
-the view for several drawings, on the declaration for a small file. Not picked: a
-direction on the arrow, as C4-PlantUML has, since one arrow is drawn in several views and
-a direction that suits one can be wrong in another. Open: an automatic containers layout
-that follows the arrows instead of one row.
+Order of drawing (25 December 2026): one box at a time, add it, place it, connect it.
+Writing all arrows first and the layout after was tried in the docs and dropped, since
+nobody works that way. Arrows may stand in the braces of a system, container or group;
+[Structurizr](https://docs.structurizr.com/dsl/language) allows them in the first two. A
+box, its place and its arrow are then together, and placement in a view is for the drawing
+that needs more. Tools that place on the element (TikZ, Pikchr) make a single drawing. Not
+picked: a direction on the arrow, as C4-PlantUML has, since one arrow is drawn in several
+views and a direction that suits one can be wrong in another. Open: an automatic containers
+layout that follows the arrows instead of one row.
 
 Phone tables (6 sites checked at 390 px): Figma puts the row name above the
 columns; Linear, Supabase and Warp show one column at a time; Stripe uses

@@ -101,6 +101,14 @@ _PLACEABLE = (
 )
 
 
+_HOLDS_ARROWS = (
+    VellumParser.StatementContext,
+    VellumParser.GroupDeclContext,
+    VellumParser.SystemDeclContext,
+    VellumParser.ContainerDeclContext,
+)
+
+
 def _attribute_contexts(decl) -> list:
     if isinstance(decl, _PLACEABLE):
         return [p.attribute() for p in decl.property_() if p.attribute() is not None]
@@ -676,6 +684,17 @@ def _declarations(tree, group_of) -> list[tuple[object, ElementId | Name | None]
     return out
 
 
+def _relationships(ctx) -> list:
+    """In source order, those inside blocks too."""
+    found = []
+    for child in ctx.getChildren():
+        if isinstance(child, VellumParser.RelationshipDeclContext):
+            found.append(child)
+        elif isinstance(child, _HOLDS_ARROWS):
+            found.extend(_relationships(child))
+    return found
+
+
 class AntlrModelSourceParser:
     def parse(self, source: str) -> ParsedDiagram:
         lexer_listener = CollectingErrorListener(source)
@@ -709,9 +728,8 @@ class AntlrModelSourceParser:
             translator.declare(decl, parent)
         for decl, _ in declarations:
             translator.place(decl)
-        for statement in tree.statement():
-            if statement.relationshipDecl() is not None:
-                translator.relate(statement.relationshipDecl())
+        for arrow in _relationships(tree):
+            translator.relate(arrow)
         for view in views:
             translator.view(view)
         if translator.errors:

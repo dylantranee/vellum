@@ -64,6 +64,8 @@ export function createCompileLoop({
   const slow = createSlowMark(onSlow);
   let latest: { errors: SourceError[]; notes: SourceNote[] } = { errors: [], notes: [] };
   const hold = createTypingHold(() => fail(latest.errors));
+  let latestDrawing: { drawings: Drawing[]; warnings: SourceWarning[] } = { drawings: [], warnings: [] };
+  const warningHold = createTypingHold(() => warn(latestDrawing.warnings), 1);
 
   const cursorLine = (): number | null =>
     view.hasFocus ? view.state.doc.lineAt(view.state.selection.main.head).number : null;
@@ -72,11 +74,19 @@ export function createCompileLoop({
       EditorView.updateListener.of((update) => {
         if (!update.docChanged && (update.selectionSet || update.focusChanged)) {
           // Showing errors dispatches, which an update may not do.
-          queueMicrotask(() => hold.moved(cursorLine()));
+          queueMicrotask(() => {
+            hold.moved(cursorLine());
+            warningHold.moved(cursorLine());
+          });
         }
       }),
     ),
   });
+
+  function warn(warnings: SourceWarning[]): void {
+    showWarnings(warnings);
+    onOutcome({ kind: "drawing", drawings: latestDrawing.drawings, warnings });
+  }
 
   function fail(errors: SourceError[]): void {
     showErrors(errors, latest.notes);
@@ -202,26 +212,29 @@ export function createCompileLoop({
     }
     if (mine !== seq) return;
     if ("errors" in data) {
+      warningHold.sort([], cursorLine());
       latest = { errors: data.errors, notes: data.notes ?? [] };
       const errors = hold.sort(data.errors, cursorLine());
       if (errors) fail(errors);
       return;
     }
     hold.sort([], cursorLine());
-    showWarnings(data.warnings ?? []);
+    latestDrawing = { drawings: data.drawings, warnings: data.warnings ?? [] };
     sheet.classList.remove("is-stale");
     onDrawings(data.drawings);
-    onOutcome({ kind: "drawing", drawings: data.drawings, warnings: data.warnings ?? [] });
+    warn(warningHold.sort(latestDrawing.warnings, cursorLine()) ?? []);
   }
 
   return {
     schedule() {
       hold.typed();
+      warningHold.typed();
       clearTimeout(timer);
       timer = setTimeout(run, DELAY_MS);
     },
     now() {
       hold.replaced();
+      warningHold.replaced();
       clearTimeout(timer);
       return run();
     },

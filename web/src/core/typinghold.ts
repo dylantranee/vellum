@@ -1,6 +1,7 @@
 // Pure: an error on the line being typed waits until the cursor leaves the line or
 // typing pauses for HOLD_MS, since most half-typed lines are errors (docs/design.md,
-// "Playground"). Once shown there, it stays shown until the line is right.
+// "Playground"). Once shown there, it stays shown until the line is right. A warning also
+// waits on the line above, since an arrow often makes that one right.
 import { realTimer, type Timer } from "./slowmark.ts";
 
 export const HOLD_MS = 1500;
@@ -15,9 +16,10 @@ export interface TypingHold {
   moved(cursor: number | null): void;
 }
 
-/** `release` shows every error of the last `sort`. */
+/** `release` shows every error of the last `sort`. `above` more lines count as being typed. */
 export function createTypingHold(
   release: () => void,
+  above = 0,
   timer: Timer = realTimer,
   now: () => number = Date.now,
 ): TypingHold {
@@ -49,7 +51,7 @@ export function createTypingHold(
     },
     sort(errors, cursor) {
       drop();
-      const others = errors.filter((e) => e.line !== cursor);
+      const others = errors.filter((e) => cursor === null || e.line > cursor || e.line < cursor - above);
       if (others.length === errors.length) {
         shown = null;
         return errors;

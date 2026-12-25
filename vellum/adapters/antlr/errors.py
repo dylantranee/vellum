@@ -33,10 +33,15 @@ _TOP_LEVEL_KEYWORDS = [*_TOP_LEVEL_KINDS, "group", "theme", "view"]
 _LINE_KEYWORDS = [*_TOP_LEVEL_KEYWORDS, "component", "hide"]
 _STATEMENT_STARTS = {*(_LITERAL[word] for word in _LINE_KEYWORDS), VellumParser.ID, VellumParser.SOURCE}
 BLOCKS = {
-    VellumParser.GroupDeclContext: "people and systems can go inside a group",
-    VellumParser.SystemDeclContext: "containers can go inside a system",
-    VellumParser.ContainerDeclContext: "components can go inside a container",
+    VellumParser.GroupDeclContext: "people, systems and arrows can go inside a group",
+    VellumParser.SystemDeclContext: "containers and arrows can go inside a system",
+    VellumParser.ContainerDeclContext: "components and arrows can go inside a container",
     VellumParser.ViewDeclContext: "placement, hide and arrows can go inside a view",
+}
+_HELD_KEYWORDS = {
+    VellumParser.GroupDeclContext: ["person", "system"],
+    VellumParser.SystemDeclContext: ["container"],
+    VellumParser.ContainerDeclContext: ["component"],
 }
 _PLACEMENT_KEYWORDS = [d.value for d in Direction] + [a.value for a in Alignment]
 _HYPHENATED = [k for k in KEYWORDS if "-" in k]
@@ -89,6 +94,11 @@ def _expected(recognizer, e) -> set[int]:
 def _keywords_starting(recognizer, token) -> list[str]:
     """A placement keyword fits where a person or container goes on, on its line or an
     indented one."""
+    blocks = _open_blocks(recognizer)
+    if blocks:
+        held = _HELD_KEYWORDS.get(type(blocks[0]), [])
+        same_line = not first_on_line(recognizer.getTokenStream(), token)
+        return [*held, *_PLACEMENT_KEYWORDS] if same_line else held
     words = list(_TOP_LEVEL_KEYWORDS)
     diagram = _enclosing(recognizer, VellumParser.DiagramContext)
     statements = diagram.statement() if diagram is not None else []
@@ -310,11 +320,6 @@ def _meant(recognizer, offending, e):
     in_view = _in_view(recognizer, offending, previous)
     if in_view is not None:
         return in_view
-    blocks = _open_blocks(recognizer)
-    arrow = following is not None and following.type == _LITERAL["->"]
-    if arrow and blocks and blocks[0] is recognizer._ctx and not isinstance(blocks[0], VellumParser.ViewDeclContext):
-        if not _closes_too_few(recognizer, offending, blocks):
-            return f"an arrow goes outside the {_block_word(blocks[0])}", offending, None
     if same_line:
         header = _after_view_header(stream, offending, previous)
         if header is not None:
@@ -394,8 +399,6 @@ def _keyword_as_id(recognizer, offending, previous, following):
     lines_of_ids = {_LITERAL["->"], *PLACEMENT_STARTS}
     blocks = _open_blocks(recognizer)
     in_view = bool(blocks) and isinstance(blocks[0], VellumParser.ViewDeclContext)
-    if blocks and not in_view:
-        return None
     continues = lines_of_ids if in_view else {_LITERAL["->"]}
     for token, after in ((offending, following), (previous, offending)):
         if (

@@ -181,8 +181,8 @@ line that starts a statement (a keyword, `}` or an id not followed by `=`), so
 every broken line is reported and the lines after it add no errors of their
 own. A `#` comment at the start of a line or a `/* */` comment is one error,
 at its first character, and the parser reads past it. A statement that cannot
-stand in a block is `only containers can go inside a system`, `only components
-can go inside a container` or `only placement, hide and arrows can go inside a
+stand in a block is `only containers and arrows can go inside a system`, `only components
+and arrows can go inside a container` or `only placement, hide and arrows can go inside a
 view` when a later `}` closes the block, and `missing '}' to close system 's'`
 (or `container 'c'`, or `'view context s'`) when none does. Every rule of the language that the grammar cannot express (unique and declared
 ids, attribute names and values, quoting, escapes, empty names and
@@ -240,8 +240,7 @@ Some examples:
 | `gap 20` | `missing '=' after 'gap'` |
 | `desc= right-of b` | `expected a value after 'desc='` |
 | `system s "S" {` with no `}` | `missing '}' to close system 's'` |
-| `person p "P"` inside a system closed later | `only containers can go inside a system` |
-| `a -> b "x"` inside a system closed later | `an arrow goes outside the system` |
+| `person p "P"` inside a system closed later | `only containers and arrows can go inside a system` |
 | `right of b` | `unknown keyword 'right'`, did you mean `right-of` |
 | `gap=20px` | `a number takes no unit`, hint `write 20` |
 | `person a "A" x=200` | `a person has no 'x'; expected desc or color`, hint `write x: 200` |

@@ -10,87 +10,89 @@ else:
 
 def serializedATN():
     return [
-        4,1,32,235,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,4,2,5,7,5,2,6,7,
+        4,1,32,238,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,4,2,5,7,5,2,6,7,
         6,2,7,7,7,2,8,7,8,2,9,7,9,2,10,7,10,2,11,7,11,2,12,7,12,2,13,7,13,
         2,14,7,14,2,15,7,15,2,16,7,16,2,17,7,17,2,18,7,18,2,19,7,19,2,20,
         7,20,2,21,7,21,2,22,7,22,2,23,7,23,1,0,5,0,50,8,0,10,0,12,0,53,9,
         0,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,3,1,64,8,1,1,2,1,2,1,2,5,2,
         69,8,2,10,2,12,2,72,9,2,1,3,1,3,1,3,1,4,1,4,1,4,1,4,5,4,81,8,4,10,
         4,12,4,84,9,4,1,5,1,5,1,5,1,5,5,5,90,8,5,10,5,12,5,93,9,5,1,5,1,
-        5,5,5,97,8,5,10,5,12,5,100,9,5,1,5,3,5,103,8,5,1,6,1,6,1,6,1,6,5,
-        6,109,8,6,10,6,12,6,112,9,6,1,6,1,6,5,6,116,8,6,10,6,12,6,119,9,
-        6,1,6,3,6,122,8,6,1,7,1,7,1,7,1,7,1,7,5,7,129,8,7,10,7,12,7,132,
-        9,7,1,7,1,7,1,8,1,8,1,8,1,8,5,8,140,8,8,10,8,12,8,143,9,8,1,9,1,
-        9,1,9,1,9,1,9,5,9,150,8,9,10,9,12,9,153,9,9,1,10,1,10,1,10,3,10,
-        158,8,10,1,10,1,10,5,10,162,8,10,10,10,12,10,165,9,10,1,10,3,10,
-        168,8,10,1,11,1,11,1,11,1,12,1,12,1,12,3,12,176,8,12,1,13,1,13,4,
-        13,180,8,13,11,13,12,13,181,1,14,1,14,1,14,1,15,1,15,1,15,1,15,3,
-        15,191,8,15,1,15,5,15,194,8,15,10,15,12,15,197,9,15,1,16,1,16,3,
-        16,201,8,16,1,17,1,17,1,17,1,17,1,18,1,18,1,19,1,19,1,19,3,19,212,
-        8,19,1,19,3,19,215,8,19,1,20,1,20,1,20,3,20,220,8,20,1,20,1,20,1,
-        20,3,20,225,8,20,1,21,1,21,1,22,1,22,1,23,1,23,1,23,1,23,1,23,0,
-        0,24,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,
-        44,46,0,6,2,0,2,5,27,27,2,0,27,27,31,31,2,0,3,5,27,27,1,0,25,28,
-        1,0,13,16,1,0,17,22,242,0,51,1,0,0,0,2,63,1,0,0,0,4,65,1,0,0,0,6,
-        73,1,0,0,0,8,76,1,0,0,0,10,85,1,0,0,0,12,104,1,0,0,0,14,123,1,0,
-        0,0,16,135,1,0,0,0,18,144,1,0,0,0,20,154,1,0,0,0,22,169,1,0,0,0,
-        24,175,1,0,0,0,26,177,1,0,0,0,28,183,1,0,0,0,30,186,1,0,0,0,32,200,
-        1,0,0,0,34,202,1,0,0,0,36,206,1,0,0,0,38,214,1,0,0,0,40,224,1,0,
-        0,0,42,226,1,0,0,0,44,228,1,0,0,0,46,230,1,0,0,0,48,50,3,2,1,0,49,
-        48,1,0,0,0,50,53,1,0,0,0,51,49,1,0,0,0,51,52,1,0,0,0,52,54,1,0,0,
-        0,53,51,1,0,0,0,54,55,5,0,0,1,55,1,1,0,0,0,56,64,3,4,2,0,57,64,3,
-        8,4,0,58,64,3,10,5,0,59,64,3,12,6,0,60,64,3,14,7,0,61,64,3,18,9,
-        0,62,64,3,20,10,0,63,56,1,0,0,0,63,57,1,0,0,0,63,58,1,0,0,0,63,59,
-        1,0,0,0,63,60,1,0,0,0,63,61,1,0,0,0,63,62,1,0,0,0,64,3,1,0,0,0,65,
-        66,5,1,0,0,66,70,3,6,3,0,67,69,3,34,17,0,68,67,1,0,0,0,69,72,1,0,
-        0,0,70,68,1,0,0,0,70,71,1,0,0,0,71,5,1,0,0,0,72,70,1,0,0,0,73,74,
-        4,3,0,1,74,75,7,0,0,0,75,7,1,0,0,0,76,77,5,2,0,0,77,78,5,27,0,0,
-        78,82,5,28,0,0,79,81,3,32,16,0,80,79,1,0,0,0,81,84,1,0,0,0,82,80,
-        1,0,0,0,82,83,1,0,0,0,83,9,1,0,0,0,84,82,1,0,0,0,85,86,5,3,0,0,86,
-        87,5,27,0,0,87,91,5,28,0,0,88,90,3,32,16,0,89,88,1,0,0,0,90,93,1,
-        0,0,0,91,89,1,0,0,0,91,92,1,0,0,0,92,102,1,0,0,0,93,91,1,0,0,0,94,
-        98,5,6,0,0,95,97,3,16,8,0,96,95,1,0,0,0,97,100,1,0,0,0,98,96,1,0,
-        0,0,98,99,1,0,0,0,99,101,1,0,0,0,100,98,1,0,0,0,101,103,5,7,0,0,
-        102,94,1,0,0,0,102,103,1,0,0,0,103,11,1,0,0,0,104,105,5,4,0,0,105,
-        106,5,27,0,0,106,110,5,28,0,0,107,109,3,32,16,0,108,107,1,0,0,0,
-        109,112,1,0,0,0,110,108,1,0,0,0,110,111,1,0,0,0,111,121,1,0,0,0,
-        112,110,1,0,0,0,113,117,5,6,0,0,114,116,3,10,5,0,115,114,1,0,0,0,
-        116,119,1,0,0,0,117,115,1,0,0,0,117,118,1,0,0,0,118,120,1,0,0,0,
-        119,117,1,0,0,0,120,122,5,7,0,0,121,113,1,0,0,0,121,122,1,0,0,0,
-        122,13,1,0,0,0,123,124,5,8,0,0,124,125,5,28,0,0,125,130,5,6,0,0,
-        126,129,3,8,4,0,127,129,3,12,6,0,128,126,1,0,0,0,128,127,1,0,0,0,
-        129,132,1,0,0,0,130,128,1,0,0,0,130,131,1,0,0,0,131,133,1,0,0,0,
-        132,130,1,0,0,0,133,134,5,7,0,0,134,15,1,0,0,0,135,136,5,5,0,0,136,
-        137,5,27,0,0,137,141,5,28,0,0,138,140,3,32,16,0,139,138,1,0,0,0,
-        140,143,1,0,0,0,141,139,1,0,0,0,141,142,1,0,0,0,142,17,1,0,0,0,143,
-        141,1,0,0,0,144,145,7,1,0,0,145,146,5,9,0,0,146,147,5,27,0,0,147,
-        151,5,28,0,0,148,150,3,34,17,0,149,148,1,0,0,0,150,153,1,0,0,0,151,
-        149,1,0,0,0,151,152,1,0,0,0,152,19,1,0,0,0,153,151,1,0,0,0,154,155,
-        5,10,0,0,155,157,3,22,11,0,156,158,5,32,0,0,157,156,1,0,0,0,157,
-        158,1,0,0,0,158,167,1,0,0,0,159,163,5,6,0,0,160,162,3,24,12,0,161,
-        160,1,0,0,0,162,165,1,0,0,0,163,161,1,0,0,0,163,164,1,0,0,0,164,
-        166,1,0,0,0,165,163,1,0,0,0,166,168,5,7,0,0,167,159,1,0,0,0,167,
-        168,1,0,0,0,168,21,1,0,0,0,169,170,4,11,1,1,170,171,7,2,0,0,171,
-        23,1,0,0,0,172,176,3,26,13,0,173,176,3,28,14,0,174,176,3,30,15,0,
-        175,172,1,0,0,0,175,173,1,0,0,0,175,174,1,0,0,0,176,25,1,0,0,0,177,
-        179,5,27,0,0,178,180,3,38,19,0,179,178,1,0,0,0,180,181,1,0,0,0,181,
-        179,1,0,0,0,181,182,1,0,0,0,182,27,1,0,0,0,183,184,5,11,0,0,184,
-        185,5,27,0,0,185,29,1,0,0,0,186,187,7,1,0,0,187,188,5,9,0,0,188,
-        190,5,27,0,0,189,191,5,28,0,0,190,189,1,0,0,0,190,191,1,0,0,0,191,
-        195,1,0,0,0,192,194,3,34,17,0,193,192,1,0,0,0,194,197,1,0,0,0,195,
-        193,1,0,0,0,195,196,1,0,0,0,196,31,1,0,0,0,197,195,1,0,0,0,198,201,
-        3,34,17,0,199,201,3,38,19,0,200,198,1,0,0,0,200,199,1,0,0,0,201,
-        33,1,0,0,0,202,203,5,27,0,0,203,204,5,12,0,0,204,205,3,36,18,0,205,
-        35,1,0,0,0,206,207,7,3,0,0,207,37,1,0,0,0,208,209,5,24,0,0,209,215,
-        5,26,0,0,210,212,5,24,0,0,211,210,1,0,0,0,211,212,1,0,0,0,212,213,
-        1,0,0,0,213,215,3,40,20,0,214,208,1,0,0,0,214,211,1,0,0,0,215,39,
-        1,0,0,0,216,217,3,42,21,0,217,219,5,27,0,0,218,220,3,46,23,0,219,
-        218,1,0,0,0,219,220,1,0,0,0,220,225,1,0,0,0,221,222,3,44,22,0,222,
-        223,5,27,0,0,223,225,1,0,0,0,224,216,1,0,0,0,224,221,1,0,0,0,225,
-        41,1,0,0,0,226,227,7,4,0,0,227,43,1,0,0,0,228,229,7,5,0,0,229,45,
-        1,0,0,0,230,231,5,23,0,0,231,232,5,12,0,0,232,233,5,26,0,0,233,47,
-        1,0,0,0,26,51,63,70,82,91,98,102,110,117,121,128,130,141,151,157,
-        163,167,175,181,190,195,200,211,214,219,224
+        5,1,5,5,5,98,8,5,10,5,12,5,101,9,5,1,5,3,5,104,8,5,1,6,1,6,1,6,1,
+        6,5,6,110,8,6,10,6,12,6,113,9,6,1,6,1,6,1,6,5,6,118,8,6,10,6,12,
+        6,121,9,6,1,6,3,6,124,8,6,1,7,1,7,1,7,1,7,1,7,1,7,5,7,132,8,7,10,
+        7,12,7,135,9,7,1,7,1,7,1,8,1,8,1,8,1,8,5,8,143,8,8,10,8,12,8,146,
+        9,8,1,9,1,9,1,9,1,9,1,9,5,9,153,8,9,10,9,12,9,156,9,9,1,10,1,10,
+        1,10,3,10,161,8,10,1,10,1,10,5,10,165,8,10,10,10,12,10,168,9,10,
+        1,10,3,10,171,8,10,1,11,1,11,1,11,1,12,1,12,1,12,3,12,179,8,12,1,
+        13,1,13,4,13,183,8,13,11,13,12,13,184,1,14,1,14,1,14,1,15,1,15,1,
+        15,1,15,3,15,194,8,15,1,15,5,15,197,8,15,10,15,12,15,200,9,15,1,
+        16,1,16,3,16,204,8,16,1,17,1,17,1,17,1,17,1,18,1,18,1,19,1,19,1,
+        19,3,19,215,8,19,1,19,3,19,218,8,19,1,20,1,20,1,20,3,20,223,8,20,
+        1,20,1,20,1,20,3,20,228,8,20,1,21,1,21,1,22,1,22,1,23,1,23,1,23,
+        1,23,1,23,0,0,24,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,
+        36,38,40,42,44,46,0,6,2,0,2,5,27,27,2,0,27,27,31,31,2,0,3,5,27,27,
+        1,0,25,28,1,0,13,16,1,0,17,22,248,0,51,1,0,0,0,2,63,1,0,0,0,4,65,
+        1,0,0,0,6,73,1,0,0,0,8,76,1,0,0,0,10,85,1,0,0,0,12,105,1,0,0,0,14,
+        125,1,0,0,0,16,138,1,0,0,0,18,147,1,0,0,0,20,157,1,0,0,0,22,172,
+        1,0,0,0,24,178,1,0,0,0,26,180,1,0,0,0,28,186,1,0,0,0,30,189,1,0,
+        0,0,32,203,1,0,0,0,34,205,1,0,0,0,36,209,1,0,0,0,38,217,1,0,0,0,
+        40,227,1,0,0,0,42,229,1,0,0,0,44,231,1,0,0,0,46,233,1,0,0,0,48,50,
+        3,2,1,0,49,48,1,0,0,0,50,53,1,0,0,0,51,49,1,0,0,0,51,52,1,0,0,0,
+        52,54,1,0,0,0,53,51,1,0,0,0,54,55,5,0,0,1,55,1,1,0,0,0,56,64,3,4,
+        2,0,57,64,3,8,4,0,58,64,3,10,5,0,59,64,3,12,6,0,60,64,3,14,7,0,61,
+        64,3,18,9,0,62,64,3,20,10,0,63,56,1,0,0,0,63,57,1,0,0,0,63,58,1,
+        0,0,0,63,59,1,0,0,0,63,60,1,0,0,0,63,61,1,0,0,0,63,62,1,0,0,0,64,
+        3,1,0,0,0,65,66,5,1,0,0,66,70,3,6,3,0,67,69,3,34,17,0,68,67,1,0,
+        0,0,69,72,1,0,0,0,70,68,1,0,0,0,70,71,1,0,0,0,71,5,1,0,0,0,72,70,
+        1,0,0,0,73,74,4,3,0,1,74,75,7,0,0,0,75,7,1,0,0,0,76,77,5,2,0,0,77,
+        78,5,27,0,0,78,82,5,28,0,0,79,81,3,32,16,0,80,79,1,0,0,0,81,84,1,
+        0,0,0,82,80,1,0,0,0,82,83,1,0,0,0,83,9,1,0,0,0,84,82,1,0,0,0,85,
+        86,5,3,0,0,86,87,5,27,0,0,87,91,5,28,0,0,88,90,3,32,16,0,89,88,1,
+        0,0,0,90,93,1,0,0,0,91,89,1,0,0,0,91,92,1,0,0,0,92,103,1,0,0,0,93,
+        91,1,0,0,0,94,99,5,6,0,0,95,98,3,16,8,0,96,98,3,18,9,0,97,95,1,0,
+        0,0,97,96,1,0,0,0,98,101,1,0,0,0,99,97,1,0,0,0,99,100,1,0,0,0,100,
+        102,1,0,0,0,101,99,1,0,0,0,102,104,5,7,0,0,103,94,1,0,0,0,103,104,
+        1,0,0,0,104,11,1,0,0,0,105,106,5,4,0,0,106,107,5,27,0,0,107,111,
+        5,28,0,0,108,110,3,32,16,0,109,108,1,0,0,0,110,113,1,0,0,0,111,109,
+        1,0,0,0,111,112,1,0,0,0,112,123,1,0,0,0,113,111,1,0,0,0,114,119,
+        5,6,0,0,115,118,3,10,5,0,116,118,3,18,9,0,117,115,1,0,0,0,117,116,
+        1,0,0,0,118,121,1,0,0,0,119,117,1,0,0,0,119,120,1,0,0,0,120,122,
+        1,0,0,0,121,119,1,0,0,0,122,124,5,7,0,0,123,114,1,0,0,0,123,124,
+        1,0,0,0,124,13,1,0,0,0,125,126,5,8,0,0,126,127,5,28,0,0,127,133,
+        5,6,0,0,128,132,3,8,4,0,129,132,3,12,6,0,130,132,3,18,9,0,131,128,
+        1,0,0,0,131,129,1,0,0,0,131,130,1,0,0,0,132,135,1,0,0,0,133,131,
+        1,0,0,0,133,134,1,0,0,0,134,136,1,0,0,0,135,133,1,0,0,0,136,137,
+        5,7,0,0,137,15,1,0,0,0,138,139,5,5,0,0,139,140,5,27,0,0,140,144,
+        5,28,0,0,141,143,3,32,16,0,142,141,1,0,0,0,143,146,1,0,0,0,144,142,
+        1,0,0,0,144,145,1,0,0,0,145,17,1,0,0,0,146,144,1,0,0,0,147,148,7,
+        1,0,0,148,149,5,9,0,0,149,150,5,27,0,0,150,154,5,28,0,0,151,153,
+        3,34,17,0,152,151,1,0,0,0,153,156,1,0,0,0,154,152,1,0,0,0,154,155,
+        1,0,0,0,155,19,1,0,0,0,156,154,1,0,0,0,157,158,5,10,0,0,158,160,
+        3,22,11,0,159,161,5,32,0,0,160,159,1,0,0,0,160,161,1,0,0,0,161,170,
+        1,0,0,0,162,166,5,6,0,0,163,165,3,24,12,0,164,163,1,0,0,0,165,168,
+        1,0,0,0,166,164,1,0,0,0,166,167,1,0,0,0,167,169,1,0,0,0,168,166,
+        1,0,0,0,169,171,5,7,0,0,170,162,1,0,0,0,170,171,1,0,0,0,171,21,1,
+        0,0,0,172,173,4,11,1,1,173,174,7,2,0,0,174,23,1,0,0,0,175,179,3,
+        26,13,0,176,179,3,28,14,0,177,179,3,30,15,0,178,175,1,0,0,0,178,
+        176,1,0,0,0,178,177,1,0,0,0,179,25,1,0,0,0,180,182,5,27,0,0,181,
+        183,3,38,19,0,182,181,1,0,0,0,183,184,1,0,0,0,184,182,1,0,0,0,184,
+        185,1,0,0,0,185,27,1,0,0,0,186,187,5,11,0,0,187,188,5,27,0,0,188,
+        29,1,0,0,0,189,190,7,1,0,0,190,191,5,9,0,0,191,193,5,27,0,0,192,
+        194,5,28,0,0,193,192,1,0,0,0,193,194,1,0,0,0,194,198,1,0,0,0,195,
+        197,3,34,17,0,196,195,1,0,0,0,197,200,1,0,0,0,198,196,1,0,0,0,198,
+        199,1,0,0,0,199,31,1,0,0,0,200,198,1,0,0,0,201,204,3,34,17,0,202,
+        204,3,38,19,0,203,201,1,0,0,0,203,202,1,0,0,0,204,33,1,0,0,0,205,
+        206,5,27,0,0,206,207,5,12,0,0,207,208,3,36,18,0,208,35,1,0,0,0,209,
+        210,7,3,0,0,210,37,1,0,0,0,211,212,5,24,0,0,212,218,5,26,0,0,213,
+        215,5,24,0,0,214,213,1,0,0,0,214,215,1,0,0,0,215,216,1,0,0,0,216,
+        218,3,40,20,0,217,211,1,0,0,0,217,214,1,0,0,0,218,39,1,0,0,0,219,
+        220,3,42,21,0,220,222,5,27,0,0,221,223,3,46,23,0,222,221,1,0,0,0,
+        222,223,1,0,0,0,223,228,1,0,0,0,224,225,3,44,22,0,225,226,5,27,0,
+        0,226,228,1,0,0,0,227,219,1,0,0,0,227,224,1,0,0,0,228,41,1,0,0,0,
+        229,230,7,4,0,0,230,43,1,0,0,0,231,232,7,5,0,0,232,45,1,0,0,0,233,
+        234,5,23,0,0,234,235,5,12,0,0,235,236,5,26,0,0,236,47,1,0,0,0,28,
+        51,63,70,82,91,97,99,103,111,117,119,123,131,133,144,154,160,166,
+        170,178,184,193,198,203,214,217,222,227
     ]
 
 class VellumParser ( Parser ):
@@ -598,6 +600,13 @@ class VellumParser ( Parser ):
                 return self.getTypedRuleContext(VellumParser.ComponentDeclContext,i)
 
 
+        def relationshipDecl(self, i:int=None):
+            if i is None:
+                return self.getTypedRuleContexts(VellumParser.RelationshipDeclContext)
+            else:
+                return self.getTypedRuleContext(VellumParser.RelationshipDeclContext,i)
+
+
         def getRuleIndex(self):
             return VellumParser.RULE_containerDecl
 
@@ -642,23 +651,35 @@ class VellumParser ( Parser ):
                 self._errHandler.sync(self)
                 _alt = self._interp.adaptivePredict(self._input,4,self._ctx)
 
-            self.state = 102
+            self.state = 103
             self._errHandler.sync(self)
             _la = self._input.LA(1)
             if _la==6:
                 self.state = 94
                 self.match(VellumParser.T__5)
-                self.state = 98
+                self.state = 99
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                while _la==5:
-                    self.state = 95
-                    self.componentDecl()
-                    self.state = 100
+                while (((_la) & ~0x3f) == 0 and ((1 << _la) & 2281701408) != 0):
+                    self.state = 97
+                    self._errHandler.sync(self)
+                    token = self._input.LA(1)
+                    if token in [5]:
+                        self.state = 95
+                        self.componentDecl()
+                        pass
+                    elif token in [27, 31]:
+                        self.state = 96
+                        self.relationshipDecl()
+                        pass
+                    else:
+                        raise NoViableAltException(self)
+
+                    self.state = 101
                     self._errHandler.sync(self)
                     _la = self._input.LA(1)
 
-                self.state = 101
+                self.state = 102
                 self.match(VellumParser.T__6)
 
 
@@ -698,6 +719,13 @@ class VellumParser ( Parser ):
                 return self.getTypedRuleContext(VellumParser.ContainerDeclContext,i)
 
 
+        def relationshipDecl(self, i:int=None):
+            if i is None:
+                return self.getTypedRuleContexts(VellumParser.RelationshipDeclContext)
+            else:
+                return self.getTypedRuleContext(VellumParser.RelationshipDeclContext,i)
+
+
         def getRuleIndex(self):
             return VellumParser.RULE_systemDecl
 
@@ -725,40 +753,52 @@ class VellumParser ( Parser ):
         self._la = 0 # Token type
         try:
             self.enterOuterAlt(localctx, 1)
-            self.state = 104
-            self.match(VellumParser.T__3)
             self.state = 105
-            self.match(VellumParser.ID)
+            self.match(VellumParser.T__3)
             self.state = 106
+            self.match(VellumParser.ID)
+            self.state = 107
             self.match(VellumParser.STRING)
-            self.state = 110
+            self.state = 111
             self._errHandler.sync(self)
-            _alt = self._interp.adaptivePredict(self._input,7,self._ctx)
+            _alt = self._interp.adaptivePredict(self._input,8,self._ctx)
             while _alt!=2 and _alt!=ATN.INVALID_ALT_NUMBER:
                 if _alt==1:
-                    self.state = 107
+                    self.state = 108
                     self.property_() 
-                self.state = 112
+                self.state = 113
                 self._errHandler.sync(self)
-                _alt = self._interp.adaptivePredict(self._input,7,self._ctx)
+                _alt = self._interp.adaptivePredict(self._input,8,self._ctx)
 
-            self.state = 121
+            self.state = 123
             self._errHandler.sync(self)
             _la = self._input.LA(1)
             if _la==6:
-                self.state = 113
+                self.state = 114
                 self.match(VellumParser.T__5)
-                self.state = 117
+                self.state = 119
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
-                while _la==3:
-                    self.state = 114
-                    self.containerDecl()
-                    self.state = 119
+                while (((_la) & ~0x3f) == 0 and ((1 << _la) & 2281701384) != 0):
+                    self.state = 117
+                    self._errHandler.sync(self)
+                    token = self._input.LA(1)
+                    if token in [3]:
+                        self.state = 115
+                        self.containerDecl()
+                        pass
+                    elif token in [27, 31]:
+                        self.state = 116
+                        self.relationshipDecl()
+                        pass
+                    else:
+                        raise NoViableAltException(self)
+
+                    self.state = 121
                     self._errHandler.sync(self)
                     _la = self._input.LA(1)
 
-                self.state = 120
+                self.state = 122
                 self.match(VellumParser.T__6)
 
 
@@ -795,6 +835,13 @@ class VellumParser ( Parser ):
                 return self.getTypedRuleContext(VellumParser.SystemDeclContext,i)
 
 
+        def relationshipDecl(self, i:int=None):
+            if i is None:
+                return self.getTypedRuleContexts(VellumParser.RelationshipDeclContext)
+            else:
+                return self.getTypedRuleContext(VellumParser.RelationshipDeclContext,i)
+
+
         def getRuleIndex(self):
             return VellumParser.RULE_groupDecl
 
@@ -822,35 +869,39 @@ class VellumParser ( Parser ):
         self._la = 0 # Token type
         try:
             self.enterOuterAlt(localctx, 1)
-            self.state = 123
-            self.match(VellumParser.T__7)
-            self.state = 124
-            self.match(VellumParser.STRING)
             self.state = 125
+            self.match(VellumParser.T__7)
+            self.state = 126
+            self.match(VellumParser.STRING)
+            self.state = 127
             self.match(VellumParser.T__5)
-            self.state = 130
+            self.state = 133
             self._errHandler.sync(self)
             _la = self._input.LA(1)
-            while _la==2 or _la==4:
-                self.state = 128
+            while (((_la) & ~0x3f) == 0 and ((1 << _la) & 2281701396) != 0):
+                self.state = 131
                 self._errHandler.sync(self)
                 token = self._input.LA(1)
                 if token in [2]:
-                    self.state = 126
+                    self.state = 128
                     self.personDecl()
                     pass
                 elif token in [4]:
-                    self.state = 127
+                    self.state = 129
                     self.systemDecl()
+                    pass
+                elif token in [27, 31]:
+                    self.state = 130
+                    self.relationshipDecl()
                     pass
                 else:
                     raise NoViableAltException(self)
 
-                self.state = 132
+                self.state = 135
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
 
-            self.state = 133
+            self.state = 136
             self.match(VellumParser.T__6)
         except RecognitionException as re:
             localctx.exception = re
@@ -905,24 +956,24 @@ class VellumParser ( Parser ):
 
         localctx = VellumParser.ComponentDeclContext(self, self._ctx, self.state)
         self.enterRule(localctx, 16, self.RULE_componentDecl)
-        self._la = 0 # Token type
         try:
             self.enterOuterAlt(localctx, 1)
-            self.state = 135
+            self.state = 138
             self.match(VellumParser.T__4)
-            self.state = 136
+            self.state = 139
             self.match(VellumParser.ID)
-            self.state = 137
+            self.state = 140
             self.match(VellumParser.STRING)
-            self.state = 141
+            self.state = 144
             self._errHandler.sync(self)
-            _la = self._input.LA(1)
-            while (((_la) & ~0x3f) == 0 and ((1 << _la) & 159375360) != 0):
-                self.state = 138
-                self.property_()
-                self.state = 143
+            _alt = self._interp.adaptivePredict(self._input,14,self._ctx)
+            while _alt!=2 and _alt!=ATN.INVALID_ALT_NUMBER:
+                if _alt==1:
+                    self.state = 141
+                    self.property_() 
+                self.state = 146
                 self._errHandler.sync(self)
-                _la = self._input.LA(1)
+                _alt = self._interp.adaptivePredict(self._input,14,self._ctx)
 
         except RecognitionException as re:
             localctx.exception = re
@@ -988,7 +1039,7 @@ class VellumParser ( Parser ):
         self._la = 0 # Token type
         try:
             self.enterOuterAlt(localctx, 1)
-            self.state = 144
+            self.state = 147
             localctx.source = self._input.LT(1)
             _la = self._input.LA(1)
             if not(_la==27 or _la==31):
@@ -996,22 +1047,22 @@ class VellumParser ( Parser ):
             else:
                 self._errHandler.reportMatch(self)
                 self.consume()
-            self.state = 145
+            self.state = 148
             self.match(VellumParser.T__8)
-            self.state = 146
+            self.state = 149
             localctx.target = self.match(VellumParser.ID)
-            self.state = 147
+            self.state = 150
             self.match(VellumParser.STRING)
-            self.state = 151
+            self.state = 154
             self._errHandler.sync(self)
-            _alt = self._interp.adaptivePredict(self._input,13,self._ctx)
+            _alt = self._interp.adaptivePredict(self._input,15,self._ctx)
             while _alt!=2 and _alt!=ATN.INVALID_ALT_NUMBER:
                 if _alt==1:
-                    self.state = 148
+                    self.state = 151
                     self.attribute() 
-                self.state = 153
+                self.state = 156
                 self._errHandler.sync(self)
-                _alt = self._interp.adaptivePredict(self._input,13,self._ctx)
+                _alt = self._interp.adaptivePredict(self._input,15,self._ctx)
 
         except RecognitionException as re:
             localctx.exception = re
@@ -1071,35 +1122,35 @@ class VellumParser ( Parser ):
         self._la = 0 # Token type
         try:
             self.enterOuterAlt(localctx, 1)
-            self.state = 154
-            localctx.keyword = self.match(VellumParser.T__9)
-            self.state = 155
-            self.viewKind((0 if localctx.keyword is None else localctx.keyword.line))
             self.state = 157
+            localctx.keyword = self.match(VellumParser.T__9)
+            self.state = 158
+            self.viewKind((0 if localctx.keyword is None else localctx.keyword.line))
+            self.state = 160
             self._errHandler.sync(self)
             _la = self._input.LA(1)
             if _la==32:
-                self.state = 156
+                self.state = 159
                 self.match(VellumParser.SCOPE)
 
 
-            self.state = 167
+            self.state = 170
             self._errHandler.sync(self)
             _la = self._input.LA(1)
             if _la==6:
-                self.state = 159
+                self.state = 162
                 self.match(VellumParser.T__5)
-                self.state = 163
+                self.state = 166
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
                 while (((_la) & ~0x3f) == 0 and ((1 << _la) & 2281703424) != 0):
-                    self.state = 160
+                    self.state = 163
                     self.viewLine()
-                    self.state = 165
+                    self.state = 168
                     self._errHandler.sync(self)
                     _la = self._input.LA(1)
 
-                self.state = 166
+                self.state = 169
                 self.match(VellumParser.T__6)
 
 
@@ -1152,11 +1203,11 @@ class VellumParser ( Parser ):
         self._la = 0 # Token type
         try:
             self.enterOuterAlt(localctx, 1)
-            self.state = 169
+            self.state = 172
             if not localctx.start.line == localctx.line:
                 from antlr4.error.Errors import FailedPredicateException
                 raise FailedPredicateException(self, "$start.line == $line")
-            self.state = 170
+            self.state = 173
             localctx.kind = self._input.LT(1)
             _la = self._input.LA(1)
             if not((((_la) & ~0x3f) == 0 and ((1 << _la) & 134217784) != 0)):
@@ -1217,24 +1268,24 @@ class VellumParser ( Parser ):
         localctx = VellumParser.ViewLineContext(self, self._ctx, self.state)
         self.enterRule(localctx, 24, self.RULE_viewLine)
         try:
-            self.state = 175
+            self.state = 178
             self._errHandler.sync(self)
-            la_ = self._interp.adaptivePredict(self._input,17,self._ctx)
+            la_ = self._interp.adaptivePredict(self._input,19,self._ctx)
             if la_ == 1:
                 self.enterOuterAlt(localctx, 1)
-                self.state = 172
+                self.state = 175
                 self.viewPlacement()
                 pass
 
             elif la_ == 2:
                 self.enterOuterAlt(localctx, 2)
-                self.state = 173
+                self.state = 176
                 self.viewHide()
                 pass
 
             elif la_ == 3:
                 self.enterOuterAlt(localctx, 3)
-                self.state = 174
+                self.state = 177
                 self.viewSides()
                 pass
 
@@ -1292,15 +1343,15 @@ class VellumParser ( Parser ):
         self._la = 0 # Token type
         try:
             self.enterOuterAlt(localctx, 1)
-            self.state = 177
+            self.state = 180
             self.match(VellumParser.ID)
-            self.state = 179 
+            self.state = 182 
             self._errHandler.sync(self)
             _la = self._input.LA(1)
             while True:
-                self.state = 178
+                self.state = 181
                 self.placement()
-                self.state = 181 
+                self.state = 184 
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
                 if not ((((_la) & ~0x3f) == 0 and ((1 << _la) & 25157632) != 0)):
@@ -1351,9 +1402,9 @@ class VellumParser ( Parser ):
         self.enterRule(localctx, 28, self.RULE_viewHide)
         try:
             self.enterOuterAlt(localctx, 1)
-            self.state = 183
+            self.state = 186
             self.match(VellumParser.T__10)
-            self.state = 184
+            self.state = 187
             self.match(VellumParser.ID)
         except RecognitionException as re:
             localctx.exception = re
@@ -1419,7 +1470,7 @@ class VellumParser ( Parser ):
         self._la = 0 # Token type
         try:
             self.enterOuterAlt(localctx, 1)
-            self.state = 186
+            self.state = 189
             localctx.source = self._input.LT(1)
             _la = self._input.LA(1)
             if not(_la==27 or _la==31):
@@ -1427,28 +1478,28 @@ class VellumParser ( Parser ):
             else:
                 self._errHandler.reportMatch(self)
                 self.consume()
-            self.state = 187
-            self.match(VellumParser.T__8)
-            self.state = 188
-            localctx.target = self.match(VellumParser.ID)
             self.state = 190
+            self.match(VellumParser.T__8)
+            self.state = 191
+            localctx.target = self.match(VellumParser.ID)
+            self.state = 193
             self._errHandler.sync(self)
             _la = self._input.LA(1)
             if _la==28:
-                self.state = 189
+                self.state = 192
                 self.match(VellumParser.STRING)
 
 
-            self.state = 195
+            self.state = 198
             self._errHandler.sync(self)
-            _alt = self._interp.adaptivePredict(self._input,20,self._ctx)
+            _alt = self._interp.adaptivePredict(self._input,22,self._ctx)
             while _alt!=2 and _alt!=ATN.INVALID_ALT_NUMBER:
                 if _alt==1:
-                    self.state = 192
+                    self.state = 195
                     self.attribute() 
-                self.state = 197
+                self.state = 200
                 self._errHandler.sync(self)
-                _alt = self._interp.adaptivePredict(self._input,20,self._ctx)
+                _alt = self._interp.adaptivePredict(self._input,22,self._ctx)
 
         except RecognitionException as re:
             localctx.exception = re
@@ -1499,17 +1550,17 @@ class VellumParser ( Parser ):
         localctx = VellumParser.PropertyContext(self, self._ctx, self.state)
         self.enterRule(localctx, 32, self.RULE_property)
         try:
-            self.state = 200
+            self.state = 203
             self._errHandler.sync(self)
             token = self._input.LA(1)
             if token in [27]:
                 self.enterOuterAlt(localctx, 1)
-                self.state = 198
+                self.state = 201
                 self.attribute()
                 pass
             elif token in [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24]:
                 self.enterOuterAlt(localctx, 2)
-                self.state = 199
+                self.state = 202
                 self.placement()
                 pass
             else:
@@ -1564,11 +1615,11 @@ class VellumParser ( Parser ):
         self.enterRule(localctx, 34, self.RULE_attribute)
         try:
             self.enterOuterAlt(localctx, 1)
-            self.state = 202
+            self.state = 205
             self.match(VellumParser.ID)
-            self.state = 203
+            self.state = 206
             self.match(VellumParser.T__11)
-            self.state = 204
+            self.state = 207
             self.value()
         except RecognitionException as re:
             localctx.exception = re
@@ -1625,7 +1676,7 @@ class VellumParser ( Parser ):
         self._la = 0 # Token type
         try:
             self.enterOuterAlt(localctx, 1)
-            self.state = 206
+            self.state = 209
             _la = self._input.LA(1)
             if not((((_la) & ~0x3f) == 0 and ((1 << _la) & 503316480) != 0)):
                 self._errHandler.recoverInline(self)
@@ -1684,28 +1735,28 @@ class VellumParser ( Parser ):
         self.enterRule(localctx, 38, self.RULE_placement)
         self._la = 0 # Token type
         try:
-            self.state = 214
+            self.state = 217
             self._errHandler.sync(self)
-            la_ = self._interp.adaptivePredict(self._input,23,self._ctx)
+            la_ = self._interp.adaptivePredict(self._input,25,self._ctx)
             if la_ == 1:
                 self.enterOuterAlt(localctx, 1)
-                self.state = 208
+                self.state = 211
                 self.match(VellumParser.AXIS)
-                self.state = 209
+                self.state = 212
                 self.match(VellumParser.NUMBER)
                 pass
 
             elif la_ == 2:
                 self.enterOuterAlt(localctx, 2)
-                self.state = 211
+                self.state = 214
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
                 if _la==24:
-                    self.state = 210
+                    self.state = 213
                     self.match(VellumParser.AXIS)
 
 
-                self.state = 213
+                self.state = 216
                 self.relation()
                 pass
 
@@ -1767,29 +1818,29 @@ class VellumParser ( Parser ):
         self.enterRule(localctx, 40, self.RULE_relation)
         self._la = 0 # Token type
         try:
-            self.state = 224
+            self.state = 227
             self._errHandler.sync(self)
             token = self._input.LA(1)
             if token in [13, 14, 15, 16]:
                 self.enterOuterAlt(localctx, 1)
-                self.state = 216
-                self.direction()
-                self.state = 217
-                self.match(VellumParser.ID)
                 self.state = 219
+                self.direction()
+                self.state = 220
+                self.match(VellumParser.ID)
+                self.state = 222
                 self._errHandler.sync(self)
                 _la = self._input.LA(1)
                 if _la==23:
-                    self.state = 218
+                    self.state = 221
                     self.gap()
 
 
                 pass
             elif token in [17, 18, 19, 20, 21, 22]:
                 self.enterOuterAlt(localctx, 2)
-                self.state = 221
+                self.state = 224
                 self.alignment()
-                self.state = 222
+                self.state = 225
                 self.match(VellumParser.ID)
                 pass
             else:
@@ -1839,7 +1890,7 @@ class VellumParser ( Parser ):
         self._la = 0 # Token type
         try:
             self.enterOuterAlt(localctx, 1)
-            self.state = 226
+            self.state = 229
             _la = self._input.LA(1)
             if not((((_la) & ~0x3f) == 0 and ((1 << _la) & 122880) != 0)):
                 self._errHandler.recoverInline(self)
@@ -1890,7 +1941,7 @@ class VellumParser ( Parser ):
         self._la = 0 # Token type
         try:
             self.enterOuterAlt(localctx, 1)
-            self.state = 228
+            self.state = 231
             _la = self._input.LA(1)
             if not((((_la) & ~0x3f) == 0 and ((1 << _la) & 8257536) != 0)):
                 self._errHandler.recoverInline(self)
@@ -1942,11 +1993,11 @@ class VellumParser ( Parser ):
         self.enterRule(localctx, 46, self.RULE_gap)
         try:
             self.enterOuterAlt(localctx, 1)
-            self.state = 230
+            self.state = 233
             self.match(VellumParser.T__22)
-            self.state = 231
+            self.state = 234
             self.match(VellumParser.T__11)
-            self.state = 232
+            self.state = 235
             self.match(VellumParser.NUMBER)
         except RecognitionException as re:
             localctx.exception = re

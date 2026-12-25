@@ -27,11 +27,11 @@ themeKind[int line] : {$start.line == $line}? kind=( 'person' | 'container' | 's
 
 personDecl    : 'person' ID STRING property* ;
 
-containerDecl : 'container' ID STRING property* ( '{' componentDecl* '}' )? ;
+containerDecl : 'container' ID STRING property* ( '{' ( componentDecl | relationshipDecl )* '}' )? ;
 
-systemDecl    : 'system' ID STRING property* ( '{' containerDecl* '}' )? ;
+systemDecl    : 'system' ID STRING property* ( '{' ( containerDecl | relationshipDecl )* '}' )? ;
 
-groupDecl     : 'group' STRING '{' ( personDecl | systemDecl )* '}' ;
+groupDecl     : 'group' STRING '{' ( personDecl | systemDecl | relationshipDecl )* '}' ;
 
 componentDecl : 'component' ID STRING property* ;
 

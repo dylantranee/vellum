@@ -29,7 +29,7 @@ def _error(source: str):
         ('person a "A" }\n', "unexpected '}'"),
         ('person a "A" "extra"\n', "unexpected '\"extra\"'"),
         ('system s "S" {\n  container c "C"\n', "missing '}' to close system 's'"),
-        ('system s "S" {\n  person p "P"\n}\n', "only containers can go inside a system"),
+        ('system s "S" {\n  person p "P"\n}\n', "only containers and arrows can go inside a system"),
         ("a ->\n", "expected an element id after '->'"),
         ("a\n", "expected '->' after 'a'"),
         ('person 1a "A"\n', "an id must start with a letter or '_'"),
@@ -86,13 +86,6 @@ def test_no_syntax_error_names_a_parser_token(source):
         ),
         (f'{PRELUDE}person c "C" right-of a gap=20px\n', (3, 31), "a number takes no unit", None, "write 20"),
         ('person a "A" x: 20px\n', (1, 19), "a number takes no unit", None, "write 20"),
-        (
-            'container k "K" {\n  component a "A"\n  a -> k "x"\n}\n',
-            (3, 3),
-            "an arrow goes outside the container",
-            None,
-            None,
-        ),
         ('person a "A" x=200\n', (1, 14), "a person has no 'x'; expected desc or color", None, "write x: 200"),
     ],
 )

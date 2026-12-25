@@ -243,7 +243,7 @@ export function completeAt(
   // A view's kind and scope stand on its own line.
   if (statement.length === 0 || (lineStart && (!continues || viewHead))) {
     if (inView) return offer([v.views.hide, ...sortedIds(tokens, v)]);
-    if (block !== null) return offer(v.blocks.holds[block[0].text] ?? []);
+    if (block !== null) return offer([...(v.blocks.holds[block[0].text] ?? []), ...sortedIds(tokens, v)]);
     return offer([...topLevel(v), ...sortedIds(tokens, v)]);
   }
 

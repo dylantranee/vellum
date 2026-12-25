@@ -34,38 +34,44 @@ Each element has an id (`web`), which the rest of the file uses, and a name
 (`"Web app"`), which the drawing shows. For a longer example, open Examples in the
 playground and choose MangaHub.
 
-## Arranging a drawing
+## Building it up
 
-Write the elements first, then the arrows, and arrange the boxes last. The arrows decide
-which people and other systems appear beside the containers, so a box can only be placed
-against one of those once an arrow joins them.
-
-Context usually looks right as it is. For Containers, add a view and place the main path
-from left to right, then what hangs off it:
-
-```
-view containers shop {
-  web right-of customer gap=230
-  api right-of web gap=150
-  db below api gap=120
-}
-```
-
-Unplaced boxes move out of the way of the placed ones, so place every box before you judge
-the result. Add `gap`, `from` and `to` only for what still looks wrong.
-
-In a small file, you can place an element on the line that declares it instead:
+Work on one box at a time: add it, place it against one that is already there, then draw
+its arrow. An arrow can stand in the same braces, right below the box, so there is one
+place to look at.
 
 ```
 person customer "Customer"
+
 system shop "Shop" {
-  container web "Web app" right-of customer gap=230
+  container web "Web app" right-of customer
+  customer -> web "Buys shoes in"
+
+  container api "API" right-of web
+  web -> api "Calls" tech="HTTPS"
+
+  container db "Database" shape=database below api
+  api -> db "Reads and writes" tech="SQL"
 }
-customer -> web "Buys shoes in"
 ```
 
-That placement holds in every drawing that shows both boxes, and so do `from` and `to` on
-an arrow. Where a view places an element itself, that replaces what its declaration says.
+Boxes you have not placed are arranged for you and may move, while the placed ones stay
+together. A person or another system appears beside the containers once an arrow joins it
+to one of them, so placing a box against it works from then on.
+
+The placement on a declaration holds in every drawing that shows both boxes, and so do
+`from` and `to` on an arrow. When one drawing needs something else, arrange it in a view:
+
+```
+view containers shop {
+  web right-of customer
+  api below web gap=150
+  db right-of api
+}
+```
+
+Where a view places an element itself, that replaces what its declaration says. Add `gap`,
+`from` and `to` only for what still looks wrong.
 
 ## Elements and arrows
 
@@ -97,7 +103,8 @@ An arrow always needs a description, and it cannot join an element to itself or 
 something that contains it. If two arrows go the same way between the same
 elements, give them different descriptions.
 
-Statements can come in any order, except that the first system matters in a file with
+An arrow can stand anywhere but in a view, where the same line sets its sides, and
+means the same everywhere. Statements can come in any order, except that the first system matters in a file with
 [no view](#views), and comments start with `//`. Line breaks do not
 matter either, except that `theme person` and `view context shop` each go on one
 line.

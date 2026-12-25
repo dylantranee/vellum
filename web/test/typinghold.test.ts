@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createTypingHold } from "../src/core/typinghold.ts";
 
-function setup() {
+function setup(above = 0) {
   let now = 0;
   let due: { at: number; run: () => void } | undefined;
   let released = 0;
@@ -11,7 +11,7 @@ function setup() {
     set: (run: () => void, ms: number) => (due = { at: now + ms, run }),
     clear: () => (due = undefined),
   };
-  const hold = createTypingHold(() => released++, timer, () => now);
+  const hold = createTypingHold(() => released++, above, timer, () => now);
   const advance = (ms: number): void => {
     now += ms;
     if (due && due.at <= now) {
@@ -105,4 +105,14 @@ test("nothing waits in a source that was opened, or without focus", () => {
   assert.deepEqual(hold.sort(on(1), null), on(1));
   hold.replaced();
   assert.deepEqual(hold.sort(on(1), 1), on(1));
+});
+
+test("with a line above, a problem there waits too, but not two lines up", () => {
+  const { hold, advance, released } = setup(1);
+  hold.typed();
+  assert.equal(hold.sort(on(3), 4), null);
+  assert.deepEqual(hold.sort(on(2), 4), on(2));
+  hold.sort(on(3), 4);
+  advance(1500);
+  assert.equal(released(), 1);
 });
