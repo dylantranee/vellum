@@ -83,6 +83,31 @@ system shop "Shop" {
 Inside a system, such a line is for the drawing of its containers. Both replace what the
 declaration says. Add `gap`, `from` and `to` only for what still looks wrong.
 
+To draw a whole company instead, write `view landscape` early, so that you can watch the
+drawing grow. Start with the people outside the company, then add a [group](#groups) with
+its systems and staff, and after that the systems of others:
+
+```
+view landscape
+
+person customer "Customer"
+
+group "Shoe company" {
+  system shop "Shop"
+  customer -> shop "Buys shoes in"
+
+  person agent "Support agent"
+  agent -> shop "Looks up orders in"
+}
+
+system bank "Bank"
+shop -> bank "Takes payments with"
+```
+
+If the people and systems are already there, keep those of the company next to each other
+and put `group "Shoe company" {` above the first and `}` below the last. The playground
+adds a `}` as soon as you type `{`, so move that one down.
+
 ## Elements and arrows
 
 | Statement | Example |
