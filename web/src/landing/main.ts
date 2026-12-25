@@ -3,7 +3,7 @@ import "../shared/code.css";
 import "../shared/editor.css";
 import "../shared/tabs.css";
 import "./style.css";
-import { tokenSpans } from "../shared/highlight.ts";
+import { tokenSpans } from "../shared/spans.ts";
 import { byId, required } from "../shared/dom.ts";
 import { typingSchedule } from "./typing.ts";
 import { carrySources } from "./carry.ts";

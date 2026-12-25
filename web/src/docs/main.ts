@@ -1,9 +1,15 @@
 // Entry point of the docs bundle ("docs/main.js" in the build manifest), whose CSS also styles
-// the 404 page. Fills in the current section in the contents. On a phone the row scrolls
-// sideways to keep that chip in view.
+// the 404 page. Colours the code blocks and fills in the current section in the contents. On a
+// phone the row scrolls sideways to keep that chip in view.
 import "../shared/base.css";
+import "../shared/code.css";
 import "./style.css";
 import { currentSection } from "../core/section.ts";
+import { highlighted } from "../shared/spans.ts";
+
+for (const code of document.querySelectorAll<HTMLElement>(".reference pre code")) {
+  code.replaceChildren(...highlighted(code.textContent ?? ""));
+}
 
 const contents = document.querySelector<HTMLElement>("nav.contents");
 const links = contents ? [...contents.querySelectorAll<HTMLAnchorElement>("a[href^='#']")] : [];

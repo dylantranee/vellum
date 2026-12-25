@@ -4,7 +4,7 @@
 import { cheatSections, type CheatLine } from "../core/cheatsheet.ts";
 import { fetchLanguage, type LanguageReference } from "../shared/api.ts";
 import { required } from "../shared/dom.ts";
-import { tokenSpans } from "../shared/highlight.ts";
+import { highlighted } from "../shared/spans.ts";
 
 const el = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -16,16 +16,6 @@ const el = <K extends keyof HTMLElementTagNameMap>(
   node.append(...children);
   return node;
 };
-
-function highlighted(code: string): (Node | string)[] {
-  const parts: (Node | string)[] = [];
-  let end = 0;
-  for (const [from, to, cls] of tokenSpans(code)) {
-    parts.push(code.slice(end, from), el("span", cls, code.slice(from, to)));
-    end = to;
-  }
-  return [...parts, code.slice(end)];
-}
 
 function row({ code, heading, choices }: CheatLine): HTMLElement {
   if (heading) return el("h4", "", code);
