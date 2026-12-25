@@ -145,7 +145,8 @@ grow for this together.
 - **Around the boxes** when all of these, or a straight line, would cross a node, or come within
   6 px of its side or, side by side, of an earlier arrow. The
   arrow takes a lane between the boxes or outside them, 12 px or more from each, and
-  meets either end on any side. Of the ways it compares, Vellum takes the shortest,
+  meets either end on any side. Vellum compares the nearest ways above, between
+  and below the two boxes, prefers the middle of a side, and takes the shortest,
   counting bends, other arrows, boundary lines and boundary names along the way as extra
   length. Crossing an arrow counts for more than a bend. The page grows when the arrow goes outside. If there is no way, it keeps the
   first shape and prints a warning. This holds for the first 50 such arrows in a drawing,
