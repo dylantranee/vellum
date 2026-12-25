@@ -72,9 +72,10 @@ left out.
   180 px apart, 80 px more for each boundary line between them, and further where
   the label between two of them needs it.
 - In those two views, the systems outside the outline stand in a column 180 px to the
-  right of it, at least 80 px apart, each with its middle level with the box it is
+  right of it, at least 100 px apart, as below a box, each with its middle level with the box it is
   connected to, or halfway between the highest and the lowest of several. Those that
-  would come closer share the shift, and of those that would be equally high, the one whose
+  would come closer move apart around the middle one, or the first of the two in the middle,
+  which stays level. Of those that would be equally high, the one whose
   arrow is written first goes on top. One that a box inside the outline or a person is
   placed against stays in the row.
 - In a `landscape` view when nothing is placed, left to right in one row, lined up

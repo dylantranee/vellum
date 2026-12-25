@@ -60,12 +60,20 @@ def test_several_stand_in_one_column_in_the_order_of_what_they_are_connected_to(
     assert middle(y) == pytest.approx(middle(doc.node("api")))
 
 
-def test_those_connected_to_the_same_box_are_centred_on_it(draw):
+@pytest.mark.parametrize("ids, level", [("xy", "x"), ("xyz", "y"), ("wxyz", "x")])
+def test_one_of_those_connected_to_the_same_box_is_level_with_it(draw, ids, level):
+    doc = draw(source("".join(f'api -> {id} "Asks"\n' for id in ids), tuple(ids)))
+
+    assert middle(doc.node(level)) == pytest.approx(middle(doc.node("api")))
+    assert [doc.node(b).y - doc.node(a).bottom for a, b in zip(ids, ids[1:])] == pytest.approx(
+        [100] * (len(ids) - 1)
+    )
+
+
+def test_the_next_one_lines_up_with_the_box_below(draw):
     doc = draw(source('api -> x "Asks"\napi -> y "Asks"\n', ("x", "y")))
 
-    x, y = doc.node("x"), doc.node("y")
-    assert y.y == pytest.approx(x.bottom + 80)
-    assert (middle(x) + middle(y)) / 2 == pytest.approx(middle(doc.node("api")))
+    assert middle(doc.node("y")) == pytest.approx(middle(doc.node("sync")))
 
 
 def test_it_stands_on_the_right_when_nothing_is_placed_and_it_comes_first(draw):
