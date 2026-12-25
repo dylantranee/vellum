@@ -16,7 +16,7 @@ export interface SlowMark {
   finish(token: number): void;
 }
 
-const realTimer: Timer = {
+export const realTimer: Timer = {
   set: (run, ms) => setTimeout(run, ms),
   clear: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
 };

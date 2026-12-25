@@ -330,6 +330,11 @@ States:
   since a first visit loads the example. If the example cannot load because
   the server is down, the server-unreachable line shows instead.
 
+An error on the line being typed waits until the cursor leaves the line, the editor
+loses focus or typing pauses for 1.5 s (25 December 2026). Until then the drawing stays
+undimmed, since 40% of the steps of typing a correct file are errors. Errors on other
+lines show at once, and one already shown stays until its line is right.
+
 Behaviour kept from the first playground: recompile 300 ms after typing
 stops, errors in the text and in a clickable list, the last good drawing kept
 while the source has errors, zoom, pan and Fit, SVG and PNG download, open and
