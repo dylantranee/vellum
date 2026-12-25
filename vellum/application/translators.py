@@ -16,7 +16,6 @@ from vellum.domain.layout.metrics import (
     person_text_area,
 )
 from vellum.domain.layout.problem import (
-    AbsoluteConstraint,
     AlignedConstraint,
     Alignment,
     Axis,
@@ -141,8 +140,6 @@ def _constraint(placement: values.AxisPlacement | None) -> AxisConstraint | None
         )
     if isinstance(placement, values.Aligned):
         return AlignedConstraint(Alignment(placement.alignment.value), placement.target.value)
-    if isinstance(placement, values.Absolute):
-        return AbsoluteConstraint(Axis(placement.axis.value), placement.value.value)
     return None
 
 

@@ -67,7 +67,7 @@ def test_a_hash_comment_is_pointed_at_the_comment_marker():
 def test_no_syntax_error_names_a_parser_token(source):
     message = _error(source).message
 
-    assert not re.search(r"\b(STRING|ID|NUMBER|HEX|AXIS|EOF)\b|<EOF>|\{'", message)
+    assert not re.search(r"\b(STRING|ID|NUMBER|HEX|EOF)\b|<EOF>|\{'", message)
     assert not re.search(r"mismatched|extraneous|no viable|end of input|one of| at '", message)
 
 
@@ -85,8 +85,7 @@ def test_no_syntax_error_names_a_parser_token(source):
             "write 200",
         ),
         (f'{PRELUDE}person c "C" right-of a gap=20px\n', (3, 31), "a number takes no unit", None, "write 20"),
-        ('person a "A" x: 20px\n', (1, 19), "a number takes no unit", None, "write 20"),
-        ('person a "A" x=200\n', (1, 14), "a person has no 'x'; expected desc or color", None, "write x: 200"),
+        ('person a "A" x=200\n', (1, 14), "a person has no 'x'; expected desc or color", None, None),
     ],
 )
 def test_a_habit_from_another_language_is_told_what_to_write(source, at, message, suggestion, hint):

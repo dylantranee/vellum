@@ -194,15 +194,6 @@ export default class VellumListener extends antlr4.tree.ParseTreeListener {
 	}
 
 
-	// Enter a parse tree produced by VellumParser#relation.
-	enterRelation(ctx) {
-	}
-
-	// Exit a parse tree produced by VellumParser#relation.
-	exitRelation(ctx) {
-	}
-
-
 	// Enter a parse tree produced by VellumParser#direction.
 	enterDirection(ctx) {
 	}

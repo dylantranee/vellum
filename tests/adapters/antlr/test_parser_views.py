@@ -3,9 +3,9 @@ import pytest
 from vellum.adapters.antlr.parser import AntlrModelSourceParser
 from vellum.application.dto import SourceError, SourceSpan, ZeroGap
 from vellum.domain.model.values import (
-    Absolute,
+    Aligned,
+    Alignment,
     ArrowSides,
-    Axis,
     Direction,
     Directional,
     ElementId,
@@ -68,7 +68,7 @@ def test_the_lines_of_a_view_place_hide_and_route_in_that_view_only():
     parsed = _parse(
         MODEL + "view containers shop {\n"
         "  web right-of reader gap=230\n"
-        "  web y: 40\n"
+        "  web align-middle reader\n"
         "  hide bank\n"
         "  reader -> web from=right to=left\n"
         "}\n"
@@ -77,7 +77,7 @@ def test_the_lines_of_a_view_place_hide_and_route_in_that_view_only():
 
     containers, context = parsed.model.view(CONTAINERS), parsed.model.view(CONTEXT)
     assert containers.placement_of(WEB) == Placement(
-        x=Directional(Direction.RIGHT_OF, READER, Length(230)), y=Absolute(Axis.Y, Length(40))
+        x=Directional(Direction.RIGHT_OF, READER, Length(230)), y=Aligned(Alignment.MIDDLE, READER)
     )
     assert containers.hidden == {BANK}
     assert containers.sides == {(READER, WEB): ArrowSides(Side.RIGHT, Side.LEFT)}
@@ -94,7 +94,7 @@ def test_the_spans_of_a_view_say_where_its_parts_are():
     parsed = _parse(
         MODEL + "view containers shop {\n"
         "  web right-of reader\n"
-        "  web y: 40\n"
+        "  web align-middle reader\n"
         "  hide bank\n"
         "  reader -> web from=right\n"
         "}\n"
@@ -109,6 +109,7 @@ def test_the_spans_of_a_view_say_where_its_parts_are():
         (WEB, SourceSpan(AT + 2, 2, 3)),
         (READER, SourceSpan(AT + 2, 15, 6)),
         (WEB, SourceSpan(AT + 3, 2, 3)),
+        (READER, SourceSpan(AT + 3, 19, 6)),
         (BANK, SourceSpan(AT + 4, 7, 4)),
         (READER, SourceSpan(AT + 5, 2, 6)),
         (WEB, SourceSpan(AT + 5, 12, 3)),
@@ -149,8 +150,6 @@ def test_a_mistake_in_a_view_statement_is_one_error(views, expected):
     [
         ("web right-of web", (14, "'web' cannot be placed against itself", None)),
         ("web below admin above admin", (17, "'web' is already placed on the y axis", None)),
-        ("web x: below admin", (5, "'below' places on the y axis; use 'y:'", None)),
-        ("web x: 20000", (8, "x must be at most 10000", None)),
         ("web right-of admin gap=20000", (24, "gap must be at most 10000", None)),
         ("hide shop", (6, "'shop' is what the view shows; it cannot be hidden", None)),
         ("hide web hide web", (15, "'web' is already hidden", None)),

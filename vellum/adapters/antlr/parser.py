@@ -52,11 +52,9 @@ from vellum.domain.model.errors import (
 from vellum.domain.model.invalid import LengthOutOfRange
 from vellum.domain.model.values import (
     COLOR_NAMES,
-    Absolute,
     Aligned,
     Alignment,
     ArrowSides,
-    Axis,
     AxisPlacement,
     Color,
     ContainerShape,
@@ -124,11 +122,11 @@ def _opt(cls, value: str | None):
     return cls(value) if value is not None else None
 
 
-def _axis_placement(relation, gap: Length | None) -> AxisPlacement:
-    target = ElementId(relation.ID().getText())
-    if relation.direction() is not None:
-        return Directional(Direction(relation.direction().getText()), target, gap)
-    return Aligned(Alignment(relation.alignment().getText()), target)
+def _axis_placement(placement, gap: Length | None) -> AxisPlacement:
+    target = ElementId(placement.ID().getText())
+    if placement.direction() is not None:
+        return Directional(Direction(placement.direction().getText()), target, gap)
+    return Aligned(Alignment(placement.alignment().getText()), target)
 
 
 def _placements(decl) -> list:
@@ -262,16 +260,13 @@ class _Translator:
         for attribute in _attribute_contexts(decl):
             name = attribute.ID().getText()
             if name not in allowed:
-                error = self.error(
-                    f"{owner} has no '{name}'; expected {either(allowed)}",
-                    attribute.ID().getSymbol(),
-                    suggest(name, allowed),
+                self.errors.append(
+                    self.error(
+                        f"{owner} has no '{name}'; expected {either(allowed)}",
+                        attribute.ID().getSymbol(),
+                        suggest(name, allowed),
+                    )
                 )
-                number = attribute.value().NUMBER()
-                placeable = isinstance(decl, _PLACEABLE)
-                if placeable and number is not None and name in [axis.value for axis in Axis]:
-                    error = replace(error, hint=f"write {name}: {number}")
-                self.errors.append(error)
                 ok = False
             elif name in seen:
                 self.errors.append(
@@ -421,8 +416,7 @@ class _Translator:
         if id(decl) in self.failed:
             return
         for placement in placements:
-            if placement.relation() is not None:
-                self.references[placement.relation().ID().getText()] += 1
+            self.references[placement.ID().getText()] += 1
             self._place(token, placement, None)
 
     def _length(self, number, word: str) -> Length | None:
@@ -437,10 +431,7 @@ class _Translator:
         """A placement line in the braces of ``scope``."""
         element = line.PLACED().getSymbol()
         known = [self._known(element)]
-        for placement in line.placement():
-            relation = placement.relation()
-            if relation is not None:
-                known.append(self._known(relation.ID().getSymbol()))
+        known.extend(self._known(placement.ID().getSymbol()) for placement in line.placement())
         if not all(known) or scope not in self.spans:
             return
         for placement in line.placement():
@@ -463,39 +454,18 @@ class _Translator:
             else:
                 drawing.append(self.model.place_inside(scope, element_id, axis_placement))
 
-        if placement.NUMBER() is not None:
-            keyword = placement.AXIS().getSymbol()
-            axis = Axis(placement.AXIS().getText()[0])
-            length = self._length(placement.NUMBER().getSymbol(), axis.value)
-            if length is None:
-                return
-            absolute = Absolute(axis, length)
-            if self.run(lambda: put(absolute), keyword, locate) and scope is not None:
-                self._note_inside(drawing[0], _span(element), (element,))
-            return
-        relation = placement.relation()
-        keyword = (relation.direction() or relation.alignment()).start
-        written = relation.gap().NUMBER().getSymbol() if relation.gap() is not None else None
+        keyword = (placement.direction() or placement.alignment()).start
+        written = placement.gap().NUMBER().getSymbol() if placement.gap() is not None else None
         gap = self._length(written, "gap") if written is not None else None
         if written is not None and gap is None:
             return
-        axis_placement = _axis_placement(relation, gap)
-        prefix = placement.AXIS()
-        if prefix is not None and prefix.getText()[0] != axis_placement.axis.value:
-            self.errors.append(
-                self.error(
-                    f"'{keyword.text}' places on the {axis_placement.axis.value} axis;"
-                    f" use '{axis_placement.axis.value}:'",
-                    prefix.getSymbol(),
-                )
-            )
-            return
-        placed = self.run(lambda: put(axis_placement), relation.ID().getSymbol(), locate)
+        axis_placement = _axis_placement(placement, gap)
+        placed = self.run(lambda: put(axis_placement), placement.ID().getSymbol(), locate)
         if placed and scope is not None:
-            self._note_inside(drawing[0], _span(element), (element, relation.ID().getSymbol()))
+            self._note_inside(drawing[0], _span(element), (element, placement.ID().getSymbol()))
         elif placed and view is None:
             self.target_spans.setdefault(
-                (element_id, axis_placement.target), _span(relation.ID().getSymbol())
+                (element_id, axis_placement.target), _span(placement.ID().getSymbol())
             )
         if placed and gap is not None and gap.value == 0:
             zero = ZeroGap(element_id, axis_placement.target, _span(written))
@@ -531,8 +501,7 @@ class _Translator:
                 element_known = known(element)
                 placed.setdefault(ElementId(element.text), _span(element))
                 for placement in line.viewPlacement().placement():
-                    relation = placement.relation()
-                    target_known = relation is None or known(relation.ID().getSymbol())
+                    target_known = known(placement.ID().getSymbol())
                     if view is not None and element_known and target_known:
                         self._place(element, placement, view)
             elif line.viewHide() is not None:

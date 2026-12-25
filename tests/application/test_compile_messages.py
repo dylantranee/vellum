@@ -20,10 +20,13 @@ PRELUDE = 'person a "A"\nperson b "B"\n'
         ),
         (f'{PRELUDE}a -> b "x" from=lft\n', "unknown side 'lft'; expected top, bottom, left or right"),
         (f'{PRELUDE}a -> b "x" to=lft\n', "unknown side 'lft'; expected top, bottom, left or right"),
-        ('person a "A"\nperson b "B" x: below a\n', "'below' places on the y axis; use 'y:'"),
         (
-            'system s "S" {\n container c "C" x: 0 y: 0\n container d "D" x: 600 y: 0\n}\n'
-            'person p "P" x: 300 y: 0\np -> c "uses"\n',
+            'person a "A"\nperson b "B" x: 120\n',
+            "'x:' is not a placement; use right-of, left-of, above, below or an align- word",
+        ),
+        (
+            'system s "S" {\n container c "C"\n container d "D" right-of c gap=396\n}\n'
+            'person p "P" right-of c gap=96\np -> c "uses"\n',
             "'p' overlaps system 's'",
         ),
     ],
@@ -38,7 +41,7 @@ def test_model_and_layout_errors_read_plainly(compile_diagram, source, message):
         ('person a "A" color=#12\n', "invalid color '#12'; expected #rgb or #rrggbb"),
         ('person a "A" desc="x" desc="y"\n', "'desc' is already set"),
         (f"{PRELUDE}person c \"C\" right-of a gap=20000\n", "gap must be at most 10000"),
-        ('person a "A" x: 0 y: 0\nperson b "B" x: 10 y: 10\n', "'b' overlaps 'a'"),
+        ('person a "A"\nperson b "B" align-left a align-top a\n', "'b' overlaps 'a'"),
         ('person reader "R"\nperson b "B" below redaer\n', "unknown element 'redaer'"),
     ],
 )

@@ -79,7 +79,6 @@ function placementLines({ placement: p }: LanguageReference): CheatLine[] {
     { code: [`${examples[0]} ${p.gap}=${p.gap_example}`, ...examples.slice(1)].join("  ") },
     choices(p.directions),
     choices(p.alignments),
-    { code: p.axes.map((axis, i) => `${axis}: ${p.coordinate_examples?.[i]}`).join("  ") },
   ];
 }
 

@@ -8,7 +8,6 @@ from vellum.domain.model.errors import (
     UnknownElement,
 )
 from vellum.domain.model.values import (
-    Absolute,
     Axis,
     Aligned,
     Alignment,
@@ -75,7 +74,7 @@ def test_two_constraints_on_the_y_axis_conflict(model):
     model.place(eid("tui"), below_reader)
 
     with pytest.raises(ConflictingPlacement) as caught:
-        model.place(eid("tui"), Absolute(Axis.Y, Length(40)))
+        model.place(eid("tui"), Aligned(Alignment.TOP, eid("backend")))
 
     assert caught.value.axis is Axis.Y
     assert model.placement_of(eid("tui")) == Placement(y=below_reader)

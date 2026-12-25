@@ -28,7 +28,7 @@ def test_a_bad_attribute_skips_the_declarations_own_placement(compile_diagram):
 
 def test_a_bad_colour_skips_both_axis_placements(compile_diagram):
     result = compile_diagram.execute(
-        'person a "A" color=#zz x: right-of b y: below b\n'
+        'person a "A" color=#zz right-of b below b\n'
         'person b "B"\n'
     )
 

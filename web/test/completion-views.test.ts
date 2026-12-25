@@ -102,11 +102,6 @@ test("after a placement's target gap and further placement words are offered", (
   assert.deepEqual(inView("  tui right-of reader gap=230 |"), PLACEMENT);
 });
 
-test("after an axis in a view the placement words are offered", () => {
-  assert.deepEqual(inView("  tui x: |"), PLACEMENT);
-  assert.deepEqual(inView("  tui x: right-of reader y: b|", false), ["below"]);
-});
-
 test("a deeper-indented line continues the view line above", () => {
   assert.deepEqual(inView("  tui right-of reader\n      g|", false), ["gap"]);
   assert.deepEqual(inView("  reader -> tui\n      f|", false), ["from"]);

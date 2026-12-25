@@ -114,11 +114,6 @@ class VellumVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
-    # Visit a parse tree produced by VellumParser#relation.
-    def visitRelation(self, ctx:VellumParser.RelationContext):
-        return self.visitChildren(ctx)
-
-
     # Visit a parse tree produced by VellumParser#direction.
     def visitDirection(self, ctx:VellumParser.DirectionContext):
         return self.visitChildren(ctx)

@@ -58,7 +58,7 @@ def test_a_box_placed_in_the_row_moves_the_next_one_along(compile_diagram):
 
 
 def test_a_box_placed_only_by_its_height_keeps_its_spot_in_the_row(compile_diagram):
-    result = compile_diagram.execute(source(backend="y: 400"))
+    result = compile_diagram.execute(source(backend="align-middle admin"))
 
     doc = parse_svg(result.drawing("containers-hub").svg)
     assert result.errors == ()

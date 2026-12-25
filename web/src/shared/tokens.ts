@@ -9,7 +9,6 @@ const KINDS: Readonly<Record<string, TokenKind>> = {
   STRING: "string",
   NUMBER: "number",
   HEX: "hex",
-  AXIS: "axis",
   LINE_COMMENT: "comment",
 };
 

@@ -67,12 +67,7 @@ attribute     : ID '=' value ;
 
 value         : STRING | ID | NUMBER | HEX ;
 
-// x: 120 pins a coordinate; anything else is relative to another element.
-placement     : AXIS NUMBER
-              | AXIS? relation
-              ;
-
-relation      : direction ID gap?
+placement     : direction ID gap?
               | alignment ID
               ;
 
@@ -84,7 +79,6 @@ alignment     : 'align-left' | 'align-right' | 'align-center'
 
 gap           : 'gap' '=' NUMBER ;
 
-AXIS         : [xy] ':' ;
 HEX          : '#' [0-9a-zA-Z]+ ;
 NUMBER       : [0-9]+ ( '.' [0-9]+ )? ;
 ID           : [a-zA-Z_] [a-zA-Z0-9_]* ;

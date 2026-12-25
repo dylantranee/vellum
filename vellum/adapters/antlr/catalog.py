@@ -9,7 +9,6 @@ from vellum.adapters.antlr.vocabulary import (
     AXIS_EXAMPLES,
     BLOCK_MATTERS,
     CHOICES,
-    COORDINATE_EXAMPLES,
     EXAMPLES,
     GAP_EXAMPLE,
     HIDE_EXAMPLE,
@@ -26,7 +25,7 @@ from vellum.application.dto import (
     PlacementReference,
     ViewReference,
 )
-from vellum.domain.model.values import Alignment, Axis, Direction, ElementKind, ViewKind
+from vellum.domain.model.values import Alignment, Direction, ElementKind, ViewKind
 
 _LITERALS = {name.strip("'") for name in VellumParser.literalNames}
 
@@ -105,10 +104,8 @@ class AntlrLanguageCatalog:
                 directions=tuple(_literal(d.value) for d in Direction),
                 alignments=tuple(_literal(a.value) for a in Alignment),
                 gap=_literal("gap"),
-                axes=tuple(a.value for a in Axis),
                 gap_example=GAP_EXAMPLE,
                 axis_examples=AXIS_EXAMPLES,
-                coordinate_examples=COORDINATE_EXAMPLES,
                 statements=tuple(
                     kind for context, (kind, _) in ATTRIBUTES.items() if _has_rule(context, "property")
                 ),

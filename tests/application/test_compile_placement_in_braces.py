@@ -59,9 +59,9 @@ def test_it_leaves_the_same_room_beside_the_container_as_the_row(draw):
 
 
 def test_it_draws_what_the_same_line_in_a_view_does(compile_diagram):
-    inside = compile_diagram.execute(source(api="    db right-of lib gap=200\n    web x: 0\n"))
+    inside = compile_diagram.execute(source(api="    db right-of lib gap=200\n    web left-of auth\n"))
     view = compile_diagram.execute(
-        source(after="view components api {\n  db right-of lib gap=200\n  web x: 0\n}\n")
+        source(after="view components api {\n  db right-of lib gap=200\n  web left-of auth\n}\n")
     )
 
     assert inside.errors == ()
@@ -122,7 +122,7 @@ def test_a_mistake_in_one_is_one_error_there(compile_diagram, line, expected):
 
 
 def test_an_overlap_it_causes_is_reported_at_it(compile_diagram):
-    result = compile_diagram.execute(source(api="    db x: 0 y: 0\n    web x: 10 y: 0\n"))
+    result = compile_diagram.execute(source(api="    db right-of auth\n    web right-of auth\n"))
 
     [error] = result.errors
     assert (error.line, error.col) == (9, 5)

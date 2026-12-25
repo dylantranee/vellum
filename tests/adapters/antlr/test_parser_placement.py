@@ -5,15 +5,24 @@ from vellum.application.dto import SourceError
 from vellum.domain.model.values import Direction, Directional, ElementId, Length, Placement
 
 
-def test_axis_prefix_must_match_the_relation_axis():
+@pytest.mark.parametrize("written", ["x: 120 y: 80", "y: 80", "x: below a", "x:120", "y:"])
+def test_a_coordinate_is_one_error_that_says_what_to_write(written):
     with pytest.raises(SourceError) as caught:
-        AntlrModelSourceParser().parse('person a "A"\nperson b "B" x: below a\n')
+        AntlrModelSourceParser().parse(f'person a "A"\nperson b "B" {written}\nperson c "C"\n')
 
     [error] = caught.value.errors
-    # 'person b "B" ' is 13 characters, so the prefix "x:" is at column 14.
-    assert (error.line, error.col) == (2, 14)
-    assert "below" in error.message
-    assert "y" in error.message
+    # 'person b "B" ' is 13 characters, so the prefix is at column 14.
+    assert (error.line, error.col, error.length) == (2, 14, 2)
+    assert error.message == (
+        f"'{written[:2]}' is not a placement; use right-of, left-of, above, below or an align- word"
+    )
+
+
+def test_a_coordinate_in_a_view_is_one_error():
+    with pytest.raises(SourceError) as caught:
+        AntlrModelSourceParser().parse('person a "A"\nview landscape {\n  a x: 0 y: 0\n}\n')
+
+    assert [(e.line, e.col) for e in caught.value.errors] == [(3, 5)]
 
 
 def test_gap_defaults_when_omitted_and_is_read_when_given():
@@ -36,11 +45,3 @@ def test_a_gap_above_10000_is_reported_at_the_number():
     # 'person b "B" right-of a gap=' is 28 characters: the number is at column 29.
     assert (error.line, error.col) == (2, 29)
     assert "10000" in error.message
-
-
-def test_the_axis_prefix_error_shows_a_snippet():
-    with pytest.raises(SourceError) as caught:
-        AntlrModelSourceParser().parse('person a "A"\nperson b "B" x: below a\n')
-
-    [error] = caught.value.errors
-    assert error.snippet == 'person b "B" x: below a\n' + " " * 13 + "^^"

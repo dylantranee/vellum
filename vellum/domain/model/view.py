@@ -15,10 +15,8 @@ from vellum.domain.model.errors import (
     SelfPlacement,
 )
 from vellum.domain.model.values import (
-    Aligned,
     ArrowSides,
     AxisPlacement,
-    Directional,
     ElementId,
     Placement,
     ViewId,
@@ -74,7 +72,7 @@ class View:
                 placements.setdefault(id, placement)
         for id, placement in placements.items():
             for axis_placement in placement.axes:
-                if not {id, target_of(axis_placement) or id} <= set(shown):
+                if not {id, axis_placement.target} <= set(shown):
                     continue
                 try:
                     merged._place(id, axis_placement)
@@ -83,19 +81,17 @@ class View:
         return merged._placements
 
     def _place(self, element: ElementId, placement: AxisPlacement) -> None:
-        target = target_of(placement)
-        if target is not None:
-            if target == element:
-                raise SelfPlacement(element)
-            path = self._placement_path(target, element)
-            if path is not None:
-                raise PlacementCycle((element, *path))
+        target = placement.target
+        if target == element:
+            raise SelfPlacement(element)
+        path = self._placement_path(target, element)
+        if path is not None:
+            raise PlacementCycle((element, *path))
         current = self.placement_of(element)
         if getattr(current, placement.axis.value) is not None:
             raise ConflictingPlacement(element, placement.axis)
         self._placements[element] = replace(current, **{placement.axis.value: placement})
-        if target is not None:
-            self._placed_against.setdefault(target, []).append(element)
+        self._placed_against.setdefault(target, []).append(element)
 
     def _hide(self, element: ElementId) -> None:
         if element in self._hidden:
@@ -158,9 +154,3 @@ class View:
 
     def _placed_against_of(self, id: ElementId) -> list[ElementId]:
         return self._placed_against.get(id, [])
-
-
-def target_of(placement: AxisPlacement) -> ElementId | None:
-    if isinstance(placement, (Directional, Aligned)):
-        return placement.target
-    return None

@@ -53,10 +53,9 @@ _TOKEN_WORDS = {
     VellumParser.PLACED: "an element id",
     VellumParser.NUMBER: "a number",
     VellumParser.HEX: "a color",
-    VellumParser.AXIS: "x: or y:",
 }
 _KEYWORD_TYPES = {_LITERAL[k] for k in KEYWORDS}
-PLACEMENT_STARTS = {VellumParser.AXIS, *(_LITERAL[k] for k in _PLACEMENT_KEYWORDS)}
+PLACEMENT_STARTS = {_LITERAL[k] for k in _PLACEMENT_KEYWORDS}
 _DIRECTIONS = [Direction.RIGHT_OF, Direction.LEFT_OF, Direction.ABOVE, Direction.BELOW]
 _IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _DECLARED_ID = re.compile(rf"\b(({'|'.join(_KINDS)})\s+[A-Za-z_]\w*|group)\s*$")
@@ -534,6 +533,10 @@ def _lexer_message(
                 return f"unknown keyword '{word}'", keyword, left.start(), len(word)
         if following.isdigit():
             return "numbers can't be negative", None, column, 1
+    if char == ":" and re.search(r"\b[xy]$", text[:column]):
+        # Older files have coordinates.
+        message = f"'{text[column - 1]}:' is not a placement; use right-of, left-of, above, below or an align- word"
+        return message, None, column - 1, 2
     if char == "'" and _DECLARED_ID.search(text[:column]):
         return "names use double quotes", None, column, 1
     if char == "\ufeff":

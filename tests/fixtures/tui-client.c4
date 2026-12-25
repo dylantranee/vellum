@@ -39,9 +39,9 @@ view components tui {
   library_model left-of screens gap=220
   partner_screens right-of screens gap=220
   dispatcher below screens gap=130
-  api_client x: align-center library_model  y: align-middle dispatcher
+  api_client align-center library_model  align-middle dispatcher
   sync_client below dispatcher gap=130
-  session x: align-center library_model  y: align-middle sync_client
+  session align-center library_model  align-middle sync_client
   backend below sync_client gap=240
   shell -> partner_screens from=right to=top
   screens -> api_client from=bottom to=top

@@ -5,15 +5,15 @@ from vellum.adapters.antlr.parser import AntlrModelSourceParser
 from vellum.application.check_diagram import CheckDiagram
 
 THROUGH_B = (
-    'person a "A" x: 0 y: 0\n'
-    'person b "B" x: 200 y: 0\n'
-    'person c "C" x: 400 y: 0\n'
+    'person a "A"\n'
+    'person b "B" right-of a gap=20\n'
+    'person c "C" right-of b gap=20\n'
     'a -> c "goes through b with a long description label" from=right to=left\n'
 )
 
 CROWDED = (
-    'person a "A" x: 0 y: 0\n'
-    'person b "B" x: 250 y: 0\n'
+    'person a "A"\n'
+    'person b "B" right-of a gap=70\n'
     'a -> b "a very long description that will not fit between"\n'
     'b -> a "another long label also between these two"\n'
 )

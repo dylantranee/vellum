@@ -2,84 +2,81 @@
 // jshint ignore: start
 import antlr4 from 'antlr4';
 import VellumListener from './VellumListener.js';
-const serializedATN = [4,1,33,248,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,
+const serializedATN = [4,1,32,238,2,0,7,0,2,1,7,1,2,2,7,2,2,3,7,3,2,4,7,
 4,2,5,7,5,2,6,7,6,2,7,7,7,2,8,7,8,2,9,7,9,2,10,7,10,2,11,7,11,2,12,7,12,
 2,13,7,13,2,14,7,14,2,15,7,15,2,16,7,16,2,17,7,17,2,18,7,18,2,19,7,19,2,
-20,7,20,2,21,7,21,2,22,7,22,2,23,7,23,2,24,7,24,1,0,5,0,52,8,0,10,0,12,0,
-55,9,0,1,0,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,3,1,66,8,1,1,2,1,2,1,2,5,2,71,
-8,2,10,2,12,2,74,9,2,1,3,1,3,1,3,1,4,1,4,1,4,1,4,5,4,83,8,4,10,4,12,4,86,
-9,4,1,5,1,5,1,5,1,5,5,5,92,8,5,10,5,12,5,95,9,5,1,5,1,5,1,5,1,5,5,5,101,
-8,5,10,5,12,5,104,9,5,1,5,3,5,107,8,5,1,6,1,6,1,6,1,6,5,6,113,8,6,10,6,12,
-6,116,9,6,1,6,1,6,1,6,1,6,5,6,122,8,6,10,6,12,6,125,9,6,1,6,3,6,128,8,6,
-1,7,1,7,1,7,1,7,1,7,1,7,5,7,136,8,7,10,7,12,7,139,9,7,1,7,1,7,1,8,1,8,1,
-8,1,8,5,8,147,8,8,10,8,12,8,150,9,8,1,9,1,9,1,9,1,9,1,9,5,9,157,8,9,10,9,
-12,9,160,9,9,1,10,1,10,1,10,3,10,165,8,10,1,10,1,10,5,10,169,8,10,10,10,
-12,10,172,9,10,1,10,3,10,175,8,10,1,11,1,11,1,11,1,12,1,12,1,12,3,12,183,
-8,12,1,13,1,13,4,13,187,8,13,11,13,12,13,188,1,14,1,14,4,14,193,8,14,11,
-14,12,14,194,1,15,1,15,1,15,1,16,1,16,1,16,1,16,3,16,204,8,16,1,16,5,16,
-207,8,16,10,16,12,16,210,9,16,1,17,1,17,3,17,214,8,17,1,18,1,18,1,18,1,18,
-1,19,1,19,1,20,1,20,1,20,3,20,225,8,20,1,20,3,20,228,8,20,1,21,1,21,1,21,
-3,21,233,8,21,1,21,1,21,1,21,3,21,238,8,21,1,22,1,22,1,23,1,23,1,24,1,24,
-1,24,1,24,1,24,0,0,25,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,
-38,40,42,44,46,48,0,6,2,0,2,5,27,27,2,0,27,27,31,31,2,0,3,5,27,27,1,0,25,
-28,1,0,13,16,1,0,17,22,260,0,53,1,0,0,0,2,65,1,0,0,0,4,67,1,0,0,0,6,75,1,
-0,0,0,8,78,1,0,0,0,10,87,1,0,0,0,12,108,1,0,0,0,14,129,1,0,0,0,16,142,1,
-0,0,0,18,151,1,0,0,0,20,161,1,0,0,0,22,176,1,0,0,0,24,182,1,0,0,0,26,184,
-1,0,0,0,28,190,1,0,0,0,30,196,1,0,0,0,32,199,1,0,0,0,34,213,1,0,0,0,36,215,
-1,0,0,0,38,219,1,0,0,0,40,227,1,0,0,0,42,237,1,0,0,0,44,239,1,0,0,0,46,241,
-1,0,0,0,48,243,1,0,0,0,50,52,3,2,1,0,51,50,1,0,0,0,52,55,1,0,0,0,53,51,1,
-0,0,0,53,54,1,0,0,0,54,56,1,0,0,0,55,53,1,0,0,0,56,57,5,0,0,1,57,1,1,0,0,
-0,58,66,3,4,2,0,59,66,3,8,4,0,60,66,3,10,5,0,61,66,3,12,6,0,62,66,3,14,7,
-0,63,66,3,18,9,0,64,66,3,20,10,0,65,58,1,0,0,0,65,59,1,0,0,0,65,60,1,0,0,
-0,65,61,1,0,0,0,65,62,1,0,0,0,65,63,1,0,0,0,65,64,1,0,0,0,66,3,1,0,0,0,67,
-68,5,1,0,0,68,72,3,6,3,0,69,71,3,36,18,0,70,69,1,0,0,0,71,74,1,0,0,0,72,
-70,1,0,0,0,72,73,1,0,0,0,73,5,1,0,0,0,74,72,1,0,0,0,75,76,4,3,0,1,76,77,
-7,0,0,0,77,7,1,0,0,0,78,79,5,2,0,0,79,80,5,27,0,0,80,84,5,28,0,0,81,83,3,
-34,17,0,82,81,1,0,0,0,83,86,1,0,0,0,84,82,1,0,0,0,84,85,1,0,0,0,85,9,1,0,
-0,0,86,84,1,0,0,0,87,88,5,3,0,0,88,89,5,27,0,0,89,93,5,28,0,0,90,92,3,34,
-17,0,91,90,1,0,0,0,92,95,1,0,0,0,93,91,1,0,0,0,93,94,1,0,0,0,94,106,1,0,
-0,0,95,93,1,0,0,0,96,102,5,6,0,0,97,101,3,16,8,0,98,101,3,18,9,0,99,101,
-3,28,14,0,100,97,1,0,0,0,100,98,1,0,0,0,100,99,1,0,0,0,101,104,1,0,0,0,102,
-100,1,0,0,0,102,103,1,0,0,0,103,105,1,0,0,0,104,102,1,0,0,0,105,107,5,7,
-0,0,106,96,1,0,0,0,106,107,1,0,0,0,107,11,1,0,0,0,108,109,5,4,0,0,109,110,
-5,27,0,0,110,114,5,28,0,0,111,113,3,34,17,0,112,111,1,0,0,0,113,116,1,0,
-0,0,114,112,1,0,0,0,114,115,1,0,0,0,115,127,1,0,0,0,116,114,1,0,0,0,117,
-123,5,6,0,0,118,122,3,10,5,0,119,122,3,18,9,0,120,122,3,28,14,0,121,118,
-1,0,0,0,121,119,1,0,0,0,121,120,1,0,0,0,122,125,1,0,0,0,123,121,1,0,0,0,
-123,124,1,0,0,0,124,126,1,0,0,0,125,123,1,0,0,0,126,128,5,7,0,0,127,117,
-1,0,0,0,127,128,1,0,0,0,128,13,1,0,0,0,129,130,5,8,0,0,130,131,5,28,0,0,
-131,137,5,6,0,0,132,136,3,8,4,0,133,136,3,12,6,0,134,136,3,18,9,0,135,132,
-1,0,0,0,135,133,1,0,0,0,135,134,1,0,0,0,136,139,1,0,0,0,137,135,1,0,0,0,
-137,138,1,0,0,0,138,140,1,0,0,0,139,137,1,0,0,0,140,141,5,7,0,0,141,15,1,
-0,0,0,142,143,5,5,0,0,143,144,5,27,0,0,144,148,5,28,0,0,145,147,3,34,17,
-0,146,145,1,0,0,0,147,150,1,0,0,0,148,146,1,0,0,0,148,149,1,0,0,0,149,17,
-1,0,0,0,150,148,1,0,0,0,151,152,7,1,0,0,152,153,5,9,0,0,153,154,5,27,0,0,
-154,158,5,28,0,0,155,157,3,36,18,0,156,155,1,0,0,0,157,160,1,0,0,0,158,156,
-1,0,0,0,158,159,1,0,0,0,159,19,1,0,0,0,160,158,1,0,0,0,161,162,5,10,0,0,
-162,164,3,22,11,0,163,165,5,32,0,0,164,163,1,0,0,0,164,165,1,0,0,0,165,174,
-1,0,0,0,166,170,5,6,0,0,167,169,3,24,12,0,168,167,1,0,0,0,169,172,1,0,0,
-0,170,168,1,0,0,0,170,171,1,0,0,0,171,173,1,0,0,0,172,170,1,0,0,0,173,175,
-5,7,0,0,174,166,1,0,0,0,174,175,1,0,0,0,175,21,1,0,0,0,176,177,4,11,1,1,
-177,178,7,2,0,0,178,23,1,0,0,0,179,183,3,26,13,0,180,183,3,30,15,0,181,183,
-3,32,16,0,182,179,1,0,0,0,182,180,1,0,0,0,182,181,1,0,0,0,183,25,1,0,0,0,
-184,186,5,27,0,0,185,187,3,40,20,0,186,185,1,0,0,0,187,188,1,0,0,0,188,186,
-1,0,0,0,188,189,1,0,0,0,189,27,1,0,0,0,190,192,5,33,0,0,191,193,3,40,20,
-0,192,191,1,0,0,0,193,194,1,0,0,0,194,192,1,0,0,0,194,195,1,0,0,0,195,29,
-1,0,0,0,196,197,5,11,0,0,197,198,5,27,0,0,198,31,1,0,0,0,199,200,7,1,0,0,
-200,201,5,9,0,0,201,203,5,27,0,0,202,204,5,28,0,0,203,202,1,0,0,0,203,204,
-1,0,0,0,204,208,1,0,0,0,205,207,3,36,18,0,206,205,1,0,0,0,207,210,1,0,0,
-0,208,206,1,0,0,0,208,209,1,0,0,0,209,33,1,0,0,0,210,208,1,0,0,0,211,214,
-3,36,18,0,212,214,3,40,20,0,213,211,1,0,0,0,213,212,1,0,0,0,214,35,1,0,0,
-0,215,216,5,27,0,0,216,217,5,12,0,0,217,218,3,38,19,0,218,37,1,0,0,0,219,
-220,7,3,0,0,220,39,1,0,0,0,221,222,5,24,0,0,222,228,5,26,0,0,223,225,5,24,
-0,0,224,223,1,0,0,0,224,225,1,0,0,0,225,226,1,0,0,0,226,228,3,42,21,0,227,
-221,1,0,0,0,227,224,1,0,0,0,228,41,1,0,0,0,229,230,3,44,22,0,230,232,5,27,
-0,0,231,233,3,48,24,0,232,231,1,0,0,0,232,233,1,0,0,0,233,238,1,0,0,0,234,
-235,3,46,23,0,235,236,5,27,0,0,236,238,1,0,0,0,237,229,1,0,0,0,237,234,1,
-0,0,0,238,43,1,0,0,0,239,240,7,4,0,0,240,45,1,0,0,0,241,242,7,5,0,0,242,
-47,1,0,0,0,243,244,5,23,0,0,244,245,5,12,0,0,245,246,5,26,0,0,246,49,1,0,
-0,0,29,53,65,72,84,93,100,102,106,114,121,123,127,135,137,148,158,164,170,
-174,182,188,194,203,208,213,224,227,232,237];
+20,7,20,2,21,7,21,2,22,7,22,2,23,7,23,1,0,5,0,50,8,0,10,0,12,0,53,9,0,1,
+0,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,3,1,64,8,1,1,2,1,2,1,2,5,2,69,8,2,10,2,
+12,2,72,9,2,1,3,1,3,1,3,1,4,1,4,1,4,1,4,5,4,81,8,4,10,4,12,4,84,9,4,1,5,
+1,5,1,5,1,5,5,5,90,8,5,10,5,12,5,93,9,5,1,5,1,5,1,5,1,5,5,5,99,8,5,10,5,
+12,5,102,9,5,1,5,3,5,105,8,5,1,6,1,6,1,6,1,6,5,6,111,8,6,10,6,12,6,114,9,
+6,1,6,1,6,1,6,1,6,5,6,120,8,6,10,6,12,6,123,9,6,1,6,3,6,126,8,6,1,7,1,7,
+1,7,1,7,1,7,1,7,5,7,134,8,7,10,7,12,7,137,9,7,1,7,1,7,1,8,1,8,1,8,1,8,5,
+8,145,8,8,10,8,12,8,148,9,8,1,9,1,9,1,9,1,9,1,9,5,9,155,8,9,10,9,12,9,158,
+9,9,1,10,1,10,1,10,3,10,163,8,10,1,10,1,10,5,10,167,8,10,10,10,12,10,170,
+9,10,1,10,3,10,173,8,10,1,11,1,11,1,11,1,12,1,12,1,12,3,12,181,8,12,1,13,
+1,13,4,13,185,8,13,11,13,12,13,186,1,14,1,14,4,14,191,8,14,11,14,12,14,192,
+1,15,1,15,1,15,1,16,1,16,1,16,1,16,3,16,202,8,16,1,16,5,16,205,8,16,10,16,
+12,16,208,9,16,1,17,1,17,3,17,212,8,17,1,18,1,18,1,18,1,18,1,19,1,19,1,20,
+1,20,1,20,3,20,223,8,20,1,20,1,20,1,20,3,20,228,8,20,1,21,1,21,1,22,1,22,
+1,23,1,23,1,23,1,23,1,23,0,0,24,0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,
+30,32,34,36,38,40,42,44,46,0,6,2,0,2,5,26,26,2,0,26,26,30,30,2,0,3,5,26,
+26,1,0,24,27,1,0,13,16,1,0,17,22,249,0,51,1,0,0,0,2,63,1,0,0,0,4,65,1,0,
+0,0,6,73,1,0,0,0,8,76,1,0,0,0,10,85,1,0,0,0,12,106,1,0,0,0,14,127,1,0,0,
+0,16,140,1,0,0,0,18,149,1,0,0,0,20,159,1,0,0,0,22,174,1,0,0,0,24,180,1,0,
+0,0,26,182,1,0,0,0,28,188,1,0,0,0,30,194,1,0,0,0,32,197,1,0,0,0,34,211,1,
+0,0,0,36,213,1,0,0,0,38,217,1,0,0,0,40,227,1,0,0,0,42,229,1,0,0,0,44,231,
+1,0,0,0,46,233,1,0,0,0,48,50,3,2,1,0,49,48,1,0,0,0,50,53,1,0,0,0,51,49,1,
+0,0,0,51,52,1,0,0,0,52,54,1,0,0,0,53,51,1,0,0,0,54,55,5,0,0,1,55,1,1,0,0,
+0,56,64,3,4,2,0,57,64,3,8,4,0,58,64,3,10,5,0,59,64,3,12,6,0,60,64,3,14,7,
+0,61,64,3,18,9,0,62,64,3,20,10,0,63,56,1,0,0,0,63,57,1,0,0,0,63,58,1,0,0,
+0,63,59,1,0,0,0,63,60,1,0,0,0,63,61,1,0,0,0,63,62,1,0,0,0,64,3,1,0,0,0,65,
+66,5,1,0,0,66,70,3,6,3,0,67,69,3,36,18,0,68,67,1,0,0,0,69,72,1,0,0,0,70,
+68,1,0,0,0,70,71,1,0,0,0,71,5,1,0,0,0,72,70,1,0,0,0,73,74,4,3,0,1,74,75,
+7,0,0,0,75,7,1,0,0,0,76,77,5,2,0,0,77,78,5,26,0,0,78,82,5,27,0,0,79,81,3,
+34,17,0,80,79,1,0,0,0,81,84,1,0,0,0,82,80,1,0,0,0,82,83,1,0,0,0,83,9,1,0,
+0,0,84,82,1,0,0,0,85,86,5,3,0,0,86,87,5,26,0,0,87,91,5,27,0,0,88,90,3,34,
+17,0,89,88,1,0,0,0,90,93,1,0,0,0,91,89,1,0,0,0,91,92,1,0,0,0,92,104,1,0,
+0,0,93,91,1,0,0,0,94,100,5,6,0,0,95,99,3,16,8,0,96,99,3,18,9,0,97,99,3,28,
+14,0,98,95,1,0,0,0,98,96,1,0,0,0,98,97,1,0,0,0,99,102,1,0,0,0,100,98,1,0,
+0,0,100,101,1,0,0,0,101,103,1,0,0,0,102,100,1,0,0,0,103,105,5,7,0,0,104,
+94,1,0,0,0,104,105,1,0,0,0,105,11,1,0,0,0,106,107,5,4,0,0,107,108,5,26,0,
+0,108,112,5,27,0,0,109,111,3,34,17,0,110,109,1,0,0,0,111,114,1,0,0,0,112,
+110,1,0,0,0,112,113,1,0,0,0,113,125,1,0,0,0,114,112,1,0,0,0,115,121,5,6,
+0,0,116,120,3,10,5,0,117,120,3,18,9,0,118,120,3,28,14,0,119,116,1,0,0,0,
+119,117,1,0,0,0,119,118,1,0,0,0,120,123,1,0,0,0,121,119,1,0,0,0,121,122,
+1,0,0,0,122,124,1,0,0,0,123,121,1,0,0,0,124,126,5,7,0,0,125,115,1,0,0,0,
+125,126,1,0,0,0,126,13,1,0,0,0,127,128,5,8,0,0,128,129,5,27,0,0,129,135,
+5,6,0,0,130,134,3,8,4,0,131,134,3,12,6,0,132,134,3,18,9,0,133,130,1,0,0,
+0,133,131,1,0,0,0,133,132,1,0,0,0,134,137,1,0,0,0,135,133,1,0,0,0,135,136,
+1,0,0,0,136,138,1,0,0,0,137,135,1,0,0,0,138,139,5,7,0,0,139,15,1,0,0,0,140,
+141,5,5,0,0,141,142,5,26,0,0,142,146,5,27,0,0,143,145,3,34,17,0,144,143,
+1,0,0,0,145,148,1,0,0,0,146,144,1,0,0,0,146,147,1,0,0,0,147,17,1,0,0,0,148,
+146,1,0,0,0,149,150,7,1,0,0,150,151,5,9,0,0,151,152,5,26,0,0,152,156,5,27,
+0,0,153,155,3,36,18,0,154,153,1,0,0,0,155,158,1,0,0,0,156,154,1,0,0,0,156,
+157,1,0,0,0,157,19,1,0,0,0,158,156,1,0,0,0,159,160,5,10,0,0,160,162,3,22,
+11,0,161,163,5,31,0,0,162,161,1,0,0,0,162,163,1,0,0,0,163,172,1,0,0,0,164,
+168,5,6,0,0,165,167,3,24,12,0,166,165,1,0,0,0,167,170,1,0,0,0,168,166,1,
+0,0,0,168,169,1,0,0,0,169,171,1,0,0,0,170,168,1,0,0,0,171,173,5,7,0,0,172,
+164,1,0,0,0,172,173,1,0,0,0,173,21,1,0,0,0,174,175,4,11,1,1,175,176,7,2,
+0,0,176,23,1,0,0,0,177,181,3,26,13,0,178,181,3,30,15,0,179,181,3,32,16,0,
+180,177,1,0,0,0,180,178,1,0,0,0,180,179,1,0,0,0,181,25,1,0,0,0,182,184,5,
+26,0,0,183,185,3,40,20,0,184,183,1,0,0,0,185,186,1,0,0,0,186,184,1,0,0,0,
+186,187,1,0,0,0,187,27,1,0,0,0,188,190,5,32,0,0,189,191,3,40,20,0,190,189,
+1,0,0,0,191,192,1,0,0,0,192,190,1,0,0,0,192,193,1,0,0,0,193,29,1,0,0,0,194,
+195,5,11,0,0,195,196,5,26,0,0,196,31,1,0,0,0,197,198,7,1,0,0,198,199,5,9,
+0,0,199,201,5,26,0,0,200,202,5,27,0,0,201,200,1,0,0,0,201,202,1,0,0,0,202,
+206,1,0,0,0,203,205,3,36,18,0,204,203,1,0,0,0,205,208,1,0,0,0,206,204,1,
+0,0,0,206,207,1,0,0,0,207,33,1,0,0,0,208,206,1,0,0,0,209,212,3,36,18,0,210,
+212,3,40,20,0,211,209,1,0,0,0,211,210,1,0,0,0,212,35,1,0,0,0,213,214,5,26,
+0,0,214,215,5,12,0,0,215,216,3,38,19,0,216,37,1,0,0,0,217,218,7,3,0,0,218,
+39,1,0,0,0,219,220,3,42,21,0,220,222,5,26,0,0,221,223,3,46,23,0,222,221,
+1,0,0,0,222,223,1,0,0,0,223,228,1,0,0,0,224,225,3,44,22,0,225,226,5,26,0,
+0,226,228,1,0,0,0,227,219,1,0,0,0,227,224,1,0,0,0,228,41,1,0,0,0,229,230,
+7,4,0,0,230,43,1,0,0,0,231,232,7,5,0,0,232,45,1,0,0,0,233,234,5,23,0,0,234,
+235,5,12,0,0,235,236,5,25,0,0,236,47,1,0,0,0,27,51,63,70,82,91,98,100,104,
+112,119,121,125,133,135,146,156,162,168,172,180,186,192,201,206,211,222,
+227];
 
 
 const atn = new antlr4.atn.ATNDeserializer().deserialize(serializedATN);
@@ -100,15 +97,15 @@ export default class VellumParser extends antlr4.Parser {
     static symbolicNames = [ null, null, null, null, null, null, null, null, 
                              null, null, null, null, null, null, null, null, 
                              null, null, null, null, null, null, null, null, 
-                             "AXIS", "HEX", "NUMBER", "ID", "STRING", "LINE_COMMENT", 
+                             "HEX", "NUMBER", "ID", "STRING", "LINE_COMMENT", 
                              "WS", "SOURCE", "SCOPE", "PLACED" ];
     static ruleNames = [ "diagram", "statement", "themeDecl", "themeKind", 
                          "personDecl", "containerDecl", "systemDecl", "groupDecl", 
                          "componentDecl", "relationshipDecl", "viewDecl", 
                          "viewKind", "viewLine", "viewPlacement", "blockPlacement", 
                          "viewHide", "viewSides", "property", "attribute", 
-                         "value", "placement", "relation", "direction", 
-                         "alignment", "gap" ];
+                         "value", "placement", "direction", "alignment", 
+                         "gap" ];
 
     constructor(input) {
         super(input);
@@ -156,17 +153,17 @@ export default class VellumParser extends antlr4.Parser {
 	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 53;
+	        this.state = 51;
 	        this._errHandler.sync(this);
 	        _la = this._input.LA(1);
-	        while((((_la) & ~0x1f) === 0 && ((1 << _la) & 2281702686) !== 0)) {
-	            this.state = 50;
+	        while((((_la) & ~0x1f) === 0 && ((1 << _la) & 1140851998) !== 0)) {
+	            this.state = 48;
 	            this.statement();
-	            this.state = 55;
+	            this.state = 53;
 	            this._errHandler.sync(this);
 	            _la = this._input.LA(1);
 	        }
-	        this.state = 56;
+	        this.state = 54;
 	        this.match(VellumParser.EOF);
 	    } catch (re) {
 	    	if(re instanceof antlr4.error.RecognitionException) {
@@ -188,43 +185,43 @@ export default class VellumParser extends antlr4.Parser {
 	    let localctx = new StatementContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 2, VellumParser.RULE_statement);
 	    try {
-	        this.state = 65;
+	        this.state = 63;
 	        this._errHandler.sync(this);
 	        switch(this._input.LA(1)) {
 	        case 1:
 	            this.enterOuterAlt(localctx, 1);
-	            this.state = 58;
+	            this.state = 56;
 	            this.themeDecl();
 	            break;
 	        case 2:
 	            this.enterOuterAlt(localctx, 2);
-	            this.state = 59;
+	            this.state = 57;
 	            this.personDecl();
 	            break;
 	        case 3:
 	            this.enterOuterAlt(localctx, 3);
-	            this.state = 60;
+	            this.state = 58;
 	            this.containerDecl();
 	            break;
 	        case 4:
 	            this.enterOuterAlt(localctx, 4);
-	            this.state = 61;
+	            this.state = 59;
 	            this.systemDecl();
 	            break;
 	        case 8:
 	            this.enterOuterAlt(localctx, 5);
-	            this.state = 62;
+	            this.state = 60;
 	            this.groupDecl();
 	            break;
-	        case 27:
-	        case 31:
+	        case 26:
+	        case 30:
 	            this.enterOuterAlt(localctx, 6);
-	            this.state = 63;
+	            this.state = 61;
 	            this.relationshipDecl();
 	            break;
 	        case 10:
 	            this.enterOuterAlt(localctx, 7);
-	            this.state = 64;
+	            this.state = 62;
 	            this.viewDecl();
 	            break;
 	        default:
@@ -251,19 +248,19 @@ export default class VellumParser extends antlr4.Parser {
 	    this.enterRule(localctx, 4, VellumParser.RULE_themeDecl);
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 67;
+	        this.state = 65;
 	        localctx.keyword = this.match(VellumParser.T__0);
-	        this.state = 68;
+	        this.state = 66;
 	        this.themeKind((localctx.keyword == null ? 0 : localctx.keyword.line));
-	        this.state = 72;
+	        this.state = 70;
 	        this._errHandler.sync(this);
 	        var _alt = this._interp.adaptivePredict(this._input,2,this._ctx)
 	        while(_alt!=2 && _alt!=antlr4.atn.ATN.INVALID_ALT_NUMBER) {
 	            if(_alt===1) {
-	                this.state = 69;
+	                this.state = 67;
 	                this.attribute(); 
 	            }
-	            this.state = 74;
+	            this.state = 72;
 	            this._errHandler.sync(this);
 	            _alt = this._interp.adaptivePredict(this._input,2,this._ctx);
 	        }
@@ -290,14 +287,14 @@ export default class VellumParser extends antlr4.Parser {
 	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 75;
+	        this.state = 73;
 	        if (!( localctx.start.line == localctx.line)) {
 	            throw new antlr4.error.FailedPredicateException(this, "$start.line == $line");
 	        }
-	        this.state = 76;
+	        this.state = 74;
 	        localctx.kind = this._input.LT(1);
 	        _la = this._input.LA(1);
-	        if(!((((_la) & ~0x1f) === 0 && ((1 << _la) & 134217788) !== 0))) {
+	        if(!((((_la) & ~0x1f) === 0 && ((1 << _la) & 67108924) !== 0))) {
 	            localctx.kind = this._errHandler.recoverInline(this);
 	        }
 	        else {
@@ -325,21 +322,21 @@ export default class VellumParser extends antlr4.Parser {
 	    this.enterRule(localctx, 8, VellumParser.RULE_personDecl);
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 78;
+	        this.state = 76;
 	        this.match(VellumParser.T__1);
-	        this.state = 79;
+	        this.state = 77;
 	        this.match(VellumParser.ID);
-	        this.state = 80;
+	        this.state = 78;
 	        this.match(VellumParser.STRING);
-	        this.state = 84;
+	        this.state = 82;
 	        this._errHandler.sync(this);
 	        var _alt = this._interp.adaptivePredict(this._input,3,this._ctx)
 	        while(_alt!=2 && _alt!=antlr4.atn.ATN.INVALID_ALT_NUMBER) {
 	            if(_alt===1) {
-	                this.state = 81;
+	                this.state = 79;
 	                this.property(); 
 	            }
-	            this.state = 86;
+	            this.state = 84;
 	            this._errHandler.sync(this);
 	            _alt = this._interp.adaptivePredict(this._input,3,this._ctx);
 	        }
@@ -366,59 +363,59 @@ export default class VellumParser extends antlr4.Parser {
 	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 87;
+	        this.state = 85;
 	        this.match(VellumParser.T__2);
-	        this.state = 88;
+	        this.state = 86;
 	        this.match(VellumParser.ID);
-	        this.state = 89;
+	        this.state = 87;
 	        this.match(VellumParser.STRING);
-	        this.state = 93;
+	        this.state = 91;
 	        this._errHandler.sync(this);
 	        var _alt = this._interp.adaptivePredict(this._input,4,this._ctx)
 	        while(_alt!=2 && _alt!=antlr4.atn.ATN.INVALID_ALT_NUMBER) {
 	            if(_alt===1) {
-	                this.state = 90;
+	                this.state = 88;
 	                this.property(); 
 	            }
-	            this.state = 95;
+	            this.state = 93;
 	            this._errHandler.sync(this);
 	            _alt = this._interp.adaptivePredict(this._input,4,this._ctx);
 	        }
 
-	        this.state = 106;
+	        this.state = 104;
 	        this._errHandler.sync(this);
 	        _la = this._input.LA(1);
 	        if(_la===6) {
-	            this.state = 96;
+	            this.state = 94;
 	            this.match(VellumParser.T__5);
-	            this.state = 102;
+	            this.state = 100;
 	            this._errHandler.sync(this);
 	            _la = this._input.LA(1);
-	            while(((((_la - 5)) & ~0x1f) === 0 && ((1 << (_la - 5)) & 339738625) !== 0)) {
-	                this.state = 100;
+	            while(((((_la - 5)) & ~0x1f) === 0 && ((1 << (_la - 5)) & 169869313) !== 0)) {
+	                this.state = 98;
 	                this._errHandler.sync(this);
 	                switch(this._input.LA(1)) {
 	                case 5:
-	                    this.state = 97;
+	                    this.state = 95;
 	                    this.componentDecl();
 	                    break;
-	                case 27:
-	                case 31:
-	                    this.state = 98;
+	                case 26:
+	                case 30:
+	                    this.state = 96;
 	                    this.relationshipDecl();
 	                    break;
-	                case 33:
-	                    this.state = 99;
+	                case 32:
+	                    this.state = 97;
 	                    this.blockPlacement();
 	                    break;
 	                default:
 	                    throw new antlr4.error.NoViableAltException(this);
 	                }
-	                this.state = 104;
+	                this.state = 102;
 	                this._errHandler.sync(this);
 	                _la = this._input.LA(1);
 	            }
-	            this.state = 105;
+	            this.state = 103;
 	            this.match(VellumParser.T__6);
 	        }
 
@@ -444,59 +441,59 @@ export default class VellumParser extends antlr4.Parser {
 	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 108;
+	        this.state = 106;
 	        this.match(VellumParser.T__3);
-	        this.state = 109;
+	        this.state = 107;
 	        this.match(VellumParser.ID);
-	        this.state = 110;
+	        this.state = 108;
 	        this.match(VellumParser.STRING);
-	        this.state = 114;
+	        this.state = 112;
 	        this._errHandler.sync(this);
 	        var _alt = this._interp.adaptivePredict(this._input,8,this._ctx)
 	        while(_alt!=2 && _alt!=antlr4.atn.ATN.INVALID_ALT_NUMBER) {
 	            if(_alt===1) {
-	                this.state = 111;
+	                this.state = 109;
 	                this.property(); 
 	            }
-	            this.state = 116;
+	            this.state = 114;
 	            this._errHandler.sync(this);
 	            _alt = this._interp.adaptivePredict(this._input,8,this._ctx);
 	        }
 
-	        this.state = 127;
+	        this.state = 125;
 	        this._errHandler.sync(this);
 	        _la = this._input.LA(1);
 	        if(_la===6) {
-	            this.state = 117;
+	            this.state = 115;
 	            this.match(VellumParser.T__5);
-	            this.state = 123;
+	            this.state = 121;
 	            this._errHandler.sync(this);
 	            _la = this._input.LA(1);
-	            while(((((_la - 3)) & ~0x1f) === 0 && ((1 << (_la - 3)) & 1358954497) !== 0)) {
-	                this.state = 121;
+	            while(((((_la - 3)) & ~0x1f) === 0 && ((1 << (_la - 3)) & 679477249) !== 0)) {
+	                this.state = 119;
 	                this._errHandler.sync(this);
 	                switch(this._input.LA(1)) {
 	                case 3:
-	                    this.state = 118;
+	                    this.state = 116;
 	                    this.containerDecl();
 	                    break;
-	                case 27:
-	                case 31:
-	                    this.state = 119;
+	                case 26:
+	                case 30:
+	                    this.state = 117;
 	                    this.relationshipDecl();
 	                    break;
-	                case 33:
-	                    this.state = 120;
+	                case 32:
+	                    this.state = 118;
 	                    this.blockPlacement();
 	                    break;
 	                default:
 	                    throw new antlr4.error.NoViableAltException(this);
 	                }
-	                this.state = 125;
+	                this.state = 123;
 	                this._errHandler.sync(this);
 	                _la = this._input.LA(1);
 	            }
-	            this.state = 126;
+	            this.state = 124;
 	            this.match(VellumParser.T__6);
 	        }
 
@@ -522,40 +519,40 @@ export default class VellumParser extends antlr4.Parser {
 	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 129;
+	        this.state = 127;
 	        this.match(VellumParser.T__7);
-	        this.state = 130;
+	        this.state = 128;
 	        this.match(VellumParser.STRING);
-	        this.state = 131;
+	        this.state = 129;
 	        this.match(VellumParser.T__5);
-	        this.state = 137;
+	        this.state = 135;
 	        this._errHandler.sync(this);
 	        _la = this._input.LA(1);
-	        while((((_la) & ~0x1f) === 0 && ((1 << _la) & 2281701396) !== 0)) {
-	            this.state = 135;
+	        while((((_la) & ~0x1f) === 0 && ((1 << _la) & 1140850708) !== 0)) {
+	            this.state = 133;
 	            this._errHandler.sync(this);
 	            switch(this._input.LA(1)) {
 	            case 2:
-	                this.state = 132;
+	                this.state = 130;
 	                this.personDecl();
 	                break;
 	            case 4:
-	                this.state = 133;
+	                this.state = 131;
 	                this.systemDecl();
 	                break;
-	            case 27:
-	            case 31:
-	                this.state = 134;
+	            case 26:
+	            case 30:
+	                this.state = 132;
 	                this.relationshipDecl();
 	                break;
 	            default:
 	                throw new antlr4.error.NoViableAltException(this);
 	            }
-	            this.state = 139;
+	            this.state = 137;
 	            this._errHandler.sync(this);
 	            _la = this._input.LA(1);
 	        }
-	        this.state = 140;
+	        this.state = 138;
 	        this.match(VellumParser.T__6);
 	    } catch (re) {
 	    	if(re instanceof antlr4.error.RecognitionException) {
@@ -578,21 +575,21 @@ export default class VellumParser extends antlr4.Parser {
 	    this.enterRule(localctx, 16, VellumParser.RULE_componentDecl);
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 142;
+	        this.state = 140;
 	        this.match(VellumParser.T__4);
-	        this.state = 143;
+	        this.state = 141;
 	        this.match(VellumParser.ID);
-	        this.state = 144;
+	        this.state = 142;
 	        this.match(VellumParser.STRING);
-	        this.state = 148;
+	        this.state = 146;
 	        this._errHandler.sync(this);
 	        var _alt = this._interp.adaptivePredict(this._input,14,this._ctx)
 	        while(_alt!=2 && _alt!=antlr4.atn.ATN.INVALID_ALT_NUMBER) {
 	            if(_alt===1) {
-	                this.state = 145;
+	                this.state = 143;
 	                this.property(); 
 	            }
-	            this.state = 150;
+	            this.state = 148;
 	            this._errHandler.sync(this);
 	            _alt = this._interp.adaptivePredict(this._input,14,this._ctx);
 	        }
@@ -619,31 +616,31 @@ export default class VellumParser extends antlr4.Parser {
 	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 151;
+	        this.state = 149;
 	        localctx.source = this._input.LT(1);
 	        _la = this._input.LA(1);
-	        if(!(_la===27 || _la===31)) {
+	        if(!(_la===26 || _la===30)) {
 	            localctx.source = this._errHandler.recoverInline(this);
 	        }
 	        else {
 	        	this._errHandler.reportMatch(this);
 	            this.consume();
 	        }
-	        this.state = 152;
+	        this.state = 150;
 	        this.match(VellumParser.T__8);
-	        this.state = 153;
+	        this.state = 151;
 	        localctx.target = this.match(VellumParser.ID);
-	        this.state = 154;
+	        this.state = 152;
 	        this.match(VellumParser.STRING);
-	        this.state = 158;
+	        this.state = 156;
 	        this._errHandler.sync(this);
 	        var _alt = this._interp.adaptivePredict(this._input,15,this._ctx)
 	        while(_alt!=2 && _alt!=antlr4.atn.ATN.INVALID_ALT_NUMBER) {
 	            if(_alt===1) {
-	                this.state = 155;
+	                this.state = 153;
 	                this.attribute(); 
 	            }
-	            this.state = 160;
+	            this.state = 158;
 	            this._errHandler.sync(this);
 	            _alt = this._interp.adaptivePredict(this._input,15,this._ctx);
 	        }
@@ -670,35 +667,35 @@ export default class VellumParser extends antlr4.Parser {
 	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 161;
+	        this.state = 159;
 	        localctx.keyword = this.match(VellumParser.T__9);
-	        this.state = 162;
+	        this.state = 160;
 	        this.viewKind((localctx.keyword == null ? 0 : localctx.keyword.line));
-	        this.state = 164;
+	        this.state = 162;
 	        this._errHandler.sync(this);
 	        _la = this._input.LA(1);
-	        if(_la===32) {
-	            this.state = 163;
+	        if(_la===31) {
+	            this.state = 161;
 	            this.match(VellumParser.SCOPE);
 	        }
 
-	        this.state = 174;
+	        this.state = 172;
 	        this._errHandler.sync(this);
 	        _la = this._input.LA(1);
 	        if(_la===6) {
-	            this.state = 166;
+	            this.state = 164;
 	            this.match(VellumParser.T__5);
-	            this.state = 170;
+	            this.state = 168;
 	            this._errHandler.sync(this);
 	            _la = this._input.LA(1);
-	            while((((_la) & ~0x1f) === 0 && ((1 << _la) & 2281703424) !== 0)) {
-	                this.state = 167;
+	            while((((_la) & ~0x1f) === 0 && ((1 << _la) & 1140852736) !== 0)) {
+	                this.state = 165;
 	                this.viewLine();
-	                this.state = 172;
+	                this.state = 170;
 	                this._errHandler.sync(this);
 	                _la = this._input.LA(1);
 	            }
-	            this.state = 173;
+	            this.state = 171;
 	            this.match(VellumParser.T__6);
 	        }
 
@@ -724,14 +721,14 @@ export default class VellumParser extends antlr4.Parser {
 	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 176;
+	        this.state = 174;
 	        if (!( localctx.start.line == localctx.line)) {
 	            throw new antlr4.error.FailedPredicateException(this, "$start.line == $line");
 	        }
-	        this.state = 177;
+	        this.state = 175;
 	        localctx.kind = this._input.LT(1);
 	        _la = this._input.LA(1);
-	        if(!((((_la) & ~0x1f) === 0 && ((1 << _la) & 134217784) !== 0))) {
+	        if(!((((_la) & ~0x1f) === 0 && ((1 << _la) & 67108920) !== 0))) {
 	            localctx.kind = this._errHandler.recoverInline(this);
 	        }
 	        else {
@@ -758,25 +755,25 @@ export default class VellumParser extends antlr4.Parser {
 	    let localctx = new ViewLineContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 24, VellumParser.RULE_viewLine);
 	    try {
-	        this.state = 182;
+	        this.state = 180;
 	        this._errHandler.sync(this);
 	        var la_ = this._interp.adaptivePredict(this._input,19,this._ctx);
 	        switch(la_) {
 	        case 1:
 	            this.enterOuterAlt(localctx, 1);
-	            this.state = 179;
+	            this.state = 177;
 	            this.viewPlacement();
 	            break;
 
 	        case 2:
 	            this.enterOuterAlt(localctx, 2);
-	            this.state = 180;
+	            this.state = 178;
 	            this.viewHide();
 	            break;
 
 	        case 3:
 	            this.enterOuterAlt(localctx, 3);
-	            this.state = 181;
+	            this.state = 179;
 	            this.viewSides();
 	            break;
 
@@ -803,18 +800,18 @@ export default class VellumParser extends antlr4.Parser {
 	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 184;
+	        this.state = 182;
 	        this.match(VellumParser.ID);
-	        this.state = 186; 
+	        this.state = 184; 
 	        this._errHandler.sync(this);
 	        _la = this._input.LA(1);
 	        do {
-	            this.state = 185;
+	            this.state = 183;
 	            this.placement();
-	            this.state = 188; 
+	            this.state = 186; 
 	            this._errHandler.sync(this);
 	            _la = this._input.LA(1);
-	        } while((((_la) & ~0x1f) === 0 && ((1 << _la) & 25157632) !== 0));
+	        } while((((_la) & ~0x1f) === 0 && ((1 << _la) & 8380416) !== 0));
 	    } catch (re) {
 	    	if(re instanceof antlr4.error.RecognitionException) {
 		        localctx.exception = re;
@@ -837,18 +834,18 @@ export default class VellumParser extends antlr4.Parser {
 	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 190;
+	        this.state = 188;
 	        this.match(VellumParser.PLACED);
-	        this.state = 192; 
+	        this.state = 190; 
 	        this._errHandler.sync(this);
 	        _la = this._input.LA(1);
 	        do {
-	            this.state = 191;
+	            this.state = 189;
 	            this.placement();
-	            this.state = 194; 
+	            this.state = 192; 
 	            this._errHandler.sync(this);
 	            _la = this._input.LA(1);
-	        } while((((_la) & ~0x1f) === 0 && ((1 << _la) & 25157632) !== 0));
+	        } while((((_la) & ~0x1f) === 0 && ((1 << _la) & 8380416) !== 0));
 	    } catch (re) {
 	    	if(re instanceof antlr4.error.RecognitionException) {
 		        localctx.exception = re;
@@ -870,9 +867,9 @@ export default class VellumParser extends antlr4.Parser {
 	    this.enterRule(localctx, 30, VellumParser.RULE_viewHide);
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 196;
+	        this.state = 194;
 	        this.match(VellumParser.T__10);
-	        this.state = 197;
+	        this.state = 195;
 	        this.match(VellumParser.ID);
 	    } catch (re) {
 	    	if(re instanceof antlr4.error.RecognitionException) {
@@ -896,37 +893,37 @@ export default class VellumParser extends antlr4.Parser {
 	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 199;
+	        this.state = 197;
 	        localctx.source = this._input.LT(1);
 	        _la = this._input.LA(1);
-	        if(!(_la===27 || _la===31)) {
+	        if(!(_la===26 || _la===30)) {
 	            localctx.source = this._errHandler.recoverInline(this);
 	        }
 	        else {
 	        	this._errHandler.reportMatch(this);
 	            this.consume();
 	        }
-	        this.state = 200;
+	        this.state = 198;
 	        this.match(VellumParser.T__8);
-	        this.state = 201;
+	        this.state = 199;
 	        localctx.target = this.match(VellumParser.ID);
-	        this.state = 203;
+	        this.state = 201;
 	        this._errHandler.sync(this);
 	        _la = this._input.LA(1);
-	        if(_la===28) {
-	            this.state = 202;
+	        if(_la===27) {
+	            this.state = 200;
 	            this.match(VellumParser.STRING);
 	        }
 
-	        this.state = 208;
+	        this.state = 206;
 	        this._errHandler.sync(this);
 	        var _alt = this._interp.adaptivePredict(this._input,23,this._ctx)
 	        while(_alt!=2 && _alt!=antlr4.atn.ATN.INVALID_ALT_NUMBER) {
 	            if(_alt===1) {
-	                this.state = 205;
+	                this.state = 203;
 	                this.attribute(); 
 	            }
-	            this.state = 210;
+	            this.state = 208;
 	            this._errHandler.sync(this);
 	            _alt = this._interp.adaptivePredict(this._input,23,this._ctx);
 	        }
@@ -951,12 +948,12 @@ export default class VellumParser extends antlr4.Parser {
 	    let localctx = new PropertyContext(this, this._ctx, this.state);
 	    this.enterRule(localctx, 34, VellumParser.RULE_property);
 	    try {
-	        this.state = 213;
+	        this.state = 211;
 	        this._errHandler.sync(this);
 	        switch(this._input.LA(1)) {
-	        case 27:
+	        case 26:
 	            this.enterOuterAlt(localctx, 1);
-	            this.state = 211;
+	            this.state = 209;
 	            this.attribute();
 	            break;
 	        case 13:
@@ -969,9 +966,8 @@ export default class VellumParser extends antlr4.Parser {
 	        case 20:
 	        case 21:
 	        case 22:
-	        case 24:
 	            this.enterOuterAlt(localctx, 2);
-	            this.state = 212;
+	            this.state = 210;
 	            this.placement();
 	            break;
 	        default:
@@ -998,11 +994,11 @@ export default class VellumParser extends antlr4.Parser {
 	    this.enterRule(localctx, 36, VellumParser.RULE_attribute);
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 215;
+	        this.state = 213;
 	        this.match(VellumParser.ID);
-	        this.state = 216;
+	        this.state = 214;
 	        this.match(VellumParser.T__11);
-	        this.state = 217;
+	        this.state = 215;
 	        this.value();
 	    } catch (re) {
 	    	if(re instanceof antlr4.error.RecognitionException) {
@@ -1026,9 +1022,9 @@ export default class VellumParser extends antlr4.Parser {
 	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 219;
+	        this.state = 217;
 	        _la = this._input.LA(1);
-	        if(!((((_la) & ~0x1f) === 0 && ((1 << _la) & 503316480) !== 0))) {
+	        if(!((((_la) & ~0x1f) === 0 && ((1 << _la) & 251658240) !== 0))) {
 	        this._errHandler.recoverInline(this);
 	        }
 	        else {
@@ -1058,69 +1054,21 @@ export default class VellumParser extends antlr4.Parser {
 	    try {
 	        this.state = 227;
 	        this._errHandler.sync(this);
-	        var la_ = this._interp.adaptivePredict(this._input,26,this._ctx);
-	        switch(la_) {
-	        case 1:
-	            this.enterOuterAlt(localctx, 1);
-	            this.state = 221;
-	            this.match(VellumParser.AXIS);
-	            this.state = 222;
-	            this.match(VellumParser.NUMBER);
-	            break;
-
-	        case 2:
-	            this.enterOuterAlt(localctx, 2);
-	            this.state = 224;
-	            this._errHandler.sync(this);
-	            _la = this._input.LA(1);
-	            if(_la===24) {
-	                this.state = 223;
-	                this.match(VellumParser.AXIS);
-	            }
-
-	            this.state = 226;
-	            this.relation();
-	            break;
-
-	        }
-	    } catch (re) {
-	    	if(re instanceof antlr4.error.RecognitionException) {
-		        localctx.exception = re;
-		        this._errHandler.reportError(this, re);
-		        this._errHandler.recover(this, re);
-		    } else {
-		    	throw re;
-		    }
-	    } finally {
-	        this.exitRule();
-	    }
-	    return localctx;
-	}
-
-
-
-	relation() {
-	    let localctx = new RelationContext(this, this._ctx, this.state);
-	    this.enterRule(localctx, 42, VellumParser.RULE_relation);
-	    var _la = 0;
-	    try {
-	        this.state = 237;
-	        this._errHandler.sync(this);
 	        switch(this._input.LA(1)) {
 	        case 13:
 	        case 14:
 	        case 15:
 	        case 16:
 	            this.enterOuterAlt(localctx, 1);
-	            this.state = 229;
+	            this.state = 219;
 	            this.direction();
-	            this.state = 230;
+	            this.state = 220;
 	            this.match(VellumParser.ID);
-	            this.state = 232;
+	            this.state = 222;
 	            this._errHandler.sync(this);
 	            _la = this._input.LA(1);
 	            if(_la===23) {
-	                this.state = 231;
+	                this.state = 221;
 	                this.gap();
 	            }
 
@@ -1132,9 +1080,9 @@ export default class VellumParser extends antlr4.Parser {
 	        case 21:
 	        case 22:
 	            this.enterOuterAlt(localctx, 2);
-	            this.state = 234;
+	            this.state = 224;
 	            this.alignment();
-	            this.state = 235;
+	            this.state = 225;
 	            this.match(VellumParser.ID);
 	            break;
 	        default:
@@ -1158,11 +1106,11 @@ export default class VellumParser extends antlr4.Parser {
 
 	direction() {
 	    let localctx = new DirectionContext(this, this._ctx, this.state);
-	    this.enterRule(localctx, 44, VellumParser.RULE_direction);
+	    this.enterRule(localctx, 42, VellumParser.RULE_direction);
 	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 239;
+	        this.state = 229;
 	        _la = this._input.LA(1);
 	        if(!((((_la) & ~0x1f) === 0 && ((1 << _la) & 122880) !== 0))) {
 	        this._errHandler.recoverInline(this);
@@ -1189,11 +1137,11 @@ export default class VellumParser extends antlr4.Parser {
 
 	alignment() {
 	    let localctx = new AlignmentContext(this, this._ctx, this.state);
-	    this.enterRule(localctx, 46, VellumParser.RULE_alignment);
+	    this.enterRule(localctx, 44, VellumParser.RULE_alignment);
 	    var _la = 0;
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 241;
+	        this.state = 231;
 	        _la = this._input.LA(1);
 	        if(!((((_la) & ~0x1f) === 0 && ((1 << _la) & 8257536) !== 0))) {
 	        this._errHandler.recoverInline(this);
@@ -1220,14 +1168,14 @@ export default class VellumParser extends antlr4.Parser {
 
 	gap() {
 	    let localctx = new GapContext(this, this._ctx, this.state);
-	    this.enterRule(localctx, 48, VellumParser.RULE_gap);
+	    this.enterRule(localctx, 46, VellumParser.RULE_gap);
 	    try {
 	        this.enterOuterAlt(localctx, 1);
-	        this.state = 243;
+	        this.state = 233;
 	        this.match(VellumParser.T__22);
-	        this.state = 244;
+	        this.state = 234;
 	        this.match(VellumParser.T__11);
-	        this.state = 245;
+	        this.state = 235;
 	        this.match(VellumParser.NUMBER);
 	    } catch (re) {
 	    	if(re instanceof antlr4.error.RecognitionException) {
@@ -1270,16 +1218,15 @@ VellumParser.T__19 = 20;
 VellumParser.T__20 = 21;
 VellumParser.T__21 = 22;
 VellumParser.T__22 = 23;
-VellumParser.AXIS = 24;
-VellumParser.HEX = 25;
-VellumParser.NUMBER = 26;
-VellumParser.ID = 27;
-VellumParser.STRING = 28;
-VellumParser.LINE_COMMENT = 29;
-VellumParser.WS = 30;
-VellumParser.SOURCE = 31;
-VellumParser.SCOPE = 32;
-VellumParser.PLACED = 33;
+VellumParser.HEX = 24;
+VellumParser.NUMBER = 25;
+VellumParser.ID = 26;
+VellumParser.STRING = 27;
+VellumParser.LINE_COMMENT = 28;
+VellumParser.WS = 29;
+VellumParser.SOURCE = 30;
+VellumParser.SCOPE = 31;
+VellumParser.PLACED = 32;
 
 VellumParser.RULE_diagram = 0;
 VellumParser.RULE_statement = 1;
@@ -1302,10 +1249,9 @@ VellumParser.RULE_property = 17;
 VellumParser.RULE_attribute = 18;
 VellumParser.RULE_value = 19;
 VellumParser.RULE_placement = 20;
-VellumParser.RULE_relation = 21;
-VellumParser.RULE_direction = 22;
-VellumParser.RULE_alignment = 23;
-VellumParser.RULE_gap = 24;
+VellumParser.RULE_direction = 21;
+VellumParser.RULE_alignment = 22;
+VellumParser.RULE_gap = 23;
 
 class DiagramContext extends antlr4.ParserRuleContext {
 
@@ -2357,49 +2303,6 @@ class PlacementContext extends antlr4.ParserRuleContext {
         this.ruleIndex = VellumParser.RULE_placement;
     }
 
-	AXIS() {
-	    return this.getToken(VellumParser.AXIS, 0);
-	};
-
-	NUMBER() {
-	    return this.getToken(VellumParser.NUMBER, 0);
-	};
-
-	relation() {
-	    return this.getTypedRuleContext(RelationContext,0);
-	};
-
-	enterRule(listener) {
-	    if(listener instanceof VellumListener ) {
-	        listener.enterPlacement(this);
-		}
-	}
-
-	exitRule(listener) {
-	    if(listener instanceof VellumListener ) {
-	        listener.exitPlacement(this);
-		}
-	}
-
-
-}
-
-
-
-class RelationContext extends antlr4.ParserRuleContext {
-
-    constructor(parser, parent, invokingState) {
-        if(parent===undefined) {
-            parent = null;
-        }
-        if(invokingState===undefined || invokingState===null) {
-            invokingState = -1;
-        }
-        super(parent, invokingState);
-        this.parser = parser;
-        this.ruleIndex = VellumParser.RULE_relation;
-    }
-
 	direction() {
 	    return this.getTypedRuleContext(DirectionContext,0);
 	};
@@ -2418,13 +2321,13 @@ class RelationContext extends antlr4.ParserRuleContext {
 
 	enterRule(listener) {
 	    if(listener instanceof VellumListener ) {
-	        listener.enterRelation(this);
+	        listener.enterPlacement(this);
 		}
 	}
 
 	exitRule(listener) {
 	    if(listener instanceof VellumListener ) {
-	        listener.exitRelation(this);
+	        listener.exitPlacement(this);
 		}
 	}
 
@@ -2554,7 +2457,6 @@ VellumParser.PropertyContext = PropertyContext;
 VellumParser.AttributeContext = AttributeContext; 
 VellumParser.ValueContext = ValueContext; 
 VellumParser.PlacementContext = PlacementContext; 
-VellumParser.RelationContext = RelationContext; 
 VellumParser.DirectionContext = DirectionContext; 
 VellumParser.AlignmentContext = AlignmentContext; 
 VellumParser.GapContext = GapContext; 

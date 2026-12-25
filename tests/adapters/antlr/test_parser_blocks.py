@@ -43,8 +43,8 @@ def _hints(source: str):
             (4, 15, "missing '}' to close 'view context s'"),
         ),
         (
-            'person p "P"\nview landscape {\n  p x: 0\n',
-            (3, 9, "missing '}' to close 'view landscape'"),
+            'person p "P"\nview landscape {\n  p below q\n',
+            (3, 12, "missing '}' to close 'view landscape'"),
         ),
         ('view landscape {\nperson p "P"\n', (1, 17, "missing '}' to close 'view landscape'")),
         (
@@ -58,10 +58,10 @@ def test_an_unclosed_block_is_one_error_that_names_the_innermost(source, expecte
 
 
 def test_statements_after_an_unclosed_block_are_still_checked():
-    source = f'{P}view landscape {{\n  p x: 0\nview landscape {{\n  hide\n}}\nperson q\n'
+    source = f'{P}view landscape {{\n  p below q\nview landscape {{\n  hide\n}}\nperson q\n'
 
     assert _errors(source) == [
-        (3, 9, "missing '}' to close 'view landscape'"),
+        (3, 12, "missing '}' to close 'view landscape'"),
         (5, 7, "expected an element id after 'hide'"),
         (7, 9, 'expected a name in quotes, e.g. "Q"'),
     ]
@@ -79,7 +79,7 @@ def test_statements_after_an_unclosed_block_are_still_checked():
             (5, 3, "only containers, placement and arrows can go inside a system"),
         ),
         (
-            'system s "S" {\n  view context s {\n    s x: 0\n  }\n  container c "C"\n}\n',
+            'system s "S" {\n  view context s {\n    s below p\n  }\n  container c "C"\n}\n',
             (2, 3, "only containers, placement and arrows can go inside a system"),
         ),
         ('view landscape {\n  person p "P"\n}\n', (2, 3, VIEW_LINES)),
@@ -124,9 +124,9 @@ def test_a_broken_attribute_does_not_hide_mistakes_in_the_block():
     ]
 
 
-@pytest.mark.parametrize("line", ["s right-of p", "s x: 0", "hide p"])
+@pytest.mark.parametrize("line", ["s right-of p", "s below p", "hide p"])
 def test_a_view_without_its_opening_brace_is_one_error(line):
-    source = f'{P}system s "S"\nview context s\n  {line}\n  s y: 0\n  hide p\n}}\nperson q\n'
+    source = f'{P}system s "S"\nview context s\n  {line}\n  s below p\n  hide p\n}}\nperson q\n'
 
     assert _errors(source) == [
         (4, 3, f"expected '{{' before '{line.split()[0]}'"),
@@ -138,7 +138,6 @@ def test_a_view_without_its_opening_brace_is_one_error(line):
     "header, expected",
     [
         ("view context s }", (3, 16, "unexpected '}'")),
-        ("view context s x:", (3, 16, "unexpected 'x:'")),
         ('view context s "S"', (3, 16, "unexpected '\"S\"'")),
     ],
 )
@@ -176,14 +175,14 @@ def test_a_block_on_a_component_is_one_error():
         ("right-of p", (1, "expected an element id before 'right-of'", None)),
         ("p right-of", (11, "expected an element id after 'right-of'", None)),
         ("p ->", (5, "expected an element id after '->'", None)),
-        ('p x: 0 desc="x"', (8, "'desc' goes on the declaration, not in a view", None)),
-        ("p x: 0 from=left", (8, "'from' goes on an arrow, a -> b", None)),
-        ("p x: 0 gap=20", (8, "'gap' must follow right-of, left-of, above or below", None)),
+        ('p below q desc="x"', (11, "'desc' goes on the declaration, not in a view", None)),
+        ("p below q from=left", (11, "'from' goes on an arrow, a -> b", None)),
+        ("p align-top q gap=20", (15, "'gap' must follow right-of, left-of, above or below", None)),
         ("p -> q from", (12, "missing '=' after 'from'", None)),
     ],
 )
 def test_a_broken_view_line_is_one_error(line, expected):
-    source = f'{P}person q "Q"\nview landscape {{\n{line}\nq x: 0\n}}\nview landscape {{ }}\n'
+    source = f'{P}person q "Q"\nview landscape {{\n{line}\nq above p\n}}\nview landscape {{ }}\n'
 
     assert _hints(source) == [(4, *expected)]
 
@@ -199,7 +198,7 @@ def test_a_broken_view_line_is_one_error(line, expected):
         ('{0} -> p "x"', 1),
         ('p -> {0} "x"', 6),
         ('person q "Q" right-of {0}', 23),
-        ('person q "Q" align-left {0} x: 0', 25),
+        ('person q "Q" align-left {0} below p', 25),
     ],
 )
 def test_a_keyword_used_as_an_id_is_called_a_keyword(word, line, col):
@@ -245,7 +244,7 @@ def test_view_as_the_scope_of_a_view_says_it_is_a_keyword(rest):
         ('container c "C" { } desc="x"\n', (1, 21, "attributes of container 'c' go before '{'", None)),
         (f'{P}container c "C" {{ }} below p\n', (2, 21, "placement of container 'c' goes before '{'", None)),
         (
-            f'system s "S" {{\n  container c "C" {{ }} x: 0\n}}\n{P}',
+            f'system s "S" {{\n  container c "C" {{ }} below p\n}}\n{P}',
             (2, 23, "placement of container 'c' goes before '{'", None),
         ),
     ],

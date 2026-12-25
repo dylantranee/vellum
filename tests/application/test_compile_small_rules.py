@@ -101,13 +101,6 @@ def test_no_gap_between_two_elements_no_arrow_joins_is_fine(compile_diagram):
     assert result.warnings == ()
 
 
-@pytest.mark.parametrize("axis", ["x", "y"])
-def test_a_coordinate_has_the_same_limit_as_a_gap(compile_diagram, axis):
-    result = compile_diagram.execute(f'person a "A" {axis}: 20000\n')
-
-    assert _errors(result) == [(1, 17, f"{axis} must be at most 10000")]
-
-
 def test_a_repeated_arrow_is_quoted_as_written(compile_diagram):
     result = compile_diagram.execute(f'{PAIR}a -> b "say \\"x\\""\na -> b "say \\"x\\""\n')
 
