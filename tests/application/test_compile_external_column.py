@@ -103,3 +103,10 @@ def test_a_components_drawing_does_it_too(draw):
 
     assert middle(doc.node("x")) == pytest.approx(middle(doc.node("b")))
     assert doc.node("x").x > outline_right(doc)
+
+
+@pytest.mark.parametrize("first, second", [("x", "y"), ("y", "x")])
+def test_of_two_that_would_be_level_the_one_with_the_first_arrow_goes_on_top(draw, first, second):
+    doc = draw(source(f'api -> {first} "Asks"\napi -> {second} "Asks"\n', ("x", "y")))
+
+    assert doc.node(first).bottom < doc.node(second).y

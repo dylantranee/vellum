@@ -55,14 +55,28 @@ system shop "Shop" {
 }
 ```
 
-You can also start wider, with `customer -> shop "Buys shoes in"` before the shop has any
-containers. Once it has them, change `shop` to `web` in that line instead of writing a
-second arrow. The wider drawings stay the same, because Vellum draws an arrow to a box
-inside the shop as one to the shop.
+You can also start wider, with `customer -> shop` before the shop has any containers. Once
+it has them, keep that arrow and add one to the container, in words that suit the closer
+look:
+
+```
+person customer "Customer"
+
+system shop "Shop" {
+  container web "Web app"
+  customer -> web "Picks sizes and pays in"
+}
+customer -> shop "Buys shoes in"
+```
+
+Context shows the arrow to the shop, and Containers the one to the web app. Until you add
+the second one, the customer is missing from Containers. If the same words suit both, write only
+the arrow to `web`, and Context draws it to the shop.
 
 Boxes you have not placed are arranged for you and may move, while the placed ones stay
 together. A person or another system appears beside the containers once an arrow joins it
-to one of them, so placing a box against it works from then on.
+to one of them, so placing a box against it works from then on. When two other systems are
+joined to the same container, the one whose arrow comes first stands on top.
 
 The placement on a declaration holds in every drawing that shows both boxes, and so do
 `from` and `to` on an arrow. When a box belongs elsewhere in the drawing of a container's

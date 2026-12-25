@@ -545,7 +545,9 @@ that drawing (docs/adr/0002-a-group-makes-the-landscape.md).
 
 Order of drawing (25 December 2026): one box at a time, add it, connect it, and place it only
 when it belongs elsewhere than in the row, since `right-of web` beside `web -> api` says the
-same twice.
+same twice. Opening a box up adds arrows and changes none, as in `mangahub.c4`: each drawing
+gets its own words. Not picked: moving the wide arrow to the inner box, which saves a line but
+sends the author back to finished ones.
 Writing all arrows first and the layout after was tried in the docs and dropped, since
 nobody works that way. Arrows may stand in the braces of a system, container or group;
 [Structurizr](https://docs.structurizr.com/dsl/language) allows them in the first two. A

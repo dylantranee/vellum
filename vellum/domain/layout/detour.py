@@ -20,7 +20,7 @@ STUB = 20.0  # the shortest part that ends at a box, so the arrowhead shows
 LONGEST_STUB = 38.0  # out of the side of a box, before the way to a lane above or below
 LANE_OFFSET = 28.0  # from the box beside a lane, where there is room
 MAX_LANES = 24
-MAX_OPEN_LANES = 5  # compared; the others are further away
+MAX_OPEN_LANES = 5  # compared above, between and below the boxes; the others are further away
 MAX_GOOD_LANES = 3  # likewise, of those with no name or arrow along the way
 MAX_ENDS = 3  # ways from a box to a lane
 # In px of extra length that is as bad.
@@ -29,7 +29,7 @@ CROSSED_ARROW = 100.0
 SHARED_LINE = 800.0
 CROSSED_OUTLINE = 300.0
 COVERED_NAME = 400.0
-OFF_CENTRE = 0.3
+OFF_CENTRE = 1.2  # so an arrow goes the longer way to the middle of a side
 
 _Interval = tuple[float, float]
 
@@ -219,16 +219,20 @@ class _Lanes:
             for area in self._outlines
         ]
         found = None
-        open_lanes = good_lanes = 0
+        top, bottom = sorted(self.bodies[id].center.y for id in ends)
+        open_lanes, good_lanes = [0, 0, 0], [0, 0, 0]
         for y in sorted(self._lanes(source, target), key=least):
-            if least(y) >= limit or open_lanes == MAX_OPEN_LANES or good_lanes == MAX_GOOD_LANES:
+            if least(y) >= limit:
                 break
+            where = (y > top) + (y > bottom)
+            if open_lanes[where] == MAX_OPEN_LANES or good_lanes[where] == MAX_GOOD_LANES:
+                continue
             line = self.level.at(y)
             if between[0] < between[1] and not line.is_clear(*between, ends):
                 continue
             starts = leaving.to(y)
             stops = arriving.to(y) if starts else []
-            open_lanes += bool(stops)
+            open_lanes[where] += bool(stops)
             within = [(r.left, r.right) for r in (a, b) if r.top < y < r.bottom]
             good = False
             for start in starts:
@@ -251,7 +255,7 @@ class _Lanes:
                     total += flaws
                     if total < limit:
                         limit, found = total, (total, points)
-            good_lanes += good
+            good_lanes[where] += good
         return found
 
     def _lanes(self, source: str, target: str) -> list[float]:

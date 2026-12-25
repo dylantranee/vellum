@@ -5,7 +5,7 @@ group "City clinic" {
 
   system booking "Booking" desc="Offers free times and books visits." {
     container portal "Patient portal" tech="React" shape=browser desc="Shows free times and booked visits."
-    patient -> portal "Books visits using"
+    patient -> portal "Picks a free time in"
 
     container api "Booking API" tech="Java, Spring Boot" desc="Books, moves and cancels visits." {
       component signin "Sign-in" tech="Spring Security" desc="Checks who the patient is."
@@ -13,7 +13,7 @@ group "City clinic" {
 
       component visits "Visits" tech="Spring service" desc="Books, moves and cancels visits." below signin
       portal -> visits "Books visits with" tech="HTTPS"
-      visits -> records "Adds visits to" tech="HTTPS"
+      visits -> records "Adds each visit to" tech="HTTPS"
       visits -> db "Saves visits to" tech="SQL"
 
       component calendar "Calendar" tech="Spring service" desc="Works out which times are free." below visits
@@ -23,18 +23,24 @@ group "City clinic" {
 
       component reminders "Reminders" tech="Scheduled job" desc="Reminds patients the day before." below calendar
       reminders -> db "Reads visits from" tech="SQL"
-      reminders -> sms "Texts patients with" tech="HTTPS"
+      reminders -> sms "Sends reminders with" tech="HTTPS"
     }
     portal -> api "Books visits with" tech="HTTPS"
+    api -> records "Copies visits to" tech="HTTPS"
+    api -> sms "Texts patients with" tech="HTTPS"
 
     container db "Visit database" tech="PostgreSQL" shape=database desc="Stores visits and opening hours." below api
     api -> db "Reads and writes" tech="SQL"
   }
+  patient -> booking "Books visits using"
 
   system records "Patient records" desc="Stores notes, results and referrals." below booking
+  booking -> records "Adds visits to"
   doctor -> records "Writes notes in"
 }
 
 system sms "Twilio" desc="Delivers text messages."
+booking -> sms "Reminds patients through"
+
 system lab "Lab" desc="Tests samples and reports results." below sms
 records -> lab "Orders tests from" tech="HL7"

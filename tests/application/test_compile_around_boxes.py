@@ -170,3 +170,22 @@ def test_no_arrow_runs_along_the_side_of_a_box(draw, arrows):
     doc = draw(SQUARE + arrows, "containers-shop")
 
     assert all(clear(doc, arrow, by=5) for arrow in doc.edges())
+
+
+def test_it_enters_the_top_of_a_box_when_that_saves_a_bend(draw):
+    doc = draw(
+        'person customer "Customer"\n'
+        'group "Shoe company" {\n'
+        '  person agent "Support agent"\n'
+        '  system shop "Online shop"\n'
+        '  system desk "Support desk" below agent\n'
+        "}\n"
+        'customer -> shop "Orders shoes using"\n'
+        'agent -> desk "Answers questions in"\n'
+        'desk -> shop "Looks up orders in"\n',
+        "landscape",
+    )
+
+    arrow, shop = edge(doc, "customer", "shop"), doc.node("shop")
+    assert arrow.bends == 2
+    assert arrow.points[-1] == pytest.approx((shop.x + shop.w / 2, shop.y))

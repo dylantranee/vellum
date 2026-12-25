@@ -348,14 +348,17 @@ class _Solver:
         rects: dict[str, Rect],
         edges: Sequence[LayoutEdge],
     ) -> None:
-        """Each as level as the others allow with the middle of the boxes it is connected to."""
+        """Each as level as the others allow with the middle of the boxes it is connected to. Of
+        two that would be equally high, the one with the first arrow goes on top."""
         ends: dict[str, list[float]] = {id: [] for id in groups}
-        for edge in edges:
+        first: dict[str, int] = {}
+        for index, edge in enumerate(edges):
             for id, other in ((edge.source, edge.target), (edge.target, edge.source)):
                 if id in ends and other in rects and self._nesting.around(other):
                     ends[id].append(rects[other].top + _middle(self._nodes[other]))
+                    first.setdefault(id, index)
         level = {id: (min(at) + max(at)) / 2 if at else 0.0 for id, at in ends.items()}
-        heads = sorted(groups, key=level.__getitem__)
+        heads = sorted(groups, key=lambda id: (round(level[id], 3), first.get(id, len(edges))))
         frames = {id: _enclose([self.rect(m) for m in groups[id]], 0) for id in heads}
         start = max(area.right for area in self._nesting.enclose(rects).values()) + ROW_GAP
         width = max(self._nodes[id].size.w for id in heads)

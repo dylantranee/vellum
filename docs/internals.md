@@ -74,7 +74,8 @@ left out.
 - In those two views, the systems outside the outline stand in a column 180 px to the
   right of it, at least 80 px apart, each with its middle level with the box it is
   connected to, or halfway between the highest and the lowest of several. Those that
-  would come closer share the shift. One that a box inside the outline or a person is
+  would come closer share the shift, and of those that would be equally high, the one whose
+  arrow is written first goes on top. One that a box inside the outline or a person is
   placed against stays in the row.
 - In a `landscape` view when nothing is placed, left to right in one row, lined up
   by the middle, with the same space between boxes.
@@ -145,7 +146,8 @@ grow for this together.
 - **Around the boxes** when all of these, or a straight line, would cross a node, or come within
   6 px of its side or, side by side, of an earlier arrow. The
   arrow takes a lane between the boxes or outside them, 12 px or more from each, and
-  meets either end on any side. Of the ways it compares, Vellum takes the shortest,
+  meets either end on any side. Vellum compares the nearest ways above, between
+  and below the two boxes, prefers the middle of a side, and takes the shortest,
   counting bends, other arrows, boundary lines and boundary names along the way as extra
   length. Crossing an arrow counts for more than a bend. The page grows when the arrow goes outside. If there is no way, it keeps the
   first shape and prints a warning. This holds for the first 50 such arrows in a drawing,
@@ -159,6 +161,9 @@ grow for this together.
   possible without crossing a box, it stays where it is. It moves off the side of a box in the same way.
 - Bends are rounded. An arrow meets a person at the body, the head or the
   shoulder, never in the empty space beside the head.
+- Where two arrows still cross, the level one hops over the upright one in an arc 12 px wide.
+  Crossings less than 18 px apart share one. There is no arc within 12 px of a bend or 18 px of
+  an arrowhead, and a label keeps off arcs where another spot is clear.
 - `from=` and `to=` force the sides. Perpendicular sides give an L, opposite
   sides a Z, and the same side a U that runs 20 px outside it. When that shape
   would run through either box, the arrow leaves its side, goes around the
