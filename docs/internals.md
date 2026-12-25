@@ -161,7 +161,8 @@ grow for this together.
 - When several arrows use the same side of a box, their attachment points are
   spread evenly over its middle two thirds, symmetric about its centre (two
   arrows sit at 1/6 and 5/6, three at 1/6, 1/2 and 5/6), ordered by where the
-  other end is.
+  other end is. Of those with one bend that turn the same way, the one that turns first
+  is nearest to where they turn, so they don't cross.
 
 ## Labels
 

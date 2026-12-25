@@ -1028,6 +1028,37 @@ def _side_steps(inner_body: Rect, side: Side, members: Sequence[_Member]) -> dic
     return steps
 
 
+def _nest(
+    ordered: list[tuple[float, int, str]],
+    node: str,
+    side: Side,
+    placed: Mapping[str, Rect],
+    edges: Sequence[LayoutEdge],
+    plans: Sequence[_Plan],
+) -> None:
+    """Of the arrows with one bend that turn the same way, the one that turns first goes nearest
+    to where they turn, or it would cross the others."""
+    middle = _midpoint_coord(placed[node], side)
+    outward = Side.LEFT if side in (Side.TOP, Side.BOTTOM) else Side.TOP
+
+    def reach(member: tuple[float, int, str]) -> float:
+        _, i, end = member
+        other = edges[i].target if end == "source" else edges[i].source
+        return abs(_midpoint_coord(placed[other], outward) - _midpoint_coord(placed[node], outward))
+
+    def bends_once(member: tuple[float, int, str]) -> bool:
+        straight, source_side, target_side = plans[member[1]]
+        return not straight and _perpendicular(source_side) != _perpendicular(target_side)
+
+    for before in (True, False):
+        slots = [
+            n for n, m in enumerate(ordered) if bends_once(m) and m[0] != middle and (m[0] < middle) is before
+        ]
+        turning = sorted((ordered[n] for n in slots), key=reach, reverse=not before)
+        for n, member in zip(slots, turning):
+            ordered[n] = member
+
+
 def _spread_ports(
     placed: Mapping[str, Rect],
     edges: Sequence[LayoutEdge],
@@ -1056,7 +1087,9 @@ def _spread_ports(
             (rect.left, rect.w) if side in (Side.TOP, Side.BOTTOM) else (rect.top, rect.h)
         )
         gaps = len(members) - 1
-        for n, (_, i, end) in enumerate(sorted(members, key=lambda m: (m[0], m[1]))):
+        ordered = sorted(members, key=lambda m: (m[0], m[1]))
+        _nest(ordered, node, side, placed, edges, plans)
+        for n, (_, i, end) in enumerate(ordered):
             # 1/6 + n * (2/3) / gaps, kept as one division to avoid float noise
             ports[(i, end)] = start + length * (gaps + 4 * n) / (6 * gaps)
     return ports
