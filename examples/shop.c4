@@ -4,40 +4,48 @@ person customer "Customer" desc="Orders shoes online."
 group "Shoe company" {
   person agent "Support agent" desc="Answers questions from customers."
   system desk "Support desk" desc="Collects questions and refunds."
+  agent -> desk "Answers questions in"
+
   system shop "Online shop" desc="Shows shoes and takes orders." {
     container web "Storefront" tech="Next.js" shape=browser desc="Shows the catalogue and the cart."
+    customer -> web "Orders shoes using"
+
     container orders "Order API" tech="Python, FastAPI" desc="Prices carts and tracks orders." {
       component cart "Cart" tech="FastAPI router" desc="Prices items and applies discounts."
-      component checkout "Checkout" tech="FastAPI router" desc="Turns a paid cart into an order."
-      component tracking "Order tracking" tech="FastAPI router" desc="Reports where an order is."
-      component store "Order store" tech="SQLAlchemy" desc="Loads and saves orders."
+      web -> cart "Adds shoes to" tech="HTTPS"
+
+      component checkout "Checkout" tech="FastAPI router" desc="Turns a paid cart into an order." below cart
+      web -> checkout "Pays through" tech="HTTPS"
+      checkout -> cart "Gets the total from"
+      checkout -> stripe "Charges cards with" tech="HTTPS"
+      checkout -> warehouse "Sends paid orders to" tech="Kafka"
+
+      component store "Order store" tech="SQLAlchemy" desc="Loads and saves orders." below checkout
+      checkout -> store "Saves orders with"
+      store -> db "Reads and writes" tech="SQL"
+      db right-of store
+
+      component tracking "Order tracking" tech="FastAPI router" desc="Reports where an order is." below store
+      desk -> tracking "Looks up orders in" tech="HTTPS"
+      tracking -> store "Finds orders with"
     }
-    container db "Order database" tech="PostgreSQL" shape=database desc="Stores orders and customers."
+    web -> orders "Places orders with" tech="HTTPS"
+    orders -> stripe "Charges cards with" tech="HTTPS"
+    orders -> warehouse "Sends paid orders to" tech="Kafka"
+    desk -> orders "Looks up orders in" tech="HTTPS"
+
+    container db "Order database" tech="PostgreSQL" shape=database desc="Stores orders and customers." below orders
+    orders -> db "Reads and writes" tech="SQL"
   }
+
   system warehouse "Warehouse" desc="Tracks stock and packs orders."
 }
 
 system stripe "Stripe" desc="Takes card payments."
 system courier "DHL" desc="Delivers parcels."
-
-customer -> web "Orders shoes using"
-web -> orders "Places orders with" tech="HTTPS"
-orders -> db "Reads and writes" tech="SQL"
-orders -> stripe "Charges cards with" tech="HTTPS"
-orders -> warehouse "Sends paid orders to" tech="Kafka"
-agent -> desk "Answers questions in"
-desk -> orders "Looks up orders in" tech="HTTPS"
 warehouse -> courier "Books parcels with" tech="HTTPS"
 
-web -> cart "Adds shoes to" tech="HTTPS"
-web -> checkout "Pays through" tech="HTTPS"
-desk -> tracking "Looks up orders in" tech="HTTPS"
-checkout -> cart "Gets the total from"
-checkout -> store "Saves orders with"
-tracking -> store "Finds orders with"
-store -> db "Reads and writes" tech="SQL"
-checkout -> stripe "Charges cards with" tech="HTTPS"
-checkout -> warehouse "Sends paid orders to" tech="Kafka"
+view context shop
 
 view landscape {
   shop below customer gap=300
@@ -47,23 +55,4 @@ view landscape {
   stripe right-of shop gap=340
   courier align-center stripe  align-middle warehouse
   desk -> shop from=right to=left
-}
-view context shop
-view containers shop {
-  web right-of customer
-  orders right-of web gap=210
-  db below orders gap=90
-  stripe right-of orders gap=310
-  warehouse align-center stripe  align-middle db
-  desk above stripe
-}
-view components orders {
-  checkout below cart gap=120
-  store below checkout gap=120
-  tracking below store gap=120
-  web left-of checkout gap=300
-  db right-of store gap=230
-  stripe right-of db gap=270  align-middle cart
-  warehouse align-center stripe  align-middle checkout
-  desk align-center stripe  align-middle tracking
 }

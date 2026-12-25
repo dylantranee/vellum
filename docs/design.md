@@ -119,8 +119,8 @@ lands where the visitor clicked.
 Sections, in order:
 
 1. Hero.
-2. One model, every level (LP2): "Declare each element once. Each view
-   statement draws it at one level: context, containers or components.", then
+2. One model, every level (LP2): "Declare each element once. Vellum
+   draws it at every level: context, containers and components.", then
    the code beside one large drawing, under the playground's tabs: Context,
    Containers and Components. The code is the whole of examples/mangahub.c4,
    the real example, in a panel that scrolls, and it draws exactly the three

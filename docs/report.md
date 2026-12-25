@@ -14,7 +14,7 @@ the relationships. A file is one model, and its views draw it as system context,
 landscape, container and component diagrams.
 
 The acceptance target was a real diagram: the MangaHub container diagram in
-`docs/reference/mangahub.png`. `examples/mangahub.c4` has to reproduce its
+`docs/reference/mangahub.png`. `tests/fixtures/mangahub-reference.c4` has to reproduce its
 structure and style, though not its exact pixels. The context diagram and the
 component diagram of its backend, in the same folder, were added as targets
 with the views.
@@ -301,7 +301,7 @@ rewriting it, so this section records the deviation instead.
 
 ### 5.3 MangaHub acceptance
 
-`tests/application/test_mangahub_acceptance.py` compiles `examples/mangahub.c4`
+`tests/application/test_mangahub_acceptance.py` compiles `tests/fixtures/mangahub-reference.c4`
 twice, once with the estimated text layout and once with the fixed-width fake.
 For the containers view it checks facts read off the reference image:
 

@@ -13,7 +13,7 @@ from vellum.adapters.svg.renderer import SvgSceneRenderer
 from vellum.adapters.text.estimated import EstimatedTextLayout
 from vellum.application.compile_diagram import CompileDiagram
 
-EXAMPLE = Path(__file__).parents[2] / "examples" / "mangahub.c4"
+REFERENCE = Path(__file__).parents[1] / "fixtures" / "mangahub-reference.c4"
 TUI_CLIENT = Path(__file__).parents[1] / "fixtures" / "tui-client.c4"
 
 
@@ -36,12 +36,12 @@ def drawing(request):
 
 @pytest.fixture
 def context(drawing):
-    return drawing(EXAMPLE, "context-mangahub")
+    return drawing(REFERENCE, "context-mangahub")
 
 
 @pytest.fixture
 def backend(drawing):
-    return drawing(EXAMPLE, "components-backend")
+    return drawing(REFERENCE, "components-backend")
 
 
 @pytest.fixture
@@ -70,8 +70,8 @@ def _apart(a, b) -> bool:
     return a.right <= b.x or b.right <= a.x or a.bottom <= b.y or b.bottom <= a.y
 
 
-def test_the_example_has_three_drawings_and_no_warnings():
-    result = _compile(EXAMPLE, EstimatedTextLayout())
+def test_the_file_has_three_drawings_and_no_warnings():
+    result = _compile(REFERENCE, EstimatedTextLayout())
 
     assert [(d.key, d.label) for d in result.drawings] == [
         ("context-mangahub", "Context"),
@@ -224,9 +224,9 @@ def _crosses(points, x, y, right, bottom) -> bool:
 @pytest.mark.parametrize(
     ("path", "key"),
     [
-        (EXAMPLE, "context-mangahub"),
-        (EXAMPLE, "containers-mangahub"),
-        (EXAMPLE, "components-backend"),
+        (REFERENCE, "context-mangahub"),
+        (REFERENCE, "containers-mangahub"),
+        (REFERENCE, "components-backend"),
         (TUI_CLIENT, "components-tui"),
     ],
     ids=lambda v: v if isinstance(v, str) else "",
