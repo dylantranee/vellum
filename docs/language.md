@@ -61,7 +61,8 @@ An arrow always needs a description, and it cannot join an element to itself or 
 something that contains it. If two arrows go the same way between the same
 elements, give them different descriptions.
 
-Statements can come in any order, and comments start with `//`. Line breaks do not
+Statements can come in any order, except that the first system matters in a file with
+[no view and no containers](#views), and comments start with `//`. Line breaks do not
 matter either, except that `theme person` and `view context shop` each go on one
 line.
 
@@ -94,8 +95,10 @@ either, people are green and everything else is blue.
 
 Use views to draw the same system at several levels of detail.
 
-Without a view, the file is one drawing. A system that has containers is drawn there
-as an outline around them, and one without containers is a box.
+Without a view, the file is one drawing of everything in it. A system that has
+containers is drawn there as an outline around them, and one without containers is a
+box. When the file has no containers at all, the drawing looks like a `context` view
+of the first system you declare.
 
 ```
 person customer "Customer"
@@ -140,7 +143,8 @@ Customer to Shop, because Shop is the box that holds `web`. If you also write
 `customer -> shop "Shops at"`, that arrow is drawn there instead.
 
 Every system other than the one in view gets its own color, so that you can tell them
-apart.
+apart. Without a view, that is every system drawn as a box, except the first one in a
+file with no containers.
 
 | Line in a view | Meaning |
 |---|---|

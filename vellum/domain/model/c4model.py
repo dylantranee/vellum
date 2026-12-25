@@ -408,8 +408,8 @@ class C4Model:
     def _external_turns(self) -> dict[ElementId, int]:
         if self._turns is None:
             external: set[ElementId] = set()
-            for view in self._views:
-                projector = self._projector(view)
+            for view in self.views:
+                projector = self._projector(view.id)
                 external.update(
                     id for id in projector.shown if projector.is_external(self.element(id))
                 )

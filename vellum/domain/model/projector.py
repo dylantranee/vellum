@@ -20,6 +20,7 @@ class Projector:
         self._model = model
         self._view = view
         self._boundaries: Collection[ElementId] = model.boundaries(view.id)
+        self.centre = self._centre()
         self._stand_ins: dict[ElementId, ElementId | None] = {}
         self._joined = [
             (index, r, source, target)
@@ -31,6 +32,15 @@ class Projector:
         found = self._found()
         self.hidden = found & view.hidden
         self.shown = found - view.hidden
+
+    def _centre(self) -> ElementId | None:
+        id = self._view.id
+        if id is not None:
+            return id.scope if id.kind is ViewKind.CONTEXT else None
+        if any(isinstance(e, Container) for e in self._model.elements):
+            return None
+        systems = (e.id for e in self._model.elements if isinstance(e, SoftwareSystem))
+        return next(systems, None)
 
     def _stand_in(self, id: ElementId) -> ElementId | None:
         """The outermost of ``id`` and what contains it that is not a boundary here."""
@@ -62,9 +72,8 @@ class Projector:
         id = self._view.id
         return (
             isinstance(element, SoftwareSystem)
-            and id is not None
-            and id.kind is not ViewKind.LANDSCAPE
-            and element.id != id.scope
+            and (id is None or id.kind is not ViewKind.LANDSCAPE)
+            and element.id != self.centre
         )
 
     def project(self, turn: Callable[[ElementId], int | None]) -> Projection:
@@ -76,6 +85,7 @@ class Projector:
             boundaries=self._shown_boundaries(elements),
             arrows=self.arrows(),
             groups=self._shown_groups(elements),
+            centre=self.centre,
         )
 
     def _shown_groups(self, elements: list[Element]) -> tuple[ShownGroup, ...]:

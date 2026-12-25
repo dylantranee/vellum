@@ -64,10 +64,12 @@ class ShownArrow:
 @dataclass(frozen=True)
 class Projection:
     """``view`` is None for the implicit view. Outer boundaries come before the nested ones.
-    Only a landscape has ``groups``, and it has no boundaries."""
+    Only a landscape has ``groups``, and it has no boundaries. ``centre`` is the system a
+    context drawing is about: a view's scope or, with no views and no containers, the first."""
 
     view: ViewId | None
     boxes: tuple[ShownBox, ...]
     boundaries: tuple[ShownBoundary, ...] = ()
     arrows: tuple[ShownArrow, ...] = ()
     groups: tuple[ShownGroup, ...] = ()
+    centre: ElementId | None = None

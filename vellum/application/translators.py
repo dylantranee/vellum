@@ -210,12 +210,12 @@ def _node(box: ShownBox, text: TextLayout, person_floor: float) -> LayoutNode:
     return _box_node(box, text, "system", "box", "[Software System]", color)
 
 
-def _column(box: ShownBox, view: values.ViewId | None) -> int | None:
-    if view is None or view.kind is not values.ViewKind.CONTEXT:
+def _column(box: ShownBox, centre: values.ElementId | None) -> int | None:
+    if centre is None:
         return None
     if isinstance(box.element, Person):
         return 0
-    return 1 if box.element.id == view.scope else 2
+    return 1 if box.element.id == centre else 2
 
 
 def _beside(projection: Projection) -> tuple[str, ...]:
@@ -296,7 +296,7 @@ def to_layout_problem(projection: Projection, text: TextLayout) -> LayoutProblem
     colors = _landscape_colors(projection)
 
     def node(box: ShownBox) -> LayoutNode:
-        node = replace(_node(box, text, floor), column=_column(box, projection.view))
+        node = replace(_node(box, text, floor), column=_column(box, projection.centre))
         color = colors.get(box.element.id) if box.color is None else None
         return node if color is None else replace(node, color=color)
 

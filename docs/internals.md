@@ -11,8 +11,8 @@ white fill, with its stroke and text in its color. Relationships are dark grey
 (`#444444`) dashed lines with an open chevron, and labels are dark grey text on a
 white background.
 
-A system drawn as a box is external, except the scope of a `context` view and every
-system in a `landscape`. External means outside the scope, not owned by someone else,
+A system drawn as a box is external, except the scope of a `context` view, every
+system in a `landscape`, and the first system of a file with no view and no containers. External means outside the scope, not owned by someone else,
 so a system in the scope's group is external too. The drawing does not say so, but
 each system external in some view has its own color, the same in all of them, in the order they are declared: orange `#b35900`, red
 `#b8152f`, purple `#7a3e9d`, teal `#0b7285`, magenta `#b0247a`, brown `#7a5230`,
@@ -33,13 +33,15 @@ A name is replaced by its hex value when the file is read, and `gray` is read as
 
 A boundary is not placed: it is the bounding box of its members plus 80 px of
 padding, and a boundary inside another adds its own 80 px. In a file with no view, a
-system with a container is a boundary, and one without is a box, drawn like a
-container and never external. A boundary
+system with a container is a boundary, and one without is a box. A boundary
 with nothing inside, as in `view containers s` for a system with no containers, is an empty boundary just big enough for its label, 20 px
 around it, laid out after the unconstrained elements in their row.
 
 ## Boxes with no placement
 
+- A file with no view and no containers is laid out like a `context` view of its first
+  system, with what that system is not joined to in the outer columns. The next rules
+  for a file with no view are for one that has containers, or no system.
 - In a file with no view, or in a `containers` or `components` view, when nothing
   is placed: people in a column on the left, 80 px apart, and everything else left
   to right in one row, lined up by the middle with the first person. Boxes are

@@ -57,3 +57,28 @@ def test_a_frame_is_still_a_box_in_a_context_view(model):
     projection = model.project(ViewId(ViewKind.CONTEXT, SHOP))
     assert [box.element.id for box in projection.boxes] == [SHOP]
     assert projection.boundaries == ()
+
+
+def test_beside_a_frame_every_system_box_is_external(model):
+    [_, _, pay] = model.project().boxes
+
+    assert (model.project().centre, pay.external) == (None, 0)
+
+
+def test_with_no_containers_the_first_system_is_the_centre():
+    model = C4Model()
+    model.add_system(SHOP, Name("Shop"))
+    model.add_system(PAY, Name("Payments"))
+
+    projection = model.project()
+
+    assert projection.centre == SHOP
+    assert [box.external for box in projection.boxes] == [None, 0]
+
+
+def test_a_context_view_has_its_scope_as_the_centre(model):
+    model.add_view("context", PAY)
+    model.add_view("landscape")
+
+    assert model.project(ViewId(ViewKind.CONTEXT, PAY)).centre == PAY
+    assert model.project(ViewId(ViewKind.LANDSCAPE)).centre is None
