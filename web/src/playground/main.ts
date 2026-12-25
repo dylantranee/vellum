@@ -22,7 +22,7 @@ import { shareHash, sourceFromHash, viewFromHash } from "../core/share.ts";
 import { platformOf, shortcutFor, type Shortcut } from "../core/shortcuts.ts";
 import { keepsMenuOpen } from "../core/menuitems.ts";
 import { problemsLabel } from "../core/problems.ts";
-import { exportName, openKey, viewTabs } from "../core/views.ts";
+import { addedKey, exportName, openKey, viewTabs } from "../core/views.ts";
 import { createProblemsHeader } from "./problems.ts";
 import { createViewTabs } from "./viewtabs.ts";
 import type { Drawing } from "../shared/api.ts";
@@ -145,12 +145,16 @@ const viewTabsBar = createViewTabs(tabsBar, viewport, (key) => {
 
 /** The drawing a shared link asked for, until its source compiles. */
 let linked: string | null | undefined;
+/** Another file is in the editor, whose drawings are not additions to the last one's. */
+let replaced = false;
 
 function showDrawings(next: Drawing[]): void {
   const chosen = linked === undefined ? (open?.key ?? null) : linked;
+  const added = replaced ? null : addedKey(drawings, next);
   linked = undefined;
+  replaced = false;
   drawings = next;
-  const key = openKey(next, chosen);
+  const key = added ?? openKey(next, chosen);
   if (key !== null) openDrawing(key);
 }
 
@@ -234,6 +238,7 @@ const sourceFiles = createFiles({
     fileTab.show(name);
   },
   onReplaced: () => {
+    replaced = true;
     preview.fitNext();
     void compileLoop.now();
   },

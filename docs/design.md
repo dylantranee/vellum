@@ -258,6 +258,11 @@ are no tabs.
   It stays selectable in a downloaded SVG.
 - The tabs are a real tablist with arrow keys. The chosen tab stays open across
   edits; when its view is deleted, the first opens. Switching fits the drawing.
+- An edit that adds one drawing opens it (25 December 2026), as the first container
+  does with Containers: the context drawing doesn't show the new box, so the edit
+  seemed to do nothing. Several added at once, or another file, open nothing by
+  themselves. Not chosen: a tab that follows the cursor, which would switch while the
+  reader only looks around the code.
 
 Presenting (FV5, picked 22 December 2026): the Present button leaves only the
 drawing, fitted to the whole window, its tabs, and an "Exit" pill at the top
