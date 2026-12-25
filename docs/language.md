@@ -221,7 +221,7 @@ the groups gets its own, unless you write a `color`.
 
 ## Placement
 
-You can place an element against another one, or at a coordinate.
+You place an element against another one.
 
 | Placement | Meaning |
 |---|---|
@@ -229,7 +229,6 @@ You can place an element against another one, or at a coordinate.
 | `below web`, `above web` | under or over it, centered on it |
 | `align-top web`, `align-middle web`, `align-bottom web` | level with that part of it |
 | `align-left web`, `align-center web`, `align-right web` | in line with that part of it |
-| `x: 120`, `y: 80` | at that coordinate |
 
 After `right-of`, `left-of`, `above` or `below`, you can add `gap=230` to set the
 space between the two boxes, in px, up to 10000. If you leave it out, the gap is

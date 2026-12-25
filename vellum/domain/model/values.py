@@ -204,13 +204,7 @@ class Aligned:
         return self.alignment.axis
 
 
-@dataclass(frozen=True)
-class Absolute:
-    axis: Axis
-    value: Length
-
-
-AxisPlacement = Directional | Aligned | Absolute
+AxisPlacement = Directional | Aligned
 
 
 @dataclass(frozen=True)
@@ -224,4 +218,4 @@ class Placement:
 
     @property
     def targets(self) -> tuple[ElementId, ...]:
-        return tuple(p.target for p in (self.x, self.y) if isinstance(p, Directional | Aligned))
+        return tuple(p.target for p in self.axes)

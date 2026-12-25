@@ -8,7 +8,6 @@ from vellum.domain.layout.geometry import Rect, Size
 from vellum.domain.layout.grid import Grid, overlaps
 from vellum.domain.layout.metrics import BOUNDARY_LABEL_INSET, head_height
 from vellum.domain.layout.problem import (
-    AbsoluteConstraint,
     AlignedConstraint,
     Alignment,
     Axis,
@@ -612,8 +611,6 @@ class _Solver:
             if d is Direction.BELOW:
                 return target.bottom + gap
             return target.top - gap - size
-        if isinstance(constraint, AbsoluteConstraint):
-            return constraint.value
         target = self.rect(constraint.target)
         return {
             Alignment.LEFT: target.left,

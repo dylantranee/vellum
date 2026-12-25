@@ -52,11 +52,12 @@ def test_an_arrow_takes_another_way_rather_than_run_along_a_group(draw):
 
 @pytest.mark.parametrize("offset", range(0, 60, 6))
 def test_a_straight_arrow_moves_off_a_border_it_would_run_along(draw, offset):
-    # The top of the group passes behind the arrow, at a different height each time.
+    # The top of the group passes behind the arrow, at a different height each time. z only
+    # sets that height.
     doc = draw(
-        'system a "A"\nsystem b "B"\ngroup "G" {\n  system c "C"\n}\na -> b "calls"\n'
+        'system z "Z"\nsystem a "A"\nsystem b "B"\ngroup "G" {\n  system c "C"\n}\na -> b "calls"\n'
         "view landscape {\n"
-        f"  a x: 0 y: {offset}\n  b x: 900 y: {offset}\n  c x: 400 y: 110\n}}\n"
+        f"  z above a gap=300\n  b right-of a gap=696\n  c right-of a gap=196 below z gap={410 - offset}\n}}\n"
     )
 
     assert along_borders(doc) == []
@@ -66,8 +67,8 @@ def test_a_straight_arrow_moves_off_a_border_it_would_run_along(draw, offset):
 @pytest.mark.parametrize("top", range(100, 330, 23))
 def test_an_arrow_with_its_sides_set_moves_off_a_border(draw, sides, top):
     doc = draw(
-        'system a "A"\nsystem b "B"\ngroup "G" {\n  system c "C"\n}\na -> b "calls"\n'
-        f"view landscape {{\n  a x: 0 y: 0\n  b x: 900 y: 400\n  c x: 330 y: {top}\n  a -> b {sides}\n}}\n"
+        'system z "Z"\nsystem a "A"\nsystem b "B"\ngroup "G" {\n  system c "C"\n}\na -> b "calls"\n'
+        f"view landscape {{\n  z above a gap=300\n  b right-of a gap=696 below a gap=264\n  c right-of a gap=126 below z gap={300 + top}\n  a -> b {sides}\n}}\n"
     )
 
     assert along_borders(doc) == []

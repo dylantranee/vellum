@@ -18,12 +18,9 @@ export interface PlacementReference {
   directions: string[];
   alignments: string[];
   gap: string;
-  axes: string[];
   gap_example: string | null;
-  /** One per axis, in the order of axes. */
+  /** One for each axis. */
   axis_examples: string[] | null;
-  /** One per axis, in the order of axes. */
-  coordinate_examples: string[] | null;
   /** The statement keywords that take placement. */
   statements: string[];
 }

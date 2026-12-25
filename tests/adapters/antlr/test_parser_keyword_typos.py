@@ -43,7 +43,6 @@ def test_a_placement_keyword_is_not_suggested_after_a_relationship():
     [
         ('person a "A" belw a\n', "below"),
         (f"{PRELUDE}person c \"C\"\n  belw a\n", "below"),
-        ('person a "A" x: belw a\n', "below"),
         ('system s "S" {\n  containr c "C"\n}\n', "container"),
         ('person a "A"\npersn b "B"\n', "person"),
     ],

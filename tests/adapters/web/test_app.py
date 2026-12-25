@@ -55,7 +55,7 @@ def test_compile_sends_a_drawing_per_view_from_the_widest(client):
 
 
 def test_a_warning_carries_the_position_of_its_relationship(client):
-    source = 'person a "A" x: 0 y: 0\nperson b "B" x: 300 y: 0\nperson c "C" x: 600 y: 0\na -> c "x" from=right to=left\n'
+    source = 'person a "A"\nperson b "B" right-of a gap=120\nperson c "C" right-of b gap=120\na -> c "x" from=right to=left\n'
 
     warning = client.post("/compile", json={"source": source}).json()["warnings"][0]
 
@@ -238,7 +238,6 @@ def test_language_carries_the_examples(client):
     assert shape["example"] is None
     assert language["placement"]["gap_example"] == "230"
     assert language["placement"]["axis_examples"] == ["right-of tui", "below tui"]
-    assert language["placement"]["coordinate_examples"] == ["120", "400"]
 
 
 def test_language_carries_blocks_and_placement_statements(client):

@@ -223,7 +223,7 @@ function viewLineWords(line: readonly Token[], scope: string | undefined, tokens
   }
   if (isLiteral(last, placementWords(v))) return sortedIds(tokens, v, line[0].text);
   if (isLiteral(last, [v.placement.gap, "="])) return null;
-  return last.kind === "axis" ? placementWords(v) : morePlacement(line, v);
+  return morePlacement(line, v);
 }
 
 export function completeAt(
@@ -278,7 +278,6 @@ export function completeAt(
     return offer(sortedIds(tokens, v, own));
   }
   if (last?.kind === "literal" && last.text === v.relationship_arrow) return offer(sortedIds(tokens, v));
-  if (last?.kind === "axis") return offer(placementWords(v));
   return offer(propertyWords(statement, kind, v));
 }
 

@@ -67,8 +67,7 @@ def test_placement_examples_are_the_mangahub_values_and_compile(compile_diagram)
 
     gap = f"{direction} tui {placement.gap}={placement.gap_example}"
     axes = " ".join(placement.axis_examples)
-    pins = " ".join(f"{axis}: {n}" for axis, n in zip(placement.axes, placement.coordinate_examples, strict=True))
-    for tail in (gap, axes, pins):
+    for tail in (gap, axes):
         assert compile_diagram.execute(_source("container", tail)).errors == ()
 
 

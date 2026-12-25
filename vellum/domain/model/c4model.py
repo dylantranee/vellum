@@ -71,7 +71,7 @@ from vellum.domain.model.values import (
     ViewId,
     ViewKind,
 )
-from vellum.domain.model.view import View, target_of
+from vellum.domain.model.view import View
 
 
 _HEX_COLOR = re.compile(r"#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})")
@@ -266,9 +266,7 @@ class C4Model:
         self, element: ElementId, placement: AxisPlacement, view: ViewId | None
     ) -> None:
         self.element(element)
-        target = target_of(placement)
-        if target is not None:
-            self._ensure_box(target, element, "place against", view)
+        self._ensure_box(placement.target, element, "place against", view)
         self._ensure_box(element, element, "place", view)
 
     def _ensure_new(self, id: ElementId) -> None:

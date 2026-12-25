@@ -38,7 +38,7 @@ def _error(source: str):
         ("person a 'A'\n", (1, 10, "names use double quotes", None, None)),
         (f'{PRELUDE}a > b "x"\n', (3, 3, "unexpected character '>'", "->", None)),
         (f'{PRELUDE}a - b "x"\n', (3, 3, "unexpected character '-'", "->", None)),
-        ('person a "A" x: -60\n', (1, 17, "numbers can't be negative", None, None)),
+        (f'{PRELUDE}person c "C" right-of a gap=-60\n', (3, 29, "numbers can't be negative", None, None)),
         ('person a "A"\n\ufeffperson b "B"\n', (2, 1, "unexpected byte-order mark", None, None)),
         ('person a "A"\x00\n', (1, 13, "unexpected character U+0000", None, None)),
         ("person a \u201cA\u201d\n", (1, 10, "unexpected character '\u201c'", '"', None)),

@@ -9,7 +9,7 @@ from tests.svgquery import label_rect, parse_svg
 # b is right of and below a, with no overlap on either axis.
 DIAGONAL = (
     'person a "A"\n'
-    'person b "B" x: right-of a gap=200 y: below a gap=100\n'
+    'person b "B" right-of a gap=200 below a gap=100\n'
 )
 
 
@@ -61,8 +61,8 @@ def test_edges_sharing_a_side_get_distinct_ports_ordered_by_the_other_end(
     # Both edges use k's top; t sits left of r, so t's port comes first.
     result = compile_diagram.execute(
         'person t "T"\n'
-        'container k "K" x: right-of t gap=100 y: below t gap=100\n'
-        'person r "R" x: right-of k gap=100 y: align-top t\n'
+        'container k "K" right-of t gap=100 below t gap=100\n'
+        'person r "R" right-of k gap=100 align-top t\n'
         't -> k "In" from=right to=top\n'
         'k -> r "Out" from=top to=left\n'
     )
@@ -80,7 +80,7 @@ def test_edges_sharing_a_side_get_distinct_ports_ordered_by_the_other_end(
 CROWDED = (
     'person a "A"\n'
     'person b "B" below a gap=200\n'
-    'person c "C" x: left-of b gap=5 y: below a gap=60\n'
+    'person c "C" left-of b gap=5 below a gap=60\n'
     'a -> b "Reads and writes x"\n'
 )
 
@@ -152,7 +152,7 @@ def test_a_bend_is_a_curve_of_10px(compile_diagram):
 def test_a_bend_takes_at_most_half_of_a_short_part(compile_diagram):
     # The arrow steps down 16px, so each of its two curves gets 8px of that.
     result = compile_diagram.execute(
-        'container a "A"\ncontainer b "B" x: right-of a gap=200 y: 16\n'
+        'container a "A"\ncontainer z "Z" above a gap=100\ncontainer b "B" right-of a gap=200 below z gap=116\n'
         'a -> b "Uses" from=right to=left\n'
     )
 

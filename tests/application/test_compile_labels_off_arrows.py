@@ -68,7 +68,7 @@ def test_a_label_with_no_spot_off_the_other_arrows_says_which_it_covers():
     _, warnings = draw(
         'system t "T"\nsystem b "B"\nsystem l "L"\nsystem r "R"\n'
         f'{curtain}l -> r "Sends the orders"\n'
-        "view landscape {\n  t x: 260 y: 0\n  l x: 0 y: 400\n  r x: 520 y: 400\n  b x: 260 y: 800\n}\n"
+        "view landscape {\n  l left-of t gap=56 below t gap=264\n  r right-of t gap=56 below t gap=264\n  b below t gap=664\n}\n"
     )
 
     assert "label of l -> r covers the arrow t -> b in view landscape" in warnings

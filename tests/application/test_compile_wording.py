@@ -1,9 +1,9 @@
 import pytest
 
 THROUGH_B = (
-    'person a "A" x: 0 y: 0\n'
-    'person b "B" x: 200 y: 0\n'
-    'person c "C" x: 400 y: 0\n'
+    'person a "A"\n'
+    'person b "B" right-of a gap=20\n'
+    'person c "C" right-of b gap=20\n'
     'a -> c "goes through b with a long description label" from=right to=left\n'
 )
 

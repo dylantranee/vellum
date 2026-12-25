@@ -7,6 +7,5 @@
 .tok-hex,
 .tok-number { color: var(--code-hex); }
 .tok-attribute,
-.tok-operator,
-.tok-axis { color: var(--code-attribute); }
+.tok-operator { color: var(--code-attribute); }
 .tok-line-comment { color: var(--code-comment); font-style: italic; }

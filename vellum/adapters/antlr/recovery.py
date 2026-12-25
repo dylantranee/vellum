@@ -77,7 +77,7 @@ def mark_view_lines(stream) -> None:
     """A line that lacks its last id would otherwise take the next line's. The recovery gives
     the type back. ``stream`` must be filled."""
     tokens = [t for t in stream.tokens if t.channel == Token.DEFAULT_CHANNEL]
-    lacks_id = {_LITERAL["->"], _LITERAL["hide"], *(PLACEMENT_STARTS - {VellumParser.AXIS})}
+    lacks_id = {_LITERAL["->"], _LITERAL["hide"], *PLACEMENT_STARTS}
     in_view = view_ahead = False
     for previous, token, following in zip(tokens, tokens[1:], tokens[2:]):
         if token.type == _LITERAL["{"]:

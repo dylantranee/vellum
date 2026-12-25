@@ -197,15 +197,6 @@ class VellumListener(ParseTreeListener):
         pass
 
 
-    # Enter a parse tree produced by VellumParser#relation.
-    def enterRelation(self, ctx:VellumParser.RelationContext):
-        pass
-
-    # Exit a parse tree produced by VellumParser#relation.
-    def exitRelation(self, ctx:VellumParser.RelationContext):
-        pass
-
-
     # Enter a parse tree produced by VellumParser#direction.
     def enterDirection(self, ctx:VellumParser.DirectionContext):
         pass

@@ -46,11 +46,9 @@ EXAMPLES = {
     VellumParser.RelationshipDeclContext: {"tech": '"HTTP"'},
 }
 
-# Example placement values: a gap, then one relation and one coordinate per axis in
-# axis order.
+# Example placement values: a gap, then one placement for each axis.
 GAP_EXAMPLE = "230"
 AXIS_EXAMPLES = ("right-of tui", "below tui")
-COORDINATE_EXAMPLES = ("120", "400")
 
 VIEW_EXAMPLES = {
     ViewKind.LANDSCAPE: "",

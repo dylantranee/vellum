@@ -1,7 +1,7 @@
 // Pure: the source's tokens as the generated lexer finds them, in a shape the
 // core modules can read without the lexer itself.
 
-export type TokenKind = "literal" | "id" | "string" | "number" | "hex" | "axis" | "comment";
+export type TokenKind = "literal" | "id" | "string" | "number" | "hex" | "comment";
 
 export interface Token {
   kind: TokenKind;

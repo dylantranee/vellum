@@ -63,7 +63,7 @@ def test_a_gap_with_room_is_drawn_as_written():
     "place", ["tui below reader gap=90", "tui above reader gap=90", "tui left-of reader gap=120", "reader left-of tui gap=120"]
 )
 def test_the_gap_grows_in_every_direction(place):
-    doc, warnings = draw(view(f"  {place}\n  api x: left-of tui gap=200  y: align-top tui\n  hide mail\n".replace("left-of tui gap=200", "right-of tui gap=200" if place.startswith("reader") else "left-of tui gap=200")))
+    doc, warnings = draw(view(f"  {place}\n  api left-of tui gap=200  align-top tui\n  hide mail\n".replace("left-of tui gap=200", "right-of tui gap=200" if place.startswith("reader") else "left-of tui gap=200")))
 
     assert outside(doc, "reader->tui", "mangahub")
     assert any(re.search(r"too small for the label of reader -> tui; drawn as gap=\d+", w.message) for w in warnings)

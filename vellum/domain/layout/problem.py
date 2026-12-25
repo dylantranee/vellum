@@ -93,13 +93,7 @@ class AlignedConstraint:
         return self.alignment.axis
 
 
-@dataclass(frozen=True)
-class AbsoluteConstraint:
-    axis: Axis
-    value: float
-
-
-AxisConstraint = DirectionalConstraint | AlignedConstraint | AbsoluteConstraint
+AxisConstraint = DirectionalConstraint | AlignedConstraint
 
 
 @dataclass(frozen=True)

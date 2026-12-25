@@ -136,7 +136,6 @@ def test_a_system_left_open_before_the_next_system_is_missing_its_brace():
     "broken, col, message",
     [
         ('person a "A" desc=', 19, "expected a value after 'desc='"),
-        ('person a "A" x:', 16, "expected a number or a placement after 'x:'"),
         ('person a "A" right-of', 22, "expected an element id after 'right-of'"),
         ('person a "A" right-of b gap', 28, "missing '=' after 'gap'"),
         ("a ->", 5, "expected an element id after '->'"),
@@ -175,7 +174,6 @@ _DECLARED = 'person a "A"\nperson b "B"\nperson c "C"\nperson d "D"\n'
         ("a ->", 5, "expected an element id after '->'"),
         ("a", 2, "expected '->' after 'a'"),
         ('person e "E" below', 19, "expected an element id after 'below'"),
-        ('person e "E" x: right-of', 25, "expected an element id after 'right-of'"),
         ('person e "E" color=', 20, "expected a value after 'color='"),
         ('c -> d "y" tech=', 17, "expected a value after 'tech='"),
     ],

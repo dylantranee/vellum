@@ -33,14 +33,14 @@ def test_a_boundary_overlap_caused_by_a_member_placement_is_reported_at_that_mem
 
 
 def test_a_node_overlap_is_reported_at_the_placed_node_not_the_unplaced_one(compile_diagram):
-    [error] = compile_diagram.execute('container a "A"\nperson p "P" x: 0\n').errors
+    [error] = compile_diagram.execute('container a "A"\nperson p "P" align-left a align-middle a\n').errors
 
     assert (error.line, error.col) == (2, 8)
 
 
 def test_an_overlap_in_two_generated_views_is_one_error(compile_diagram):
     [error] = compile_diagram.execute(
-        'person p "P" x: 0 y: 0\nperson q "Q" x: 10 y: 0\nsystem s "S" { container a "A" }\n'
+        'person p "P"\nperson q "Q" align-left p align-middle p\nsystem s "S" { container a "A" }\n'
         'p -> a "uses"\nq -> a "uses"\n'
     ).errors
 

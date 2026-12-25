@@ -4,10 +4,8 @@ from vellum.domain.layout.geometry import Rect, Size
 from vellum.domain.layout.metrics import person_body_top, person_height
 from vellum.domain.layout.placement import PlacementSolver
 from vellum.domain.layout.problem import (
-    AbsoluteConstraint,
     AlignedConstraint,
     Alignment,
-    Axis,
     Direction,
     DirectionalConstraint,
     LayoutNode,
@@ -134,30 +132,17 @@ def test_a_box_moves_down_with_everything_placed_against_it():
     assert placed["admin"].top == placed["mail"].bottom + 60
 
 
-def test_an_unplaced_box_moves_below_a_box_at_a_fixed_position():
-    fixed = {"x": AbsoluteConstraint(Axis.X, 340), "y": AbsoluteConstraint(Axis.Y, -10)}
-    placed = solve(node("reader", 0), node("mail", 2, **fixed), node("shop", 1))
-
-    assert placed["mail"] == Rect(340, -10, 100, 50)
-    assert placed["shop"] == Rect(330, 120, 100, 50)
-    assert placed["reader"].center.y == 0
-
-
-@pytest.mark.parametrize(
-    "height",
-    [AbsoluteConstraint(Axis.Y, 400), AlignedConstraint(Alignment.MIDDLE, "admin")],
-)
-def test_a_box_placed_only_by_its_height_keeps_its_column(height):
+def test_a_box_placed_only_by_its_height_keeps_its_column():
     placed = solve(
         node("reader", 0, w=180, h=200),
         node("admin", 0, w=180, h=200),
         node("shop", 1),
         node("mail", 2, w=140),
-        node("bank", 2, y=height),
+        node("bank", 2, y=AlignedConstraint(Alignment.MIDDLE, "admin")),
     )
 
     assert placed["bank"].center.x == placed["mail"].center.x
-    assert placed["bank"].y == (400 if height == AbsoluteConstraint(Axis.Y, 400) else placed["admin"].center.y - 25)
+    assert placed["bank"].y == placed["admin"].center.y - 25
 
 
 def person(id, column, w=180, x=None, y=None):
@@ -225,7 +210,7 @@ def test_unplaced_people_are_level_with_placed_externals():
         person("reader", 0),
         person("admin", 0),
         node("shop", 1),
-        node("anilist", 2, x=right_of("shop"), y=AbsoluteConstraint(Axis.Y, -200)),
+        node("anilist", 2, x=right_of("shop"), y=DirectionalConstraint(Direction.ABOVE, "shop", 125)),
         node("stripe", 2, y=below("anilist", 250)),
     )
 

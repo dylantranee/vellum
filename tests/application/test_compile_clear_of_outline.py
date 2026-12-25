@@ -50,7 +50,7 @@ def error(compile_diagram):
     ],
 )
 def test_a_box_placed_against_a_container_lands_outside_its_system(draw, containers, line, room):
-    doc = draw(shop(containers, line, "other x: 3000 y: 0"))
+    doc = draw(shop(containers, line, "other right-of web gap=2800"))
 
     # Up to 60 px more for the label.
     assert 79.9 < room(doc.node("desk"), doc.boundary("s")) <= 140
@@ -95,7 +95,7 @@ def test_a_written_gap_is_measured_from_the_box(draw):
 
 def test_the_gap_left_out_grows_when_the_other_one_is_written(draw):
     doc = draw(
-        shop("db right-of web gap=100", "desk left-of db below db gap=10", "other x: 3000 y: 0")
+        shop("db right-of web gap=100", "desk left-of db below db gap=10", "other right-of web gap=2800")
     )
 
     assert doc.node("desk").right < doc.boundary("s").x
@@ -103,7 +103,7 @@ def test_the_gap_left_out_grows_when_the_other_one_is_written(draw):
 
 
 def test_a_written_gap_stays_an_error_that_says_how_to_fix_it(error):
-    found = error(shop("db right-of web gap=300", "desk left-of db gap=10", "other x: 3000 y: 0"))
+    found = error(shop("db right-of web gap=300", "desk left-of db gap=10", "other right-of web gap=2800"))
 
     assert found.message == "'desk' overlaps system 's'"
     assert found.hint == "use a larger gap, or leave gap= out"
@@ -111,7 +111,7 @@ def test_a_written_gap_stays_an_error_that_says_how_to_fix_it(error):
 
 def test_an_overlap_that_no_gap_can_fix_has_no_hint(error):
     found = error(
-        shop("db right-of web gap=900", "desk x: 400 y: 0", "web x: 0 y: 0", "other x: 3000 y: 0")
+        shop("db right-of web gap=900 below web gap=300", "desk align-left web align-middle db", "other right-of web gap=2800")
     )
 
     assert found.message == "'desk' overlaps system 's'"
@@ -120,7 +120,7 @@ def test_an_overlap_that_no_gap_can_fix_has_no_hint(error):
 
 def test_a_box_moved_onto_another_is_still_an_error(error):
     found = error(
-        shop("web x: 600 y: 0", "db right-of web gap=100", "other x: 200 y: 0", "desk left-of db")
+        shop("db right-of web gap=100", "other left-of web gap=196", "desk left-of db")
     )
 
     assert found.message in ("'desk' overlaps 'other'", "'other' overlaps 'desk'")

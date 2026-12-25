@@ -43,12 +43,11 @@ test("attributes are grouped by what takes them, those of every element first", 
   ]);
 });
 
-test("placement starts with an example on both axes, then the words and coordinates", () => {
+test("placement starts with an example on both axes, then the words", () => {
   assert.deepEqual(lines("Placement"), [
     "right-of tui gap=230  below tui",
     "left-of | right-of | above | below",
     "align-left | align-right | align-center | align-top | align-bottom | align-middle",
-    "x: 120  y: 400",
   ]);
 });
 

@@ -123,13 +123,13 @@ def test_a_placement_that_no_drawing_can_show_is_a_warning_at_its_target(compile
 def test_a_placement_a_view_hides_or_replaces_is_no_reason_to_warn(compile_diagram):
     model = MODEL.replace('"Web"', '"Web" right-of buyer')
 
-    for line in ("hide buyer", "web x: 400"):
+    for line in ("hide buyer", "web above bank"):
         result = compile_diagram.execute(model + f"view containers shop {{\n  {line}\n}}\n")
         assert "no drawing shows" not in str(result.warnings)
 
 
 def test_mistakes_in_a_view_wait_until_the_arrows_are_right(errors):
-    assert errors('web -> oders "x"\nview containers shop {\n  idle x: 0\n}\n') == [
+    assert errors('web -> oders "x"\nview containers shop {\n  idle below bank\n}\n') == [
         (1, 8, 5, "unknown element 'oders'")
     ]
 
@@ -137,7 +137,7 @@ def test_mistakes_in_a_view_wait_until_the_arrows_are_right(errors):
 def test_boxes_that_overlap_are_reported_at_the_line_of_their_own_view(errors):
     assert errors(
         "view containers shop {\n  web right-of buyer\n}\n"
-        "view context shop {\n  bank x: 0 y: 0\n  shop x: 0 y: 0\n}\n"
+        "view context shop {\n  bank align-left shop  align-top shop\n}\n"
     ) == [(5, 3, 4, "'bank' overlaps 'shop'")]
 
 
@@ -146,17 +146,17 @@ def test_an_overlap_with_no_line_in_the_view_is_reported_at_its_scope(errors):
         (2, 3, 5, "'buyer' overlaps system 'shop'")
     ]
     [(line, col, length, message)] = errors(
-        "view components api {\n  orders x: 300 y: 0\n  web x: 0 y: 0\n  bank x: 900 y: 0\n}\n"
-        "view containers shop {\n  web x: 300 y: 0\n  bank x: 300 y: 230\n  buyer x: 700 y: 0\n}\n"
+        "view components api {\n  web left-of orders gap=96\n  bank right-of orders gap=396\n}\n"
+        "view containers shop {\n  bank below web gap=94\n  buyer right-of web gap=196\n}\n"
     )
-    assert (line, col, length) == (6, 17, 4)
+    assert (line, col, length) == (5, 17, 4)
     assert "which grew to hold 'api'" in message
 
 
 def test_a_route_warning_names_its_view_and_points_at_the_relationship(warnings):
     crossing = (
         "view containers shop {\n"
-        "  buyer x: 0 y: 0\n  web x: 900 y: 0\n  api x: 900 y: 400\n  bank x: 500 y: 0\n}\n"
+        "  web right-of buyer gap=720\n  api below web gap=264\n  bank right-of buyer gap=320\n}\n"
     )
 
     chosen = MODEL.replace('"Buys on"', '"Buys on" from=right to=left')
@@ -168,17 +168,17 @@ def test_a_route_warning_names_its_view_and_points_at_the_relationship(warnings)
 def test_a_route_warning_points_at_the_side_line_when_there_is_one(warnings):
     found = warnings(
         "view containers shop {\n"
-        "  buyer x: 0 y: 0\n  web x: 900 y: 0\n  api x: 900 y: 400\n  bank x: 500 y: 0\n"
+        "  web right-of buyer gap=720\n  api below web gap=264\n  bank right-of buyer gap=320\n"
         "  buyer -> web from=right to=left\n}\n"
     )
 
-    assert (6, 3, 12, "arrow buyer -> web crosses 'bank' in view containers shop") in found
+    assert (5, 3, 12, "arrow buyer -> web crosses 'bank' in view containers shop") in found
 
 
 def test_a_route_warning_does_not_name_the_only_view(compile_diagram):
     result = compile_diagram.execute(
         'person a "A"\nperson b "B"\nperson c "C"\na -> c "x" from=right to=left\n'
-        "view landscape {\n  a x: 0 y: 0\n  b x: 300 y: 0\n  c x: 600 y: 0\n}\n"
+        "view landscape {\n  b right-of a gap=120\n  c right-of b gap=120\n}\n"
     )
 
     assert [w.message for w in result.warnings][0] == "arrow a -> c crosses 'b'"

@@ -85,7 +85,7 @@ left out.
   unplaced box keeps its column when others are placed. If its spot is taken, it
   moves down in that column until it is clear, with the unplaced boxes after it
   below it. A box placed only by its height
-  (`y: 400`, `align-top`, `align-middle` or `align-bottom`) also keeps its column.
+  (`align-top`, `align-middle` or `align-bottom`) also keeps its column.
 - In a `containers`, `components` or `landscape` view, the unplaced boxes keep that
   column and row when others are placed. If the spot of one is taken, a person moves
   down and any other box moves right, together with what is placed against it. The
@@ -215,7 +215,7 @@ view` when a later `}` closes the block, and `missing '}' to close system 's'`
 (or `container 'c'`, or `'view context s'`) when none does. Every rule of the language that the grammar cannot express (unique and declared
 ids, attribute names and values, quoting, escapes, empty names and
 descriptions, themes, repeated arrows, placement targets and cycles,
-relationship endpoints, view kinds and scopes, the `gap`, `x:` and `y:` limit) is checked once the syntax is clean and reported at
+relationship endpoints, view kinds and scopes, the `gap` limit) is checked once the syntax is clean and reported at
 the token it concerns, one error per token, so both unknown ends of an arrow
 are reported, and a bad side with them. A declaration with an error still
 declares its id: its own placements are skipped and references to it add no
@@ -263,7 +263,7 @@ Some examples:
 | `person a 'A'` | `names use double quotes` |
 | `a > b "x"` | `unexpected character '>'`, did you mean `->` |
 | `person a “A”` | `unexpected character '“'`, did you mean `"` |
-| `x: -60` | `numbers can't be negative` |
+| `gap=-60` | `numbers can't be negative` |
 | a NUL character | `unexpected character U+0000` |
 | `gap 20` | `missing '=' after 'gap'` |
 | `desc= right-of b` | `expected a value after 'desc='` |
@@ -271,7 +271,7 @@ Some examples:
 | `person p "P"` inside a system closed later | `only containers, placement and arrows can go inside a system` |
 | `right of b` | `unknown keyword 'right'`, did you mean `right-of` |
 | `gap=20px` | `a number takes no unit`, hint `write 20` |
-| `person a "A" x=200` | `a person has no 'x'; expected desc or color`, hint `write x: 200` |
+| `person a "A" x=200` | `a person has no 'x'; expected desc or color` |
 | `person 1a "A"` | `an id must start with a letter or '_'` |
 | `rigt-of b` | `unknown keyword 'rigt-of'`, did you mean `right-of` |
 | `# note` | `unexpected character '#'`, did you mean `//` |
@@ -282,7 +282,7 @@ Some examples:
 | `below a above a` | `'b' is already placed on the y axis`, at `above` |
 | `person a "A" tech="x"` | `a person has no 'tech'; expected desc or color` |
 | `theme persn` | `unknown kind 'persn'; expected person, system, container or component` |
-| `x: below a` | `'below' places on the y axis; use 'y:'` |
+| `x: 120` | `'x:' is not a placement; use right-of, left-of, above, below or an align- word` |
 | `theme person` | `expected an attribute after 'theme person'` |
 | `theme person color=#222` after `theme person color=#111` | `person is already themed on line 1` |
 | `a -> b "x"` twice | `a -> b "x" is already drawn on line 3` |
@@ -292,7 +292,7 @@ Some examples:
 | `desc=hello` | `desc takes text in quotes`, hint `write "hello"` |
 | `color=yellow` | `unknown color 'yellow'; expected green, blue, orange, red, purple, teal, magenta, brown, grey or #rrggbb` |
 | `color="#fff"` | `color takes a value without quotes`, hint `write #fff` |
-| `x: 20000` | `x must be at most 10000` |
+| `gap=20000` | `gap must be at most 10000` |
 | `component x "X"` outside a container | `a component goes inside a container` |
 | `component x "X" shape=box` | `a component has no 'shape'; expected desc, tech or color` |
 | `s -> c "x"` for a container `c` of system `s`, in a file with views | `'s' contains 'c'; no arrow can join them` |

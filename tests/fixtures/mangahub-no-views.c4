@@ -14,15 +14,15 @@ system mangahub "MangaHub" {
       desc="Posts a new chapter count as the admin." right-of admin gap=230
   container backend "Backend" tech="Go, Gin" shape=terminal
       desc="Serves the REST API and pushes progress, alerts, and chat."
-      x: right-of tui gap=190   y: below tui gap=80
+      right-of tui gap=190   below tui gap=80
   container redis "Redis" tech="Redis" shape=database
       desc="Caches manga details for 30 seconds."
-      x: right-of backend gap=200  y: align-top tui
+      right-of backend gap=200  align-top tui
   container catalog "Catalog service" tech="Go, gRPC" shape=terminal
       desc="Owns manga data and serves it over gRPC." right-of backend gap=200
   container backend_db "backend.db" tech="SQLite" shape=database
       desc="Stores users, library entries, and chat history."
-      x: right-of release gap=287  y: below backend gap=80
+      right-of release gap=287  below backend gap=80
   container catalog_db "catalog.db" tech="SQLite" shape=database
       desc="Stores the manga catalog." below catalog gap=80
 }
