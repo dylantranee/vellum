@@ -62,7 +62,7 @@ declared placement that would close a cycle with the view's own is left out.
 - In a `containers` or `components` view, when nothing
   is placed: people in a column on the left, 80 px apart, and everything else left
   to right in one row, lined up by the middle with the first person. Boxes are
-  150 px apart, 80 px more for each boundary line between them, and further where
+  180 px apart, 80 px more for each boundary line between them, and further where
   the label between two of them needs it.
 - In a `landscape` view when nothing is placed, left to right in one row, lined up
   by the middle, with the same space between boxes.
@@ -159,11 +159,11 @@ boundary line, and its background touches no line of a box or a boundary where a
 spot is clear. The label of an arrow that crosses a boundary stays outside it, on the
 arrow's part there. When the gap there is too small for it, Vellum makes the gap just
 large enough and moves everything beyond it along, so `gap=150` can be drawn as
-`gap=180`. It says so in a warning if one of the two boxes is placed. It does this for
+`gap=170`. It says so in a warning if one of the two boxes is placed. It does this for
 an arrow from a person, between two unplaced boxes, and where one box is placed against
 the other. Any other label goes inside the boundary when it does not fit outside. When
-`gap=` is left out, the gap is 150 px beside a box and 100 px above or below
-one, and grows without a warning, for the label of any
+`gap=` is left out, the gap is 180 px beside a box, or 150 px where that does not
+fit, and 100 px above or below one. It grows without a warning, for the label of any
 straight arrow between the two boxes, and what is placed against the moved box follows it.
 The text then stays 28 px from a boundary line and from the box outside it, where a written
 gap may leave 10 px, and gaps across the same line grow together. If

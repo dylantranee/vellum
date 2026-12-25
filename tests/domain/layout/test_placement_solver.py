@@ -24,8 +24,8 @@ def test_unconstrained_nodes_flow_left_to_right_with_a_row_gap():
     placed = solve(node("a", 100, 50), node("b", 60, 40))
 
     assert placed["a"] == Rect(0, 0, 100, 50)
-    # a ends at x=100; the row gap is 150, so b starts at 250, top-aligned.
-    assert placed["b"] == Rect(250, 0, 60, 40)
+    # a ends at x=100; the row gap is 180, so b starts at 280, top-aligned.
+    assert placed["b"] == Rect(280, 0, 60, 40)
 
 
 # Anchor a is the root at (0, 0), 100 x 50. Node b is 60 x 40 and sits
@@ -199,7 +199,7 @@ def test_a_system_with_no_members_fits_its_label_and_joins_the_row():
 
     # The label is inset 20px on every side: 130 x 83. It follows a (0..100)
     # after the 150px row gap.
-    assert boundaries["s"] == Rect(250, 0, 130, 83)
+    assert boundaries["s"] == Rect(280, 0, 130, 83)
 
 
 def test_a_node_placed_onto_a_system_with_no_members_is_a_boundary_overlap():

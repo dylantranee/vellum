@@ -46,7 +46,7 @@ MAX_GROWN_PERSON = 240.0  # likewise
 # c4model.com gives a box 1.13 times the width of a person and three quarters of its height.
 MIN_NODE_WIDTH = 204.0
 MIN_NODE_HEIGHT = 136.0
-DEFAULT_GAPS = {Axis.X: 150.0, Axis.Y: 100.0}
+DEFAULT_GAPS = {Axis.X: 180.0, Axis.Y: 100.0}
 PERSON_COLOR = values.COLOR_NAMES["green"]
 CONTAINER_COLOR = SYSTEM_COLOR = COMPONENT_COLOR = values.COLOR_NAMES["blue"]
 GROUP_COLOR = values.COLOR_NAMES["grey"]

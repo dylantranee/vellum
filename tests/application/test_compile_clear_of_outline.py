@@ -80,7 +80,7 @@ def test_a_box_already_clear_of_the_outline_does_not_move(draw):
         'system desk "Desk" right-of web\ndesk -> db "looks up"\n'
     )
 
-    assert doc.node("desk").x - doc.node("web").right == pytest.approx(150)
+    assert doc.node("desk").x - doc.node("web").right == pytest.approx(180)
 
 
 def test_the_gap_left_out_grows_when_the_other_one_is_written(draw):

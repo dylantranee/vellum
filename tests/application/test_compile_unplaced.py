@@ -30,7 +30,7 @@ def test_people_stand_in_a_column_and_the_rest_in_a_row(compile_diagram, views):
     assert clerk.x + clerk.w / 2 == pytest.approx(buyer.x + buyer.w / 2)
     assert max(buyer.right, clerk.right) < doc.boundary("shop").x
     assert middle(web) == pytest.approx(middle(api), abs=0.02) == pytest.approx(middle(buyer), abs=0.02)
-    assert api.x == pytest.approx(web.right + 150)
+    assert api.x == pytest.approx(web.right + 180)
     [arrow] = [e for e in doc.edges() if e.source == "buyer"]
     assert arrow.bends == 0
     assert arrow.points[0][1] == pytest.approx(middle(buyer), abs=0.02)
@@ -76,7 +76,7 @@ def clear_of_boxes(doc, key):
 
 ROW = (
     'system m "M" {\n  container a "A"\n  container b "B"\n  container c "C"\n}\n'
-    'a -> b "Reads and writes"\nb -> c "Calls"\n'
+    'a -> b "Sends messages through"\nb -> c "Calls"\n'
 )
 
 
@@ -87,8 +87,8 @@ def test_the_space_between_two_boxes_grows_for_the_label_between_them(views):
     a, b, c = (doc.node(id) for id in "abc")
     assert clear_of_boxes(doc, "a->b")
     assert all(len(line.split()) > 1 for line in tspan_lines(doc.labels()["a->b"]))
-    assert b.x - a.right > 150
-    assert c.x - b.right == pytest.approx(150)  # "Calls" fits as it is
+    assert b.x - a.right > 180
+    assert c.x - b.right == pytest.approx(180)  # "Calls" fits as it is
 
 
 def test_a_gap_between_two_boxes_is_drawn_as_written():

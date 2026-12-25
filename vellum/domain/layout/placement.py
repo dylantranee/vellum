@@ -23,7 +23,8 @@ from vellum.domain.layout.scene import Placements, Push
 
 BOUNDARY_PADDING = 80.0
 ROOT_GAP = 80.0
-ROW_GAP = 150.0
+ROW_GAP = 180.0
+TIGHT_GAP = 150.0  # for a gap that is not written, where a larger one does not fit
 COLUMN_GAP = 230.0
 # How often gaps may grow to clear boundaries, since one that moves can reach another.
 MAX_CLEARINGS = 10
@@ -618,18 +619,26 @@ class PlacementSolver:
             raise
 
     def drawable(self, problem: LayoutProblem) -> LayoutProblem:
-        """``problem`` with its boundaries cleared, and with the unplaced boxes below the placed
-        ones if they do not fit around them."""
+        """``problem`` with its boundaries cleared. If its boxes do not fit, the gaps that are not
+        written are tighter, or the unplaced boxes go below the placed ones."""
         clear = self._clear_boundaries(problem)
-        if not problem.grouped or problem.beside is None:
-            return clear
         if not any(n.x or n.y for n in problem.nodes):
             return clear
+        below = replace(problem, beside=None) if problem.grouped else problem
+        if self._fits(clear):
+            return clear
+        for other in dict.fromkeys((_tight(problem), below, _tight(below))):
+            candidate = self._clear_boundaries(other)
+            if self._fits(candidate):
+                return candidate
+        return self._clear_boundaries(below)
+
+    def _fits(self, problem: LayoutProblem) -> bool:
         try:
-            self._solve(clear)
+            self._solve(problem)
         except LayoutError:
-            return self._clear_boundaries(replace(problem, beside=None))
-        return clear
+            return False
+        return True
 
     def _clear_boundaries(self, problem: LayoutProblem) -> LayoutProblem:
         """With each growing gap large enough that no boundary around only one of its two boxes
@@ -712,6 +721,16 @@ class PlacementSolver:
         nodes = {id: moved(rect) for id, rect in placements.nodes.items()}
         empty = {b.id: moved(placements.boundaries[b.id]) for b in nesting.empty}
         return Placements(nodes=nodes, boundaries=nesting.enclose({**nodes, **empty}))
+
+
+def _tight(problem: LayoutProblem) -> LayoutProblem:
+    def tight(node: LayoutNode) -> LayoutNode:
+        gap = node.x
+        if not isinstance(gap, DirectionalConstraint) or not gap.grows:
+            return node
+        return replace(node, x=replace(gap, gap=min(gap.gap, TIGHT_GAP)))
+
+    return replace(problem, nodes=tuple(tight(n) for n in problem.nodes))
 
 
 def _crowded(problem: LayoutProblem) -> Iterator[tuple[str, DirectionalConstraint, float]]:
