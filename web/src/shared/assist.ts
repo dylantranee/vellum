@@ -20,7 +20,7 @@ import {
 } from "@codemirror/autocomplete";
 import { completeAt, declarationAt, templateAt, type Declaration, type Vocabulary } from "../core/completion.ts";
 import { lexTokens } from "./tokens.ts";
-import { tokenSpans } from "./highlight.ts";
+import { tokenSpans } from "./spans.ts";
 
 function complete(vocabulary: Vocabulary) {
   return (context: CompletionContext): CompletionResult | null => {

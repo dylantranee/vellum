@@ -105,7 +105,7 @@ body {
   border-radius: 8px;
 }
 
-.reference pre code { padding: 0; background: none; line-height: 1.5; }
+.reference pre code { padding: 0; background: none; color: var(--code-ink); line-height: 1.5; }
 
 .docs-drawing {
   margin: 0 0 12px;

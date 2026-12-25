@@ -2,7 +2,7 @@
 // keywords in ink. `gap` is coloured like desc and tech.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tokenSpans } from "../src/shared/highlight.ts";
+import { tokenSpans } from "../src/shared/spans.ts";
 
 const classesOf = (text: string): Map<string, string> =>
   new Map(tokenSpans(text).map(([from, to, cls]) => [text.slice(from, to), cls]));
@@ -50,4 +50,11 @@ test("hex, number and string values keep their own classes", () => {
 
 test("an element named like a value is a plain name", () => {
   assert.equal(classesOf('system red "Red"').get("red"), "tok-id");
+});
+
+test("an arrow is not coloured like = or a brace", () => {
+  const classes = classesOf('system shop "Shop" {\n  web -> api "Calls" tech="HTTPS"\n}');
+  assert.equal(classes.get("->"), "tok-arrow");
+  assert.equal(classes.get("="), "tok-operator");
+  assert.equal(classes.get("{"), "tok-operator");
 });

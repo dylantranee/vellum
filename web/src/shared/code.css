@@ -1,6 +1,7 @@
 /* Code colours from tokens.css. Shared by every editor
    and by static code on the landing page and Docs. */
-.tok-keyword { color: var(--code-keyword); font-weight: 600; }
+.tok-keyword,
+.tok-arrow { color: var(--code-keyword); font-weight: 600; }
 .tok-string { color: var(--code-string); }
 .tok-value,
 .tok-hex,
