@@ -5,6 +5,7 @@ from math import sqrt
 from vellum.domain.layout.geometry import Rect, Side
 
 NODE_PADDING = 16.0
+MIN_BOX_WIDTH = 204.0  # of every shape but a person
 
 # A person uses c4model.com proportions for its width w: head radius 0.224w,
 # body top 0.174w below the head's centre, body height 0.6w, corner radius 0.174w.

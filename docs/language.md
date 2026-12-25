@@ -265,7 +265,7 @@ measured from that outline, while one you write is measured from the box. To pla
 
 In the containers view of `shop`, the shop is an outline, so place `web right-of customer`
 there, not `shop right-of customer`. Since the outline
-sits 80 px outside its boxes, leave out `gap` between a box inside it and one
+sits 80 px outside its boxes, and up to 12 px more beside a person, leave out `gap` between a box inside it and one
 outside, or write one that reaches past the outline. Also, boxes cannot overlap, and two elements cannot each be placed
 against the other.
 

@@ -6,7 +6,7 @@ from dataclasses import replace
 from vellum.domain.layout.errors import BoundariesOverlap, BoundaryOverlap, LayoutError, NodeOverlap
 from vellum.domain.layout.geometry import Rect, Size
 from vellum.domain.layout.grid import Grid, overlaps
-from vellum.domain.layout.metrics import BOUNDARY_LABEL_INSET, head_height
+from vellum.domain.layout.metrics import BOUNDARY_LABEL_INSET, MIN_BOX_WIDTH, head_height
 from vellum.domain.layout.problem import (
     AlignedConstraint,
     Alignment,
@@ -70,7 +70,8 @@ def _in_order(wanted: list[float]) -> list[float]:
 
 
 class _Nesting:
-    def __init__(self, boundaries: tuple[LayoutBoundary, ...]) -> None:
+    def __init__(self, problem: LayoutProblem) -> None:
+        boundaries = problem.boundaries
         parents = {b.id: b.parent for b in boundaries}
         self._around: dict[str, tuple[str, ...]] = {}
         self._members: dict[str, list[str]] = {b.id: [] for b in boundaries}
@@ -88,6 +89,12 @@ class _Nesting:
                 self._around[member] = (*self._around[b.id], b.id)
                 for id in self._around[member]:
                     self._members[id].append(member)
+        self._spare = {
+            n.id: (MIN_BOX_WIDTH - n.size.w) / 2
+            for n in problem.nodes
+            if n.shape == "person" and n.size.w < MIN_BOX_WIDTH and n.id in self._around
+        }
+        self.most_spare = max(self._spare.values(), default=0.0)
         self.boundaries = tuple(parents)
         self.empty = tuple(b for b in boundaries if not self._contents[b.id])
         self._innermost_first = sorted(
@@ -113,6 +120,21 @@ class _Nesting:
     def lines_between(self, one: str, other: str) -> int:
         return len(set(self.around(one)).symmetric_difference(self.around(other)))
 
+    def spare(self, id: str) -> float:
+        """The extra room a boundary leaves on each side of a person narrower than any box, so
+        that a box placed above or below them does not move its line."""
+        return self._spare.get(id, 0.0)
+
+    def held(self, id: str, rect: Rect) -> Rect:
+        """What the boundaries around ``id`` keep their padding from."""
+        return _grown(rect, self.spare(id), 0.0)
+
+    def room_between(self, one: str, other: str) -> float:
+        """What the boundary lines between two boxes that are side by side take."""
+        ours, theirs = self.apart(one, other)
+        room = self.lines_between(one, other) * BOUNDARY_PADDING
+        return room + sum(self.spare(id) for id, own in ((one, ours), (other, theirs)) if id != own)
+
     def grouped(self, ids: list[str]) -> list[str]:
         """The contents of each boundary go together, where its first one is."""
         first: dict[str, int] = {}
@@ -126,7 +148,7 @@ class _Nesting:
         areas: dict[str, Rect] = {}
         for id in self._innermost_first:
             contents = [
-                areas[c] if c in areas else rects[c]
+                areas[c] if c in areas else self.held(c, rects[c])
                 for c in self._contents[id]
                 if c in areas or c in rects
             ]
@@ -169,9 +191,10 @@ class _Settled:
             around = self._nesting.around(id)
             space = ROW_GAP if id == head else ROOT_GAP
             most = (self._deepest + len(around)) * BOUNDARY_PADDING
-            for other, there in self._grid.overlapping(_grown(rect, space + most, most)):
+            reach = space + most + 2 * self._nesting.most_spare
+            for other, there in self._grid.overlapping(_grown(rect, reach, most)):
                 lines = self._nesting.lines_between(id, other) * BOUNDARY_PADDING
-                gap = space + lines
+                gap = space + self._nesting.room_between(id, other)
                 if overlaps(rect, _grown(there, gap - 0.5, lines)):
                     right = max(right, there.right + gap - rect.left)
             for boundary, area in self._areas.items():
@@ -201,7 +224,7 @@ class _Settled:
         areas = dict(self._areas)
         for id, rect in rects.items():
             for level, boundary in enumerate(reversed(self._nesting.around(id)), start=1):
-                area = _enclose([rect], level)
+                area = _enclose([self._nesting.held(id, rect)], level)
                 known = areas.get(boundary)
                 areas[boundary] = area if known is None else _enclose([known, area], 0)
         return areas
@@ -233,9 +256,7 @@ class _Solver:
         }
         self._new = [id for id in row if id not in targets] if placed else []
         new = set(self._new)
-        self._lay_row(
-            nesting.grouped([id for id in row if id not in new]), line_gap=BOUNDARY_PADDING
-        )
+        self._lay_row(nesting.grouped([id for id in row if id not in new]), apart=True)
         rects = {id: self.rect(id) for id in self._nodes if id not in new}
         self._settled = nesting.enclose(rects)
         self._lay_below(rects)
@@ -261,9 +282,9 @@ class _Solver:
             left = areas[home[-1]].left + BOUNDARY_PADDING if home else min(r.left for r in others)
             self._lay_row(
                 row,
-                x=left + lines[0] * BOUNDARY_PADDING,
+                x=left + lines[0] * BOUNDARY_PADDING + self._nesting.spare(row[0]),
                 y=max(r.bottom for r in others) + ROOT_GAP + max(lines) * BOUNDARY_PADDING,
-                line_gap=BOUNDARY_PADDING,
+                apart=True,
             )
             rects.update((id, self.empty.get(id) or self.rect(id)) for id in row)
             areas = self._nesting.enclose(rects)
@@ -411,10 +432,10 @@ class _Solver:
         for id in row:
             group = groups[id]
             if previous is not None:
-                lines = self._nesting.lines_between(previous, id)
-                left = self._area(previous).right + ROW_GAP + lines * BOUNDARY_PADDING
+                left = self._area(previous).right + ROW_GAP + self._nesting.room_between(previous, id)
             elif x is not None:
-                left = x + ROW_GAP + len(self._nesting.around(id)) * BOUNDARY_PADDING
+                lines = len(self._nesting.around(id)) * BOUNDARY_PADDING
+                left = x + ROW_GAP + lines + self._nesting.spare(id)
             else:
                 left = 0.0
             rects = {member: self._area(member).moved(dx=left) for member in group}
@@ -552,13 +573,13 @@ class _Solver:
         return down
 
     def _lay_row(
-        self, ids: list[str], x: float = 0.0, y: float = 0.0, line_gap: float = 0.0
+        self, ids: list[str], x: float = 0.0, y: float = 0.0, apart: bool = False
     ) -> None:
-        """``line_gap`` is added for each boundary line that separates two."""
+        """``apart`` adds room for the boundary lines that separate two."""
         previous: str | None = None
         for id in ids:
             if previous is not None:
-                x += ROW_GAP + line_gap * self._nesting.lines_between(previous, id)
+                x += ROW_GAP + (self._nesting.room_between(previous, id) if apart else 0.0)
             if id in self._nodes:
                 self._resolved[(id, Axis.X)] = x
                 self._resolved[(id, Axis.Y)] = y
@@ -627,7 +648,7 @@ def grown_together(
 ) -> dict[tuple[str, Axis], float]:
     """``extra`` is by how much gaps that grow do. The boxes whose gaps cross the same boundary
     in the same direction share the most of it, since its line only moves when they all do."""
-    nesting = _Nesting(problem.boundaries)
+    nesting = _Nesting(problem)
     shared: dict[tuple[str, Direction], list[tuple[str, Axis]]] = {}
     grown = dict(extra)
     most: dict[tuple[str, Direction], float] = {}
@@ -710,7 +731,7 @@ class PlacementSolver:
         return problem
 
     def _solve(self, problem: LayoutProblem) -> Placements:
-        nesting = _Nesting(problem.boundaries)
+        nesting = _Nesting(problem)
         solver = _Solver(problem, nesting)
         placed = {n.id: n for n in problem.nodes}
         nodes = {n.id: solver.rect(n.id) for n in problem.nodes}
@@ -730,7 +751,7 @@ class PlacementSolver:
             for m in nesting.members(boundary):
                 n = placed[m]
                 levels = len(nesting.around(m)) - outside
-                if (n.x or n.y) and overlaps(_enclose([nodes[m]], levels), area):
+                if (n.x or n.y) and overlaps(_enclose([nesting.held(m, nodes[m])], levels), area):
                     return m
             return None
 
@@ -769,14 +790,14 @@ class PlacementSolver:
             dy = sum(p.by for p in pushes if p.axis is Axis.Y and rect.top >= p.at)
             return Rect(rect.x + dx, rect.y + dy, rect.w, rect.h)
 
-        nesting = _Nesting(problem.boundaries)
+        nesting = _Nesting(problem)
         nodes = {id: moved(rect) for id, rect in placements.nodes.items()}
         empty = {b.id: moved(placements.boundaries[b.id]) for b in nesting.empty}
         return Placements(nodes=nodes, boundaries=nesting.enclose({**nodes, **empty}))
 
 
 def _innermost_last(problem: LayoutProblem) -> LayoutProblem:
-    nesting = _Nesting(problem.boundaries)
+    nesting = _Nesting(problem)
     people = problem.beside or ()
     outside = len(problem.boundaries) + 1
 
@@ -794,7 +815,7 @@ def _with_level_rows(problem: LayoutProblem) -> LayoutProblem:
     ]
     if len(hanging) < 2:
         return problem
-    nesting = _Nesting(problem.boundaries)
+    nesting = _Nesting(problem)
     solver = _Solver(problem, nesting)
     nodes = {n.id: n for n in problem.nodes}
 
@@ -840,10 +861,14 @@ def _with_growing(
 
 def _roomy(problem: LayoutProblem) -> LayoutProblem:
     """As between two boxes of the row, a gap is measured from the boundary lines in it."""
-    nesting = _Nesting(problem.boundaries)
-    return _with_growing(
-        problem, lambda n, c: c.gap + BOUNDARY_PADDING * nesting.lines_between(n.id, c.target)
-    )
+    nesting = _Nesting(problem)
+
+    def roomy(node: LayoutNode, gap: DirectionalConstraint) -> float:
+        if gap.axis is Axis.X:
+            return gap.gap + nesting.room_between(node.id, gap.target)
+        return gap.gap + BOUNDARY_PADDING * nesting.lines_between(node.id, gap.target)
+
+    return _with_growing(problem, roomy)
 
 
 def _tight(problem: LayoutProblem) -> LayoutProblem:
@@ -858,7 +883,7 @@ def _crowded(problem: LayoutProblem) -> Iterator[tuple[str, DirectionalConstrain
     and then the one that lacks least."""
     if not problem.boundaries:
         return
-    nesting = _Nesting(problem.boundaries)
+    nesting = _Nesting(problem)
     solver = _Solver(problem, nesting)
     rects = {n.id: solver.rect(n.id) for n in problem.nodes}
     areas = {**rects, **nesting.enclose({**rects, **solver.empty})}

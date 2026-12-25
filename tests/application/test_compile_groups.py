@@ -160,3 +160,38 @@ def test_a_group_can_share_its_name_with_an_id(compile_diagram):
 
     assert result.errors == ()
     assert [b.id for b in parse_svg(result.drawing("landscape").svg).boundaries()] == ["atm"]
+
+
+SHOE_COMPANY = (
+    'person customer "Customer"\n'
+    'group "Shoe company" {\n'
+    '  system shop "Online shop"\n'
+    '  person agent "Support agent"\n'
+    "%s"
+    "}\n"
+    'customer -> shop "Orders shoes using"\n'
+)
+
+
+def _landscape(compile_diagram, members):
+    result = compile_diagram.execute(SHOE_COMPANY % members)
+    assert result.errors == ()
+    return parse_svg(result.drawing("landscape").svg)
+
+
+@pytest.mark.parametrize("side", ["below", "above"])
+def test_a_box_placed_against_a_person_leaves_the_sides_of_the_group(compile_diagram, side):
+    before = _landscape(compile_diagram, "")
+    after = _landscape(compile_diagram, f'  system desk "Support desk" {side} agent\n')
+
+    def sides(doc):
+        group = doc.boundary("Shoe company")
+        return group.x, group.right, [doc.node(id).x for id in ("customer", "agent", "shop")]
+
+    assert sides(after) == sides(before)
+
+
+def test_a_group_that_starts_with_a_person_keeps_the_gap_of_the_row(compile_diagram):
+    doc = _landscape(compile_diagram, "")
+
+    assert doc.boundary("Shoe company").x - doc.node("customer").right == pytest.approx(180)
