@@ -142,7 +142,8 @@ grow for this together.
   another node.
 - **Z-shape** (two bends) through the midline between the two boxes, when both
   L-shapes would cross a node.
-- **Around the boxes** when all of these, or a straight line, would cross a node. The
+- **Around the boxes** when all of these, or a straight line, would cross a node, or come within
+  6 px of its side or, side by side, of an earlier arrow. The
   arrow takes a lane between the boxes or outside them, 12 px or more from each, and
   meets either end on any side. Of the ways it compares, Vellum takes the shortest,
   counting bends, other arrows, boundary lines and boundary names along the way as extra
@@ -155,7 +156,7 @@ grow for this together.
   ones bend 14 px further out. The label sits between the outer box and the bends.
 - An arrow crosses the line of a boundary or a group but does not run along it. It takes
   the next shape in this list, or moves until it is 12 px from the line. When neither is
-  possible without crossing a box, it stays where it is.
+  possible without crossing a box, it stays where it is. It moves off the side of a box in the same way.
 - Bends are rounded. An arrow meets a person at the body, the head or the
   shoulder, never in the empty space beside the head.
 - `from=` and `to=` force the sides. Perpendicular sides give an L, opposite

@@ -130,3 +130,43 @@ def test_it_takes_one_more_bend_rather_than_cross_another_arrow(draw):
     assert clear(doc, arrow)
     beside = [y for (x1, y), (x2, _) in zip(arrow.points, arrow.points[1:]) if x1 < agent.x and x2 > agent.right]
     assert beside and max(beside) < agent.y
+
+
+SQUARE = (
+    'person customer "Customer"\nsystem shop "Online shop" {\n'
+    '  container web "Web shop"\n  container orders "Orders"\n'
+    '  container stock "Stock" below web\n  container db "Database" below orders\n}\n'
+    'system mail "Mailgun"\ncustomer -> web "Buys in"\nweb -> orders "Places orders with"\n'
+)
+
+
+def parts(arrow):
+    return zip(arrow.points, arrow.points[1:])
+
+
+def test_two_diagonal_arrows_do_not_look_like_one_line(draw):
+    doc = draw(
+        SQUARE + 'web -> db "Reads carts from"\norders -> stock "Reserves pairs in"\n', "containers-shop"
+    )
+
+    one, other = edge(doc, "web", "db"), edge(doc, "orders", "stock")
+    assert clear(doc, one) and clear(doc, other)
+    for (x1, y1), (x2, y2) in parts(one):
+        for (x3, y3), (x4, y4) in parts(other):
+            if x1 == x2 and x3 == x4 and min(max(y1, y2), max(y3, y4)) - max(min(y1, y2), min(y3, y4)) > 6:
+                assert abs(x1 - x3) >= 6
+            if y1 == y2 and y3 == y4 and min(max(x1, x2), max(x3, x4)) - max(min(x1, x2), min(x3, x4)) > 6:
+                assert abs(y1 - y3) >= 6
+
+
+@pytest.mark.parametrize(
+    "arrows",
+    [
+        'orders -> db "Saves in"\norders -> mail "Sends with"\ndb -> mail "Exports to"\nstock -> mail "Reports to"\n',
+        'orders -> mail "Sends with"\nstock -> mail "Reports to"\n',
+    ],
+)
+def test_no_arrow_runs_along_the_side_of_a_box(draw, arrows):
+    doc = draw(SQUARE + arrows, "containers-shop")
+
+    assert all(clear(doc, arrow, by=5) for arrow in doc.edges())
