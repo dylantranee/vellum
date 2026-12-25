@@ -58,7 +58,8 @@ export function openKey(views: readonly View[], wanted: readonly string[]): stri
   return known ?? grouped(views, "")[0]?.views[0].key ?? null;
 }
 
-/** The drawing an edit added, if it added one and took none away. */
+/** The drawing an edit added, if it added one and took none away. The context that comes with
+ *  the first system of a landscape doesn't count: the landscape shows that system too. */
 export function addedKey(before: readonly View[], after: readonly View[]): string | null {
   let known = before.map((view) => view.key);
   // A file's only drawing gets another key once there are more.
@@ -67,7 +68,11 @@ export function addedKey(before: readonly View[], after: readonly View[]): strin
   }
   if (!known.length || !known.every((key) => after.some((view) => view.key === key))) return null;
   const added = after.filter((view) => !known.includes(view.key));
-  return added.length === 1 ? added[0].key : null;
+  if (added.length !== 1) return null;
+  const [view] = added;
+  const comesAlong =
+    kindOf(view) === "context" && known.includes("landscape") && !before.some((v) => kindOf(v) === "context");
+  return comesAlong ? null : view.key;
 }
 
 /** As `vellum build` names it, before the extension. */

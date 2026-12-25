@@ -111,6 +111,12 @@ test("the only drawing of a file is the context, or the landscape, once there ar
   assert.equal(addedKey([ONLY], [LANDSCAPE, BACKEND]), BACKEND.key);
 });
 
+test("the context that comes with the first system of a landscape does not count as added", () => {
+  assert.equal(addedKey([LANDSCAPE], [LANDSCAPE, CONTEXT]), null);
+  assert.equal(addedKey([LANDSCAPE, CONTEXT], [LANDSCAPE, CONTEXT, CONTAINERS]), CONTAINERS.key);
+  assert.equal(addedKey([LANDSCAPE, SHOP], [LANDSCAPE, SHOP, PAY]), PAY.key);
+});
+
 test("no drawing counts as added by a first compile, several at once, none, a removal or a rename", () => {
   assert.equal(addedKey([], [CONTEXT]), null);
   assert.equal(addedKey([ONLY], [CONTEXT, CONTAINERS, BACKEND]), null);
