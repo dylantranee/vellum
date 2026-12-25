@@ -33,7 +33,8 @@ A name is replaced by its hex value when the file is read, and `gray` is read as
 ## Boundaries
 
 A boundary is not placed: it is the bounding box of its members plus 80 px of
-padding, and a boundary inside another adds its own 80 px. A boundary with nothing inside, as in `view containers s` for a system with no containers, is an empty boundary just big enough for its label, 20 px
+padding, and a boundary inside another adds its own 80 px. A `components` view draws the system's
+only when another container of that system is shown. A boundary with nothing inside, as in `view containers s` for a system with no containers, is an empty boundary just big enough for its label, 20 px
 around it, laid out after the unconstrained elements in their row.
 
 ## Views nobody wrote

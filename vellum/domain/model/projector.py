@@ -126,13 +126,18 @@ class Projector:
             parent = _parent(element)
             if parent is not None:
                 members[parent].append(element.id)
+        scope = self._view.id.scope if self._view.id is not None else None
         boundaries = []
         for id in self._boundaries:
             element = self._model.element(id)
             assert isinstance(element, (SoftwareSystem, Container))
-            boundaries.append(
-                ShownBoundary(element, tuple(members[id]), _parent(element), self._model.color_of(id))
-            )
+            if id != scope and not members[id]:
+                continue  # It would hold the scope alone.
+            parent = _parent(element)
+            if parent is not None and not members[parent]:
+                parent = None
+            color = self._model.color_of(id)
+            boundaries.append(ShownBoundary(element, tuple(members[id]), parent, color))
         return tuple(boundaries)
 
     def arrows(self) -> tuple[ShownArrow, ...]:
