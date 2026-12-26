@@ -264,6 +264,19 @@ def _is_direct(edge: LayoutEdge, nodes: Mapping[str, LayoutNode]) -> bool:
     )
 
 
+def _between(length: float) -> float:
+    """The width of a label that stands clear of the boxes at both ends of a level segment."""
+    return length - 2 * (LABEL_PADDING + OUTLINE)
+
+
+def _may_narrow(p: Point, q: Point) -> bool:
+    return p.y == q.y and MIN_LABEL_WIDTH <= _between(_length(p, q)) < MAX_LABEL_WIDTH
+
+
+def _words(text: TextBlock) -> list[str]:
+    return [word for line in text.lines for word in line.text.split()]
+
+
 def _is_squeezed(
     label: PlacedLabel, points: Sequence[Point], crossed: Sequence[Rect], clearance: float
 ) -> bool:
@@ -670,10 +683,11 @@ class OrthogonalRouter:
         margin: float,
         clearance: float,
         covers_arrow: _CoversArrow | None,
+        narrow: bool = False,
     ) -> PlacedLabel | None:
         """``margin`` is how far the label stays from the boxes and labels in ``taken``. With
         ``covers_arrow`` it may slide along its line, to a spot where it covers no arrow."""
-        block, candidates = self._label_slots(edge, p, q, cut, clearance)
+        block, candidates = self._label_slots(edge, p, q, cut, clearance, narrow)
         if covers_arrow is not None:
             candidates = (*candidates, *_slid(candidates[0], p, q, cut))
         for rect in candidates:
@@ -723,15 +737,18 @@ class OrthogonalRouter:
             if (a, b) != (p, q)
             for piece in _pieces(a, b, boundaries)
         ]
-        margins = (LABEL_PADDING + OUTLINE, 0.0)
-        passes = [(names.values(), m, c) for c in (*avoid, None) for m in margins]
+        off_edges = LABEL_PADDING + OUTLINE
+        fits = ((off_edges, False), (off_edges, True), (0.0, False))
+        passes = [(names.values(), *fit, c) for c in (*avoid, None) for fit in fits]
         if names:
-            passes.append(((), 0.0, None))
-        for avoided, margin, covered in passes:
+            passes.append(((), 0.0, False, None))
+        for avoided, margin, narrow, covered in passes:
             for a, b in (*pieces, *elsewhere) if covered is not None else pieces:
+                if narrow and not _may_narrow(a, b):
+                    continue
                 cut = b not in ends and (a not in ends or a == points[0])
                 label = self._clear_slot(
-                    edge, a, b, cut, taken, boundaries, avoided, margin, clearance, covered
+                    edge, a, b, cut, taken, boundaries, avoided, margin, clearance, covered, narrow
                 )
                 if label is not None:
                     return label, True
@@ -745,10 +762,12 @@ class OrthogonalRouter:
         q: Point,
         cut: bool = False,
         clearance: float = LINE_CLEARANCE,
+        narrow: bool = False,
     ) -> tuple[TextBlock, tuple[Rect, ...]]:
         """Slots come best first. A ``cut`` segment ends at a boundary line and holds no
         arrowhead or bend; the text wraps to stay ``clearance`` from its ends, if no more
-        words are left alone."""
+        words are left alone. A ``narrow`` label is wrapped to stand between the boxes at the
+        ends of a level segment, unless that breaks a word."""
         length = _length(p, q)
         # A label lies across a vertical segment, so only a horizontal one
         # bounds its width. Round away float noise (358.9 - 158.9 != 200).
@@ -766,6 +785,12 @@ class OrthogonalRouter:
             narrower = self._wrap_label(edge.label, round(roomy, 6))
             if narrower.size.w <= roomy and _lone_lines(narrower) <= _lone_lines(block):
                 block = narrower
+        beside = False
+        between = _between(length)
+        if narrow and block.size.w > between:
+            narrower = self._wrap_label(edge.label, round(between, 6))
+            if _words(narrower) == _words(block):
+                block, beside = narrower, True
         w, h = block.size.w, block.size.h
         mid = Point((p.x + q.x) / 2, (p.y + q.y) / 2)
         on_line = Rect(mid.x - w / 2, mid.y - h / 2, w, h)
@@ -778,7 +803,7 @@ class OrthogonalRouter:
             Rect(mid.x - w / 2, mid.y + LABEL_GAP, w, h),
         )
         clearance = LINE_CLEARANCE if cut else ARROWHEAD
-        if (w if horizontal else h) > length - 2 * (LABEL_PADDING + clearance):
+        if beside or (w if horizontal else h) > length - 2 * (LABEL_PADDING + clearance):
             # On the line it would hide the arrowhead, or touch what the arrow ends at.
             return block, (*across, on_line) if horizontal else (*sideways, on_line)
         return block, (on_line, *sideways, *across)
