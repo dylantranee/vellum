@@ -57,15 +57,6 @@ def test_a_box_placed_in_the_row_moves_the_next_one_along(compile_diagram):
     assert tui.y == pytest.approx(release.y) == pytest.approx(backend.y)
 
 
-def test_a_box_placed_only_by_its_height_keeps_its_spot_in_the_row(compile_diagram):
-    result = compile_diagram.execute(source(backend="align-middle admin"))
-
-    doc = parse_svg(result.drawing("containers-hub").svg)
-    assert result.errors == ()
-    assert doc.node("tui").right < doc.node("backend").x < doc.node("release").x
-    assert doc.node("backend").y > doc.node("tui").bottom
-
-
 def test_a_member_that_cannot_stay_in_the_row_goes_below_inside_its_system(compile_diagram):
     text = source(tui="right-of reader").replace(
         ARROWS, 'system pay "Pay" right-of tui\ntui -> pay "Charges"\n' + ARROWS

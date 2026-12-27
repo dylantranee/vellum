@@ -12,7 +12,7 @@ from vellum.application.snippets import source_lines
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
 from vellum.adapters.antlr.vocabulary import ATTRIBUTES
 from vellum.application.dto import DiagramError
-from vellum.domain.model.values import Alignment, Direction, ElementKind, ViewKind
+from vellum.domain.model.values import Direction, ElementKind, ViewKind
 
 KEYWORDS = [
     name.strip("'")
@@ -42,7 +42,7 @@ _HELD_KEYWORDS = {
     VellumParser.SystemDeclContext: ["container"],
     VellumParser.ContainerDeclContext: ["component"],
 }
-_PLACEMENT_KEYWORDS = [d.value for d in Direction] + [a.value for a in Alignment]
+_PLACEMENT_KEYWORDS = [d.value for d in Direction]
 _HYPHENATED = [k for k in KEYWORDS if "-" in k]
 _TOKEN_WORDS = {
     VellumParser.STRING: "a name in quotes",
@@ -422,11 +422,15 @@ def _lexer_message(
             keyword = suggest(word, _HYPHENATED)
             if keyword is not None:
                 return f"unknown keyword '{word}'", keyword, left.start(), len(word)
+            if left.group() == "align":
+                # Older files have alignment.
+                message = f"'{word}' is not a placement; use right-of, left-of, above or below"
+                return message, None, left.start(), len(word)
         if following.isdigit():
             return "numbers can't be negative", None, column, 1
     if char == ":" and re.search(r"\b[xy]$", text[:column]):
         # Older files have coordinates.
-        message = f"'{text[column - 1]}:' is not a placement; use right-of, left-of, above, below or an align- word"
+        message = f"'{text[column - 1]}:' is not a placement; use right-of, left-of, above or below"
         return message, None, column - 1, 2
     if char == "'" and _DECLARED_ID.search(text[:column]):
         return "names use double quotes", None, column, 1

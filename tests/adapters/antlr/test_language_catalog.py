@@ -49,7 +49,6 @@ def test_statements_are_the_declaration_keywords():
 
 def test_placement_words_match_the_grammar():
     assert sorted(REFERENCE.placement.directions) == sorted(_rule_literals("direction"))
-    assert sorted(REFERENCE.placement.alignments) == sorted(_rule_literals("alignment"))
     assert REFERENCE.placement.gap == "gap"
 
 
@@ -82,7 +81,6 @@ def test_the_language_doc_mentions_every_word_in_the_reference():
         *(a.name for attrs in REFERENCE.attributes.values() for a in attrs),
         *(c for attrs in REFERENCE.attributes.values() for a in attrs for c in a.choices or ()),
         *REFERENCE.placement.directions,
-        *REFERENCE.placement.alignments,
         REFERENCE.placement.gap,
         REFERENCE.relationship_arrow,
     }

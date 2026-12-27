@@ -89,11 +89,6 @@ class VellumVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
-    # Visit a parse tree produced by VellumParser#alignment.
-    def visitAlignment(self, ctx:VellumParser.AlignmentContext):
-        return self.visitChildren(ctx)
-
-
     # Visit a parse tree produced by VellumParser#gap.
     def visitGap(self, ctx:VellumParser.GapContext):
         return self.visitChildren(ctx)

@@ -36,15 +36,9 @@ value            : ID | STRING | NUMBER | HEX ;
 
 blockPlacement   : PLACED placement+ ;
 
-placement        : direction ID gap?
-                 | alignment ID
-                 ;
+placement        : direction ID gap? ;
 
 direction        : 'left-of' | 'right-of' | 'above' | 'below' ;
-
-alignment        : 'align-left' | 'align-center' | 'align-right'
-                 | 'align-top' | 'align-middle' | 'align-bottom'
-                 ;
 
 gap              : 'gap' '=' NUMBER ;
 

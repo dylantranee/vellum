@@ -21,9 +21,9 @@ system mangahub "MangaHub" {
     library_model left-of screens gap=220
     partner_screens right-of screens gap=220
     dispatcher below screens gap=130
-    api_client align-center library_model  align-middle dispatcher
+    api_client below library_model gap=130
     sync_client below dispatcher gap=130
-    session align-center library_model  align-middle sync_client
+    session below api_client gap=130
     backend below sync_client gap=240
   }
   container backend "Backend" tech="Go, Gin" shape=terminal

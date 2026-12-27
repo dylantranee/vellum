@@ -149,15 +149,6 @@ export default class VellumListener extends antlr4.tree.ParseTreeListener {
 	}
 
 
-	// Enter a parse tree produced by VellumParser#alignment.
-	enterAlignment(ctx) {
-	}
-
-	// Exit a parse tree produced by VellumParser#alignment.
-	exitAlignment(ctx) {
-	}
-
-
 	// Enter a parse tree produced by VellumParser#gap.
 	enterGap(ctx) {
 	}

@@ -6,7 +6,7 @@ import type { Token } from "./tokens.ts";
 export interface Vocabulary {
   statements: string[];
   attributes: Record<string, { name: string; choices: string[] | null; example?: string | null }[]>;
-  placement: { directions: string[]; alignments: string[]; gap: string; statements: string[] };
+  placement: { directions: string[]; gap: string; statements: string[] };
   relationship_arrow: string;
   theme_targets: string[];
   blocks: { open: string; close: string; holds: Record<string, string[]> };
@@ -42,7 +42,7 @@ export function matching(words: readonly string[], prefix: string): string[] {
 
 const topLevel = (v: Vocabulary): string[] => v.statements.filter((word) => !v.nested.includes(word));
 
-const placementWords = (v: Vocabulary): string[] => [...v.placement.directions, ...v.placement.alignments];
+const placementWords = (v: Vocabulary): string[] => v.placement.directions;
 
 const isLiteral = (token: Token | undefined, words: readonly string[]): boolean =>
   token?.kind === "literal" && words.includes(token.text);

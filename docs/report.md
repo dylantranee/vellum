@@ -8,7 +8,7 @@ C4 diagrams are usually drawn by hand in a vector editor, or written in
 a text tool that either needs absolute coordinates or lays everything out
 automatically and gives you little control. Vellum sits between those two options.
 The author states what each element is and where it sits relative to its
-neighbours (`right-of reader gap=230`, `align-top tui`). The compiler sizes
+neighbours (`right-of reader gap=230`, `below tui gap=80`). The compiler sizes
 every box from its text, solves the positions, draws the boundaries and routes
 the relationships. A file is one model, and its views draw it as system context,
 landscape, container and component diagrams.
@@ -87,7 +87,7 @@ the statements they apply to in [`docs/language.md`](language.md).
 | Decision | Alternatives | Why |
 |---|---|---|
 | Relative placement, resolved per axis by a topological solve | Force-directed or grid layout | The author controls the result. Deterministic output makes tests exact. Each axis is independent, so two placements compose. |
-| One directional constraint also centers the other axis | Leave the other axis at 0 | `right-of reader` almost always means "beside, level with". It saves writing `align-middle` everywhere. |
+| One directional constraint also centers the other axis | Leave the other axis at 0 | `right-of reader` almost always means "beside, level with", so one placement is enough for most boxes. |
 | Boundary = members' bounding box + 80 px | Explicitly sized systems | Nothing extra to write. 80 px is less than the 140 px person-to-container gap, so persons stay outside. |
 | Orthogonal routing: straight, then L, then Z, with side hints | General shortest-path routing | It covers C4 diagrams with a simple, testable algorithm. Hints (`from=`, `to=`) let the author override it where it matters. |
 | Text measured by estimation (`0.55 em` per Latin glyph, `1 em` for East Asian wide glyphs, bold ×1.1) | Real font metrics | No font files and no native dependencies. Measuring sits behind the `TextLayout` port, so a real-metrics adapter can replace it. |
@@ -211,7 +211,7 @@ than by convention:
   `Relationship`, and `View`, identified by its kind and scope and changed only
   through the root. The root makes the views that its contents call for.
 - **Value objects:** `ElementId`, `Name`, `Description`, `Technology`, `Color`,
-  `Length`, `Theme`, `Placement` (per axis, `Directional` or `Aligned`), `Side`, `ContainerShape`, `ViewKind`, `ArrowSides`, and
+  `Length`, `Theme`, `Placement` (per axis, a `Directional`), `Side`, `ContainerShape`, `ViewKind`, `ArrowSides`, and
   `Projection`, what one view shows. `Name` and `Description` refuse empty text,
   and `Length` anything outside 0 to 10000.
 - **Errors:** `DuplicateElement`, `UnknownElement`, `SystemReference`,

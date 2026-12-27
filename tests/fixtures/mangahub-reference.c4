@@ -34,7 +34,7 @@ system mangahub "MangaHub"
     discussion below notification gap=120
     tui left-of sync gap=330
     catalog_api right-of library gap=240
-    release align-center catalog_api  above identity gap=130
+    release above catalog_api
     catalog right-of discussion gap=350  below discussion gap=130
   }
   container redis "Redis" tech="Redis" shape=database
@@ -50,7 +50,7 @@ system mangahub "MangaHub"
   tui right-of reader
   release right-of admin
   backend right-of tui gap=190  below tui gap=80
-  redis right-of backend gap=200  align-top tui
+  redis right-of backend gap=200  above backend gap=95
   catalog right-of backend gap=200
   backend_db right-of release gap=269  below backend gap=80
   catalog_db below catalog gap=80

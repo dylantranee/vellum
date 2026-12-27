@@ -111,11 +111,9 @@ def test_a_written_gap_stays_an_error_that_says_how_to_fix_it(error):
 
 
 def test_an_overlap_that_no_gap_can_fix_has_no_hint(error):
-    found = error(
-        shop("db right-of web gap=900 below web gap=300", "desk align-left web align-middle db", "other right-of web gap=2800")
-    )
+    found = error(shop("db right-of web gap=100", "desk right-of web", "other right-of web"))
 
-    assert found.message == "'desk' overlaps system 's'"
+    assert found.message == "'other' overlaps 'desk'"
     assert found.hint is None
 
 

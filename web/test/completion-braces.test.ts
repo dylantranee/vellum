@@ -22,7 +22,7 @@ const MODEL = [
 ].join("\n");
 
 const IDS = ["anilist", "backend", "library", "mangahub", "reader", "tui"];
-const PLACEMENT = ["left-of", "right-of", "above", "below", "align-left", "align-right", "align-center", "align-top", "align-bottom", "align-middle"];
+const PLACEMENT = ["left-of", "right-of", "above", "below"];
 
 const inBackend = (line: string): string[] | null => {
   const text = MODEL.replace('    component library "library"\n', `    component library "library"\n${line.replace("|", "")}\n`);

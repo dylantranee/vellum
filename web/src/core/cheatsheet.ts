@@ -78,7 +78,6 @@ function placementLines({ placement: p }: LanguageReference): CheatLine[] {
   return [
     { code: [`${examples[0]} ${p.gap}=${p.gap_example}`, ...examples.slice(1)].join("  ") },
     choices(p.directions),
-    choices(p.alignments),
   ];
 }
 

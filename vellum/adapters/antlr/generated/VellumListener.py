@@ -152,15 +152,6 @@ class VellumListener(ParseTreeListener):
         pass
 
 
-    # Enter a parse tree produced by VellumParser#alignment.
-    def enterAlignment(self, ctx:VellumParser.AlignmentContext):
-        pass
-
-    # Exit a parse tree produced by VellumParser#alignment.
-    def exitAlignment(self, ctx:VellumParser.AlignmentContext):
-        pass
-
-
     # Enter a parse tree produced by VellumParser#gap.
     def enterGap(self, ctx:VellumParser.GapContext):
         pass

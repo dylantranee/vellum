@@ -240,8 +240,6 @@ You place an element against another one.
 |---|---|
 | `right-of web`, `left-of web` | beside it, level with its middle |
 | `below web`, `above web` | under or over it, centered on it |
-| `align-top web`, `align-middle web`, `align-bottom web` | level with that part of it |
-| `align-left web`, `align-center web`, `align-right web` | in line with that part of it |
 
 After `right-of`, `left-of`, `above` or `below`, you can add `gap=230` to set the
 space between the two boxes, in px, up to 10000. If you leave it out, the gap is

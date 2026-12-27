@@ -11,8 +11,6 @@ from vellum.domain.model.errors import (
     UnknownView,
 )
 from vellum.domain.model.values import (
-    Aligned,
-    Alignment,
     Description,
     Direction,
     Directional,
@@ -82,7 +80,7 @@ def test_placement_rules_hold_within_the_braces_and_name_the_drawing(model):
 
     for element, placement, expected in [
         ("reader", right_of("tui"), PlacementCycle),
-        ("tui", Aligned(Alignment.LEFT, eid("reader")), ConflictingPlacement),
+        ("tui", Directional(Direction.LEFT_OF, eid("reader"), Length(100)), ConflictingPlacement),
         ("tui", right_of("tui"), SelfPlacement),
         ("tui", right_of("ghost"), UnknownElement),
         ("ghost", right_of("tui"), UnknownElement),

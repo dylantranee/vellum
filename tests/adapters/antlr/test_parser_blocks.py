@@ -119,7 +119,6 @@ def test_a_block_on_a_component_is_one_error():
         ("p 100", (3, "expected '->' after 'p'", None)),
         ("p right-of", (11, "expected an element id after 'right-of'", None)),
         ("p ->", (5, "expected an element id after '->'", None)),
-        ("p align-top q gap=20", (15, "'gap' must follow right-of, left-of, above or below", None)),
         ('p -> q "x" from', (16, "missing '=' after 'from'", None)),
     ],
 )
@@ -140,7 +139,6 @@ def test_a_broken_line_in_braces_is_one_error(block, line, expected):
         ('{0} -> p "x"', 1),
         ('p -> {0} "x"', 6),
         ('person q "Q" right-of {0}', 23),
-        ('person q "Q" align-left {0} below p', 25),
     ],
 )
 def test_a_keyword_used_as_an_id_is_called_a_keyword(line, col):

@@ -73,7 +73,6 @@ test("an element's attributes and placement words follow its name", () => {
   assert.deepEqual(words(`${MANGAHUB}container web "Web" |`, true), [
     "desc", "tech", "shape", "color",
     "left-of", "right-of", "above", "below",
-    "align-left", "align-right", "align-center", "align-top", "align-bottom", "align-middle",
   ]);
 });
 

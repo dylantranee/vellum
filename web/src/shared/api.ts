@@ -16,7 +16,6 @@ export interface AttributeReference {
 
 export interface PlacementReference {
   directions: string[];
-  alignments: string[];
   gap: string;
   gap_example: string | null;
   /** One for each axis. */

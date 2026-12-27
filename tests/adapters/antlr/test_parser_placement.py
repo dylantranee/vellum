@@ -3,8 +3,6 @@ import pytest
 from vellum.adapters.antlr.parser import AntlrModelSourceParser
 from vellum.application.dto import SourceError, SourceSpan, ZeroGap
 from vellum.domain.model.values import (
-    Aligned,
-    Alignment,
     Direction,
     Directional,
     ElementId,
@@ -62,8 +60,26 @@ def test_a_coordinate_is_one_error_that_says_what_to_write(written):
     # 'person b "B" ' is 13 characters, so the prefix is at column 14.
     assert (error.line, error.col, error.length) == (2, 14, 2)
     assert error.message == (
-        f"'{written[:2]}' is not a placement; use right-of, left-of, above, below or an align- word"
+        f"'{written[:2]}' is not a placement; use right-of, left-of, above or below"
     )
+
+
+@pytest.mark.parametrize("word", ["align-top", "align-center"])
+def test_an_align_word_from_an_older_file_is_one_error_that_names_the_placements(word):
+    with pytest.raises(SourceError) as caught:
+        AntlrModelSourceParser().parse(f'person a "A"\nperson b "B" right-of a {word} a\nperson c "C"\n')
+
+    [error] = caught.value.errors
+    # 'person b "B" right-of a ' is 24 characters, so the word is at column 25.
+    assert (error.line, error.col, error.length) == (2, 25, len(word))
+    assert error.message == f"'{word}' is not a placement; use right-of, left-of, above or below"
+
+
+def test_an_align_word_in_braces_is_one_error():
+    with pytest.raises(SourceError) as caught:
+        AntlrModelSourceParser().parse('person a "A"\ngroup "G" {\n  a align-left a\n}\n')
+
+    assert [(e.line, e.col) for e in caught.value.errors] == [(3, 5)]
 
 
 def test_a_coordinate_in_braces_is_one_error():
@@ -96,13 +112,14 @@ def test_a_gap_above_10000_is_reported_at_the_number():
 
 
 def test_the_lines_in_braces_place_in_that_drawing_only():
-    parsed = _parse(HEAD + "  web right-of reader gap=230\n  web align-middle reader\n" + TAIL)
+    parsed = _parse(HEAD + "  web right-of reader gap=230\n  web below reader gap=40\n" + TAIL)
 
     def placed(view):
         return {box.element.id: box.placement for box in parsed.model.project(view).boxes}
 
     assert placed(CONTAINERS)[WEB] == Placement(
-        x=Directional(Direction.RIGHT_OF, READER, Length(230)), y=Aligned(Alignment.MIDDLE, READER)
+        x=Directional(Direction.RIGHT_OF, READER, Length(230)),
+        y=Directional(Direction.BELOW, READER, Length(40)),
     )
     assert set(placed(CONTEXT).values()) == {Placement()}
     assert parsed.model.placement_of(WEB) == Placement()
@@ -119,7 +136,7 @@ def test_a_placement_in_braces_may_name_what_is_declared_later():
 
 
 def test_the_spans_of_the_lines_in_braces_say_where_their_parts_are():
-    parsed = _parse(HEAD + "  web right-of reader\n  web align-middle reader\n  api below web\n" + TAIL)
+    parsed = _parse(HEAD + "  web right-of reader\n  web below reader\n  api below web\n" + TAIL)
 
     spans = parsed.inside_spans[CONTAINERS]
     assert spans.scope == SourceSpan(3, 7, 4)
@@ -128,7 +145,7 @@ def test_the_spans_of_the_lines_in_braces_say_where_their_parts_are():
         (WEB, SourceSpan(AT + 1, 2, 3)),
         (READER, SourceSpan(AT + 1, 15, 6)),
         (WEB, SourceSpan(AT + 2, 2, 3)),
-        (READER, SourceSpan(AT + 2, 19, 6)),
+        (READER, SourceSpan(AT + 2, 12, 6)),
         (API, SourceSpan(AT + 3, 2, 3)),
         (WEB, SourceSpan(AT + 3, 12, 3)),
     )

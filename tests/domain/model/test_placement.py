@@ -9,8 +9,6 @@ from vellum.domain.model.errors import (
 )
 from vellum.domain.model.values import (
     Axis,
-    Aligned,
-    Alignment,
     Direction,
     Directional,
     ElementId,
@@ -47,14 +45,11 @@ def test_one_directional_constraint_sets_only_its_axis(model):
 def test_an_element_can_be_placed_on_both_axes(model):
     right_of_tui = Directional(Direction.RIGHT_OF, eid("tui"), Length(190))
     below_tui = Directional(Direction.BELOW, eid("tui"), Length(80))
-    align_top_tui = Aligned(Alignment.TOP, eid("tui"))
 
     model.place(eid("backend"), right_of_tui)
     model.place(eid("backend"), below_tui)
-    model.place(eid("redis"), align_top_tui)
 
     assert model.placement_of(eid("backend")) == Placement(x=right_of_tui, y=below_tui)
-    assert model.placement_of(eid("redis")) == Placement(y=align_top_tui)
 
 
 def test_two_constraints_on_the_x_axis_conflict(model):
@@ -62,7 +57,7 @@ def test_two_constraints_on_the_x_axis_conflict(model):
     model.place(eid("tui"), right_of_reader)
 
     with pytest.raises(ConflictingPlacement) as caught:
-        model.place(eid("tui"), Aligned(Alignment.LEFT, eid("backend")))
+        model.place(eid("tui"), Directional(Direction.LEFT_OF, eid("backend"), Length(140)))
 
     assert caught.value.element_id == eid("tui")
     assert caught.value.axis is Axis.X
@@ -74,7 +69,7 @@ def test_two_constraints_on_the_y_axis_conflict(model):
     model.place(eid("tui"), below_reader)
 
     with pytest.raises(ConflictingPlacement) as caught:
-        model.place(eid("tui"), Aligned(Alignment.TOP, eid("backend")))
+        model.place(eid("tui"), Directional(Direction.ABOVE, eid("backend"), Length(80)))
 
     assert caught.value.axis is Axis.Y
     assert model.placement_of(eid("tui")) == Placement(y=below_reader)
@@ -89,7 +84,7 @@ def test_placing_an_undeclared_element_is_an_unknown_element(model):
 
 def test_placing_relative_to_an_undeclared_target_is_an_unknown_reference(model):
     with pytest.raises(UnknownElement) as caught:
-        model.place(eid("tui"), Aligned(Alignment.TOP, eid("ghost")))
+        model.place(eid("tui"), Directional(Direction.BELOW, eid("ghost"), Length(80)))
 
     assert caught.value.element_id == eid("ghost")
     assert caught.value.referenced_by == eid("tui")
@@ -119,7 +114,7 @@ def test_a_longer_cycle_reports_every_element_on_its_path(model):
     model.place(eid("backend"), Directional(Direction.RIGHT_OF, eid("tui"), Length(190)))
 
     with pytest.raises(PlacementCycle) as caught:
-        model.place(eid("reader"), Aligned(Alignment.TOP, eid("backend")))
+        model.place(eid("reader"), Directional(Direction.ABOVE, eid("backend"), Length(80)))
 
     assert caught.value.path == (eid("reader"), eid("backend"), eid("tui"), eid("reader"))
     assert "reader, backend, tui, reader" in str(caught.value)

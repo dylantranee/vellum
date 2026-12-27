@@ -17,7 +17,7 @@ system mangahub "MangaHub" {
       right-of tui gap=190   below tui gap=80
   container redis "Redis" tech="Redis" shape=database
       desc="Caches manga details for 30 seconds."
-      right-of backend gap=200  align-top tui
+      right-of backend gap=200  above backend gap=95
   container catalog "Catalog service" tech="Go, gRPC" shape=terminal
       desc="Owns manga data and serves it over gRPC." right-of backend gap=200
   container backend_db "backend.db" tech="SQLite" shape=database

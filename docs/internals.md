@@ -85,8 +85,7 @@ left out.
   are placed only against each other stay centred on the scope together. An
   unplaced box keeps its column when others are placed. If its spot is taken, it
   moves down in that column until it is clear, with the unplaced boxes after it
-  below it. A box placed only by its height
-  (`align-top`, `align-middle` or `align-bottom`) also keeps its column.
+  below it.
 - In a `containers`, `components` or `landscape` view, the unplaced boxes keep that
   column and row when others are placed. If the spot of one is taken, a person moves
   down and any other box moves right, together with what is placed against it. The
@@ -112,7 +111,7 @@ placed onto a boundary, or the member whose placement grew its boundary onto a
 node or another boundary. For an element placed in braces, that is the first line there
 that places it.
 
-The middle of a person, for `align-middle`, `right-of` and `left-of`, is the
+The middle of a person, for `right-of` and `left-of`, is the
 middle of the body, without the head.
 
 A box is at least 204 by 136 px, next to a person of 180, and grows with its text.
@@ -289,7 +288,8 @@ Some examples:
 | `below a above a` | `'b' is already placed on the y axis`, at `above` |
 | `person a "A" tech="x"` | `a person has no 'tech'; expected desc or color` |
 | `theme persn` | `unknown kind 'persn'; expected person, system, container or component` |
-| `x: 120` | `'x:' is not a placement; use right-of, left-of, above, below or an align- word` |
+| `x: 120` | `'x:' is not a placement; use right-of, left-of, above or below` |
+| `align-top web` | `'align-top' is not a placement; use right-of, left-of, above or below` |
 | `theme person` | `expected an attribute after 'theme person'` |
 | `theme person color=#222` after `theme person color=#111` | `person is already themed on line 1` |
 | `a -> b "x"` twice | `a -> b "x" is already drawn on line 3` |

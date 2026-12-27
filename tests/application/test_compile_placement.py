@@ -23,13 +23,10 @@ def test_two_placements_set_x_and_y_independently(compile_diagram):
         'person reader "Reader"\n'
         'container tui "TUI client" right-of reader gap=140\n'
         'container backend "Backend" right-of tui gap=190 below tui gap=80\n'
-        'container redis "Redis" right-of backend gap=200 align-top tui\n'
     )
 
     assert result.errors == ()
     doc = parse_svg(result.svg)
-    tui, backend, redis = doc.node("tui"), doc.node("backend"), doc.node("redis")
+    tui, backend = doc.node("tui"), doc.node("backend")
     assert backend.x == tui.right + 190
     assert backend.y == pytest.approx(tui.bottom + 80)
-    assert redis.x == backend.right + 200
-    assert redis.y == tui.y
