@@ -7,7 +7,7 @@ from vellum.domain.layout.metrics import person_body_top
 def test_right_of_with_gap_places_beside_and_centers_vertically(compile_diagram):
     result = compile_diagram.execute(
         'person reader "Reader" desc="Tracks manga and chats."\n'
-        'container tui "TUI client" right-of reader gap=140\n'
+        'system tui "TUI client" right-of reader gap=140\n'
     )
 
     assert result.errors == ()
@@ -21,8 +21,8 @@ def test_right_of_with_gap_places_beside_and_centers_vertically(compile_diagram)
 def test_two_placements_set_x_and_y_independently(compile_diagram):
     result = compile_diagram.execute(
         'person reader "Reader"\n'
-        'container tui "TUI client" right-of reader gap=140\n'
-        'container backend "Backend" right-of tui gap=190 below tui gap=80\n'
+        'system tui "TUI client" right-of reader gap=140\n'
+        'system backend "Backend" right-of tui gap=190 below tui gap=80\n'
     )
 
     assert result.errors == ()

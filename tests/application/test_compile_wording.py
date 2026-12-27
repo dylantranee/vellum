@@ -41,7 +41,7 @@ def test_a_near_miss_note_names_the_line_of_the_misspelt_reference(compile_diagr
 
 def test_a_reference_to_a_misspelt_declaration_notes_only_where_it_is_declared(compile_diagram):
     result = compile_diagram.execute(
-        'container catalo "C"\nperson a "A" below catalog\nperson b "B" right-of catalog\n'
+        'system catalo "C"\nperson a "A" below catalog\nperson b "B" right-of catalog\n'
     )
 
     assert [(n.line, n.message) for n in result.notes] == [

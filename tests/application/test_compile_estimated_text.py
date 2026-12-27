@@ -1,15 +1,17 @@
 import pytest
 
 from tests.svgquery import parse_svg
+from tests.whole import containers, in_system
 from vellum.bootstrap import build_compile_diagram
 
 CJK = "日本語の説明文がとても長いですね。漫画を読むのが好きです。"
 
 
 def _node(source: str, id: str):
-    result = build_compile_diagram().execute(source)
+    contained = source.startswith("container")
+    result = build_compile_diagram().execute(in_system(source) if contained else source)
     assert result.errors == ()
-    return parse_svg(result.svg).node(id)
+    return (containers(result) if contained else parse_svg(result.svg)).node(id)
 
 
 def test_a_description_without_spaces_wraps_between_cjk_characters():

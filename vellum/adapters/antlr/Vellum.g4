@@ -7,7 +7,6 @@ diagram          : statement* EOF ;
 statement        : groupDecl
                  | personDecl
                  | systemDecl
-                 | containerDecl
                  | relationshipDecl
                  | themeDecl
                  ;

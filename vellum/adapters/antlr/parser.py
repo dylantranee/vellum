@@ -570,7 +570,7 @@ def _declarations(tree, group_of) -> list[tuple[object, ElementId | Name | None]
             out.extend((component, own) for component in decl.componentDecl())
 
     for statement in tree.statement():
-        decl = statement.personDecl() or statement.containerDecl() or statement.systemDecl()
+        decl = statement.personDecl() or statement.systemDecl()
         if decl is not None:
             add(decl, None)
         elif statement.groupDecl() is not None:

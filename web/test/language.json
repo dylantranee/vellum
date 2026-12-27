@@ -206,6 +206,7 @@
     }
   },
   "nested": [
+    "container",
     "component"
   ],
   "forms": {

@@ -15,7 +15,7 @@ PRELUDE = 'person a "A"\nperson b "B"\n'
         (f'{PRELUDE}a -> b "x" color=#fff\n', "a relationship has no 'color'; expected tech, from or to"),
         ('theme person desc="x"\n', "a theme has no 'desc'; expected color"),
         (
-            'container c "C" shape=cylindr\n',
+            'system s "S" { container c "C" shape=cylindr }\n',
             "unknown shape 'cylindr'; expected box, terminal, browser or database",
         ),
         (f'{PRELUDE}a -> b "x" from=lft\n', "unknown side 'lft'; expected top, bottom, left or right"),

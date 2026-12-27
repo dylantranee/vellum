@@ -146,10 +146,9 @@ def test_two_containers_of_the_same_name_are_told_apart_by_their_system(compile_
     result = compile_diagram.execute(
         'system a "A" { container a_api "API" { component x "X" } }\n'
         'system b "B" { container b_api "API" { component y "Y" } }\n'
-        'container api "API" { component z "Z" }\n'
     )
 
-    assert [d.label for d in result.drawings[-3:]] == ["API - A", "API - B", "API"]
+    assert [d.label for d in result.drawings[-2:]] == ["API - A", "API - B"]
 
 
 def test_labels_that_the_name_of_the_system_cannot_tell_apart_use_the_id_of_the_scope(
@@ -161,13 +160,11 @@ def test_labels_that_the_name_of_the_system_cannot_tell_apart_use_the_id_of_the_
         '  container two "API" { component y "Y" }\n'
         '  container ctx "Context" { component z "Z" }\n'
         "}\n"
-        'container three "Web" { component v "V" }\n'
-        'container four "Web" { component w "W" }\n'
     )
 
     assert [d.label for d in result.drawings] == [
         "Context - s", "Containers",
-        "API - one", "API - two", "Context - ctx", "Web - three", "Web - four",
+        "API - one", "API - two", "Context - ctx",
     ]
 
 

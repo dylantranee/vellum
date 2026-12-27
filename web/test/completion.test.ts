@@ -47,7 +47,7 @@ test("after a relationship's from= the sides are offered in the reference's orde
 });
 
 test("statement keywords are offered at the start of a line", () => {
-  assert.deepEqual(words(`${MANGAHUB}c|`), ["container"]);
+  assert.deepEqual(words(`${MANGAHUB}s|`), ["system"]);
   assert.deepEqual(words(`${MANGAHUB}p|`), ["person"]);
 });
 
@@ -138,8 +138,12 @@ test("hovering a word that is not a declared id finds nothing", () => {
   assert.equal(declarationAt(MANGAHUB, lexTokens(MANGAHUB), pos, LANGUAGE), null);
 });
 
-test("Tab after container gives a template with the first shape", () => {
-  const text = `${MANGAHUB}container`;
+test("a container is offered, with a template that has the first shape, only inside a system", () => {
+  assert.equal(words(`${MANGAHUB}c|`), null);
+  assert.equal(templateAt("container", lexTokens("container"), 9, LANGUAGE), null);
+
+  const text = 'system shop "Shop" {\n  container';
+  assert.deepEqual(words('system shop "Shop" {\n  c|'), ["container"]);
   assert.deepEqual(templateAt(text, lexTokens(text), text.length, LANGUAGE), {
     from: text.length - "container".length,
     template: 'container ${id} "${Name}" shape=${box}',

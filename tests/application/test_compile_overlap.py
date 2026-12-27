@@ -33,7 +33,7 @@ def test_a_boundary_overlap_caused_by_a_member_placement_is_reported_at_that_mem
 
 
 def test_a_node_overlap_is_reported_at_the_placed_node_not_the_unplaced_one(compile_diagram):
-    [error] = compile_diagram.execute('container a "A"\ncontainer b "B"\nperson p "P" right-of a gap=10\n').errors
+    [error] = compile_diagram.execute('person a "A"\nperson b "B"\nperson p "P" right-of a gap=10\n').errors
 
     assert (error.line, error.col) == (3, 8)
 

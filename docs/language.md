@@ -136,8 +136,8 @@ adds a `}` as soon as you type `{`, so move that one down.
 
 A system holds containers, a container holds components, and a group holds people
 and systems. You can leave out the block in `{ }` when there is nothing to put in
-it, except for a group. A container can also stand outside a system, but a
-component must be inside a container, and it shows only in the components drawing of that container.
+it, except for a group. A container must be inside a system and a component inside a
+container, and a component shows only in the components drawing of that container.
 
 An id is made of letters, digits and `_`, but it cannot start with a digit.
 Because the rest of the file refers to an element by its id, no two elements can
@@ -191,7 +191,7 @@ one, joined to it or not, unless there is a landscape, which shows it all.
 
 | Drawing | Shows |
 |---|---|
-| Landscape | every person and system, and containers outside a system |
+| Landscape | every person and system |
 | Context | the system as one box, and what is around it |
 | Containers | a system's containers, and what they are joined to |
 | Components | a container's components, and what they are joined to |

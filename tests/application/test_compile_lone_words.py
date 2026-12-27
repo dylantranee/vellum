@@ -3,11 +3,14 @@
 import pytest
 
 from tests.svgquery import parse_svg, tspan_lines
+from tests.whole import containers, in_system
 
 
 def desc(compile_diagram, text, kind="container"):
-    result = compile_diagram.execute(f'{kind} a "A" desc="{text}"\n')
-    return parse_svg(result.svg).node("a")
+    declaration = f'{kind} a "A" desc="{text}"'
+    if kind == "container":
+        return containers(compile_diagram.execute(in_system(declaration))).node("a")
+    return parse_svg(compile_diagram.execute(declaration + "\n").svg).node("a")
 
 
 def test_a_last_word_takes_one_from_the_line_above(compile_diagram):
@@ -52,9 +55,11 @@ def test_people_in_one_drawing_grow_together(compile_diagram):
 @pytest.mark.parametrize("gap", [200, 220, 240])
 def test_a_label_leaves_no_word_alone(compile_diagram, gap):
     result = compile_diagram.execute(
-        f'container a "A"\ncontainer b "B" right-of a gap={gap}\n'
-        'a -> b "Builds its seed catalog from"\n'
+        in_system(
+            f'container a "A"\ncontainer b "B" right-of a gap={gap}\n'
+            'a -> b "Builds its seed catalog from"'
+        )
     )
 
-    lines = tspan_lines(parse_svg(result.svg).labels()["a->b"])
+    lines = tspan_lines(containers(result).labels()["a->b"])
     assert all(len(line.split()) > 1 for line in lines)

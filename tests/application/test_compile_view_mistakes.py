@@ -128,8 +128,8 @@ def test_no_gap_in_a_drawing_that_does_not_draw_the_arrow_is_fine(warnings):
 
 def test_a_file_with_no_view_warns_about_no_gap_where_a_lifted_arrow_is_drawn(compile_diagram):
     result = compile_diagram.execute(
-        'container web "Web"\ncontainer api "API" right-of web gap=0 { component x "X" }\n'
+        'system s "S" {\n  container web "Web"\n  container api "API" right-of web gap=0 { component x "X" }\n}\n'
         'web -> x "Calls"\n'
     )
 
-    assert (2, 38, 1, "no room for the arrow web -> api") in _rows(result.warnings)
+    assert (3, 40, 1, "no room for the arrow web -> api") in _rows(result.warnings)

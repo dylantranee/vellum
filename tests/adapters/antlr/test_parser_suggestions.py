@@ -24,7 +24,7 @@ def test_misspelled_placement_target_suggests_the_declared_id_with_a_snippet():
 
 def test_misspelled_relationship_target_is_reported_at_the_target():
     error = _error(
-        'person reader "Reader"\ncontainer tui "TUI client"\nreader -> tiu "Uses"\n'
+        'person reader "Reader"\nsystem s "S" { container tui "TUI client" }\nreader -> tiu "Uses"\n'
     )
 
     assert (error.line, error.col) == (3, 11)
@@ -33,12 +33,13 @@ def test_misspelled_relationship_target_is_reported_at_the_target():
 
 
 def test_misspelled_shape_suggests_the_shape():
-    error = _error('container c "C" shape=terminl\n')
+    error = _error('system s "S" { container c "C" shape=terminl }\n')
 
-    assert (error.line, error.col) == (1, 23)
+    # 'system s "S" { container c "C" shape=' is 37 characters: the value is at column 38.
+    assert (error.line, error.col) == (1, 38)
     assert error.suggestion == "terminal"
     assert "terminl" in error.message
-    assert error.snippet == 'container c "C" shape=terminl\n' + " " * 22 + "^" * 7
+    assert error.snippet == 'system s "S" { container c "C" shape=terminl }\n' + " " * 37 + "^" * 7
 
 
 def test_misspelled_side_hint_suggests_the_side():
@@ -68,7 +69,7 @@ def test_every_syntax_error_carries_a_snippet():
     [
         ('person a "A" colr=#fff\n', len("colr")),
         ('person a "A" color=#zzzz\n', len("#zzzz")),
-        ('container c "C" shape=terminl\n', len("terminl")),
+        ('system s "S" { container c "C" shape=terminl }\n', len("terminl")),
         ('person reader "Reader"\nperson admin "Admin" below reder\n', len("reder")),
         ('persn admin "Admin"\n', len("persn")),
         ('person reader "Reader"\nperson admin Admin\n', len("Admin")),

@@ -13,8 +13,8 @@ def joined_systems(count: int, grouped: bool = False) -> str:
     return "\n".join(lines) + "\n"
 
 
-def arrows_to_one_container(count: int) -> str:
-    lines = ['person p "P"', 'container api "API"']
+def arrows_to_one_system(count: int) -> str:
+    lines = ['person p "P"', 'system api "API"']
     return "\n".join([*lines, *(f'p -> api "use {i}"' for i in range(count))]) + "\n"
 
 
@@ -34,7 +34,7 @@ def test_the_arrows_of_all_drawings_count_and_the_arrow_that_passes_the_limit_is
 
 
 def test_a_file_with_no_view_is_blamed_at_the_arrow_that_passes_the_limit(compile_diagram):
-    result = compile_diagram.execute(arrows_to_one_container(MAX_ARROWS + 1))
+    result = compile_diagram.execute(arrows_to_one_system(MAX_ARROWS + 1))
 
     [error] = result.errors
     assert error.message == TOO_MANY.format(5001)

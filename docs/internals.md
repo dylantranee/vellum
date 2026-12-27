@@ -47,10 +47,10 @@ Drawings go from landscape to components, and within a kind in the order their s
 declared.
 
 - The context is about the first system that has containers. It
-  shows every person and system and the containers outside a system, joined to its scope
+  shows every person and system, joined to its scope
   or not, so nothing typed goes missing. When there is a landscape, which shows all of them,
   the context shows only what its scope is joined to. With no system it is a landscape.
-- When no group has members, no system has containers and no container has components, there
+- When no group has members and no system has containers, there
   is one drawing, with the key `diagram` and no tabs. It is laid out like a context of the first system.
 
 Placement on a declaration, and `from` and `to` on an arrow, hold in every view that draws
@@ -264,7 +264,7 @@ Some examples:
 | `a -> container "x"` | `'container' is a keyword` |
 | `person a "A" =` | `expected an attribute name before '='` |
 | `person b "B" gap=20` | `'gap' must follow right-of, left-of, above or below` |
-| `reader "Reader"` | `expected person, system or container before 'reader'` |
+| `reader "Reader"` | `expected person or system before 'reader'` |
 | `system s "S" { } desc="x"` | `attributes of system 's' go before '{'` |
 | `person a 'A'` | `names use double quotes` |
 | `a > b "x"` | `unexpected character '>'`, did you mean `->` |
@@ -301,6 +301,7 @@ Some examples:
 | `color="#fff"` | `color takes a value without quotes`, hint `write #fff` |
 | `gap=20000` | `gap must be at most 10000` |
 | `component x "X"` outside a container | `a component goes inside a container` |
+| `container c "C"` outside a system | `a container goes inside a system` |
 | `component x "X" shape=box` | `a component has no 'shape'; expected desc, tech or color` |
 | `s -> c "x"` for a container `c` of system `s` | `'s' contains 'c'; no arrow can join them` |
 
