@@ -1,6 +1,8 @@
 """A gap that is not written is 180 px beside a box and 100 px above or below one, and
 grows to fit the label of the arrow."""
 
+import re
+
 import pytest
 
 from tests.svgquery import parse_svg, tspan_lines
@@ -21,8 +23,11 @@ def draw(source):
     return parse_svg(result.drawings[-1].svg), result.warnings
 
 
-def context(lines, model=MODEL):
-    return f"{model}view context s {{\n{lines}\n}}\n"
+def placed(lines, model=MODEL):
+    for line in lines.split("\n"):
+        id, placement = line.split(" ", 1)
+        model = re.sub(rf'^(\w+ {id} "[^"]*")$', rf"\1 {placement}", model, flags=re.M)
+    return model
 
 
 def label(doc, edge="u->s"):
@@ -31,22 +36,15 @@ def label(doc, edge="u->s"):
 
 @pytest.mark.parametrize("line", ["s right-of u", "u left-of s"])
 def test_it_grows_until_no_word_of_the_label_is_alone(line):
-    doc, warnings = draw(context(line, MODEL.replace("buys from", LONG)))
+    doc, warnings = draw(placed(line, MODEL.replace("buys from", LONG)))
 
     assert 180 < doc.node("s").x - doc.node("u").right < 230
     assert label(doc) == [LONG]
     assert warnings == ()
 
 
-def test_it_grows_without_a_view():
-    doc, warnings = draw(f'person u "User"\nsystem s "Shop" right-of u\nu -> s "{LONG}"\n')
-
-    assert label(doc) == [LONG]
-    assert warnings == ()
-
-
 def test_it_stays_180_when_the_label_fits():
-    doc, _ = draw(context("s right-of u"))
+    doc, _ = draw(placed("s right-of u"))
 
     assert doc.node("s").x - doc.node("u").right == pytest.approx(180)
 
@@ -58,7 +56,7 @@ def test_it_stays_180_without_an_arrow():
 
 
 def test_a_written_gap_is_drawn_as_written():
-    doc, warnings = draw(context("s right-of u gap=100"))
+    doc, warnings = draw(placed("s right-of u gap=100"))
 
     assert doc.node("s").x - doc.node("u").right == pytest.approx(100)
     assert label(doc) == ["buys", "from"]
@@ -66,21 +64,21 @@ def test_a_written_gap_is_drawn_as_written():
 
 
 def test_it_is_100_below_a_box():
-    doc, _ = draw(context("s below u"))
+    doc, _ = draw(placed("s below u"))
 
     assert doc.node("s").y - doc.node("u").bottom == pytest.approx(100)
 
 
 def test_it_grows_downwards_for_a_tall_label():
     text = "sends the order, the address and the payment details of every customer to the shop, then asks for a receipt"
-    doc, _ = draw(context("s below u", MODEL.replace("buys from", text)))
+    doc, _ = draw(placed("s below u", MODEL.replace("buys from", text)))
 
     assert doc.node("s").y - doc.node("u").bottom > 100
 
 
 def test_what_is_placed_against_the_moved_box_follows_it():
     model = MODEL.replace("buys from", LONG) + 'system p "A payment provider with a long name"\ns -> p "pays"\n'
-    doc, _ = draw(context("s right-of u\np below s", model))
+    doc, _ = draw(placed("s right-of u\np below s", model))
     s, p = doc.node("s"), doc.node("p")
 
     assert p.w > s.w
@@ -100,8 +98,7 @@ def test_it_grows_past_the_line_of_a_frame_without_a_warning():
 def test_a_drawing_where_it_has_no_room_to_grow_still_compiles():
     # 2 px between s and p, less than s would move by.
     doc, _ = draw(
-        MODEL.replace("buys from", LONG) + 'system p "Payments"\ns -> p "pays"\nview landscape {\n'
-        "  s right-of u\n  p right-of u gap=356\n}\n"
+        placed("s right-of u", MODEL.replace("buys from", LONG)) + 'system p "Payments" right-of u gap=356\ns -> p "pays"\n'
     )
 
     assert doc.node("s").right <= doc.node("p").x

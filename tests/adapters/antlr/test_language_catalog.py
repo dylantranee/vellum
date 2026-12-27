@@ -85,9 +85,6 @@ def test_the_language_doc_mentions_every_word_in_the_reference():
         *REFERENCE.placement.alignments,
         REFERENCE.placement.gap,
         REFERENCE.relationship_arrow,
-        REFERENCE.views.keyword,
-        REFERENCE.views.hide,
-        *REFERENCE.views.kinds,
     }
 
     def mentioned(word: str) -> bool:
@@ -112,19 +109,6 @@ def test_a_component_only_stands_inside_a_block():
     assert REFERENCE.nested == ("component",)
 
 
-def test_each_view_kind_says_which_scope_it_takes():
-    assert REFERENCE.views.keyword == "view"
-    assert REFERENCE.views.hide == "hide"
-    assert REFERENCE.views.kinds == {
-        "landscape": None,
-        "context": "system",
-        "containers": "system",
-        "components": "container",
-    }
-    sides = ("top", "bottom", "left", "right")
-    assert [(a.name, a.choices) for a in REFERENCE.views.sides] == [("from", sides), ("to", sides)]
-
-
 def test_placement_lists_the_statements_that_take_it():
     assert REFERENCE.placement.statements == ("person", "container", "component", "system")
 
@@ -147,13 +131,6 @@ def test_each_kind_has_the_form_it_is_written_in():
         "theme": ("theme person color=green",),
         "relationship": ('a -> b "Description"',),
     }
-    assert REFERENCE.views.forms == (
-        "view landscape",
-        "view context shop",
-        "view containers shop { placement }",
-        "view components api { placement }",
-        "view containers shop { hide customer }",
-    )
 
 
 @pytest.mark.parametrize(
@@ -164,10 +141,3 @@ def test_each_form_parses_with_an_empty_block(kind, written):
     source = f'container c "C" {{ {form} }}\n' if kind in REFERENCE.nested else f"{form}\n"
 
     AntlrModelSourceParser().parse(PRELUDE + source if kind == "relationship" else source)
-
-
-@pytest.mark.parametrize("written", REFERENCE.views.forms)
-def test_each_view_form_parses_with_an_empty_block(written):
-    form = re.sub(r"\{ .* \}", "{ }", written)
-
-    AntlrModelSourceParser().parse(f'system shop "Shop" {{ container api "API" }}\n{form}\n')

@@ -32,16 +32,6 @@ export interface BlockReference {
   holds: Record<string, string[]>;
 }
 
-/** `kinds` maps each view kind to the keyword of the scope it takes. */
-export interface ViewReference {
-  keyword: string;
-  kinds: Record<string, string | null>;
-  hide: string;
-  /** The attributes of an arrow line inside a view. */
-  sides: AttributeReference[];
-  forms: string[];
-}
-
 export interface LanguageReference {
   statements: string[];
   /** By statement keyword, plus one for the arrow. */
@@ -52,7 +42,6 @@ export interface LanguageReference {
   blocks: BlockReference;
   /** The statements that only stand inside a block. */
   nested: string[];
-  views: ViewReference;
   /** How each key of `attributes` is written, for a reader. */
   forms: Record<string, string[]>;
 }

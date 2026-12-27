@@ -14,10 +14,10 @@ from vellum.adapters.antlr.errors import (
     BLOCKS,
     PLACEMENT_STARTS,
     first_on_line,
-    lacks_opening_brace,
     leaves_block_open,
     next_default,
     previous_default,
+    starts_removed_view,
 )
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
 from vellum.application.dto import DiagramError
@@ -27,10 +27,10 @@ _LITERAL = {name.strip("'"): i for i, name in enumerate(VellumParser.literalName
 _KEYWORD_STARTS = {
     VellumParser.SOURCE,
     VellumParser.PLACED,
-    *(_LITERAL[word] for word in ("theme", "person", "container", "component", "system", "group", "view", "hide", "}")),
+    *(_LITERAL[word] for word in ("theme", "person", "container", "component", "system", "group", "}")),
 }
 # Statements that end a skipped block whose '}' is missing.
-_BLOCK_ENDS = {_LITERAL[word] for word in ("theme", "person", "container", "system", "group", "view")}
+_BLOCK_ENDS = {_LITERAL[word] for word in ("theme", "person", "container", "system", "group")}
 # Statements that are also checked outside the block they are written in.
 _HELD = {_LITERAL[word] for word in ("container", "person", "system")}
 _LOOPS = (ATNState.STAR_LOOP_BACK, ATNState.PLUS_LOOP_BACK, ATNState.STAR_LOOP_ENTRY)
@@ -61,41 +61,6 @@ def mark_relationship_sources(stream) -> None:
             token.type = VellumParser.SOURCE
 
 
-def mark_view_scopes(stream) -> None:
-    """``stream`` must be filled."""
-    tokens = [t for t in stream.tokens if t.channel == Token.DEFAULT_CHANNEL]
-    for view, kind, scope in zip(tokens, tokens[1:], tokens[2:]):
-        if (
-            view.type == _LITERAL["view"]
-            and scope.type == VellumParser.ID
-            and view.line == kind.line == scope.line
-        ):
-            scope.type = VellumParser.SCOPE
-
-
-def mark_view_lines(stream) -> None:
-    """A line that lacks its last id would otherwise take the next line's. The recovery gives
-    the type back. ``stream`` must be filled."""
-    tokens = [t for t in stream.tokens if t.channel == Token.DEFAULT_CHANNEL]
-    lacks_id = {_LITERAL["->"], _LITERAL["hide"], *PLACEMENT_STARTS}
-    in_view = view_ahead = False
-    for previous, token, following in zip(tokens, tokens[1:], tokens[2:]):
-        if token.type == _LITERAL["{"]:
-            in_view, view_ahead = view_ahead, False
-        elif token.type == _LITERAL["}"]:
-            in_view = False
-        elif token.type in _BLOCK_ENDS or previous.type == _LITERAL["view"]:
-            view_ahead = _LITERAL["view"] in (previous.type, token.type)
-        elif (
-            in_view
-            and token.type == VellumParser.ID
-            and previous.type in lacks_id
-            and previous.line < token.line == following.line
-            and following.type in PLACEMENT_STARTS
-        ):
-            token.type = VellumParser.SOURCE
-
-
 def mark_block_placements(stream) -> None:
     """``stream`` must be filled."""
     tokens = [t for t in stream.tokens if t.channel == Token.DEFAULT_CHANNEL]
@@ -103,14 +68,13 @@ def mark_block_placements(stream) -> None:
     blocks: list[int | None] = []
     ahead: int | None = None
     for previous, token, following in zip([None, *tokens], tokens, tokens[1:]):
-        after_view = previous is not None and previous.type == _LITERAL["view"]
         if token.type == _LITERAL["{"]:
             blocks.append(ahead)
             ahead = None
         elif token.type == _LITERAL["}"]:
             if blocks:
                 blocks.pop()
-        elif token.type in _BLOCK_ENDS and not after_view:
+        elif token.type in _BLOCK_ENDS:
             ahead = token.type
         elif (
             blocks
@@ -120,12 +84,6 @@ def mark_block_placements(stream) -> None:
             and following.type in PLACEMENT_STARTS
         ):
             token.type = VellumParser.PLACED
-
-
-def _unmark_view_line(stream) -> None:
-    token = stream.LT(1)
-    if token.type == VellumParser.SOURCE and stream.LA(2) in PLACEMENT_STARTS:
-        token.type = VellumParser.ID
 
 
 class StatementRecovery(DefaultErrorStrategy):
@@ -171,8 +129,10 @@ class StatementRecovery(DefaultErrorStrategy):
         # A rule that failed on its first token would be tried on it again,
         # unless a predicate left that token to the next statement.
         failed_on_start = stream.LT(1).tokenIndex == recognizer._ctx.start.tokenIndex
-        if lacks_opening_brace(recognizer, stream.LT(1)):
-            self._drop_block(recognizer)
+        if starts_removed_view(recognizer, stream.LT(1)):
+            self._skip(recognizer, to_block=True)
+            if stream.LA(1) == _LITERAL["{"]:
+                self._drop(recognizer)
         in_header = _in_block_header(recognizer._ctx)
         if failed_on_start and not isinstance(e, FailedPredicateException):
             if not (in_header and stream.LA(1) == _LITERAL["{"]):
@@ -187,8 +147,6 @@ class StatementRecovery(DefaultErrorStrategy):
             super().sync(recognizer)
             return
         stream = recognizer.getTokenStream()
-        if isinstance(recognizer._ctx, VellumParser.ViewDeclContext):
-            _unmark_view_line(stream)
         expected = recognizer.atn.nextTokens(state)
         if stream.LA(1) in expected or Token.EPSILON in expected:
             return
@@ -201,16 +159,9 @@ class StatementRecovery(DefaultErrorStrategy):
                 return
         if not self._unmatched_brace_after_an_error(recognizer):
             self.reportUnwantedToken(recognizer)
-        if lacks_opening_brace(recognizer, token):
-            self._drop_block(recognizer)
-            if stream.LA(1) in expected:
-                self.endErrorCondition(recognizer)
-                return
         while stream.LA(1) != Token.EOF:
             self._drop(recognizer)
             self._skip(recognizer)
-            if _after_broken_view(stream):
-                self._drop_block(recognizer)
             if stream.LA(1) in expected:
                 self.endErrorCondition(recognizer)
                 return
@@ -251,21 +202,6 @@ class StatementRecovery(DefaultErrorStrategy):
                 return
             depth += {_LITERAL["{"]: 1, _LITERAL["}"]: -1}.get(token.type, 0)
             recognizer.consume()
-
-
-def _after_broken_view(stream) -> bool:
-    """The line before is a view statement that broke where its '{' belongs."""
-    token = stream.LT(1)
-    if token.type != _LITERAL["hide"] and not (
-        token.type == VellumParser.ID and stream.LA(2) in PLACEMENT_STARTS
-    ):
-        return False
-    header = previous_default(stream, token)
-    while header is not None and not first_on_line(stream, header):
-        if header.type == _LITERAL["{"]:
-            return False
-        header = previous_default(stream, header)
-    return header is not None and header.type == _LITERAL["view"]
 
 
 def _in_block_header(ctx) -> bool:

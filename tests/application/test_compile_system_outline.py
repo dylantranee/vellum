@@ -13,8 +13,8 @@ SOURCE = (
 
 @pytest.fixture
 def draw(compile_diagram):
-    def draw(arrows="", more=""):
-        result = compile_diagram.execute(SOURCE.format(arrows=arrows) + more)
+    def draw(arrows=""):
+        result = compile_diagram.execute(SOURCE.format(arrows=arrows))
         assert (result.errors, result.warnings) == ((), ())
         return result.drawing("components-api").svg
 
@@ -36,12 +36,6 @@ def test_without_one_only_the_container_has_an_outline(draw, arrows):
 
 def test_with_one_the_system_has_its_outline(draw):
     assert outlines(draw('web -> auth "Calls"\n')) == ["hub", "api"]
-
-
-def test_a_hidden_one_does_not_count(draw):
-    svg = draw('web -> auth "Calls"\n', more="view components api { hide web }\n")
-
-    assert outlines(svg) == ["api"]
 
 
 def test_a_containers_drawing_keeps_the_outline_of_its_system(compile_diagram):

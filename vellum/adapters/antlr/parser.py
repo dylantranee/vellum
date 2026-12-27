@@ -15,12 +15,10 @@ from vellum.adapters.antlr.recovery import (
     hide_foreign_comments,
     mark_block_placements,
     mark_relationship_sources,
-    mark_view_lines,
-    mark_view_scopes,
     one_per_statement,
 )
 from vellum.adapters.antlr.misspelt import UnknownReference, blame_declarations
-from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES, TEXT_ATTRIBUTES, VIEW_SIDES
+from vellum.adapters.antlr.vocabulary import ATTRIBUTES, CHOICES, TEXT_ATTRIBUTES
 from vellum.application.dto import (
     DiagramError,
     DiagramWarning,
@@ -33,28 +31,21 @@ from vellum.application.dto import (
 from vellum.domain.model.c4model import C4Model
 from vellum.domain.model.errors import (
     ConflictingPlacement,
-    ConflictingSides,
     DuplicateElement,
     DuplicateGroup,
     DuplicateRelationship,
     DuplicateTheme,
-    DuplicateView,
     InvalidColor,
-    MissingSides,
     ModelError,
     SystemReference,
-    TooManyViews,
     UnknownElement,
     UnknownTheme,
-    UnknownViewKind,
-    WrongScope,
 )
 from vellum.domain.model.invalid import LengthOutOfRange
 from vellum.domain.model.values import (
     COLOR_NAMES,
     Aligned,
     Alignment,
-    ArrowSides,
     AxisPlacement,
     Color,
     ContainerShape,
@@ -68,7 +59,6 @@ from vellum.domain.model.values import (
     Side,
     Technology,
     ViewId,
-    ViewKind,
 )
 
 # What the language calls an enum's values, where that differs from the attribute name.
@@ -151,11 +141,6 @@ def _end_of(decl, error: ModelError):
     return {decl.source.text: decl.source, decl.target.text: decl.target}.get(id)
 
 
-def _ensure_view_kind(kind: str) -> None:
-    if kind not in {k.value for k in ViewKind}:
-        raise UnknownViewKind(kind)
-
-
 def _ensure_kind(kind: str) -> None:
     if kind not in {k.value for k in ElementKind}:
         raise UnknownTheme(kind)
@@ -165,10 +150,8 @@ class _Translator:
     def __init__(self, source: str) -> None:
         self.source = source
         self.model = C4Model()
-        self.view_spans: dict[ViewId, ViewSpans] = {}
         self.inside_spans: dict[ViewId, ViewSpans] = {}
         self.inside_gaps: dict[ViewId, tuple[ZeroGap, ...]] = {}
-        self.over_view_limit = False
         self.spans: dict[ElementId, SourceSpan] = {}
         self.group_spans: dict[Name, SourceSpan] = {}
         self.relationship_spans: list[SourceSpan] = []
@@ -181,7 +164,7 @@ class _Translator:
         self.failed_ids: set[str] = set()
         self.themed: dict[ElementKind, int] = {}
         self.drawn: dict[tuple[ElementId, ElementId, Description], tuple[str, int]] = {}
-        self.zero_gaps: dict[ViewId | None, tuple[ZeroGap, ...]] = {}
+        self.zero_gaps: list[ZeroGap] = []
         self.target_spans: dict[tuple[ElementId, ElementId], SourceSpan] = {}
         self.reported: set[tuple[int, int, str]] = set()
 
@@ -196,10 +179,6 @@ class _Translator:
                 self.declared_twice.add(error.element_id)
             elif not isinstance(error, UnknownElement) and self.declared_twice & set(error.element_ids):
                 return False
-            if isinstance(error, TooManyViews):
-                if self.over_view_limit:
-                    return False
-                self.over_view_limit = True
             if locate is not None:
                 token = locate(error) or token
             suggestion = suggestion_line = None
@@ -211,8 +190,6 @@ class _Translator:
                 suggestion = suggest(error.color.value, COLOR_NAMES)
             elif isinstance(error, UnknownTheme):
                 suggestion = suggest(error.kind, [k.value for k in ElementKind])
-            elif isinstance(error, UnknownViewKind):
-                suggestion = suggest(error.kind, [k.value for k in ViewKind])
             message = str(error)
             if isinstance(error, DuplicateElement):
                 message = f"{message} on line {self.spans[error.element_id].line}"
@@ -223,20 +200,15 @@ class _Translator:
                 message = f"{error.source} -> {error.target} {text} is already drawn on line {line}"
             elif isinstance(error, DuplicateTheme):
                 message = f"{message} on line {self.themed[error.kind]}"
-            elif isinstance(error, DuplicateView):
-                message = f"{message} on line {self.view_spans[error.view].scope.line}"
             if (token.line, token.column, message) in self.reported:
                 return False
             self.reported.add((token.line, token.column, message))
-            if isinstance(error, MissingSides) or (isinstance(error, WrongScope) and error.scope is None):
-                reported = self.error_at(message, token.line, token.column + len(token.text), 1)
-            else:
-                reported = self.error(message, token, suggestion, suggestion_line)
+            reported = self.error(message, token, suggestion, suggestion_line)
             if isinstance(error, UnknownElement) and suggestion is None:
                 kinds = either(k.value for k in ElementKind)
                 reported = replace(reported, hint=f"declare it with {kinds}")
             if isinstance(error, SystemReference):
-                # Only in a view, of what it looks inside, and its line can be left out.
+                # Only in the braces of what the drawing looks inside, and the line can be left out.
                 self.warnings.append(
                     DiagramWarning(
                         message, reported.line, reported.col, reported.length, reported.snippet
@@ -250,11 +222,8 @@ class _Translator:
         return True
 
     def valid_attributes(self, decl) -> bool:
-        if isinstance(decl, VellumParser.ViewSidesContext):
-            owner, allowed = "an arrow in a view", VIEW_SIDES
-        else:
-            kind, allowed = ATTRIBUTES[type(decl)]
-            owner = f"a {kind}"
+        kind, allowed = ATTRIBUTES[type(decl)]
+        owner = f"a {kind}"
         ok = True
         seen: set[str] = set()
         for attribute in _attribute_contexts(decl):
@@ -417,7 +386,7 @@ class _Translator:
             return
         for placement in placements:
             self.references[placement.ID().getText()] += 1
-            self._place(token, placement, None)
+            self._place(token, placement)
 
     def _length(self, number, word: str) -> Length | None:
         """None if it is out of range, which is reported. The grammar has no negative numbers."""
@@ -435,9 +404,9 @@ class _Translator:
         if not all(known) or scope not in {**self.spans, **self.group_spans}:
             return
         for placement in line.placement():
-            self._place(element, placement, None, scope)
+            self._place(element, placement, scope)
 
-    def _place(self, element, placement, view: ViewId | None, scope: ElementId | Name | None = None) -> None:
+    def _place(self, element, placement, scope: ElementId | Name | None = None) -> None:
         """With ``scope`` it is for the drawing of what that holds."""
         element_id = ElementId(element.text)
 
@@ -450,7 +419,7 @@ class _Translator:
 
         def put(axis_placement: AxisPlacement) -> None:
             if scope is None:
-                self.model.place(element_id, axis_placement, view)
+                self.model.place(element_id, axis_placement)
             else:
                 holder = scope if isinstance(scope, ElementId) else None
                 drawing.append(self.model.place_inside(holder, element_id, axis_placement))
@@ -464,14 +433,14 @@ class _Translator:
         placed = self.run(lambda: put(axis_placement), placement.ID().getSymbol(), locate)
         if placed and scope is not None:
             self._note_inside(drawing[0], scope, _span(element), (element, placement.ID().getSymbol()))
-        elif placed and view is None:
+        elif placed:
             self.target_spans.setdefault(
                 (element_id, axis_placement.target), _span(placement.ID().getSymbol())
             )
         if placed and gap is not None and gap.value == 0:
             zero = ZeroGap(element_id, axis_placement.target, _span(written))
             if scope is None:
-                self.zero_gaps[view] = (*self.zero_gaps.get(view, ()), zero)
+                self.zero_gaps.append(zero)
             else:
                 self.inside_gaps[drawing[0]] = (*self.inside_gaps.get(drawing[0], ()), zero)
 
@@ -482,82 +451,10 @@ class _Translator:
         references = tuple((ElementId(token.text), _span(token)) for token in named)
         self.inside_spans[view] = replace(spans, references=(*spans.references, *references))
 
-    def view(self, decl) -> None:
-        kind = decl.viewKind().kind
-        scope = decl.SCOPE().getSymbol() if decl.SCOPE() is not None else None
-        view = self._add_view(kind, scope)
-        placed: dict[ElementId, SourceSpan] = {}
-        sides: dict[tuple[ElementId, ElementId], SourceSpan] = {}
-        hidden: dict[ElementId, SourceSpan] = {}
-        references: list[tuple[ElementId, SourceSpan]] = []
-        if view is not None:
-            self.view_spans[view] = ViewSpans(_span(scope or kind), placed, sides, hidden=hidden)
-
-        def known(token) -> bool:
-            references.append((ElementId(token.text), _span(token)))
-            return self._known(token)
-
-        for line in decl.viewLine():
-            if line.viewPlacement() is not None:
-                element = line.viewPlacement().ID().getSymbol()
-                element_known = known(element)
-                placed.setdefault(ElementId(element.text), _span(element))
-                for placement in line.viewPlacement().placement():
-                    target_known = known(placement.ID().getSymbol())
-                    if view is not None and element_known and target_known:
-                        self._place(element, placement, view)
-            elif line.viewHide() is not None:
-                element = line.viewHide().ID().getSymbol()
-                hidden.setdefault(ElementId(element.text), _span(element))
-                if known(element) and view is not None:
-                    self.run(lambda: self.model.hide(ElementId(element.text), view), element)
-            else:
-                arrow = line.viewSides()
-                ends_known = [known(arrow.source), known(arrow.target)]
-                sides.setdefault(
-                    (ElementId(arrow.source.text), ElementId(arrow.target.text)), _arrow_span(arrow)
-                )
-                self._route_sides(arrow, view if all(ends_known) else None)
-        if view is not None:
-            self.view_spans[view] = replace(self.view_spans[view], references=tuple(references))
-
-    def _add_view(self, kind, scope) -> ViewId | None:
-        """None if it has an error, which is reported."""
-        id = ElementId(scope.text) if scope is not None else None
-        if scope is not None and kind.text == ViewKind.LANDSCAPE.value:
-            self.errors.append(self.error(str(WrongScope(ViewKind.LANDSCAPE, id, None)), scope))
-            return None
-        scope_known = scope is None or self._known(scope)
-        if not self.run(lambda: _ensure_view_kind(kind.text), kind) or not scope_known:
-            return None
-        if not self.run(lambda: self.model.add_view(kind.text, id), scope or kind):
-            return None
-        return ViewId(ViewKind(kind.text), id)
-
     def _known(self, token) -> bool:
         """Also counts the reference."""
         self.references[token.text] += 1
         return self.run(lambda: self.model.element(ElementId(token.text)), token)
-
-    def _route_sides(self, decl, view: ViewId | None) -> None:
-        """The line is checked even when ``view`` is None."""
-        description = decl.STRING()
-        if description is not None:
-            reported = self.error("an arrow in a view takes no description", description.getSymbol())
-            self.errors.append(replace(reported, hint="write the arrow outside the view"))
-        valid = self.valid_attributes(decl) and self.valid_choices(decl)
-        if view is None or not valid or description is not None:
-            return
-        attrs = _attributes(decl)
-        sides = ArrowSides(_opt(Side, attrs.get("from")), _opt(Side, attrs.get("to")))
-        source, target = ElementId(decl.source.text), ElementId(decl.target.text)
-        self.run(
-            lambda: self.model.route_sides(source, target, sides, view),
-            decl.target,
-            lambda error: decl.source
-            if isinstance(error, ConflictingSides)
-            else _end_of(decl, error),
-        )
 
     def theme(self, decl) -> None:
         kind = decl.themeKind().kind
@@ -714,15 +611,12 @@ class AntlrModelSourceParser:
         parser.addErrorListener(listener)
         lexer_errors, comments = hide_foreign_comments(source, lexer_listener.errors, stream)
         mark_relationship_sources(stream)
-        mark_view_scopes(stream)
-        mark_view_lines(stream)
         mark_block_placements(stream)
         parser._errHandler = StatementRecovery(lexer_errors, stream)
         tree = parser.diagram()
         if lexer_errors or listener.errors:
             raise SourceError(tuple(one_per_statement(lexer_errors, listener.errors, stream, comments)))
 
-        views = [s.viewDecl() for s in tree.statement() if s.viewDecl() is not None]
         translator = _Translator(source)
         translator.escapes(stream)
         for statement in tree.statement():
@@ -747,8 +641,6 @@ class AntlrModelSourceParser:
                 translator.place_inside(name, line)
         for arrow in _relationships(tree):
             translator.relate(arrow)
-        for view in views:
-            translator.view(view)
         if translator.errors:
             errors, notes = blame_declarations(
                 translator.errors,
@@ -764,10 +656,9 @@ class AntlrModelSourceParser:
             source,
             tuple(translator.relationship_spans),
             tuple(translator.warnings),
-            view_spans=translator.view_spans,
             inside_spans=translator.inside_spans,
             inside_gaps=translator.inside_gaps,
-            zero_gaps=translator.zero_gaps,
+            zero_gaps=tuple(translator.zero_gaps),
             target_spans=translator.target_spans,
             group_spans=translator.group_spans,
         )

@@ -1,7 +1,6 @@
 import pytest
 
 from vellum.domain.model.c4model import MAX_VIEWS, C4Model
-from vellum.domain.model.errors import UnknownView
 from vellum.domain.model.projection import ShownArrow
 from vellum.domain.model.values import (
     Color,
@@ -82,54 +81,35 @@ def views(model):
     return [(str(view.id), view.whole) for view in model.views]
 
 
-def test_a_written_view_replaces_only_the_made_one_of_the_same_drawing(model):
-    model.add_view("containers", eid("mangahub"))
+def grouped(model: C4Model) -> C4Model:
+    model.add_group(Name("Partners"))
+    model.add_system(eid("partner"), Name("Partner"), group=Name("Partners"))
+    return model
+
+
+def test_the_context_shows_everything_only_without_a_landscape(model):
     assert views(model) == [("context mangahub", True), ("containers mangahub", False)]
 
-    model.add_view("landscape")
-    assert [id for id, _ in views(model)] == ["landscape", "context mangahub", "containers mangahub"]
-
-
-def test_any_written_context_replaces_the_made_one(model):
-    model.add_view("context", eid("anilist"))
-
-    assert views(model) == [("context anilist", False), ("containers mangahub", False)]
+    assert views(grouped(model)) == [
+        ("landscape", False), ("context mangahub", False), ("containers mangahub", False),
+    ]
 
 
 def test_views_run_from_the_widest_to_the_closest_in_the_order_of_their_elements(model):
-    model.add_view("containers", eid("mangahub"))
-    model.add_view("context", eid("anilist"))
-    model.add_view("context", eid("mangahub"))
-    model.add_view("landscape")
+    model.add_component(eid("search"), Name("Search"), container=eid("tui"))
+    model.add_container(eid("scraper"), Name("Scraper"), system=eid("anilist"))
 
-    assert [id for id, _ in views(model)] == [
-        "landscape", "context mangahub", "context anilist", "containers mangahub",
+    assert [id for id, _ in views(grouped(model))] == [
+        "landscape", "context mangahub", "containers mangahub", "containers anilist", "components tui",
     ]
 
 
 def test_a_context_is_made_beside_a_landscape_when_nothing_has_an_inside():
     model = C4Model()
-    model.add_system(eid("shop"), Name("Shop"))
-    model.add_view("landscape")
+    model.add_group(Name("Company"))
+    model.add_system(eid("shop"), Name("Shop"), group=Name("Company"))
 
     assert views(model) == [("landscape", False), ("context shop", False)]
-
-
-def test_written_views_come_before_made_ones_within_the_limit():
-    model = C4Model()
-    for n in range(MAX_VIEWS + 5):
-        model.add_system(eid(f"s{n}"), Name("S"))
-        model.add_container(eid(f"c{n}"), Name("C"), system=eid(f"s{n}"))
-    last = eid(f"s{MAX_VIEWS + 4}")
-    model.add_view("containers", last)
-
-    assert len(model.views) == MAX_VIEWS
-    assert ViewId(ViewKind.CONTAINERS, last) in [view.id for view in model.views]
-
-
-def test_a_made_view_cannot_be_changed(model):
-    with pytest.raises(UnknownView):
-        model.hide(eid("anilist"), CONTEXT)
 
 
 def test_no_more_views_are_made_than_a_file_may_have():
@@ -141,12 +121,10 @@ def test_no_more_views_are_made_than_a_file_may_have():
     assert len(model.views) == MAX_VIEWS
 
 
-def test_the_made_context_shows_what_nothing_joins_too_and_a_written_one_does_not(model):
+def test_the_context_shows_what_nothing_joins_too_unless_there_is_a_landscape(model):
     assert ids(model.project(CONTEXT)) == ["reader", "mangahub", "anilist", "proxy"]
 
-    model.add_view("context", eid("mangahub"))
-
-    assert ids(model.project(CONTEXT)) == ["mangahub"]
+    assert ids(grouped(model).project(CONTEXT)) == ["mangahub"]
 
 
 def test_an_arrow_keeps_its_sides_only_where_both_its_ends_are_drawn(model):
@@ -197,11 +175,10 @@ def test_a_declared_placement_holds_where_both_boxes_are_drawn(joined):
     }
 
 
-def test_a_view_that_places_an_element_ignores_its_declared_placement(joined):
+def test_braces_that_place_an_element_ignore_its_declared_placement(joined):
     joined.place(eid("tui"), right_of("reader"))
     joined.place(eid("anilist"), right_of("tui"))
-    joined.add_view("containers", eid("mangahub"))
-    joined.place(eid("anilist"), below("tui"), CONTAINERS)
+    joined.place_inside(eid("mangahub"), eid("anilist"), below("tui"))
 
     assert placements(joined.project(CONTAINERS)) == {
         "tui": Placement(x=right_of("reader")),
@@ -211,8 +188,7 @@ def test_a_view_that_places_an_element_ignores_its_declared_placement(joined):
 
 def test_a_declared_placement_that_would_close_a_cycle_in_a_view_is_left_out(joined):
     joined.place(eid("tui"), right_of("reader"))
-    joined.add_view("containers", eid("mangahub"))
-    joined.place(eid("reader"), below("tui"), CONTAINERS)
+    joined.place_inside(eid("mangahub"), eid("reader"), below("tui"))
 
     assert placements(joined.project(CONTAINERS)) == {"reader": Placement(y=below("tui"))}
 
@@ -231,15 +207,3 @@ def test_a_shown_box_carries_its_color(model):
 
     assert boxes[eid("tui")].color == Color("#aa0000")
     assert boxes[eid("tui")].external is None
-
-
-def test_an_arrow_is_undrawn_when_no_view_joins_even_what_holds_its_ends(joined):
-    joined.relate(eid("reader"), eid("mangahub"), Description("Buys"))
-    assert joined.undrawn_arrows() == ()
-
-    joined.add_view("context", eid("anilist"))
-    assert joined.undrawn_arrows() == (2,)
-
-    joined.add_view("containers", eid("mangahub"))
-    joined.hide(eid("anilist"), CONTAINERS)
-    assert joined.undrawn_arrows() == (2,)

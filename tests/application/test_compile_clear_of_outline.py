@@ -18,7 +18,7 @@ MODEL = (
 
 
 def shop(*lines):
-    return MODEL + "view containers s {\n  " + "\n  ".join(lines) + "\n}\n"
+    return MODEL.replace("}\n", "  " + "\n  ".join(lines) + "\n}\n")
 
 
 @pytest.fixture
@@ -66,9 +66,10 @@ def test_what_is_placed_against_the_moved_box_follows_it(draw):
 def test_a_box_inside_two_outlines_moves_away_from_the_one_outside(draw):
     doc = draw(
         'person u "User"\n'
-        'system s "Shop" {\n  container api "API" {\n    component cart "Cart"\n  }\n  container web "Web"\n}\n'
+        'system s "Shop" {\n  container api "API" {\n    component cart "Cart"\n'
+        "    cart right-of u\n    web below cart\n"
+        '  }\n  container web "Web"\n}\n'
         'u -> cart "adds"\nweb -> cart "asks"\n'
-        "view components api {\n  cart right-of u\n  web below cart\n}\n"
     )
 
     assert doc.boundary("s").x - doc.node("u").right >= 79.9

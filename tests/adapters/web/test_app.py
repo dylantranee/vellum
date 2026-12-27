@@ -44,7 +44,7 @@ def test_mangahub_compiles_to_svg_with_a_summary(client):
 
 
 def test_compile_sends_a_drawing_per_view_from_the_widest(client):
-    source = 'person a "A"\nsystem s "S"\na -> s "uses"\nview context s\nview landscape\n'
+    source = 'group "G" {\n  person a "A"\n}\nsystem s "S"\na -> s "uses"\n'
 
     body = client.post("/compile", json={"source": source}).json()
 

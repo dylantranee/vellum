@@ -59,38 +59,8 @@ class VellumVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
-    # Visit a parse tree produced by VellumParser#viewDecl.
-    def visitViewDecl(self, ctx:VellumParser.ViewDeclContext):
-        return self.visitChildren(ctx)
-
-
-    # Visit a parse tree produced by VellumParser#viewKind.
-    def visitViewKind(self, ctx:VellumParser.ViewKindContext):
-        return self.visitChildren(ctx)
-
-
-    # Visit a parse tree produced by VellumParser#viewLine.
-    def visitViewLine(self, ctx:VellumParser.ViewLineContext):
-        return self.visitChildren(ctx)
-
-
-    # Visit a parse tree produced by VellumParser#viewPlacement.
-    def visitViewPlacement(self, ctx:VellumParser.ViewPlacementContext):
-        return self.visitChildren(ctx)
-
-
     # Visit a parse tree produced by VellumParser#blockPlacement.
     def visitBlockPlacement(self, ctx:VellumParser.BlockPlacementContext):
-        return self.visitChildren(ctx)
-
-
-    # Visit a parse tree produced by VellumParser#viewHide.
-    def visitViewHide(self, ctx:VellumParser.ViewHideContext):
-        return self.visitChildren(ctx)
-
-
-    # Visit a parse tree produced by VellumParser#viewSides.
-    def visitViewSides(self, ctx:VellumParser.ViewSidesContext):
         return self.visitChildren(ctx)
 
 

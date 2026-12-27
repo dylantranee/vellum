@@ -16,36 +16,29 @@ system mangahub "MangaHub" {
         desc="Holds the token and user; runs login and logout hooks."
     component sync_client "Sync client" tech="syncclient"
         desc="Authenticates over TCP, receives events, reconnects with backoff."
+
+    screens below shell gap=130
+    library_model left-of screens gap=220
+    partner_screens right-of screens gap=220
+    dispatcher below screens gap=130
+    api_client align-center library_model  align-middle dispatcher
+    sync_client below dispatcher gap=130
+    session align-center library_model  align-middle sync_client
+    backend below sync_client gap=240
   }
   container backend "Backend" tech="Go, Gin" shape=terminal
       desc="HTTP :8080, TCP :9090, UDP :9091, WebSocket /ws"
 }
 
 shell           -> screens         "Shows and routes keys to"
-shell           -> partner_screens "Shows (F4 to F6)"
+shell           -> partner_screens "Shows (F4 to F6)" from=right to=top
 screens         -> library_model   "Sets entries and applies events in"
-screens         -> api_client      "Calls the backend via"
+screens         -> api_client      "Calls the backend via" from=bottom to=top
 dispatcher      -> screens         "Applies updates on the UI goroutine to"
 api_client      -> session         "Reads the token and session ID from"
 session         -> sync_client     "Starts and stops on login and logout"
 sync_client     -> dispatcher      "Hands progress events to"
-partner_screens -> dispatcher      "Hands alerts and chat to"
-partner_screens -> backend         "Receives alerts and chats over" tech="UDP :9091, WS /ws"
+partner_screens -> dispatcher      "Hands alerts and chat to" from=bottom to=right
+partner_screens -> backend         "Receives alerts and chats over" tech="UDP :9091, WS /ws" from=right to=right
 sync_client     -> backend         "Authenticates and receives events over" tech="TCP :9090"
-api_client      -> backend         "Calls the REST API over" tech="HTTP :8080"
-
-view components tui {
-  screens below shell gap=130
-  library_model left-of screens gap=220
-  partner_screens right-of screens gap=220
-  dispatcher below screens gap=130
-  api_client align-center library_model  align-middle dispatcher
-  sync_client below dispatcher gap=130
-  session align-center library_model  align-middle sync_client
-  backend below sync_client gap=240
-  shell -> partner_screens from=right to=top
-  screens -> api_client from=bottom to=top
-  partner_screens -> dispatcher from=bottom to=right
-  partner_screens -> backend from=right to=right
-  api_client -> backend from=left to=left
-}
+api_client      -> backend         "Calls the REST API over" tech="HTTP :8080" from=left to=left

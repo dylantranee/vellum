@@ -98,66 +98,12 @@ class VellumListener(ParseTreeListener):
         pass
 
 
-    # Enter a parse tree produced by VellumParser#viewDecl.
-    def enterViewDecl(self, ctx:VellumParser.ViewDeclContext):
-        pass
-
-    # Exit a parse tree produced by VellumParser#viewDecl.
-    def exitViewDecl(self, ctx:VellumParser.ViewDeclContext):
-        pass
-
-
-    # Enter a parse tree produced by VellumParser#viewKind.
-    def enterViewKind(self, ctx:VellumParser.ViewKindContext):
-        pass
-
-    # Exit a parse tree produced by VellumParser#viewKind.
-    def exitViewKind(self, ctx:VellumParser.ViewKindContext):
-        pass
-
-
-    # Enter a parse tree produced by VellumParser#viewLine.
-    def enterViewLine(self, ctx:VellumParser.ViewLineContext):
-        pass
-
-    # Exit a parse tree produced by VellumParser#viewLine.
-    def exitViewLine(self, ctx:VellumParser.ViewLineContext):
-        pass
-
-
-    # Enter a parse tree produced by VellumParser#viewPlacement.
-    def enterViewPlacement(self, ctx:VellumParser.ViewPlacementContext):
-        pass
-
-    # Exit a parse tree produced by VellumParser#viewPlacement.
-    def exitViewPlacement(self, ctx:VellumParser.ViewPlacementContext):
-        pass
-
-
     # Enter a parse tree produced by VellumParser#blockPlacement.
     def enterBlockPlacement(self, ctx:VellumParser.BlockPlacementContext):
         pass
 
     # Exit a parse tree produced by VellumParser#blockPlacement.
     def exitBlockPlacement(self, ctx:VellumParser.BlockPlacementContext):
-        pass
-
-
-    # Enter a parse tree produced by VellumParser#viewHide.
-    def enterViewHide(self, ctx:VellumParser.ViewHideContext):
-        pass
-
-    # Exit a parse tree produced by VellumParser#viewHide.
-    def exitViewHide(self, ctx:VellumParser.ViewHideContext):
-        pass
-
-
-    # Enter a parse tree produced by VellumParser#viewSides.
-    def enterViewSides(self, ctx:VellumParser.ViewSidesContext):
-        pass
-
-    # Exit a parse tree produced by VellumParser#viewSides.
-    def exitViewSides(self, ctx:VellumParser.ViewSidesContext):
         pass
 
 

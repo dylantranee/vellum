@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from tests.svgquery import drawn, label_rect, tspan_lines
+from tests.svgquery import label_rect, parse_svg, tspan_lines
 from vellum.adapters.antlr.parser import AntlrModelSourceParser
 from vellum.adapters.svg.renderer import SvgSceneRenderer
 from vellum.adapters.text.estimated import EstimatedTextLayout
@@ -20,14 +20,15 @@ MODEL = (
 )
 
 
-def draw(source):
+def draw(source, key=None):
     result = CompileDiagram(AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()).execute(source)
     assert result.errors == ()
-    return drawn(result, source), result.warnings
+    drawing = result.drawings[-1] if key is None else result.drawing(key)
+    return parse_svg(drawing.svg), result.warnings
 
 
 def view(lines):
-    return MODEL + "view containers mangahub {\n" + lines + "}\n"
+    return MODEL.replace('  container api "API"\n', '  container api "API"\n' + lines)
 
 
 def outside(doc, label, boundary):
@@ -48,7 +49,7 @@ def test_a_small_gap_grows_until_the_label_fits_outside(gap):
     assert (api.x - tui.right, mail.x - api.right) == pytest.approx((200, 300))
     room = round(tui.x - reader.right)
     assert [(w.message, w.line) for w in warnings if "label" in w.message] == [
-        (f"gap={gap} is too small for the label of reader -> tui; drawn as gap={room} in view containers mangahub", 11)
+        (f"gap={gap} is too small for the label of reader -> tui; drawn as gap={room} in view containers mangahub", 5)
     ]
 
 
@@ -63,7 +64,8 @@ def test_a_gap_with_room_is_drawn_as_written():
     "place", ["tui below reader gap=90", "tui above reader gap=90", "tui left-of reader gap=120", "reader left-of tui gap=120"]
 )
 def test_the_gap_grows_in_every_direction(place):
-    doc, warnings = draw(view(f"  {place}\n  api left-of tui gap=200  align-top tui\n  hide mail\n".replace("left-of tui gap=200", "right-of tui gap=200" if place.startswith("reader") else "left-of tui gap=200")))
+    source = view(f"  {place}\n  api left-of tui gap=200  align-top tui\n".replace("left-of tui gap=200", "right-of tui gap=200" if place.startswith("reader") else "left-of tui gap=200"))
+    doc, warnings = draw(source.replace('system mail "Mail"\n', "").replace('api -> mail "Sends with"\n', ""))
 
     assert outside(doc, "reader->tui", "mangahub")
     assert any(re.search(r"too small for the label of reader -> tui; drawn as gap=\d+", w.message) for w in warnings)
@@ -120,17 +122,17 @@ def test_a_file_without_placement_makes_room_without_a_warning():
 
 
 def test_a_box_placed_against_something_else_says_how_much_room_was_made():
-    doc, warnings = draw(
-        view("  api right-of reader gap=130\n  tui below api gap=100\n  mail right-of api gap=300\n  reader -> tui from=bottom to=left\n")
-    )
+    source = view("  api right-of reader gap=130\n  tui below api gap=100\n  mail right-of api gap=300\n")
+    doc, warnings = draw(source.replace('"Uses the terminal UI"', '"Uses the terminal UI" from=bottom to=left'))
 
     assert outside(doc, "reader->tui", "mangahub")
 
 
 def test_a_label_leaving_a_group_makes_room_outside_it():
     doc, warnings = draw(
-        'group "Bank" { person clerk "Clerk" }\nsystem mail "Mail"\n'
-        'clerk -> mail "Sends letters with"\nview landscape { mail right-of clerk gap=140 }\n'
+        'group "Bank" {\n  person clerk "Clerk"\n  mail right-of clerk gap=140\n}\nsystem mail "Mail"\n'
+        'clerk -> mail "Sends letters with"\n',
+        "landscape",
     )
 
     assert outside(doc, "clerk->mail", "Bank")
@@ -176,9 +178,9 @@ def test_gaps_across_the_same_line_grow_together():
     # The line only moves when both containers do.
     doc, warnings = draw(
         'person reader "Reader"\nperson admin "Admin"\n'
-        'system s "S" {\n  container tui "TUI"\n  container cli "CLI"\n}\n'
+        'system s "S" {\n  container tui "TUI"\n  container cli "CLI"\n'
+        "  admin below reader gap=280\n  tui right-of reader\n  cli right-of admin\n}\n"
         'reader -> tui "Reads"\nadmin -> cli "Publishes chapters with"\n'
-        "view containers s {\n  admin below reader gap=280\n  tui right-of reader\n  cli right-of admin\n}\n"
     )
 
     assert doc.node("cli").x - doc.node("admin").right == pytest.approx(
@@ -192,9 +194,9 @@ def test_a_label_wraps_rather_than_come_closer_than_28_px():
     # The room the lower label needs holds the upper one on a single line, but too close.
     doc, _ = draw(
         'person reader "Reader"\nperson admin "Admin"\n'
-        'system s "S" {\n  container tui "TUI"\n  container cli "CLI"\n}\n'
+        'system s "S" {\n  container tui "TUI"\n  container cli "CLI"\n'
+        "  admin below reader gap=280\n  tui right-of reader\n  cli right-of admin\n}\n"
         'reader -> tui "Uses the terminal UIs"\nadmin -> cli "Answers questions in"\n'
-        "view containers s {\n  admin below reader gap=280\n  tui right-of reader\n  cli right-of admin\n}\n"
     )
 
     for label, box in (("reader->tui", "reader"), ("admin->cli", "admin")):
@@ -202,22 +204,22 @@ def test_a_label_wraps_rather_than_come_closer_than_28_px():
 
 
 LANDSCAPE = (
-    'view landscape\nperson customer "Customer" desc="Orders shoes online."\n'
+    'person customer "Customer" desc="Orders shoes online."\n'
     'group "Shoe company" {\n  system shop "Online shop" desc="Shows shoes and takes orders."\n}\n'
 )
 
 
 def test_a_label_that_just_fits_beside_an_outline_moves_nothing():
-    before, _ = draw(LANDSCAPE)
-    after, _ = draw(LANDSCAPE + 'customer -> shop "Orders shoes using"\n')
+    before, _ = draw(LANDSCAPE, "landscape")
+    after, _ = draw(LANDSCAPE + 'customer -> shop "Orders shoes using"\n', "landscape")
 
     assert after.node("shop").x == before.node("shop").x
     assert min(room_outside(after, "customer->shop", "customer", "Shoe company")) >= 20
 
 
 def test_a_label_that_needs_more_room_still_makes_it():
-    before, _ = draw(LANDSCAPE)
-    after, _ = draw(LANDSCAPE + 'customer -> shop "Answers questions in"\n')
+    before, _ = draw(LANDSCAPE, "landscape")
+    after, _ = draw(LANDSCAPE + 'customer -> shop "Answers questions in"\n', "landscape")
 
     assert after.node("shop").x > before.node("shop").x
     assert min(room_outside(after, "customer->shop", "customer", "Shoe company")) >= 27.9

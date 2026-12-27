@@ -133,17 +133,16 @@ adds a `}` as soon as you type `{`, so move that one down.
 | arrow | `web -> api "Calls"` |
 | group | `group "Company" { ... }` |
 | theme | `theme person color=green` |
-| view | `view context shop` |
 
 A system holds containers, a container holds components, and a group holds people
 and systems. You can leave out the block in `{ }` when there is nothing to put in
 it, except for a group. A container can also stand outside a system, but a
-component must be inside a container, and it shows only in a `components` view.
+component must be inside a container, and it shows only in the components drawing of that container.
 
 An id is made of letters, digits and `_`, but it cannot start with a digit.
 Because the rest of the file refers to an element by its id, no two elements can
 share one. These words cannot be ids: `person`, `system`, `container`,
-`component`, `group`, `theme`, `view`, `hide`, `above`, `below` and `gap`.
+`component`, `group`, `theme`, `above`, `below` and `gap`.
 
 Names and descriptions go in double quotes and cannot be empty. To use a quote or
 a backslash inside them, write `\"` or `\\`.
@@ -152,11 +151,10 @@ An arrow always needs a description, and it cannot join an element to itself or 
 something that contains it. If two arrows go the same way between the same
 elements, give them different descriptions.
 
-An arrow can stand anywhere but in a view, where the same line sets its sides, and
-means the same everywhere. Statements can come in any order, except that the first system matters in a file with
-[no view](#views), and comments start with `//`. Line breaks do not
-matter either, except that `theme person` and `view context shop` each go on one
-line.
+An arrow can stand anywhere, also inside the braces beside the boxes it joins, and
+means the same everywhere. Statements can come in any order, except that the
+[context](#drawings) is about the first system, and comments start with `//`. Line breaks do not
+matter either, except that `theme person` goes on one line.
 
 ## Attributes
 
@@ -182,7 +180,7 @@ A theme colors every element of one kind: `person`, `system`, `container` or
 `component`. If an element has its own `color`, that wins over the theme. Without
 either, people are green and everything else is blue.
 
-## Views
+## Drawings
 
 Vellum draws the same system at several levels of detail, one drawing for each. Write the
 people and systems first, and they are drawn as the context of the first system. Once a
@@ -191,48 +189,21 @@ components, a components drawing for that. A [group](#groups) adds a landscape. 
 is then about the first system that has containers. It shows everything else around that
 one, joined to it or not, unless there is a landscape, which shows it all.
 
-You rarely need to write a `view`. It is for what the rest of the language can't do: a
-landscape without a group, a context of another system, placing a box in the context only,
-and leaving a box out or choosing an arrow's sides in one drawing only.
-
-```
-view context shop {
-  customer below shop
-}
-```
-
-A view replaces the drawing of the same name, and the others stay. A context you write
-replaces the one Vellum makes, whichever system it is about, and shows only what that
-system is joined to. What a view says about a placement or an arrow's sides replaces what
-the braces and the declaration say.
-
-| View | Shows |
+| Drawing | Shows |
 |---|---|
-| `view landscape` | every person and system, and containers outside a system |
-| `view context shop` | the system as one box, and what it is joined to |
-| `view containers shop` | its containers, and what they are joined to |
-| `view components api` | a container's components, and what they are joined to |
+| Landscape | every person and system, and containers outside a system |
+| Context | the system as one box, and what is around it |
+| Containers | a system's containers, and what they are joined to |
+| Components | a container's components, and what they are joined to |
 
-You write each arrow only once, and every view draws it between the boxes it
-shows. In `view context shop`, for example, `customer -> web` is drawn from
+You write each arrow only once, and every drawing shows it between the boxes it
+has. In the context of `shop`, for example, `customer -> web` is drawn from
 Customer to Shop, because Shop is the box that holds `web`. If you also write
 `customer -> shop "Shops at"`, that arrow is drawn there instead.
 
-Every system other than the one in view gets its own color, so that you can tell them
-apart.
-
-| Line in a view | Meaning |
-|---|---|
-| `web right-of customer gap=230` | place an element |
-| `hide customer` | leave out an element and its arrows |
-| `web -> api from=right to=left` | choose the sides of an arrow |
-
-Use `hide` for something the reader of that view doesn't need. It still shows in your
-other views. The drawings always go from the widest to the closest, in any order you write
-them.
-
-A line that names something the view does not show, or the very thing it looks inside, is left out, with a warning. A file can have up to 50 views, with up
-to 5000 arrows over all of them.
+Every system other than the one a drawing is about gets its own color, so that you can tell
+them apart. The drawings always go from the widest to the closest, and a file can have up
+to 50 of them, with up to 5000 arrows over all of them.
 
 When a file has several drawings, give the command line a directory to get one file for
 each, `vellum build shop.c4 -o drawings`, or pick one with `--view containers-shop`.
@@ -278,7 +249,7 @@ space between the two boxes, in px, up to 10000. If you leave it out, the gap is
 the two needs it. When only one of the two is inside an outline, the gap you leave out is
 measured from that outline, while one you write is measured from the box. To place an element on both axes at once, write two placements, as in `db right-of web gap=190 below web gap=80`.
 
-In the containers view of `shop`, the shop is an outline, so place `web right-of customer`
+In the containers drawing of `shop`, the shop is an outline, so place `web right-of customer`
 there, not `shop right-of customer`. Since the outline
 sits 80 px outside its boxes, and up to 12 px more beside a person, leave out `gap` between a box inside it and one
 outside, or write one that reaches past the outline. Also, boxes cannot overlap, and two elements cannot each be placed

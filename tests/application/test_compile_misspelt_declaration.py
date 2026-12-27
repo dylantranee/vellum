@@ -136,7 +136,7 @@ REUSED = (
 
 
 @pytest.mark.parametrize(
-    "line", ['backend -> catalog "Reads"', "view components catalog", "view landscape { catalog below catalog }"]
+    "line", ['backend -> catalog "Reads"', 'person p "P" below catalog', 'container web "Web" right-of catalog below catalog']
 )
 def test_what_a_twice_declared_id_is_used_for_adds_no_error(compile_diagram, line):
     [error] = compile_diagram.execute(REUSED + line + "\n").errors

@@ -11,21 +11,17 @@ from vellum.adapters.antlr.vocabulary import (
     CHOICES,
     EXAMPLES,
     GAP_EXAMPLE,
-    HIDE_EXAMPLE,
     NAMES,
     PLURALS,
     RELATIONSHIP,
-    VIEW_EXAMPLES,
-    VIEW_SIDES,
 )
 from vellum.application.dto import (
     AttributeReference,
     BlockReference,
     LanguageReference,
     PlacementReference,
-    ViewReference,
 )
-from vellum.domain.model.values import Alignment, Direction, ElementKind, ViewKind
+from vellum.domain.model.values import Alignment, Direction, ElementKind
 
 _LITERALS = {name.strip("'") for name in VellumParser.literalNames}
 
@@ -117,19 +113,6 @@ class AntlrLanguageCatalog:
                 kind
                 for context, (kind, _) in ATTRIBUTES.items()
                 if not _has_rule(VellumParser.StatementContext, _rule_name(context))
-            ),
-            views=ViewReference(
-                keyword=_literal("view"),
-                kinds={
-                    kind.value: _literal(kind.scope_kind.value) if kind.scope_kind else None
-                    for kind in ViewKind
-                },
-                hide=_literal("hide"),
-                sides=_attributes(VellumParser.ViewSidesContext, VIEW_SIDES),
-                forms=(
-                    *(f"view {kind.value} {VIEW_EXAMPLES[kind]}".rstrip() for kind in ViewKind),
-                    HIDE_EXAMPLE,
-                ),
             ),
             forms=_forms(blocks),
         )

@@ -29,8 +29,8 @@ def test_a_component_belongs_to_the_container_whose_block_it_is_in():
     assert parsed.spans[library] == SourceSpan(3, 14, 7)
 
 
-def test_a_mistake_inside_a_view_block_is_an_error_not_a_crash():
+def test_a_mistake_inside_a_block_is_an_error_not_a_crash():
     with pytest.raises(SourceError) as caught:
-        AntlrModelSourceParser().parse('system s "S"\nview context s {\n  5\n')
+        AntlrModelSourceParser().parse('system s "S" {\n  container c "C" {\n  5\n')
 
     assert caught.value.errors[0].line == 3

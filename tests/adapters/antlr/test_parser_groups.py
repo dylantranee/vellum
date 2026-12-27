@@ -49,13 +49,13 @@ def test_mistakes_with_groups(source, expected):
 
 
 def test_a_mistake_in_a_groups_name_leaves_its_members_declared():
-    found = errors('group "" {\n  person p "P"\n  system s "S"\n}\np -> s "Uses"\nview landscape\n')
+    found = errors('group "" {\n  person p "P"\n  system s "S"\n}\np -> s "Uses"\n')
 
     assert found == [(1, 7, "the name is empty", None)]
 
 
 def test_a_group_without_its_opening_brace_is_one_error():
-    assert errors('group "A"\n  person p "P"\n}\nview landscape\n') == [(1, 10, "expected '{' after \"A\"", None)]
+    assert errors('group "A"\n  person p "P"\n}\n') == [(1, 10, "expected '{' after \"A\"", None)]
 
 
 def test_a_broken_line_in_a_group_is_one_error_and_the_rest_is_checked():

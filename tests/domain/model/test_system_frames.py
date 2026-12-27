@@ -64,8 +64,8 @@ def test_with_no_containers_the_first_system_is_the_centre():
 
 
 def test_a_context_view_has_its_scope_as_the_centre(model):
-    model.add_view("context", PAY)
-    model.add_view("landscape")
+    model.add_group(Name("Company"))
+    model.add_person(ElementId("clerk"), Name("Clerk"), group=Name("Company"))
 
-    assert model.project(ViewId(ViewKind.CONTEXT, PAY)).centre == PAY
+    assert model.project(CONTEXT).centre == SHOP
     assert model.project(ViewId(ViewKind.LANDSCAPE)).centre is None

@@ -34,17 +34,16 @@ def type_line_width():
 @pytest.mark.parametrize("gap", [130, 200, 300])
 def test_a_label_leaving_through_the_bottom_keeps_off_the_name(gap):
     doc, warnings = draw(
-        'system s "Shop" { container web "Web App" }\n'
+        f'system s "Shop" {{\n  container web "Web App"\n  pay below web gap={gap}\n}}\n'
         'system pay "Payments"\n'
         'web -> pay "charges cards"\n'
-        f"view containers s {{\n  pay below web gap={gap}\n}}\n"
     )
 
     assert not covers_name(doc, "web->pay", "s", type_line_width())
     assert warnings == ()
 
 
-def test_a_label_keeps_off_the_name_without_a_view():
+def test_a_label_keeps_off_the_name_of_a_box_placed_on_its_declaration():
     doc, warnings = draw(
         'system s "Shop" { container web "Web App" }\n'
         'system pay "Payments" below web gap=200\n'

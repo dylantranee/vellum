@@ -4,7 +4,7 @@ from collections.abc import Callable, Collection, Iterable
 from typing import TYPE_CHECKING
 
 from vellum.domain.model.entities import Component, Container, Element, Person, SoftwareSystem
-from vellum.domain.model.errors import HiddenInView, NoSuchArrow, NotInView, ViewMistake
+from vellum.domain.model.errors import NotInView
 from vellum.domain.model.projection import Projection, ShownArrow, ShownBoundary, ShownBox, ShownGroup
 from vellum.domain.model.values import ArrowSides, ElementId, Name, Placement, ViewKind
 from vellum.domain.model.view import View
@@ -14,8 +14,6 @@ if TYPE_CHECKING:
 
 
 class Projector:
-    """``hidden`` are the boxes that would show without the view's ``hide`` lines."""
-
     def __init__(self, model: C4Model, view: View, outer: Iterable[View]) -> None:
         self._model = model
         self._view = view
@@ -29,13 +27,8 @@ class Projector:
             and (target := self._stand_in(r.target)) is not None
             and source != target
         ]
-        found = self._found()
-        self.hidden = found & view.hidden
-        self.shown = found - view.hidden
+        self.shown = self._found()
         self.placements = view.with_outer(outer, self.shown)
-        self.joined = {
-            index for index, _, source, target in self._joined if {source, target} <= found
-        }
 
     def _centre(self) -> ElementId | None:
         id = self._view.id
@@ -156,8 +149,7 @@ class Projector:
                     continue
                 lifted.add(key)
             own = (r.source, r.target) == (source, target)
-            declared = ArrowSides(r.from_side, r.to_side) if own else ArrowSides()
-            sides = self._view.sides.get((source, target), declared)
+            sides = ArrowSides(r.from_side, r.to_side) if own else ArrowSides()
             arrows.append(
                 ShownArrow(
                     index,
@@ -172,35 +164,10 @@ class Projector:
         return tuple(arrows)
 
     def not_drawn(self, inside: View) -> tuple[NotInView, ...]:
-        """What the lines of ``inside`` name that would not show here without ``hide`` either."""
+        """What the lines of ``inside`` name that does not show here."""
         assert self._view.id is not None
-        missing = dict.fromkeys(id for id in inside.named if id not in self.shown | self.hidden)
-        return tuple(
-            NotInView(id, self._view.id, self._stand_in(id) == id, inside=True) for id in missing
-        )
-
-    def mistakes(self) -> tuple[ViewMistake, ...]:
-        view = self._view
-        assert view.id is not None
-        named = view.named
-        # A hidden element was in the view, so only its own line may name it.
-        named += [id for id in sorted(view.hidden) if id not in self.hidden]
-        named += [end for arrow in view.sides for end in arrow]
-        missing = dict.fromkeys(id for id in named if id not in self.shown)
-        drawn = {(a.source, a.target) for a in self.arrows()}
-        return (
-            *(
-                HiddenInView(id, view.id)
-                if id in self.hidden
-                else NotInView(id, view.id, unjoined=self._stand_in(id) == id)
-                for id in missing
-            ),
-            *(
-                NoSuchArrow(source, target, view.id)
-                for source, target in view.sides
-                if not missing.keys() & {source, target} and (source, target) not in drawn
-            ),
-        )
+        missing = dict.fromkeys(id for id in inside.named if id not in self.shown)
+        return tuple(NotInView(id, self._view.id, self._stand_in(id) == id) for id in missing)
 
 
 def _group(element: Element) -> Name | None:

@@ -9,8 +9,8 @@ const LANGUAGE: LanguageReference = JSON.parse(readFileSync(new URL("./language.
 const lines = (title: string): string[] =>
   (cheatSections(LANGUAGE).find((s) => s.title === title)?.lines ?? []).map((l) => (l.heading ? `# ${l.code}` : l.code));
 
-test("the sections are statements, attributes, placement and views", () => {
-  assert.deepEqual(cheatSections(LANGUAGE).map((s) => s.title), ["Statements", "Attributes", "Placement", "Views"]);
+test("the sections are statements, attributes and placement", () => {
+  assert.deepEqual(cheatSections(LANGUAGE).map((s) => s.title), ["Statements", "Attributes", "Placement"]);
 });
 
 test("statements are written as you type them, the arrow after the elements", () => {
@@ -48,16 +48,6 @@ test("placement starts with an example on both axes, then the words", () => {
     "right-of tui gap=230  below tui",
     "left-of | right-of | above | below",
     "align-left | align-right | align-center | align-top | align-bottom | align-middle",
-  ]);
-});
-
-test("views end with one that hides an element", () => {
-  assert.deepEqual(lines("Views"), [
-    "view landscape",
-    "view context shop",
-    "view containers shop { placement }",
-    "view components api { placement }",
-    "view containers shop { hide customer }",
   ]);
 });
 

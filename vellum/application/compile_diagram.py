@@ -101,7 +101,6 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
         *parsed.warnings,
         *locate.undrawn_container_warnings(parsed),
         *locate.undrawn_component_warnings(parsed),
-        *locate.undrawn_arrow_warnings(parsed),
         *locate.idle_placement_warnings(parsed),
         *locate.inside_mistakes(parsed),
         *locate.group_warnings(parsed),
@@ -110,8 +109,6 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
     labels = _labels(parsed.model)
     projections: list[Projection] = []
     for view in parsed.model.views:
-        mistakes = parsed.model.check_view(view.id) if view.id is not None else ()
-        warnings.extend(locate.view_mistake(m, parsed) for m in mistakes)
         projections.append(parsed.model.project(view.id))
     if sum(len(p.arrows) for p in projections) > MAX_ARROWS:
         errors.append(locate.too_many_arrows(projections, MAX_ARROWS, parsed))
@@ -122,7 +119,6 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
         except LayoutError as error:
             errors.append(locate.layout_error(error, projection.view, parsed))
             continue
-        warnings.extend(locate.empty_view_warnings(projection, parsed))
         warnings.extend(locate.gap_warnings(projection, parsed))
         # With nothing placed yet, every one of these would have that one cause.
         if any(box.placement.axes for box in projection.boxes):
@@ -136,7 +132,7 @@ def lay_out(parser: ModelSourceParser, text: TextLayout, source: str) -> LayoutO
             )
         )
     if errors:
-        # What is placed outside the views may go wrong the same way in several.
+        # A placement on a declaration may go wrong the same way in several drawings.
         errors = list(dict.fromkeys(errors))
         return LayoutOutcome(errors=tuple(sorted(errors, key=lambda e: (e.line, e.col))))
     warnings = list(dict.fromkeys(warnings))

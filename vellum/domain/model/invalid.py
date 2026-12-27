@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
 
 class ModelError(Exception):
-    """``view`` is the view being changed, None outside a written view."""
+    """``view`` is the drawing a placement in braces is for, None on a declaration."""
 
     view: ViewId | None = None
 

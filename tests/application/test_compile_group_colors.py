@@ -31,7 +31,7 @@ def group(n, people=1, systems=1):
 
 
 def test_people_and_systems_of_a_group_have_a_color_each_and_no_two_groups_share_one(colors):
-    found = colors(group(1, 2, 2) + group(2, 2, 2) + group(3, 2, 2) + 'person u "U"\nview landscape\n')
+    found = colors(group(1, 2, 2) + group(2, 2, 2) + group(3, 2, 2) + 'person u "U"\n')
 
     assert [found[id] for id in ("p10", "p11", "s10", "s11")] == ["teal", "teal", "blue", "blue"]
     assert [found[id] for id in ("p20", "p21", "s20", "s21")] == ["magenta"] * 2 + ["purple"] * 2
@@ -41,7 +41,7 @@ def test_people_and_systems_of_a_group_have_a_color_each_and_no_two_groups_share
 
 
 def test_the_fourth_group_starts_again(colors):
-    found = colors("".join(group(n) for n in range(1, 5)) + "view landscape\n")
+    found = colors("".join(group(n) for n in range(1, 5)))
 
     assert (found["p40"], found["s40"]) == ("teal", "blue")
 
@@ -50,7 +50,7 @@ def test_the_fourth_group_starts_again(colors):
 def test_each_system_outside_has_its_own_color_until_they_run_out(colors, groups, distinct):
     def outside(count):
         systems = "".join(f'system o{i} "O"\n' for i in range(count))
-        found = colors("".join(group(n) for n in range(1, groups + 1)) + systems + "view landscape\n")
+        found = colors("".join(group(n) for n in range(1, groups + 1)) + systems)
         return found, [found[f"o{i}"] for i in range(count)]
 
     found, own = outside(distinct)
@@ -65,7 +65,6 @@ def test_a_system_outside_keeps_the_color_of_its_other_views_when_it_is_free(col
         'group "Shop" {\n  system shop "Shop"\n  system desk "Desk"\n  system stock "Stock"\n}\n'
         'system dhl "DHL"\nsystem stripe "Stripe"\n'
         'desk -> shop "a"\nshop -> stock "b"\nshop -> stripe "c"\nstock -> dhl "d"\n'
-        "view landscape\nview context shop\n"
     )
 
     assert colors(source, "context-shop")["stripe"] == colors(source)["stripe"] == "purple"
@@ -73,7 +72,7 @@ def test_a_system_outside_keeps_the_color_of_its_other_views_when_it_is_free(col
 
 
 def test_a_written_color_or_a_theme_wins_and_does_not_shift_the_others(colors):
-    source = group(1) + 'system a "A"\nsystem b "B"\nview landscape\n'
+    source = group(1) + 'system a "A"\nsystem b "B"\n'
     written = source.replace('system a "A"', 'system a "A" color=green').replace(
         'person p10 "P"', 'person p10 "P" color=red'
     )
@@ -83,11 +82,9 @@ def test_a_written_color_or_a_theme_wins_and_does_not_shift_the_others(colors):
     assert colors("theme person color=brown\n" + source)["p10"] == "brown"
 
 
-def test_a_landscape_without_groups_and_the_other_views_stay_as_they_are(colors):
-    plain = 'person u "U"\nsystem a "A"\nsystem b "B"\nu -> a "x"\na -> b "y"\nview landscape\n'
+def test_the_other_views_stay_as_they_are(colors):
     grouped = 'group "G" {\n  person u "U"\n  system a "A"\n}\nsystem b "B"\nu -> a "x"\na -> b "y"\n'
 
-    assert set(colors(plain).values()) == {"green", "blue"}
-    assert colors(grouped + "view landscape\nview context a\n", "context-a") == {
+    assert colors(grouped, "context-a") == {
         "u": "green", "a": "blue", "b": "orange",
     }

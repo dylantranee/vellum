@@ -56,8 +56,9 @@ def test_it_stays_inside_the_system_both_ends_are_in(draw):
 
 def test_two_that_go_the_same_way_do_not_share_a_line(draw):
     doc = draw(
-        'system a "A"\nsystem b "B"\nsystem c "C"\nsystem d "D"\n'
-        'a -> c "Asks"\nb -> d "Asks"\nview landscape { b right-of a  c right-of b  d right-of c }\n',
+        'group "G" {\n  system a "A"\n  system b "B"\n  system c "C"\n  system d "D"\n'
+        "  b right-of a\n  c right-of b\n  d right-of c\n}\n"
+        'a -> c "Asks"\nb -> d "Asks"\n',
         "landscape",
     )
 
