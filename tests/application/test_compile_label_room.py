@@ -87,6 +87,29 @@ def test_a_gap_that_leaves_a_word_alone_grows():
     assert all(len(line.split()) > 1 for line in tspan_lines(doc.labels()["reader->tui"]))
 
 
+def test_a_label_as_wide_as_the_written_gap_wraps_off_the_box_edges():
+    doc, warnings = draw(
+        'person customer "Customer"\nsystem shop "Online shop" right-of customer gap=80\n'
+        'customer -> shop "Orders from"\n'
+    )
+
+    customer, shop = doc.node("customer"), doc.node("shop")
+    x, _, w, _ = label_rect(doc.labels()["customer->shop"])
+    assert shop.x - customer.right == pytest.approx(80)
+    assert customer.right < x and x + w < shop.x
+    assert tspan_lines(doc.labels()["customer->shop"]) == ["Orders", "from"]
+    assert warnings == ()
+
+
+def test_a_long_word_is_not_broken_to_stand_between_the_boxes():
+    doc, _ = draw(
+        'person customer "Customer"\nsystem shop "Online shop" right-of customer gap=80\n'
+        'customer -> shop "Authenticates"\n'
+    )
+
+    assert tspan_lines(doc.labels()["customer->shop"]) == ["Authenticates"]
+
+
 def test_a_file_without_placement_makes_room_without_a_warning():
     doc, warnings = draw(
         'person reader "Reader"\nsystem m "M" { container tui "TUI" }\nreader -> tui "Uses the terminal UI"\n'

@@ -20,12 +20,13 @@ with a landing page, docs and a playground with a live preview.
 
 ## Install
 
-You need Python 3.12 or later. Java is only needed to regenerate the parser,
+You need Python 3.12 or later, and Node for the playground. Java is only needed to regenerate the parser,
 because the generated code is committed.
 
 ```sh
 python -m venv .venv
 .venv/bin/pip install -e '.[dev]'
+make web-build
 .venv/bin/vellum serve
 ```
 

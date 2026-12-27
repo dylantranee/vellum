@@ -186,7 +186,9 @@ covers one, with the warning `label of a -> b covers the arrow c -> d`, unless b
 the same boxes. A drawing of more than 200 arrows does not look for one. On an arrow that crosses up to eight
 boxes, it goes between two of them where there is room. A label never sits across a
 boundary line, and its background touches no line of a box or a boundary where another
-spot is clear. The label of an arrow that crosses a boundary stays outside it, on the
+spot is clear. When a label would touch the boxes at the ends of a level segment, with 60 to
+180 px left between them after the padding, it is wrapped to fit there and stands above or below the line, unless that
+breaks a word. The label of an arrow that crosses a boundary stays outside it, on the
 arrow's part there. When the gap there is too small for it, Vellum makes the gap just
 large enough and moves everything beyond it along, so `gap=150` can be drawn as
 `gap=170`. It says so in a warning if one of the two boxes is placed. It does this for

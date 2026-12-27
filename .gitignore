@@ -15,3 +15,7 @@ web/node_modules/
 vellum/adapters/web/static/dist/
 .playwright-cli/
 .worktrees/
+
+# Hold a student ID, and the repository is public.
+docs/report/
+docs/slides/
