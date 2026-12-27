@@ -90,7 +90,7 @@ Playground, Docs and the GitHub mark (icon only, labelled "Vellum on GitHub",
 at least 24 px square). "Docs" is used instead of "Language", which most sites
 use for a locale switcher.
 
-Licence: MIT. The footer reads "Vellum 0.1.0 - MIT License". Every runtime
+Licence: MIT. The footer reads "Vellum 1.0.0 - MIT License". Every runtime
 dependency is MIT, BSD-3-Clause, PSF-2.0 or SIL OFL 1.1. The licence text is in
 `LICENSE`.
 
