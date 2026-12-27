@@ -6,14 +6,13 @@
 - group names are unique, and each person and system is in at most one group
 - no relationship joins an element and one that contains it
 - themes are valid, one for each kind
-- each view's kind and scope are unique, and the scope is of the kind it takes
-- within a view, each element has at most one constraint per axis, placement has
-  no cycles, and the scope is not hidden
-- the model makes the views nobody wrote: a landscape once a group has members, the first
-  system in its context unless a context is written, then the containers and the components
-- the context it makes shows everything else around the system, unless a landscape does
-- placement and arrow sides outside a view hold in every view that shows both ends,
-  unless the view has its own for that element or arrow
+- on a declaration, and in the braces of each group, system or container, each element
+  has at most one constraint per axis and placement has no cycles
+- the model makes the views: a landscape once a group has members, the first system in its
+  context, then the containers and the components
+- the context shows everything else around the system, unless a landscape does
+- placement on a declaration holds in every view that shows both ends, unless the braces
+  of what that view looks inside place the element
 """
 
 from __future__ import annotations
@@ -36,28 +35,20 @@ from vellum.domain.model.errors import (
     DuplicateGroup,
     DuplicateRelationship,
     DuplicateTheme,
-    DuplicateView,
-    HiddenScope,
     InvalidColor,
-    MissingSides,
     NoDrawing,
     NotInView,
     ModelError,
     SelfRelationship,
     SystemReference,
-    TooManyViews,
     UnknownElement,
     UnknownGroup,
     UnknownTheme,
     UnknownView,
-    UnknownViewKind,
-    ViewMistake,
-    WrongScope,
 )
 from vellum.domain.model.projection import Projection
 from vellum.domain.model.projector import Projector
 from vellum.domain.model.values import (
-    ArrowSides,
     AxisPlacement,
     Color,
     ContainerShape,
@@ -93,7 +84,6 @@ class C4Model:
         self._themes: dict[ElementKind, Theme] = {}
         self._declared = View(None)
         self._inside: dict[ViewId, View] = {}
-        self._views: dict[ViewId, View] = {}
         self._all_views: dict[ViewId | None, View] | None = None
         self._projectors: dict[ViewId | None, Projector] = {}
         self._turns: dict[ElementId, int] | None = None
@@ -179,7 +169,7 @@ class C4Model:
         from_side: Side | None = None,
         to_side: Side | None = None,
     ) -> Relationship:
-        self._ensure_arrow(source, target, None)
+        self._ensure_arrow(source, target)
         if (source, target, description) in self._drawn:
             raise DuplicateRelationship(source, target, description)
         self._drawn.add((source, target, description))
@@ -198,34 +188,18 @@ class C4Model:
         self._themes[theme.kind] = theme
         return theme
 
-    def add_view(self, kind: str, scope: ElementId | None = None) -> View:
-        if kind not in {k.value for k in ViewKind}:
-            raise UnknownViewKind(kind)
-        view = ViewId(ViewKind(kind), scope)
-        actual = _kind_of(self.element(scope)) if scope is not None else None
-        if actual is not view.kind.scope_kind:
-            raise WrongScope(view.kind, scope, actual)
-        if view in self._views:
-            raise DuplicateView(view)
-        if len(self._views) >= MAX_VIEWS:
-            raise TooManyViews(view, MAX_VIEWS)
-        self._views[view] = View(view)
-        self._forget_projections()
-        return self._views[view]
-
-    def place(
-        self, element: ElementId, placement: AxisPlacement, view: ViewId | None = None
-    ) -> None:
-        with self._changing(view) as changed:
-            self._ensure_placeable(element, placement, view)
+    def place(self, element: ElementId, placement: AxisPlacement) -> None:
+        """On its declaration."""
+        with self._changing(self._declared) as changed:
+            self._ensure_placeable(element, placement, None)
             changed._place(element, placement)
             self._forget_projections()
 
     def place_inside(
         self, scope: ElementId | None, element: ElementId, placement: AxisPlacement
     ) -> ViewId:
-        """For the drawing of what ``scope`` holds, written or not. None is a group, and every
-        group is for the one landscape. Returns the drawing's id."""
+        """For the drawing of what ``scope`` holds. None is a group, and every group is for
+        the one landscape. Returns the drawing's id."""
         view = _LANDSCAPE
         if scope is not None:
             kind = _kind_of(self.element(scope))
@@ -236,35 +210,12 @@ class C4Model:
             self._forget_projections()
         return view
 
-    def hide(self, element: ElementId, view: ViewId) -> None:
-        with self._changing(view) as changed:
-            self.element(element)
-            if element == view.scope:
-                raise HiddenScope(element)
-            self._ensure_box(element, element, "hide", view)
-            changed._hide(element)
-            self._forget_projections()
-
-    def route_sides(
-        self, source: ElementId, target: ElementId, sides: ArrowSides, view: ViewId
-    ) -> None:
-        with self._changing(view) as changed:
-            self._ensure_arrow(source, target, view)
-            if sides == ArrowSides():
-                raise MissingSides(source, target)
-            changed._route_sides(source, target, sides)
-
     @contextmanager
-    def _changing(self, view: View | ViewId | None) -> Iterator[View]:
-        """None is for what is declared outside the views. Only a written view changes."""
-        id = view.id if isinstance(view, View) else view
+    def _changing(self, view: View) -> Iterator[View]:
         try:
-            changed = view if isinstance(view, View) else self._declared if view is None else self._views.get(view)
-            if changed is None:
-                raise UnknownView(id)
-            yield changed
+            yield view
         except ModelError as error:
-            error.view = id
+            error.view = view.id
             raise
 
     def _ensure_placeable(
@@ -299,9 +250,9 @@ class C4Model:
         has_members = any(c.container == id for c in self._components.values())
         raise SystemReference(id, referenced_by, use, has_members, ElementKind.CONTAINER)
 
-    def _ensure_arrow(self, source: ElementId, target: ElementId, view: ViewId | None) -> None:
-        self._ensure_box(source, target, "relate from", view)
-        self._ensure_box(target, source, "relate to", view)
+    def _ensure_arrow(self, source: ElementId, target: ElementId) -> None:
+        self._ensure_declared(source, target)
+        self._ensure_declared(target, source)
         if source == target:
             raise SelfRelationship(source)
         for outer, inner in ((source, target), (target, source)):
@@ -363,9 +314,9 @@ class C4Model:
                 return elements[id]
         raise UnknownElement(id)
 
-    def placement_of(self, id: ElementId, view: ViewId | None = None) -> Placement:
-        """Where ``view`` itself places it or, for None, its declaration."""
-        return (self._declared if view is None else self.view(view)).placement_of(id)
+    def placement_of(self, id: ElementId) -> Placement:
+        """On its declaration."""
+        return self._declared.placement_of(id)
 
     @property
     def views(self) -> tuple[View, ...]:
@@ -375,27 +326,26 @@ class C4Model:
     def _shown_views(self) -> Mapping[ViewId | None, View]:
         if self._all_views is None:
             made = self._made_views()
-            if not self._views and len(made) == 1 and not self._has_grouped:
+            if len(made) == 1 and not self._has_grouped:
                 made = [self._declared]
-            views = [*self._views.values(), *made[: MAX_VIEWS - len(self._views)]]
-            self._all_views = {view.id: view for view in sorted(views, key=self._view_order())}
+            views = sorted(made[:MAX_VIEWS], key=self._view_order())
+            self._all_views = {view.id: view for view in views}
         return self._all_views
 
     def _made_views(self) -> list[View]:
-        """The views that the model calls for and nobody wrote."""
+        """The views that the model calls for."""
         systems = dict.fromkeys(c.system for c in self._containers.values() if c.system is not None)
         containers = dict.fromkeys(c.container for c in self._components.values())
         inside = [
             *(ViewId(ViewKind.CONTAINERS, id) for id in systems),
             *(ViewId(ViewKind.COMPONENTS, id) for id in containers),
         ]
-        made = [View(id) for id in inside if id not in self._views]
-        written = {view.kind for view in self._views}
+        made = [View(id) for id in inside]
         main = next(iter(systems or self._systems), None)
-        landscape = main is None or self._has_grouped or ViewKind.LANDSCAPE in written
-        if main is not None and ViewKind.CONTEXT not in written:
+        landscape = main is None or self._has_grouped
+        if main is not None:
             made.insert(0, View(ViewId(ViewKind.CONTEXT, main), whole=not landscape))
-        if landscape and ViewKind.LANDSCAPE not in written:
+        if landscape:
             made.insert(0, View(_LANDSCAPE))
         return made
 
@@ -423,10 +373,6 @@ class C4Model:
             return (*reversed(self.ancestors(view.scope)), view.scope)
         return ()
 
-    def check_view(self, view: ViewId) -> tuple[ViewMistake, ...]:
-        """Each element it does not show, once, then each side line that matches no arrow."""
-        return self._projector(view).mistakes()
-
     def check_inside(self) -> tuple[NotInView | NoDrawing, ...]:
         """What the placements in the braces of a group, a system or a container name that its
         drawing does not show."""
@@ -439,13 +385,11 @@ class C4Model:
         return tuple(found)
 
     def project(self, view: ViewId | None = None) -> Projection:
-        """Lines of the view that are among ``check_view``'s mistakes are left out."""
         return self._projector(view).project(self._external_turns.get)
 
     def idle_placements(self) -> tuple[tuple[ElementId, ElementId], ...]:
-        """Each element declared with a placement against one that no view shows it with.
-        Hiding either does not count."""
-        found = [p.shown | p.hidden for p in (self._projector(view.id) for view in self.views)]
+        """Each element declared with a placement against one that no view shows it with."""
+        found = [self._projector(view.id).shown for view in self.views]
         return tuple(
             (id, target)
             for id, placement in self._declared.placements.items()
@@ -453,19 +397,13 @@ class C4Model:
             if not any({id, target} <= ids for ids in found)
         )
 
-    def undrawn_arrows(self) -> tuple[int, ...]:
-        """Indexes in ``relationships`` of those no view draws, not even between what holds
-        their ends. Hiding an end does not count."""
-        drawn = set().union(*(self._projector(view.id).joined for view in self.views))
-        return tuple(n for n in range(len(self._relationships)) if n not in drawn)
-
     def _projector(self, view: ViewId | None) -> Projector:
         if view not in self._projectors:
             self._projectors[view] = Projector(self, self.view(view), self._outer(view))
         return self._projectors[view]
 
     def _outer(self, view: ViewId | None) -> tuple[View, ...]:
-        """Where what ``view`` does not place itself may be placed, nearest first."""
+        """Where the boxes of ``view`` may be placed, nearest first."""
         inside = self._inside.get(view) if view is not None else None
         return (inside, self._declared) if inside is not None else (self._declared,)
 

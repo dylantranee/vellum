@@ -53,14 +53,13 @@ class DiagramWarning:
 
 @dataclass(frozen=True)
 class ViewSpans:
-    """``scope`` is at the view's kind when it has no scope. ``placed`` is at each element's
-    first placement line. ``references`` is every id the view's lines name, in source order."""
+    """Of the placement lines in the braces of ``scope``, a group, a system or a container.
+    ``placed`` is at each element's first line. ``references`` is every id the lines name, in
+    source order."""
 
     scope: SourceSpan
     placed: dict[ElementId, SourceSpan] = field(default_factory=dict)
-    sides: dict[tuple[ElementId, ElementId], SourceSpan] = field(default_factory=dict)
     references: tuple[tuple[ElementId, SourceSpan], ...] = ()
-    hidden: dict[ElementId, SourceSpan] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -72,18 +71,17 @@ class ZeroGap:
 
 @dataclass(frozen=True)
 class ParsedDiagram:
-    """``relationship_spans`` follows ``model.relationships``. ``zero_gaps`` has None for those
-    outside the views, and ``view_spans`` only the written views. ``inside_spans`` and
-    ``inside_gaps`` are of the placements in the braces of a system or a container.
-    ``target_spans`` is where each declaration names what its element is placed against."""
+    """``relationship_spans`` follows ``model.relationships``. ``zero_gaps`` are those on
+    declarations. ``inside_spans`` and ``inside_gaps`` are of the placements in the braces of a
+    group, a system or a container, by the drawing they are for. ``target_spans`` is where
+    each declaration names what its element is placed against."""
 
     model: C4Model
     spans: dict[ElementId, SourceSpan] = field(default_factory=dict)
     source: str = ""
     relationship_spans: tuple[SourceSpan, ...] = ()
     warnings: tuple[DiagramWarning, ...] = ()
-    view_spans: dict[ViewId, ViewSpans] = field(default_factory=dict)
-    zero_gaps: dict[ViewId | None, tuple[ZeroGap, ...]] = field(default_factory=dict)
+    zero_gaps: tuple[ZeroGap, ...] = ()
     inside_spans: dict[ViewId, ViewSpans] = field(default_factory=dict)
     inside_gaps: dict[ViewId, tuple[ZeroGap, ...]] = field(default_factory=dict)
     target_spans: dict[tuple[ElementId, ElementId], SourceSpan] = field(default_factory=dict)
@@ -118,7 +116,7 @@ class DiagramSummary:
 
 @dataclass(frozen=True)
 class Drawing:
-    """The only drawing of a file with no view has the ``key`` "diagram" and no ``label``."""
+    """The only drawing of a file has the ``key`` "diagram" and no ``label``."""
 
     key: str
     label: str
@@ -205,17 +203,6 @@ class BlockReference:
 
 
 @dataclass(frozen=True)
-class ViewReference:
-    """``kinds`` maps each view kind to the keyword of the scope it takes, None for no scope."""
-
-    keyword: str
-    kinds: dict[str, str | None]
-    hide: str
-    sides: tuple[AttributeReference, ...]
-    forms: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True)
 class LanguageReference:
     """The keys of ``attributes`` are the statements plus ``relationship``."""
 
@@ -227,6 +214,5 @@ class LanguageReference:
     blocks: BlockReference | None = None
     nested: tuple[str, ...] = ()
     """The statements that only stand inside a block."""
-    views: ViewReference | None = None
     forms: dict[str, tuple[str, ...]] = field(default_factory=dict)
     """The ways each key of ``attributes`` is written, for a reader: words stand for a block's contents."""

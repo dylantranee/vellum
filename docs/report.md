@@ -25,11 +25,11 @@ with the views.
 
 - **Declarative and relative.** Coordinates are derived, never written.
 - **C4 vocabulary as keywords.** `person`, `system`, `container`, `component`,
-  `view`, `theme` and `->` map one-to-one onto the ubiquitous language of the domain model, so a
+  `group`, `theme` and `->` map one-to-one onto the ubiquitous language of the domain model, so a
   reader of the source and a reader of the model code use the same words.
 - **One statement per element.** Everything about an element (name, technology,
   shape, description) is in its declaration, once, however many views show it.
-  Its position is there too, unless a view gives its own.
+  Its position is there too, unless the braces of what holds it give one for that drawing.
   Relationships are separate statements.
 - **Newlines don't matter.** Long declarations can wrap freely, as they do in the
   MangaHub example.
@@ -137,7 +137,7 @@ flowchart LR
 
 - **Language → Model.** The parser adapter walks the parse tree and calls the
   aggregate's commands. It returns `ParsedDiagram(model, spans)`, which records
-  the source span of every declaration and of every line in a view.
+  the source span of every declaration and of every placement line in braces.
 - **Model → Layout.** `C4Model.project(view)` says what a view shows. The
   application translator turns that `Projection` into sized `LayoutNode`s. It wraps and measures text through the `TextLayout` port. The
   layout context never measures text and never sees C4 types. Its ids are plain
@@ -203,13 +203,13 @@ than by convention:
 ### 4.3 Domain model
 
 - **Aggregate root `C4Model`.** Its commands are `add_person`, `add_system`,
-  `add_container`, `add_component`, `relate`, `define_theme`, `add_view`, `place`,
-  `hide` and `route_sides`. Every rule in
+  `add_container`, `add_component`, `relate`, `define_theme`, `place` and
+  `place_inside`. Every rule in
   [`docs/language.md`](language.md) that is not syntax and does not need
   geometry is enforced here.
 - **Entities:** `Person`, `SoftwareSystem`, `Container`, `Component`,
   `Relationship`, and `View`, identified by its kind and scope and changed only
-  through the root. The root makes the views that its contents call for and nobody wrote.
+  through the root. The root makes the views that its contents call for.
 - **Value objects:** `ElementId`, `Name`, `Description`, `Technology`, `Color`,
   `Length`, `Theme`, `Placement` (per axis, `Directional` or `Aligned`), `Side`, `ContainerShape`, `ViewKind`, `ArrowSides`, and
   `Projection`, what one view shows. `Name` and `Description` refuse empty text,
@@ -496,7 +496,7 @@ or were decisions for the student.
   exist. There are no deployment, dynamic or code diagrams, no nested systems,
   and no titles, notes or legends in a drawing.
 - **Drawings cannot be turned off.** A file always gets a context, containers and
-  components drawing for what it has; a written view changes one of them or adds one. The
+  components drawing for what it has, and no statement leaves a box out of one. The
   containers of two systems are never drawn in one picture.
 - **Size is limited.** A file has at most 50 views and draws at most 5,000 arrows
   over all of them, about 240 times the MangaHub example. Routing time grows with

@@ -216,45 +216,6 @@
   "nested": [
     "component"
   ],
-  "views": {
-    "keyword": "view",
-    "kinds": {
-      "landscape": null,
-      "context": "system",
-      "containers": "system",
-      "components": "container"
-    },
-    "hide": "hide",
-    "sides": [
-      {
-        "name": "from",
-        "choices": [
-          "top",
-          "bottom",
-          "left",
-          "right"
-        ],
-        "example": null
-      },
-      {
-        "name": "to",
-        "choices": [
-          "top",
-          "bottom",
-          "left",
-          "right"
-        ],
-        "example": null
-      }
-    ],
-    "forms": [
-      "view landscape",
-      "view context shop",
-      "view containers shop { placement }",
-      "view components api { placement }",
-      "view containers shop { hide customer }"
-    ]
-  },
   "forms": {
     "person": [
       "person id \"Name\""

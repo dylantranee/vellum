@@ -18,9 +18,9 @@ def test_a_system_with_empty_braces_is_drawn_like_one_without(compile_diagram, b
     assert result.svg == compile_diagram.execute(source.format("")).svg
 
 
-def test_empty_braces_in_a_view_cannot_be_placed_against(compile_diagram):
+def test_a_system_with_no_containers_cannot_be_placed_against_in_its_braces(compile_diagram):
     result = compile_diagram.execute(
-        'person a "A"\nsystem s "Shop" {}\nview containers s {\n  a right-of s\n}\n'
+        'person a "A"\nsystem s "Shop" {\n  a right-of s\n}\n'
     )
 
     assert result.errors == ()

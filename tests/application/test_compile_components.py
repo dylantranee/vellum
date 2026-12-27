@@ -27,7 +27,7 @@ def _drawing(compile_diagram, source, key):
 
 @pytest.fixture
 def doc(compile_diagram):
-    return _drawing(compile_diagram, MODEL + "view components api\n", "components-api")
+    return _drawing(compile_diagram, MODEL, "components-api")
 
 
 def _inside(inner, outer) -> bool:
@@ -65,13 +65,11 @@ def test_a_component_has_the_uml_icon_across_its_left_edge(doc):
 def test_the_icon_leaves_every_arrowhead_on_that_edge_in_sight(compile_diagram):
     sources = "".join(f'  container c{i} "C{i}"\n' for i in range(3))
     lines = "".join(f"  c{i} below c{i - 1} gap=64\n" for i in (1, 2))
-    arrows = "".join(f'c{i} -> x "a{i}"\n' for i in range(3))
+    arrows = "".join(f'c{i} -> x "a{i}" from=right to=left\n' for i in range(3))
     doc = _drawing(
         compile_diagram,
-        f'system s "S" {{\n{sources}  container api "API" {{ component x "X" desc="Does it." }}\n}}\n'
-        f"{arrows}view components api {{\n{lines}  x right-of c1 gap=696\n"
-        + "".join(f"  c{i} -> x from=right to=left\n" for i in range(3))
-        + "}\n",
+        f'system s "S" {{\n{sources}  container api "API" {{\n    component x "X" desc="Does it."\n'
+        f"{lines}  x right-of c1 gap=696\n  }}\n}}\n{arrows}",
         "components-api",
     )
 
@@ -99,8 +97,7 @@ def test_component_colors_come_from_their_theme_and_the_boundary_from_the_contai
     doc = _drawing(
         compile_diagram,
         "theme component color=#111111\ntheme container color=#222222\n"
-        + MODEL
-        + "view components api\n",
+        + MODEL,
         "components-api",
     )
 
@@ -112,7 +109,7 @@ def test_component_colors_come_from_their_theme_and_the_boundary_from_the_contai
 
 
 def test_components_are_counted_in_the_summary(compile_diagram):
-    summary = compile_diagram.execute(MODEL + "view components api\n").drawing("components-api").summary
+    summary = compile_diagram.execute(MODEL).drawing("components-api").summary
 
     assert (summary.people, summary.systems, summary.containers) == (0, 2, 2)
     assert (summary.components, summary.relationships) == (2, 3)

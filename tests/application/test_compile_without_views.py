@@ -22,9 +22,10 @@ def drawn(compile_diagram, source):
 
 @pytest.mark.parametrize("block", ["", " {}"])
 def test_a_file_with_no_containers_is_drawn_as_the_context_of_its_first_system(compile_diagram, block):
-    source = CONTEXT.replace('"Hub"', f'"Hub"{block}')
+    n = parse_svg(drawn(compile_diagram, CONTEXT.replace('"Hub"', f'"Hub"{block}'))).node
 
-    assert drawn(compile_diagram, source) == drawn(compile_diagram, source + "view context hub\n")
+    assert n("reader").x == n("admin").x and n("lists").x == n("mail").x
+    assert n("reader").right < n("hub").x and n("hub").right < n("lists").x
 
 
 def test_what_the_first_system_is_not_joined_to_is_drawn_too(compile_diagram):
@@ -40,8 +41,10 @@ def test_a_file_with_only_people_is_still_drawn(compile_diagram):
     assert len(doc.nodes()) == 2
 
 
-def test_placement_beside_a_declaration_works_as_in_a_context_view(compile_diagram):
+def test_placement_beside_a_declaration_places_the_box_in_the_context(compile_diagram):
     placed = 'person a "A"\nsystem s "S"\nsystem t "T" below s gap=200\na -> s "Uses"\ns -> t "Calls"\n'
-    viewed = placed.replace(" below s gap=200", "") + "view context s {\n  t below s gap=200\n}\n"
 
-    assert drawn(compile_diagram, placed) == drawn(compile_diagram, viewed)
+    n = parse_svg(drawn(compile_diagram, placed)).node
+
+    assert n("t").y == pytest.approx(n("s").bottom + 200)
+    assert n("a").right < n("s").x

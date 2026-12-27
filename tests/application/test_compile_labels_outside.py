@@ -58,11 +58,3 @@ def test_a_written_gap_without_the_room_grows_with_a_warning():
     assert_clear(doc, "c->pay", "s")
     [warning] = [w for w in warnings if "no drawing" not in w.message]
     assert warning.message.startswith("gap=150 is too small for the label of c -> pay; drawn as gap=")
-
-
-def test_in_a_containers_view():
-    doc, warnings = draw(boxes() + FROM_PERSON + OUT + "view containers s\n")
-
-    assert_clear(doc, "u->c", "s")
-    assert_clear(doc, "c->pay", "s")
-    assert warnings == ()

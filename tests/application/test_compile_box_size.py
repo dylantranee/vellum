@@ -18,8 +18,8 @@ k -> o "y"
 """
 
 
-def nodes(compile_diagram, shape="", views="view containers s\nview components c\n"):
-    result = compile_diagram.execute(SOURCE.format(shape=shape) + views)
+def nodes(compile_diagram, shape=""):
+    result = compile_diagram.execute(SOURCE.format(shape=shape))
     assert result.errors == ()
     return {node.id: node for d in result.drawings for node in parse_svg(d.svg).nodes()}
 
@@ -33,7 +33,7 @@ def test_systems_containers_and_components_have_the_same_smallest_size(compile_d
 @pytest.mark.parametrize("shape", ["", " shape=terminal", " shape=browser", " shape=database"])
 def test_a_box_grows_past_it_for_its_text(compile_diagram, shape):
     text = " desc=\"" + "Keeps a long list of things. " * 8 + "\""
-    grown = nodes(compile_diagram, shape + text, "view containers s\n")["c"]
+    grown = nodes(compile_diagram, shape + text)["c"]
 
     assert grown.w > 204 and grown.h > 136
 

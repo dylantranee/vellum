@@ -11,7 +11,6 @@ export interface Vocabulary {
   theme_targets: string[];
   blocks: { open: string; close: string; holds: Record<string, string[]> };
   nested: string[];
-  views: { keyword: string; kinds: Record<string, string | null>; hide: string; sides: { name: string; choices: string[] | null }[] };
 }
 
 export interface Completion {
@@ -41,12 +40,7 @@ export function matching(words: readonly string[], prefix: string): string[] {
   return [...new Set(words)].filter((w) => w.toLowerCase().startsWith(lower));
 }
 
-const topLevel = (v: Vocabulary): string[] => [
-  ...v.statements.filter((word) => !v.nested.includes(word)),
-  v.views.keyword,
-];
-
-const starters = (v: Vocabulary): string[] => [...v.statements, v.views.keyword];
+const topLevel = (v: Vocabulary): string[] => v.statements.filter((word) => !v.nested.includes(word));
 
 const placementWords = (v: Vocabulary): string[] => [...v.placement.directions, ...v.placement.alignments];
 
@@ -66,7 +60,7 @@ function declarations(tokens: readonly Token[], v: Vocabulary): Map<string, Toke
   const found = new Map<string, Token[]>();
   code.forEach((token, i) => {
     // `theme container color=...` names a kind, not an element: two keywords in a row.
-    if (!isLiteral(token, v.theme_targets) || isLiteral(code[i - 1], starters(v))) return;
+    if (!isLiteral(token, v.theme_targets) || isLiteral(code[i - 1], v.statements)) return;
     const id = code[i + 1];
     if (id?.kind !== "id" || found.has(id.text)) return;
     const name = code[i + 2]?.kind === "string" ? [code[i + 2]] : [];
@@ -77,12 +71,6 @@ function declarations(tokens: readonly Token[], v: Vocabulary): Map<string, Toke
 
 const sortedIds = (tokens: readonly Token[], v: Vocabulary, except?: string): string[] =>
   [...declarations(tokens, v).keys()].filter((id) => id !== except).sort();
-
-const idsOfKind = (tokens: readonly Token[], v: Vocabulary, kind: string): string[] =>
-  [...declarations(tokens, v)]
-    .filter(([, [keyword]]) => keyword.text === kind)
-    .map(([id]) => id)
-    .sort();
 
 /** Null inside a string or a comment. */
 function wordStart(text: string, tokens: readonly Token[], pos: number): number | null {
@@ -108,16 +96,6 @@ interface Context {
   block: Token[] | null;
 }
 
-/** The line starts at an element or `hide` that is not part of the line before. */
-function viewLineStart(line: readonly Token[], v: Vocabulary): number {
-  const { hide } = v.views;
-  const takesNext = [...placementWords(v), v.relationship_arrow, hide, "="];
-  return line.findLastIndex((token, i) => {
-    if (isLiteral(token, [hide])) return true;
-    return token.kind === "id" && line[i + 1]?.text !== "=" && !isLiteral(line[i - 1], takesNext);
-  });
-}
-
 /** In the braces of an element, where a line `db right-of lib` places one for its drawing. */
 function placementLineStart(before: readonly Token[], text: string, from: number, v: Vocabulary): number | null {
   const lineFrom = text.lastIndexOf("\n", from - 1) + 1;
@@ -139,14 +117,8 @@ function contextOf(text: string, tokens: readonly Token[], from: number, v: Voca
   const brace = opened.at(-1);
   let block: Token[] | null = null;
   if (brace !== undefined) {
-    let head = before.slice(0, brace).findLastIndex((t) => isLiteral(t, starters(v)));
-    // `view container x` names a kind, not a declaration.
-    if (isLiteral(before[head - 1], [v.views.keyword])) head -= 1;
+    const head = before.slice(0, brace).findLastIndex((t) => isLiteral(t, v.statements));
     if (head >= 0) block = before.slice(head, brace);
-  }
-  if (block && brace !== undefined && isLiteral(block[0], [v.views.keyword])) {
-    const line = viewLineStart(before.slice(brace + 1), v);
-    return { before, start: line < 0 ? before.length : brace + 1 + line, block };
   }
 
   if (block && isLiteral(block[0], Object.keys(v.blocks.holds))) {
@@ -158,8 +130,8 @@ function contextOf(text: string, tokens: readonly Token[], from: number, v: Voca
   for (let j = before.length - 1; j >= 0; j -= 1) {
     const t = before[j];
     if (t.kind === "literal" && (t.text === open || t.text === close)) break;
-    if (isLiteral(t, starters(v))) {
-      start = isLiteral(before[j - 1], starters(v)) ? j - 1 : j;
+    if (isLiteral(t, v.statements)) {
+      start = isLiteral(before[j - 1], v.statements) ? j - 1 : j;
       break;
     }
     if (t.kind === "literal" && t.text === v.relationship_arrow && before[j - 1]?.kind === "id") {
@@ -206,21 +178,8 @@ function propertyWords(statement: readonly Token[], kind: string, v: Vocabulary)
   return [...attributes, ...morePlacement(statement, v)];
 }
 
-function viewHeadWords(statement: readonly Token[], tokens: readonly Token[], v: Vocabulary): string[] | null {
-  if (statement.length === 1) return Object.keys(v.views.kinds);
-  const scope = statement.length === 2 ? v.views.kinds[statement[1].text] : null;
-  return scope ? idsOfKind(tokens, v, scope) : null;
-}
-
-function viewLineWords(line: readonly Token[], scope: string | undefined, tokens: readonly Token[], v: Vocabulary): string[] | null {
-  const { hide, sides } = v.views;
+function placementLineWords(line: readonly Token[], tokens: readonly Token[], v: Vocabulary): string[] | null {
   const last = line.at(-1)!;
-  if (isLiteral(line[0], [hide])) return line.length === 1 ? sortedIds(tokens, v, scope) : null;
-  if (isLiteral(last, [v.relationship_arrow])) return sortedIds(tokens, v);
-  if (isLiteral(line[1], [v.relationship_arrow])) {
-    const used = usedAttributes(line);
-    return sides.map((a) => a.name).filter((name) => !used.has(name));
-  }
   if (isLiteral(last, placementWords(v))) return sortedIds(tokens, v, line[0].text);
   if (isLiteral(last, [v.placement.gap, "="])) return null;
   return morePlacement(line, v);
@@ -252,27 +211,19 @@ export function completeAt(
   const lineStart = atLineStart(text, from);
   const continues =
     statement.length > 0 && lineStart && indentOf(text, from) > indentOf(text, statement[0].from);
-  const inView = isLiteral(block?.[0], [v.views.keyword]);
-  const viewHead = isLiteral(statement[0], [v.views.keyword]);
-  // A view's kind and scope stand on its own line.
-  if (statement.length === 0 || (lineStart && (!continues || viewHead))) {
-    if (inView) return offer([v.views.hide, ...sortedIds(tokens, v)]);
+  if (statement.length === 0 || (lineStart && !continues)) {
     if (block !== null) return offer([...(v.blocks.holds[block[0].text] ?? []), ...sortedIds(tokens, v)]);
     return offer([...topLevel(v), ...sortedIds(tokens, v)]);
   }
 
-  if (viewHead) return offer(viewHeadWords(statement, tokens, v));
-
   const kind = kindOf(statement, v);
   if (last?.kind === "literal" && last.text === "=") {
     const attribute = before.at(-2)?.text;
-    const attributes = inView ? v.views.sides : (v.attributes[kind] ?? []);
-    return offer(attributes.find((a) => a.name === attribute)?.choices ?? null, true);
+    return offer((v.attributes[kind] ?? []).find((a) => a.name === attribute)?.choices ?? null, true);
   }
   if (statement[0].kind === "id" && !isLiteral(statement[1], [v.relationship_arrow])) {
-    return offer(viewLineWords(statement, undefined, tokens, v));
+    return offer(placementLineWords(statement, tokens, v));
   }
-  if (inView) return offer(viewLineWords(statement, block?.[2]?.text, tokens, v));
   const own = statement[1]?.kind === "id" && v.statements.includes(kind) ? statement[1].text : undefined;
   if (isLiteral(last, placementWords(v))) {
     return offer(sortedIds(tokens, v, own));
@@ -288,7 +239,6 @@ export function declarationAt(text: string, tokens: readonly Token[], pos: numbe
   const token = code[i];
   // An attribute name or an attribute's value, not a reference.
   if (code[i + 1]?.text === "=" || code[i - 1]?.text === "=") return null;
-  if (isLiteral(code[i - 1], [v.views.keyword])) return null;
   const declaration = declarations(tokens, v).get(token.text);
   if (!declaration || declaration[1] === token) return null;
   return {

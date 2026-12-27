@@ -95,66 +95,12 @@ export default class VellumListener extends antlr4.tree.ParseTreeListener {
 	}
 
 
-	// Enter a parse tree produced by VellumParser#viewDecl.
-	enterViewDecl(ctx) {
-	}
-
-	// Exit a parse tree produced by VellumParser#viewDecl.
-	exitViewDecl(ctx) {
-	}
-
-
-	// Enter a parse tree produced by VellumParser#viewKind.
-	enterViewKind(ctx) {
-	}
-
-	// Exit a parse tree produced by VellumParser#viewKind.
-	exitViewKind(ctx) {
-	}
-
-
-	// Enter a parse tree produced by VellumParser#viewLine.
-	enterViewLine(ctx) {
-	}
-
-	// Exit a parse tree produced by VellumParser#viewLine.
-	exitViewLine(ctx) {
-	}
-
-
-	// Enter a parse tree produced by VellumParser#viewPlacement.
-	enterViewPlacement(ctx) {
-	}
-
-	// Exit a parse tree produced by VellumParser#viewPlacement.
-	exitViewPlacement(ctx) {
-	}
-
-
 	// Enter a parse tree produced by VellumParser#blockPlacement.
 	enterBlockPlacement(ctx) {
 	}
 
 	// Exit a parse tree produced by VellumParser#blockPlacement.
 	exitBlockPlacement(ctx) {
-	}
-
-
-	// Enter a parse tree produced by VellumParser#viewHide.
-	enterViewHide(ctx) {
-	}
-
-	// Exit a parse tree produced by VellumParser#viewHide.
-	exitViewHide(ctx) {
-	}
-
-
-	// Enter a parse tree produced by VellumParser#viewSides.
-	enterViewSides(ctx) {
-	}
-
-	// Exit a parse tree produced by VellumParser#viewSides.
-	exitViewSides(ctx) {
 	}
 
 

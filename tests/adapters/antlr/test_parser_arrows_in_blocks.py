@@ -71,7 +71,7 @@ def test_an_arrow_draws_the_same_inside_a_block_and_after_it(compile_diagram):
             (3, 8, "unknown element 'bb'", "declare it with person, system, container or component"),
         ),
         ('system s "S" {\n  container a "A"\n  a -> s\n}\n', (3, 9, "expected a description in quotes", None)),
-        ('system s "S" {\n  view -> s "x"\n}\n', (2, 3, "'view' is a keyword", None)),
+        ('system s "S" {\n  component -> s "x"\n}\n', (2, 3, "'component' is a keyword", None)),
         ('container c "C" {\n  componnt d "D"\n}\n', (2, 3, "unknown keyword 'componnt'", "component")),
         ('system s "S" {\n  contaner d "D"\n}\n', (2, 3, "unknown keyword 'contaner'", "container")),
         ('group "G" {\n  persn d "D"\n}\n', (2, 3, "unknown keyword 'persn'", "person")),

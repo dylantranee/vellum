@@ -79,7 +79,7 @@ def test_a_member_that_cannot_stay_in_the_row_goes_below_inside_its_system(compi
 
 
 def test_a_landscape_keeps_its_row_too(draw):
-    text = 'system a "A"\nsystem b "B"\nsystem c "C"\na -> b "Asks"\nview landscape { c below a }\n'
+    text = 'group "G" {\n  system a "A"\n  system b "B"\n  system c "C"\n  c below a\n}\na -> b "Asks"\n'
     doc = draw(text, "landscape")
 
     a, b, c = (doc.node(id) for id in "abc")

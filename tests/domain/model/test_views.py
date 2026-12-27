@@ -1,37 +1,25 @@
 import pytest
 
-from vellum.domain.model.c4model import MAX_VIEWS, C4Model
+from vellum.domain.model.c4model import C4Model
 from vellum.domain.model.errors import (
-    AlreadyHidden,
     ConflictingPlacement,
-    ConflictingSides,
     ContainedRelationship,
-    DuplicateView,
-    HiddenScope,
-    MissingSides,
     PlacementCycle,
     SelfPlacement,
-    SelfRelationship,
     SystemReference,
-    TooManyViews,
     UnknownElement,
     UnknownView,
-    UnknownViewKind,
-    WrongScope,
 )
 from vellum.domain.model.values import (
     Aligned,
     Alignment,
-    ArrowSides,
     Description,
     Direction,
     Directional,
     ElementId,
-    ElementKind,
     Length,
     Name,
     Placement,
-    Side,
     ViewId,
     ViewKind,
 )
@@ -63,87 +51,34 @@ def model() -> C4Model:
     return model
 
 
-@pytest.fixture
-def drawn(model) -> C4Model:
-    for view in (LANDSCAPE, CONTEXT, CONTAINERS, COMPONENTS):
-        model.add_view(view.kind.value, view.scope)
-    return model
+def placements(projection):
+    return {b.element.id.value: b.placement for b in projection.boxes if b.placement.axes}
 
 
-def test_views_are_listed_in_order_and_replace_the_made_ones(drawn):
-    assert [view.id for view in drawn.views] == [LANDSCAPE, CONTEXT, CONTAINERS, COMPONENTS]
+def test_views_are_listed_from_the_widest_to_the_closest(model):
+    assert [view.id for view in model.views] == [CONTEXT, CONTAINERS, COMPONENTS]
+
+    model.add_group(Name("Readers"))
+    model.add_person(eid("guest"), Name("Guest"), group=Name("Readers"))
+
+    assert [view.id for view in model.views] == [LANDSCAPE, CONTEXT, CONTAINERS, COMPONENTS]
 
 
-def test_a_view_kind_that_does_not_exist_is_unknown(model):
-    with pytest.raises(UnknownViewKind) as caught:
-        model.add_view("container", eid("backend"))
+def test_each_drawing_has_the_placements_of_its_own_braces(model):
+    model.relate(eid("reader"), eid("tui"), Description("Uses"))
+    model.relate(eid("tui"), eid("library"), Description("Reads"))
 
-    assert caught.value.kind == "container"
-    assert str(caught.value) == (
-        "unknown view 'container'; expected landscape, context, containers or components"
-    )
+    assert model.place_inside(eid("mangahub"), eid("tui"), right_of("reader")) == CONTAINERS
+    assert model.place_inside(eid("backend"), eid("library"), right_of("tui")) == COMPONENTS
 
-
-@pytest.mark.parametrize(
-    "kind, scope, actual, message",
-    [
-        ("landscape", "mangahub", ElementKind.SYSTEM, "a landscape view takes no scope"),
-        ("context", None, None, "expected a system after 'view context'"),
-        ("components", None, None, "expected a container after 'view components'"),
-        ("context", "reader", ElementKind.PERSON, "'reader' is a person; a context view takes a system"),
-        ("containers", "backend", ElementKind.CONTAINER, "'backend' is a container; a containers view takes a system"),
-        ("components", "mangahub", ElementKind.SYSTEM, "'mangahub' is a system; a components view takes a container"),
-    ],
-)
-def test_a_view_takes_a_scope_of_its_own_kind(model, kind, scope, actual, message):
-    with pytest.raises(WrongScope) as caught:
-        model.add_view(kind, eid(scope) if scope else None)
-
-    assert (caught.value.kind, caught.value.actual) == (ViewKind(kind), actual)
-    assert caught.value.scope == (eid(scope) if scope else None)
-    assert str(caught.value) == message
+    assert placements(model.project(CONTAINERS)) == {"tui": Placement(x=right_of("reader"))}
+    assert placements(model.project(COMPONENTS)) == {"library": Placement(x=right_of("tui"))}
+    assert placements(model.project(CONTEXT)) == {}
+    assert model.placement_of(eid("tui")) == Placement()
 
 
-def test_the_scope_of_a_view_is_declared(model):
-    with pytest.raises(UnknownElement) as caught:
-        model.add_view("context", eid("ghost"))
-
-    assert caught.value.element_id == eid("ghost")
-
-
-def test_the_same_kind_and_scope_twice_is_a_duplicate(drawn):
-    drawn.add_view("context", eid("anilist"))
-
-    with pytest.raises(DuplicateView) as caught:
-        drawn.add_view("context", eid("mangahub"))
-
-    assert caught.value.view == CONTEXT
-
-
-def test_a_model_has_at_most_50_views():
-    model = C4Model()
-    for i in range(51):
-        model.add_system(eid(f"s{i}"), Name("S"))
-    for i in range(50):
-        model.add_view("context", eid(f"s{i}"))
-
-    with pytest.raises(TooManyViews) as caught:
-        model.add_view("context", eid("s50"))
-
-    assert caught.value.limit == MAX_VIEWS == 50
-
-
-def test_each_view_has_its_own_placements(drawn):
-    drawn.place(eid("tui"), right_of("reader"), CONTAINERS)
-    drawn.place(eid("reader"), right_of("tui"), COMPONENTS)
-
-    assert drawn.placement_of(eid("tui"), CONTAINERS) == Placement(x=right_of("reader"))
-    assert drawn.placement_of(eid("tui"), COMPONENTS) == Placement()
-    assert dict(drawn.view(COMPONENTS).placements) == {eid("reader"): Placement(x=right_of("tui"))}
-
-
-def test_placement_rules_hold_within_a_view_and_name_it(drawn):
-    drawn.place(eid("tui"), right_of("reader"), CONTAINERS)
+def test_placement_rules_hold_within_the_braces_and_name_the_drawing(model):
+    model.place_inside(eid("mangahub"), eid("tui"), right_of("reader"))
 
     for element, placement, expected in [
         ("reader", right_of("tui"), PlacementCycle),
@@ -153,116 +88,66 @@ def test_placement_rules_hold_within_a_view_and_name_it(drawn):
         ("ghost", right_of("tui"), UnknownElement),
     ]:
         with pytest.raises(expected) as caught:
-            drawn.place(eid(element), placement, CONTAINERS)
+            model.place_inside(eid("mangahub"), eid(element), placement)
         assert caught.value.view == CONTAINERS
 
 
 @pytest.mark.parametrize(
-    "view, boundary, message",
+    "scope, boundary, message",
     [
-        (CONTAINERS, "mangahub", "place against a container of 'mangahub', not the system"),
-        (COMPONENTS, "backend", "place against a component of 'backend', not the container"),
-        (COMPONENTS, "mangahub", "place against a container of 'mangahub', not the system"),
+        ("mangahub", "mangahub", "place against a container of 'mangahub', not the system"),
+        ("backend", "backend", "place against a component of 'backend', not the container"),
+        ("backend", "mangahub", "place against a container of 'mangahub', not the system"),
     ],
 )
-def test_nothing_is_placed_against_a_boundary_of_the_view(drawn, view, boundary, message):
+def test_nothing_is_placed_against_a_boundary_of_the_drawing(model, scope, boundary, message):
     with pytest.raises(SystemReference) as caught:
-        drawn.place(eid("reader"), right_of(boundary), view)
+        model.place_inside(eid(scope), eid("reader"), right_of(boundary))
 
     assert caught.value.element_id == eid(boundary)
     assert str(caught.value) == message
 
 
-def test_a_boundary_of_the_view_is_not_placed_itself(drawn):
+def test_a_boundary_of_the_drawing_is_not_placed_itself(model):
     with pytest.raises(SystemReference) as caught:
-        drawn.place(eid("mangahub"), right_of("reader"), CONTAINERS)
+        model.place_inside(eid("mangahub"), eid("mangahub"), right_of("reader"))
 
     assert str(caught.value) == "place a container of 'mangahub', not the system"
 
 
-def test_a_system_drawn_as_a_box_can_be_placed_against(drawn):
-    drawn.place(eid("mangahub"), right_of("reader"), CONTEXT)
-    drawn.place(eid("anilist"), right_of("mangahub"), CONTEXT)
-    drawn.place(eid("anilist"), right_of("tui"), CONTAINERS)
+def test_a_system_drawn_as_a_box_can_be_placed_against(model):
+    model.place(eid("mangahub"), right_of("reader"))
+    model.place(eid("anilist"), right_of("mangahub"))
+    model.place_inside(eid("mangahub"), eid("anilist"), right_of("tui"))
 
-    assert drawn.placement_of(eid("anilist"), CONTEXT) == Placement(x=right_of("mangahub"))
-
-
-def test_hiding_is_per_view(drawn):
-    drawn.hide(eid("reader"), CONTEXT)
-
-    assert drawn.view(CONTEXT).hidden == {eid("reader")}
-    assert drawn.view(CONTAINERS).hidden == frozenset()
+    assert model.placement_of(eid("anilist")) == Placement(x=right_of("mangahub"))
 
 
-def test_what_cannot_be_hidden(drawn):
-    drawn.hide(eid("reader"), CONTAINERS)
-
-    for element, view, expected in [
-        ("reader", CONTAINERS, AlreadyHidden),
-        ("mangahub", CONTAINERS, HiddenScope),
-        ("mangahub", CONTEXT, HiddenScope),
-        ("mangahub", COMPONENTS, SystemReference),
-        ("ghost", CONTAINERS, UnknownElement),
-    ]:
-        with pytest.raises(expected) as caught:
-            drawn.hide(eid(element), view)
-        assert caught.value.element_id == eid(element)
-        assert caught.value.view == view
+def test_the_braces_of_a_group_are_for_the_landscape(model):
+    assert model.place_inside(None, eid("anilist"), right_of("reader")) == LANDSCAPE
 
 
-def test_sides_are_kept_per_view_and_direction(drawn):
-    sides = ArrowSides(Side.RIGHT, None)
-    back = ArrowSides(None, Side.LEFT)
+def test_an_arrow_may_start_or_end_at_a_system(model):
+    model.relate(eid("mangahub"), eid("anilist"), Description("Seeds from"))
+    model.relate(eid("library"), eid("anilist"), Description("Reads"))
 
-    drawn.route_sides(eid("reader"), eid("tui"), sides, CONTAINERS)
-    drawn.route_sides(eid("tui"), eid("reader"), back, CONTAINERS)
-
-    assert dict(drawn.view(CONTAINERS).sides) == {
-        (eid("reader"), eid("tui")): sides,
-        (eid("tui"), eid("reader")): back,
-    }
-    assert dict(drawn.view(CONTEXT).sides) == {}
-
-
-def test_what_a_side_line_cannot_say(drawn):
-    left = ArrowSides(from_side=Side.LEFT)
-    drawn.route_sides(eid("reader"), eid("tui"), left, CONTAINERS)
-
-    for source, target, sides, view, expected in [
-        ("reader", "tui", left, CONTAINERS, ConflictingSides),
-        ("tui", "reader", ArrowSides(), CONTAINERS, MissingSides),
-        ("tui", "tui", left, CONTAINERS, SelfRelationship),
-        ("tui", "ghost", left, CONTAINERS, UnknownElement),
-        ("ghost", "tui", left, CONTAINERS, UnknownElement),
-        ("reader", "mangahub", left, CONTAINERS, SystemReference),
-        ("backend", "library", left, LANDSCAPE, ContainedRelationship),
-    ]:
-        with pytest.raises(expected) as caught:
-            drawn.route_sides(eid(source), eid(target), sides, view)
-        assert caught.value.view == view
-
-
-def test_with_views_an_arrow_may_start_or_end_at_a_system(drawn):
-    drawn.relate(eid("mangahub"), eid("anilist"), Description("Seeds from"))
-    drawn.relate(eid("library"), eid("anilist"), Description("Reads"))
-
-    assert len(drawn.relationships) == 2
+    assert len(model.relationships) == 2
 
 
 @pytest.mark.parametrize("ends", [("tui", "mangahub"), ("mangahub", "library"), ("library", "backend")])
-def test_with_views_no_arrow_joins_an_element_and_one_that_contains_it(drawn, ends):
+def test_no_arrow_joins_an_element_and_one_that_contains_it(model, ends):
     with pytest.raises(ContainedRelationship):
-        drawn.relate(eid(ends[0]), eid(ends[1]), Description("Uses"))
+        model.relate(eid(ends[0]), eid(ends[1]), Description("Uses"))
 
 
-def test_a_view_that_was_not_added_is_unknown(model):
+@pytest.mark.parametrize("view", [LANDSCAPE, ViewId(ViewKind.CONTEXT, eid("anilist"))])
+def test_a_view_the_model_does_not_make_is_unknown(model, view):
     with pytest.raises(UnknownView):
-        model.hide(eid("reader"), CONTEXT)
+        model.project(view)
 
 
-def test_a_view_keeps_the_id_it_was_added_with(drawn):
+def test_a_view_keeps_its_id(model):
     with pytest.raises(AttributeError):
-        drawn.view(CONTAINERS).id = COMPONENTS
+        model.view(CONTAINERS).id = COMPONENTS
 
-    assert drawn.view(CONTAINERS).id == CONTAINERS
+    assert model.view(CONTAINERS).id == CONTAINERS

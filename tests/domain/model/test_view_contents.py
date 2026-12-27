@@ -4,7 +4,6 @@ import pytest
 
 from vellum.domain.model.c4model import C4Model
 from vellum.domain.model.values import (
-    ArrowSides,
     Color,
     Description,
     Direction,
@@ -13,7 +12,6 @@ from vellum.domain.model.values import (
     Length,
     Name,
     Placement,
-    Side,
     Technology,
     ViewId,
     ViewKind,
@@ -33,7 +31,8 @@ COMPONENTS = ViewId(ViewKind.COMPONENTS, eid("api"))
 @pytest.fixture
 def model() -> C4Model:
     model = C4Model()
-    model.add_system(eid("bank"), Name("Bank"))
+    model.add_group(Name("Banks"))
+    model.add_system(eid("bank"), Name("Bank"), group=Name("Banks"))
     model.add_system(eid("shop"), Name("Shop"))
     model.add_system(eid("post"), Name("Post"))
     model.add_person(eid("buyer"), Name("Buyer"))
@@ -54,7 +53,6 @@ def relate(model: C4Model, *arrows: str) -> None:
 
 
 def show(model: C4Model, view: ViewId):
-    model.add_view(view.kind.value, view.scope)
     return model.project(view)
 
 
@@ -157,38 +155,13 @@ def test_lifted_arrows_that_say_the_same_are_drawn_once(model):
     ]
 
 
-def test_hiding_a_box_removes_its_arrows_and_no_other_box(model):
-    relate(model, "buyer web", "clerk web", "buyer clerk")
-    model.add_view("containers", eid("shop"))
-
-    model.hide(eid("web"), CONTAINERS)
-
-    projection = model.project(CONTAINERS)
-    assert boxes(projection) == ["buyer", "clerk", "api"]
-    assert arrows(projection) == ["buyer clerk uses"]
-    assert projection.boundaries[0].members == (eid("api"),)
-
-
-def test_a_side_line_sets_the_sides_of_every_arrow_of_its_direction(model):
-    relate(model, "web orders Orders", "web stock Checks", "stock web Reports")
-    model.add_view("containers", eid("shop"))
-
-    model.route_sides(eid("web"), eid("api"), ArrowSides(Side.TOP, Side.LEFT), CONTAINERS)
-
-    assert [
-        (a.source.value, a.from_side, a.to_side) for a in model.project(CONTAINERS).arrows
-    ] == [("web", Side.TOP, Side.LEFT), ("web", Side.TOP, Side.LEFT), ("api", None, None)]
-
-
 def test_a_box_has_the_placement_of_its_own_view(model):
     relate(model, "buyer web")
     right_of_buyer = Directional(Direction.RIGHT_OF, eid("buyer"), Length(230))
-    for view in (CONTEXT, CONTAINERS):
-        model.add_view(view.kind.value, view.scope)
-    model.place(eid("shop"), right_of_buyer, CONTEXT)
+    model.place_inside(eid("shop"), eid("web"), right_of_buyer)
 
-    assert model.project(CONTEXT).boxes[1].placement == Placement(x=right_of_buyer)
-    assert {b.placement for b in model.project(CONTAINERS).boxes} == {Placement()}
+    assert model.project(CONTAINERS).boxes[1].placement == Placement(x=right_of_buyer)
+    assert {b.placement for b in model.project(CONTEXT).boxes} == {Placement()}
 
 
 def test_external_systems_take_turns_in_declaration_order_whatever_view_shows_them(model):
@@ -197,8 +170,6 @@ def test_external_systems_take_turns_in_declaration_order_whatever_view_shows_th
     model.add_system(eid("idle"), Name("Idle"))
     model.define_theme("system", Color("#aa0000"))
     relate(model, "web tax", "web mail", "orders bank", "clerk idle")
-    for view in (LANDSCAPE, CONTEXT, CONTAINERS, COMPONENTS):
-        model.add_view(view.kind.value, view.scope)
 
     def externals(view):
         return {
@@ -215,26 +186,7 @@ def test_external_systems_take_turns_in_declaration_order_whatever_view_shows_th
     assert (shop.external, shop.color) == (None, Color("#aa0000"))
 
 
-def test_a_hidden_system_keeps_the_turn_it_has_in_another_view(model):
-    relate(model, "web bank", "web post")
-    model.add_view("context", eid("shop"))
-    assert [b.external for b in model.project(CONTEXT).boxes] == [None, 0, 1]
-
-    model.hide(eid("bank"), CONTEXT)
-
-    assert [b.external for b in model.project(CONTEXT).boxes] == [None, 1]
-
-
-def test_a_view_whose_scope_has_nothing_inside_is_an_empty_boundary(model):
-    relate(model, "buyer post")
-
-    projection = show(model, ViewId(ViewKind.CONTAINERS, eid("post")))
-
-    assert (projection.boxes, projection.arrows) == ((), ())
-    assert [(b.element.id, b.members) for b in projection.boundaries] == [(eid("post"), ())]
-
-
-def test_an_arrow_or_a_view_added_after_a_projection_is_in_the_next_one(model):
+def test_an_arrow_or_a_system_added_after_a_projection_is_in_the_next_one(model):
     relate(model, "web bank")
     assert boxes(show(model, CONTAINERS)) == ["web", "api", "bank"]
 
@@ -242,55 +194,45 @@ def test_an_arrow_or_a_view_added_after_a_projection_is_in_the_next_one(model):
     assert boxes(model.project(CONTAINERS)) == ["buyer", "web", "api", "bank"]
 
     model.add_system(eid("tax"), Name("Tax"))
-    relate(model, "ledger post", "web tax")
+    relate(model, "web tax")
     before = [b.external for b in model.project(CONTAINERS).boxes if b.external is not None]
-    model.add_view("context", eid("bank"))
+    relate(model, "ledger post")
     after = [b.external for b in model.project(CONTAINERS).boxes if b.external is not None]
-    assert (before, after) == ([0, 2], [0, 3])
+    assert (before, after) == ([0, 1], [0, 2])
 
 
 def test_a_view_leaves_out_a_placement_against_what_it_does_not_draw(model):
-    model.add_view("containers", eid("shop"))
-    model.place(eid("web"), Directional(Direction.RIGHT_OF, eid("buyer"), Length(10)), CONTAINERS)
-    model.place(eid("web"), Directional(Direction.BELOW, eid("api"), Length(10)), CONTAINERS)
+    model.place_inside(eid("shop"), eid("web"), Directional(Direction.RIGHT_OF, eid("buyer"), Length(10)))
+    model.place_inside(eid("shop"), eid("web"), Directional(Direction.BELOW, eid("api"), Length(10)))
 
     [web] = [box for box in model.project(CONTAINERS).boxes if box.element.id == eid("web")]
 
     assert web.placement == Placement(y=Directional(Direction.BELOW, eid("api"), Length(10)))
 
 
-def test_a_view_line_names_only_what_its_view_draws(model):
+def test_a_line_in_braces_names_only_what_its_view_draws(model):
     relate(model, "buyer web Uses", "web stock Checks")
-    model.add_view("containers", eid("shop"))
-    model.place(eid("web"), Directional(Direction.RIGHT_OF, eid("post"), Length(10)), CONTAINERS)
-    model.place(eid("post"), Directional(Direction.BELOW, eid("buyer"), Length(10)), CONTAINERS)
-    model.hide(eid("clerk"), CONTAINERS)
-    model.hide(eid("buyer"), CONTAINERS)
-    sides = ArrowSides(Side.TOP)
-    model.route_sides(eid("web"), eid("api"), sides, CONTAINERS)
-    model.route_sides(eid("api"), eid("web"), sides, CONTAINERS)
-    model.route_sides(eid("web"), eid("proxy"), sides, CONTAINERS)
+    model.place_inside(eid("shop"), eid("web"), Directional(Direction.RIGHT_OF, eid("post"), Length(10)))
+    model.place_inside(eid("shop"), eid("post"), Directional(Direction.BELOW, eid("buyer"), Length(10)))
+    model.place_inside(eid("shop"), eid("orders"), Directional(Direction.BELOW, eid("web"), Length(10)))
+    model.place_inside(eid("api"), eid("stock"), Directional(Direction.BELOW, eid("clerk"), Length(10)))
 
-    mistakes = model.check_view(CONTAINERS)
+    mistakes = model.check_inside()
 
     assert [str(m) for m in mistakes] == [
-        "'post' is not in this view; no arrow joins it to a container of 'shop'",
-        "'buyer' is hidden",
-        "'clerk' is not in this view; no arrow joins it to a container of 'shop'",
-        "'proxy' is not in this view; no arrow joins it to a container of 'shop'",
-        "no arrow api -> web in this view",
+        "'post' is not in the containers drawing of 'shop'; no arrow joins it to a container of 'shop'",
+        "'orders' is not in the containers drawing of 'shop'",
+        "'clerk' is not in the components drawing of 'api'; no arrow joins it to a component of 'api'",
     ]
-    assert {m.view for m in mistakes} == {CONTAINERS}
+    assert [m.view for m in mistakes] == [CONTAINERS, CONTAINERS, COMPONENTS]
 
 
-def test_a_view_that_draws_all_it_names_has_no_mistakes(model):
+def test_braces_that_draw_all_they_name_have_no_mistakes(model):
     relate(model, "buyer web Uses", "clerk web")
-    model.add_view("containers", eid("shop"))
-    model.place(eid("web"), Directional(Direction.RIGHT_OF, eid("buyer"), Length(10)), CONTAINERS)
-    model.hide(eid("clerk"), CONTAINERS)
-    model.route_sides(eid("buyer"), eid("web"), ArrowSides(Side.TOP), CONTAINERS)
+    model.place_inside(eid("shop"), eid("web"), Directional(Direction.RIGHT_OF, eid("buyer"), Length(10)))
+    model.place_inside(eid("shop"), eid("clerk"), Directional(Direction.BELOW, eid("buyer"), Length(10)))
 
-    assert model.check_view(CONTAINERS) == ()
+    assert model.check_inside() == ()
 
 
 def test_a_system_in_the_group_of_the_one_in_view_is_external_too():

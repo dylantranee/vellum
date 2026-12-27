@@ -6,8 +6,7 @@ from vellum.adapters.antlr.parser import AntlrModelSourceParser
 from vellum.application.dto import SourceError
 
 P = 'person p "P"\n'
-VIEW_LINES = "only placement, hide and arrows can go inside a view"
-VIEW_KINDS = "expected landscape, context, containers or components after 'view'"
+GROUP_LINES = "only people, systems, placement and arrows can go inside a group"
 
 
 def _errors(source: str):
@@ -34,22 +33,15 @@ def _hints(source: str):
             (4, 4, "missing '}' to close system 's'"),
         ),
         (
-            'system s "S" {\n  container c "C" {\n    component d "D"\nperson p "P"\nview landscape { }\n',
+            'system s "S" {\n  container c "C" {\n    component d "D"\nperson p "P"\ngroup "G" { }\n',
             (3, 20, "missing '}' to close container 'c'"),
         ),
         ('container c "C" {\n  component d "D"\n', (2, 18, "missing '}' to close container 'c'")),
+        ('person p "P"\ngroup "G" {\n  p below q\n', (3, 12, "missing '}' to close group \"G\"")),
+        ('group "G" {\nperson p "P"\n', (2, 13, "missing '}' to close group \"G\"")),
         (
-            'system s "S"\nperson p "P"\nview context s {\n  s right-of p\nview landscape {\n  hide p\n}\n',
-            (4, 15, "missing '}' to close 'view context s'"),
-        ),
-        (
-            'person p "P"\nview landscape {\n  p below q\n',
-            (3, 12, "missing '}' to close 'view landscape'"),
-        ),
-        ('view landscape {\nperson p "P"\n', (1, 17, "missing '}' to close 'view landscape'")),
-        (
-            'view landscape {\nsystem s "S" {\n  container c "C"\n}\n',
-            (1, 17, "missing '}' to close 'view landscape'"),
+            'group "G" {\nsystem s "S" {\n  container c "C"\n}\n',
+            (4, 2, "missing '}' to close group \"G\""),
         ),
     ],
 )
@@ -58,11 +50,11 @@ def test_an_unclosed_block_is_one_error_that_names_the_innermost(source, expecte
 
 
 def test_statements_after_an_unclosed_block_are_still_checked():
-    source = f'{P}view landscape {{\n  p below q\nview landscape {{\n  hide\n}}\nperson q\n'
+    source = f'{P}group "G" {{\n  p below q\ngroup "H" {{\n  person\n}}\nperson q\n'
 
     assert _errors(source) == [
-        (3, 12, "missing '}' to close 'view landscape'"),
-        (5, 7, "expected an element id after 'hide'"),
+        (3, 12, "missing '}' to close group \"G\""),
+        (5, 9, "expected an element id after 'person'"),
         (7, 9, 'expected a name in quotes, e.g. "Q"'),
     ]
 
@@ -78,31 +70,10 @@ def test_statements_after_an_unclosed_block_are_still_checked():
             'system s "S" {\n  container c "C" {\n    component d "D"\n  }\n  component e "E"\n}\n',
             (5, 3, "only containers, placement and arrows can go inside a system"),
         ),
-        (
-            'system s "S" {\n  view context s {\n    s below p\n  }\n  container c "C"\n}\n',
-            (2, 3, "only containers, placement and arrows can go inside a system"),
-        ),
-        ('view landscape {\n  person p "P"\n}\n', (2, 3, VIEW_LINES)),
-        (f"{P}view landscape {{\n  container c \"C\" {{\n  }}\n  hide p\n}}\n", (3, 3, VIEW_LINES)),
+        (f"{P}group \"G\" {{\n  container c \"C\" {{\n  }}\n  p below p\n}}\n", (3, 3, GROUP_LINES)),
     ],
 )
 def test_a_statement_in_the_wrong_block_is_one_error(source, expected):
-    assert _errors(source) == [expected]
-
-
-@pytest.mark.parametrize(
-    "header, expected",
-    [
-        ("view", (1, 6, VIEW_KINDS)),
-        ("view person s", (1, 6, VIEW_KINDS)),
-        ('view context "s"', (1, 14, "expected an element id after 'context'")),
-        ("view context s t", (1, 16, "a view takes one scope")),
-        ("view context hide", (1, 14, "'hide' is a keyword")),
-    ],
-)
-def test_a_broken_view_statement_adds_no_errors_for_its_block(header, expected):
-    source = f'{header} {{\n  s right-of p\n  hide p\n  s -> p from=left\n}}\nsystem s "S"\n{P}'
-
     assert _errors(source) == [expected]
 
 
@@ -122,29 +93,6 @@ def test_a_broken_attribute_does_not_hide_mistakes_in_the_block():
         (2, 25, "expected a value after 'tech='", None),
         (3, 5, "unknown keyword 'componnt'", "component"),
     ]
-
-
-@pytest.mark.parametrize("line", ["s right-of p", "s below p", "hide p"])
-def test_a_view_without_its_opening_brace_is_one_error(line):
-    source = f'{P}system s "S"\nview context s\n  {line}\n  s below p\n  hide p\n}}\nperson q\n'
-
-    assert _errors(source) == [
-        (4, 3, f"expected '{{' before '{line.split()[0]}'"),
-        (8, 9, 'expected a name in quotes, e.g. "Q"'),
-    ]
-
-
-@pytest.mark.parametrize(
-    "header, expected",
-    [
-        ("view context s }", (3, 16, "unexpected '}'")),
-        ('view context s "S"', (3, 16, "unexpected '\"S\"'")),
-    ],
-)
-def test_another_character_for_the_opening_brace_of_a_view_is_one_error(header, expected):
-    source = f'{P}system s "S"\n{header}\n  s right-of p\n  hide p\n  p -> s from=left\n}}\n'
-
-    assert _errors(source) == [expected]
 
 
 def test_an_unclosed_block_without_an_id_is_named_by_its_keyword():
@@ -167,27 +115,21 @@ def test_a_block_on_a_component_is_one_error():
     [
         ("p rigt-of q", (3, "unknown keyword 'rigt-of'", "right-of")),
         ("p belw q", (3, "unknown keyword 'belw'", "below")),
-        ("hdie p", (1, "unknown keyword 'hdie'", "hide")),
-        ("p", (2, "expected a placement or '->' after 'p'", None)),
-        ("p 100", (3, "expected a placement or '->' after 'p'", None)),
-        ("hide", (5, "expected an element id after 'hide'", None)),
-        ("hide p q", (8, "hide takes one element id", "write hide q on its own line")),
-        ("right-of p", (1, "expected an element id before 'right-of'", None)),
+        ("p", (2, "expected '->' after 'p'", None)),
+        ("p 100", (3, "expected '->' after 'p'", None)),
         ("p right-of", (11, "expected an element id after 'right-of'", None)),
         ("p ->", (5, "expected an element id after '->'", None)),
-        ('p below q desc="x"', (11, "'desc' goes on the declaration, not in a view", None)),
-        ("p below q from=left", (11, "'from' goes on an arrow, a -> b", None)),
         ("p align-top q gap=20", (15, "'gap' must follow right-of, left-of, above or below", None)),
-        ("p -> q from", (12, "missing '=' after 'from'", None)),
+        ('p -> q "x" from', (16, "missing '=' after 'from'", None)),
     ],
 )
-def test_a_broken_view_line_is_one_error(line, expected):
-    source = f'{P}person q "Q"\nview landscape {{\n{line}\nq above p\n}}\nview landscape {{ }}\n'
+@pytest.mark.parametrize("block", ['group "G"', 'system s "S"'])
+def test_a_broken_line_in_braces_is_one_error(block, line, expected):
+    source = f'{P}person q "Q"\n{block} {{\n{line}\nq above p\n}}\ngroup "H" {{ }}\n'
 
     assert _hints(source) == [(4, *expected)]
 
 
-@pytest.mark.parametrize("word", ["view", "component", "hide"])
 @pytest.mark.parametrize(
     "line, col",
     [
@@ -201,41 +143,58 @@ def test_a_broken_view_line_is_one_error(line, expected):
         ('person q "Q" align-left {0} below p', 25),
     ],
 )
-def test_a_keyword_used_as_an_id_is_called_a_keyword(word, line, col):
-    assert _errors(f'{P}{line.format(word)}\nperson z "Z"\n') == [(2, col, f"'{word}' is a keyword")]
+def test_a_keyword_used_as_an_id_is_called_a_keyword(line, col):
+    source = f'{P}{line.format("component")}\nperson z "Z"\n'
+
+    assert _errors(source) == [(2, col, "'component' is a keyword")]
 
 
-@pytest.mark.parametrize("word", ["view", "component", "hide"])
-@pytest.mark.parametrize(
-    "line, col",
-    [("{0} right-of p", 1), ("p right-of {0}", 12), ("{0} -> p from=left", 1), ("p -> {0} to=left", 6), ("hide {0}", 6)],
+@pytest.mark.parametrize("line, col", [("p right-of {0}", 12), ('{0} -> p "x" from=left', 1), ('p -> {0} "x"', 6)])
+@pytest.mark.parametrize("block", ['group "G"', 'system s "S"'])
+def test_a_keyword_used_as_an_id_in_braces_is_called_a_keyword(block, line, col):
+    source = f"{P}{block} {{\n{line.format('component')}\n}}\n"
+
+    assert _errors(source) == [(3, col, "'component' is a keyword")]
+
+
+def test_view_and_hide_are_ids_like_any_other():
+    source = 'person view "V"\nperson hide "H" right-of view\nview -> hide "x"\n'
+
+    model = AntlrModelSourceParser().parse(source).model
+
+    assert [p.id.value for p in model.persons] == ["view", "hide"]
+
+
+NO_VIEW = (
+    "there is no 'view' statement; every drawing is made from the declarations",
+    "put placement in the braces of what holds the boxes, and from= and to= on the arrow",
 )
-def test_a_keyword_used_as_an_id_in_a_view_is_called_a_keyword(word, line, col):
-    source = f"{P}view landscape {{\n{line.format(word)}\n}}\n"
-
-    assert _errors(source) == [(3, col, f"'{word}' is a keyword")]
 
 
-@pytest.mark.parametrize("word", ["view", "component", "hide"])
-@pytest.mark.parametrize("line", ["{} right-of p", "{} -> p from=left"])
-def test_a_keyword_as_an_element_id_in_a_view_on_one_line_says_so(line, word):
-    assert _errors(f"{P}view landscape {{ {line.format(word)} }}\n") == [
-        (2, 18, f"'{word}' is a keyword")
+@pytest.mark.parametrize(
+    "view",
+    [
+        "view landscape\n",
+        "view context s\n",
+        "view containers s {\n  c right-of p\n  hide p\n  p -> c from=left\n}\n",
+        "view components c { }\n",
+    ],
+)
+def test_a_view_as_it_used_to_be_written_is_one_error_and_the_next_statement_is_checked(view):
+    source = f'{P}system s "S" {{\n  container c "C"\n}}\n{view}person q\n'
+    last = source.count("\n")
+
+    assert _hints(source) == [
+        (5, 1, *NO_VIEW),
+        (last, 9, 'expected a name in quotes, e.g. "Q"', None),
     ]
-
-
-@pytest.mark.parametrize("rest", ["\n", " {\n}\n", '\nperson z "Z"\n'], ids=["end", "block", "statement"])
-def test_view_as_the_scope_of_a_view_says_it_is_a_keyword(rest):
-    assert _errors(f"{P}view context view{rest}") == [(2, 14, "'view' is a keyword")]
 
 
 @pytest.mark.parametrize(
     "source, expected",
     [
         ('component c "C"\n', (1, 1, "a component goes inside a container", None)),
-        (f"{P}hide p\n", (2, 1, "hide goes inside a view", None)),
-        (f"{P}p right-of q\n", (2, 3, "placement goes on a declaration or inside a group, system, container or view", None)),
-        ("viw landscape\n", (1, 1, "unknown keyword 'viw'", "view")),
+        (f"{P}p right-of q\n", (2, 3, "placement goes on a declaration or inside a group, system or container", None)),
         ("component c 'C'\n", (1, 13, "names use double quotes", None)),
         (
             'system s "S" {\n  container c "C" { } desc="x"\n}\n',
@@ -259,18 +218,14 @@ def test_a_misspelt_keyword_inside_an_unclosed_block_is_still_a_misspelt_keyword
     assert _hints(source)[0] == (2, 3, "unknown keyword 'contaner'", "container")
 
 
-@pytest.mark.parametrize(
-    "theme, col",
-    [("theme", 6), ("theme view", 7)],
-)
-def test_a_theme_without_a_kind_names_every_element_kind(theme, col):
-    assert _errors(f"{theme}\n{P}") == [
-        (1, col, "expected person, system, container or component after 'theme'")
+def test_a_theme_without_a_kind_names_every_element_kind():
+    assert _errors(f"theme\n{P}") == [
+        (1, 6, "expected person, system, container or component after 'theme'")
     ]
 
 
 def test_blocks_with_thousands_of_mistakes_are_reported_in_seconds():
-    source = 'system s "S" {\n' + '  containr c "C"\n' * 8000 + "}\nview landscape {\n" + "  p\n" * 8000 + "}\n"
+    source = 'system s "S" {\n' + '  containr c "C"\n' * 8000 + "}\ngroup \"G\" {\n" + '  persn p "P"\n' * 8000 + "}\n"
     start = time.perf_counter()
 
     assert len(_errors(source)) == 16000

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
-from vellum.domain.model.values import COLOR_NAMES, ContainerShape, Side, ViewKind
+from vellum.domain.model.values import COLOR_NAMES, ContainerShape, Side
 
 ATTRIBUTES = {
     VellumParser.PersonDeclContext: ("person", ("desc", "color")),
@@ -13,15 +13,12 @@ ATTRIBUTES = {
     VellumParser.RelationshipDeclContext: ("relationship", ("tech", "from", "to")),
 }
 
-VIEW_SIDES = ("from", "to")
-
 # Attributes whose value is text in quotes; every other value is written bare.
 TEXT_ATTRIBUTES = ("desc", "tech")
 
 CHOICES = {
     VellumParser.ContainerDeclContext: {"shape": ContainerShape},
     VellumParser.RelationshipDeclContext: {"from": Side, "to": Side},
-    VellumParser.ViewSidesContext: {name: Side for name in VIEW_SIDES},
 }
 
 # Words an attribute takes besides its other values.
@@ -49,14 +46,6 @@ EXAMPLES = {
 # Example placement values: a gap, then one placement for each axis.
 GAP_EXAMPLE = "230"
 AXIS_EXAMPLES = ("right-of tui", "below tui")
-
-VIEW_EXAMPLES = {
-    ViewKind.LANDSCAPE: "",
-    ViewKind.CONTEXT: "shop",
-    ViewKind.CONTAINERS: "shop { placement }",
-    ViewKind.COMPONENTS: "api { placement }",
-}
-HIDE_EXAMPLE = "view containers shop { hide customer }"
 
 # The kinds that mean something else without their block.
 BLOCK_MATTERS = ("system",)

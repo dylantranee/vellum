@@ -27,6 +27,15 @@ system mangahub "MangaHub"
         desc="Runs chat rooms and replays recent chat on join."
     component catalog_api "catalog" tech="Gin, gRPC client"
         desc="Searches manga and runs chapter releases."
+
+    library below identity gap=120
+    sync below library gap=120
+    notification below sync gap=120
+    discussion below notification gap=120
+    tui left-of sync gap=330
+    catalog_api right-of library gap=240
+    release align-center catalog_api  above identity gap=130
+    catalog right-of discussion gap=350  below discussion gap=130
   }
   container redis "Redis" tech="Redis" shape=database
       desc="Caches manga details for 30 seconds."
@@ -36,6 +45,15 @@ system mangahub "MangaHub"
       desc="Stores users, library entries, and chat history."
   container catalog_db "catalog.db" tech="SQLite" shape=database
       desc="Stores the manga catalog."
+
+  admin below reader gap=280
+  tui right-of reader
+  release right-of admin
+  backend right-of tui gap=190  below tui gap=80
+  redis right-of backend gap=200  align-top tui
+  catalog right-of backend gap=200
+  backend_db right-of release gap=269  below backend gap=80
+  catalog_db below catalog gap=80
 }
 
 system anilist "AniList API" desc="Public manga metadata service."
@@ -49,53 +67,21 @@ mangahub -> anilist  "Builds its seed catalog from, offline and once" tech="Grap
 reader  -> tui        "Uses the terminal UI"
 admin   -> release    "Runs releases with"
 tui     -> backend    "Calls the API and receives progress, alerts, and chat"
-                      tech="HTTP :8080, TCP :9090, UDP :9091, WS"
-release -> backend    "Publishes a chapter release via" tech="HTTP, admin JWT"
-backend -> redis      "Caches manga details in" tech="Redis protocol"
+                       tech="HTTP :8080, TCP :9090, UDP :9091, WS" from=right to=top
+release -> backend    "Publishes a chapter release via" tech="HTTP, admin JWT" from=right to=bottom
+backend -> redis      "Caches manga details in" tech="Redis protocol" from=top to=left
 backend -> catalog    "Queries and updates manga" tech="gRPC :9092, 2 s deadline"
 backend -> backend_db "Reads and writes" tech="SQL"
 catalog -> catalog_db "Reads and writes" tech="SQL"
 
 // between the backend's components
-tui          -> identity     "Logs in using" tech="HTTP"
-tui          -> library      "Updates progress using" tech="HTTP"
+tui          -> identity     "Logs in using" tech="HTTP" from=top to=left
+tui          -> library      "Updates progress using" tech="HTTP" from=right to=left
 sync         -> tui          "Pushes progress updates to" tech="TCP :9090"
-notification -> tui          "Sends new-chapter alerts to" tech="UDP :9091"
-tui          -> discussion   "Chats in rooms using" tech="WebSocket /ws"
+notification -> tui          "Sends new-chapter alerts to" tech="UDP :9091" from=left to=right
+tui          -> discussion   "Chats in rooms using" tech="WebSocket /ws" from=bottom to=left
 library      -> sync         "Publishes progress events via" tech="ProgressPublisher port"
 library      -> catalog_api  "Looks up manga via" tech="Catalog port"
 release      -> catalog_api  "Publishes a chapter release via" tech="HTTP, admin JWT"
-catalog_api  -> notification "Announces releases via" tech="ChapterNotifier port"
+catalog_api  -> notification "Announces releases via" tech="ChapterNotifier port" from=bottom to=right
 catalog_api  -> catalog      "Queries and updates manga using" tech="gRPC :9092"
-
-view context mangahub
-
-view containers mangahub {
-  admin below reader gap=280
-  tui right-of reader
-  release right-of admin
-  backend right-of tui gap=190  below tui gap=80
-  redis right-of backend gap=200  align-top tui
-  catalog right-of backend gap=200
-  backend_db right-of release gap=269  below backend gap=80
-  catalog_db below catalog gap=80
-  tui -> backend from=right to=top
-  release -> backend from=right to=bottom
-  backend -> redis from=top to=left
-}
-
-view components backend {
-  library below identity gap=120
-  sync below library gap=120
-  notification below sync gap=120
-  discussion below notification gap=120
-  tui left-of sync gap=330
-  catalog_api right-of library gap=240
-  release align-center catalog_api  above identity gap=130
-  catalog right-of discussion gap=350  below discussion gap=130
-  tui -> identity from=top to=left
-  tui -> library from=right to=left
-  notification -> tui from=left to=right
-  tui -> discussion from=bottom to=left
-  catalog_api -> notification from=bottom to=right
-}

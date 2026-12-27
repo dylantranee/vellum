@@ -58,34 +58,10 @@ def test_it_leaves_the_same_room_beside_the_container_as_the_row(draw):
     assert doc.node("db").x - (frame.x + frame.w) == pytest.approx(180)
 
 
-def test_it_draws_what_the_same_line_in_a_view_does(compile_diagram):
-    inside = compile_diagram.execute(source(api="    db right-of lib gap=200\n    web left-of auth\n"))
-    view = compile_diagram.execute(
-        source(after="view components api {\n  db right-of lib gap=200\n  web left-of auth\n}\n")
-    )
-
-    assert inside.errors == ()
-    assert inside.drawings == view.drawings
-
-
 def test_in_a_system_it_is_for_the_containers_drawing(draw):
     doc = draw(source(system="  db below api\n"), "containers-s")
 
     assert doc.node("db").y == pytest.approx(doc.node("api").bottom + 100)
-
-
-def test_it_replaces_the_declaration_and_a_view_replaces_it(draw):
-    text = source(system="  db below api\n", after="view containers s {\n  db above api\n}\n")
-
-    doc = draw(text, "containers-s")
-    assert doc.node("db").bottom < doc.node("api").y
-
-
-def test_a_view_line_for_another_box_leaves_it(draw):
-    text = source(system="  db below api\n", after="view containers s {\n  api right-of web\n}\n")
-
-    doc = draw(text, "containers-s")
-    assert doc.node("db").y > doc.node("api").bottom
 
 
 def test_one_that_names_what_its_drawing_does_not_show_is_skipped(compile_diagram):

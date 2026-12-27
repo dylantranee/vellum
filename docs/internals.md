@@ -12,8 +12,7 @@ white fill, with its stroke and text in its color. Relationships are dark grey
 white background.
 
 A system drawn as a box is external, except the scope of a `context` view, every
-system in a `landscape`, and the first system of a file that has a single drawing and
-no view. External means outside the scope, not owned by someone else,
+system in a `landscape`, and the first system of a file that has a single drawing. External means outside the scope, not owned by someone else,
 so a system in the scope's group is external too. The drawing does not say so, but
 each system external in some view has its own color, the same in all of them, in the order they are declared: orange `#b35900`, red
 `#b8152f`, purple `#7a3e9d`, teal `#0b7285`, magenta `#b0247a`, brown `#7a5230`,
@@ -36,32 +35,29 @@ A boundary is not placed: it is the bounding box of its members plus 80 px of
 padding, and a boundary inside another adds its own 80 px. A person in a group counts as at
 least 204 px wide, the width of the narrowest box, so a box of that width placed above or below them does not move the
 outline. A `components` view draws the system's
-only when another container of that system is shown. A boundary with nothing inside, as in `view containers s` for a system with no containers, is an empty boundary just big enough for its label, 20 px
-around it, laid out after the unconstrained elements in their row.
+only when another container of that system is shown.
 
-## Views nobody wrote
+## The views of a file
 
-Every file gets the views it calls for: a `landscape` when a group has members, a context, a
-`containers` view for each system with containers, and a `components` view for each container with components. A written view
-replaces the made one with its kind and scope, and any written context replaces the made
-context. Their keys are the same, so the open tab stays open when the author writes the
-view out. Written ones come first in the 50 a file may have.
+Every file gets the views it calls for, up to 50: a `landscape` when a group has members, a context, a
+`containers` view for each system with containers, and a `components` view for each container with components.
+The language has no statement for one ([ADR 0003](adr/0003-no-view-statement.md)).
 
 Drawings go from landscape to components, and within a kind in the order their scopes are
-declared, so writing a view never moves a tab.
+declared.
 
-- The context is about the first system that has containers. Unlike a written one, it
+- The context is about the first system that has containers. It
   shows every person and system and the containers outside a system, joined to its scope
   or not, so nothing typed goes missing. When there is a landscape, which shows all of them,
   the context shows only what its scope is joined to. With no system it is a landscape.
-- When no group has members, no system has containers, no container has components and no view is written, there
+- When no group has members, no system has containers and no container has components, there
   is one drawing, with the key `diagram` and no tabs. It is laid out like a context of the first system.
 
 Placement on a declaration, and `from` and `to` on an arrow, hold in every view that draws
 both ends. A placement line in the braces of a system or a container is for its
-`containers` or `components` drawing, and one in a group for the landscape, written or not. For each element, the first of these
-with a placement gives both axes: the view, the braces of its scope or of a group, the declaration. A
-placement from the braces or a declaration that would close a cycle with a nearer one is
+`containers` or `components` drawing, and one in a group for the landscape. For each element, the first of these
+with a placement gives both axes: the braces of the view's scope or of a group, the declaration. A
+placement on a declaration that would close a cycle with one in the braces is
 left out.
 
 ## Boxes with no placement
@@ -113,8 +109,8 @@ leave gap= out`.
 A layout error is reported at the element whose placement caused it: of two
 overlapping nodes the placed one (the later one when both are placed), a node
 placed onto a boundary, or the member whose placement grew its boundary onto a
-node or another boundary. In a view, that is the first line that places the
-element, or the view's scope when no line does.
+node or another boundary. For an element placed in braces, that is the first line there
+that places it.
 
 The middle of a person, for `align-middle`, `right-of` and `left-of`, is the
 middle of the body, without the head.
@@ -211,7 +207,7 @@ may run through the name; only one that goes around a box looks for a way past i
 
 Every keyword is a word that can no longer be an id, so a new one would break the
 files that use it. Match a new word by its position instead, as the grammar does for
-view kinds (`context`, `containers`), and leave it an `ID` token.
+attribute names (`desc`, `tech`), and leave it an `ID` token.
 
 ## When errors are reported
 
@@ -221,13 +217,12 @@ line that starts a statement (a keyword, `}` or an id not followed by `=`), so
 every broken line is reported and the lines after it add no errors of their
 own. A `#` comment at the start of a line or a `/* */` comment is one error,
 at its first character, and the parser reads past it. A statement that cannot
-stand in a block is `only containers, placement and arrows can go inside a system`, `only components
-and arrows can go inside a container` or `only placement, hide and arrows can go inside a
-view` when a later `}` closes the block, and `missing '}' to close system 's'`
-(or `container 'c'`, or `'view context s'`) when none does. Every rule of the language that the grammar cannot express (unique and declared
+stand in a block is `only containers, placement and arrows can go inside a system` or `only components,
+placement and arrows can go inside a container` when a later `}` closes the block, and `missing '}' to close system 's'`
+(or `container 'c'`) when none does. Every rule of the language that the grammar cannot express (unique and declared
 ids, attribute names and values, quoting, escapes, empty names and
 descriptions, themes, repeated arrows, placement targets and cycles,
-relationship endpoints, view kinds and scopes, the `gap` limit) is checked once the syntax is clean and reported at
+relationship endpoints, the `gap` limit) is checked once the syntax is clean and reported at
 the token it concerns, one error per token, so both unknown ends of an arrow
 are reported, and a bad side with them. A declaration with an error still
 declares its id: its own placements are skipped and references to it add no
@@ -307,7 +302,7 @@ Some examples:
 | `gap=20000` | `gap must be at most 10000` |
 | `component x "X"` outside a container | `a component goes inside a container` |
 | `component x "X" shape=box` | `a component has no 'shape'; expected desc, tech or color` |
-| `s -> c "x"` for a container `c` of system `s`, in a file with views | `'s' contains 'c'; no arrow can join them` |
+| `s -> c "x"` for a container `c` of system `s` | `'s' contains 'c'; no arrow can join them` |
 
 In these, `s` is a system with a container `c`, and `p` is a person:
 
@@ -315,42 +310,25 @@ In these, `s` is a system with a container `c`, and `p` is a person:
 |---|---|
 | `group "A" { c }` with a container or a group in it | `only people, systems, placement and arrows can go inside a group` |
 | `group "A"` twice | `group "A" is already declared on line 4` |
-| `view` alone on a line | `expected landscape, context, containers or components after 'view'` |
-| `view container s` | `unknown view 'container'; expected landscape, context, containers or components`, did you mean `containers` |
-| `view context` | `expected a system after 'view context'` |
-| `view context c` | `'c' is a container; a context view takes a system` |
-| `view landscape s` | `a landscape view takes no scope` |
-| `view context s` twice | `view context s is already declared on line 12` |
-| `p` alone in a view | `expected a placement or '->' after 'p'` |
-| `p -> c "x"` in a view | `an arrow in a view takes no description`, hint `write the arrow outside the view` |
-| `p -> c` in a view | `expected from= or to= for p -> c` |
-| `hide s` in `view context s` | `'s' is what the view shows; it cannot be hidden` |
-| `hide p` outside a view | `hide goes inside a view` |
+| `view context s`, as older files have it | `there is no 'view' statement; every drawing is made from the declarations`, hint `put placement in the braces of what holds the boxes, and from= and to= on the arrow` |
 
 A misspelt keyword is suggested only where that keyword can stand: a statement
-keyword at the start of a statement, a placement keyword after a person or a
-container, or after an element's id in a view.
+keyword at the start of a statement, or a placement keyword after a person or a
+container.
 
-Warnings do not stop the drawing. A view line that names what its view does not draw is
-left out and gets one, so that deleting an arrow never breaks a finished file: `'p' is not
-in this view; no arrow joins it to a container of 's'`, `'c' is not in this view` for one
-inside another box, `'p' is hidden on line 14`, `no arrow p -> c in this view`, or `place against a
-container of 's', not the system` for the box the view looks inside. Arrows and labels get
+Warnings do not stop the drawing. A placement line in braces that names what its drawing does not show is
+left out and gets one, so that deleting an arrow never breaks a finished file: in the
+braces of 'api', `'p' is not in the components drawing of 'api'; no arrow joins it to a component of 'api'`,
+`'api' has no components drawing to place 'p' in`, or `place against a
+component of 'api', not the container` for the box the drawing looks inside. Arrows and labels get
 no warning in a drawing where nothing is placed, since that is their one cause. A
-declared placement gets `'c' is placed against 'p', but no drawing shows both` at `p`. A line in the
-braces of 'api' gets `'p' is not in the components drawing of 'api'`, or `'api' has no components
-drawing to place 'p' in`. `gap=150 is too small for
+declared placement gets `'c' is placed against 'p', but no drawing shows both` at `p`. `gap=150 is too small for
 the label of a -> b; drawn as gap=180` is reported at the line that places the box. `no room for the arrow a -> b` is reported
-at a `gap=0` between two elements an arrow joins, `the components of 'c' are not
-drawn; add view components c` at a container whose components have no view, `the
-containers of 's' are not drawn; add view containers s` at a system (both only past the
-limit of 50 views),
-`arrows that join 's' itself are not drawn; add view context s` once for each system, at the
-first arrow no view draws, and
-`'s' has no containers` or `'c' has no components` at the scope of a view with
-nothing inside. A group with no members, or one past the limit of 50 views, gets a
+at a `gap=0` between two elements an arrow joins, and `the components of 'c' are not
+drawn; a file has at most 50 drawings` at a container, or the same for `the
+containers of 's'` at a system, past that limit. A group with no members gets a
 warning too. Every other warning names the arrow it concerns and is reported
-at that relationship, or at the view's line that sets its sides, and ends with
+at that relationship, and ends with
 the view when the file has several, as in `in view containers s`: `arrow a -> c crosses 'b'`
 when every route has to cross an element, and, when no clear place for the
 label is left, `label of a -> c overlaps 'b'`, or `no clear spot for the label

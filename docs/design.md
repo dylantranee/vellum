@@ -56,7 +56,7 @@ Colour:
 | Success text ("Copied") | `#1B6B3A` | 6.54 on white |
 | Soft glows (hero, closing panel) | `#CFE4FB`, `#D8F1E6`, `#E4DDF8` | decorative |
 
-Code colours, in Docs too: keywords (a view's kind too) and `->` `#10263D` semibold, strings `#0A55A8`, other
+Code colours, in Docs too: keywords and `->` `#10263D` semibold, strings `#0A55A8`, other
 values (`red`, `database`, hex, numbers) `#9A3F12`, attribute names `#4B6580`, line numbers `#5E7690` (4.70 on white,
 4.65 on a panel), comments `#467062` in italic (5.59 on white, 5.54 on a
 panel). The last two replace the mockups' `#93A9C0` (2.42) and `#6A8098`
@@ -90,7 +90,7 @@ Playground, Docs and the GitHub mark (icon only, labelled "Vellum on GitHub",
 at least 24 px square). "Docs" is used instead of "Language", which most sites
 use for a locale switcher.
 
-Licence: MIT. The footer reads "Vellum 1.0.0 - MIT License". Every runtime
+Licence: MIT. The footer reads "Vellum 1.1.0 - MIT License". Every runtime
 dependency is MIT, BSD-3-Clause, PSF-2.0 or SIL OFL 1.1. The licence text is in
 `LICENSE`.
 
@@ -412,10 +412,8 @@ status bar, I1 and I2):
   words of the current statement (a deeper-indented line continues the one
   above); an enum's values right after `=` (the only place the list opens
   without a typed prefix); declared ids after a placement word or `->`,
-  alphabetically, with the typed prefix emphasised. `view` offers the kinds, then
-  the scopes of the right kind; a line in a view offers the declared elements,
-  `hide`, the placement words and an arrow's `from` and `to`. Once a file has a
-  view, placement and sides are not offered outside one. Ctrl+Space asks. Tab and
+  alphabetically, with the typed prefix emphasised. A line that starts with an id in the
+  braces of an element offers the placement words. Ctrl+Space asks. Tab and
   Enter accept, Esc closes, and so does typing a word in full. Every word comes from `GET /language`.
 - Templates (A4): Tab right after `person`, `container`, `component` or
   `system` at the start of a line where it may stand inserts `container id "Name"
@@ -538,7 +536,8 @@ would vanish when that arrow moves to a container), a button that writes the vie
 the file, and arrows that end on the outline. A written view replaces only the made one
 of the same drawing, so that placing one component does not close the other tabs; not
 picked: any written view turning the made ones off. IcePanel, Ilograph, Eraser and
-C4-PlantUML were read about, not run.
+C4-PlantUML were read about, not run. The `view` statement has since been removed
+(docs/adr/0003-no-view-statement.md).
 
 Groups (25 December 2026): a group makes the landscape, and placement in its braces is for
 that drawing (docs/adr/0002-a-group-makes-the-landscape.md).
@@ -551,8 +550,7 @@ sends the author back to finished ones.
 Writing all arrows first and the layout after was tried in the docs and dropped, since
 nobody works that way. Arrows may stand in the braces of a system, container or group;
 [Structurizr](https://docs.structurizr.com/dsl/language) allows them in the first two. A
-box, its place and its arrow are then together, and placement in a view is for the drawing
-that needs more. Tools that place on the element (TikZ, Pikchr) make a single drawing. Not
+box, its place and its arrow are then together. Tools that place on the element (TikZ, Pikchr) make a single drawing. Not
 picked: a direction on the arrow, as C4-PlantUML has, since one arrow is drawn in several
 views and a direction that suits one can be wrong in another. Open: an automatic containers
 layout that follows the arrows instead of one row.

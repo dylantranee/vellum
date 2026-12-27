@@ -2,7 +2,7 @@
 
 import pytest
 
-from tests.svgquery import drawn, label_rect
+from tests.svgquery import label_rect, parse_svg
 from vellum.adapters.antlr.parser import AntlrModelSourceParser
 from vellum.adapters.svg.renderer import SvgSceneRenderer
 from vellum.adapters.text.estimated import EstimatedTextLayout
@@ -13,24 +13,23 @@ SHOP = """system shop "Shop" {
   container redis "Redis"
   container catalog "Catalog service"
   container db "Database"
-}
-backend -> redis "Caches manga details in"
-backend -> catalog "Queries and updates manga" tech="gRPC :9092, 2 s deadline"
-backend -> db "Reads and writes"
-view containers shop {
   redis right-of backend
   catalog below redis
   db below backend
 }
+backend -> redis "Caches manga details in"
+backend -> catalog "Queries and updates manga" tech="gRPC :9092, 2 s deadline"
+backend -> db "Reads and writes"
 """
 
 
-def draw(source):
+def draw(source, key=None):
     result = CompileDiagram(
         AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()
     ).execute(source)
     assert result.errors == ()
-    return drawn(result, source), [w.message for w in result.warnings]
+    drawing = result.drawings[-1] if key is None else result.drawing(key)
+    return parse_svg(drawing.svg), [w.message for w in result.warnings]
 
 
 def covered(doc):
@@ -66,17 +65,18 @@ def test_it_holds_for_other_gaps(gap):
 def test_a_label_with_no_spot_off_the_other_arrows_says_which_it_covers():
     curtain = "".join(f't -> b "a{n}"\n' for n in range(8))
     _, warnings = draw(
-        'system t "T"\nsystem b "B"\nsystem l "L"\nsystem r "R"\n'
-        f'{curtain}l -> r "Sends the orders"\n'
-        "view landscape {\n  l left-of t gap=56 below t gap=264\n  r right-of t gap=56 below t gap=264\n  b below t gap=664\n}\n"
+        'group "G" {\n  system t "T"\n  system b "B"\n  system l "L"\n  system r "R"\n'
+        "  l left-of t gap=56 below t gap=264\n  r right-of t gap=56 below t gap=264\n  b below t gap=664\n}\n"
+        f'{curtain}l -> r "Sends the orders"\n',
+        "landscape",
     )
 
     assert "label of l -> r covers the arrow t -> b in view landscape" in warnings
 
 
 def test_a_drawing_with_very_many_arrows_does_not_look():
-    boxes = "".join(f'system s{n} "S"\n' for n in range(22))
+    boxes = "".join(f'system s{n} "S"{" right-of s0" if n == 1 else ""}\n' for n in range(22))
     arrows = "".join(f's{n} -> s{m} "x"\n' for n in range(22) for m in range(n))
-    _, warnings = draw(boxes + arrows + "view landscape { s1 right-of s0 }\n")
+    _, warnings = draw(boxes + arrows)
 
     assert not [w for w in warnings if "covers the arrow" in w]

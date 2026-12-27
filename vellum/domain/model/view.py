@@ -7,20 +7,8 @@ from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import replace
 from types import MappingProxyType
 
-from vellum.domain.model.errors import (
-    AlreadyHidden,
-    ConflictingPlacement,
-    ConflictingSides,
-    PlacementCycle,
-    SelfPlacement,
-)
-from vellum.domain.model.values import (
-    ArrowSides,
-    AxisPlacement,
-    ElementId,
-    Placement,
-    ViewId,
-)
+from vellum.domain.model.errors import ConflictingPlacement, PlacementCycle, SelfPlacement
+from vellum.domain.model.values import AxisPlacement, ElementId, Placement, ViewId
 
 
 class View:
@@ -32,8 +20,6 @@ class View:
         self.whole = whole
         self._placements: dict[ElementId, Placement] = {}
         self._placed_against: dict[ElementId, list[ElementId]] = {}
-        self._hidden: set[ElementId] = set()
-        self._sides: dict[tuple[ElementId, ElementId], ArrowSides] = {}
 
     @property
     def id(self) -> ViewId | None:
@@ -47,15 +33,6 @@ class View:
     def named(self) -> list[ElementId]:
         """What its placements name."""
         return [n for id, p in self._placements.items() for n in (id, *p.targets)]
-
-    @property
-    def hidden(self) -> frozenset[ElementId]:
-        return frozenset(self._hidden)
-
-    @property
-    def sides(self) -> Mapping[tuple[ElementId, ElementId], ArrowSides]:
-        """By (source, target)."""
-        return MappingProxyType(self._sides)
 
     def placement_of(self, id: ElementId) -> Placement:
         return self._placements.get(id, Placement())
@@ -92,16 +69,6 @@ class View:
             raise ConflictingPlacement(element, placement.axis)
         self._placements[element] = replace(current, **{placement.axis.value: placement})
         self._placed_against.setdefault(target, []).append(element)
-
-    def _hide(self, element: ElementId) -> None:
-        if element in self._hidden:
-            raise AlreadyHidden(element)
-        self._hidden.add(element)
-
-    def _route_sides(self, source: ElementId, target: ElementId, sides: ArrowSides) -> None:
-        if (source, target) in self._sides:
-            raise ConflictingSides(source, target)
-        self._sides[(source, target)] = sides
 
     def _placement_path(
         self, start: ElementId, goal: ElementId

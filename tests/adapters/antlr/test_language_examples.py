@@ -31,7 +31,7 @@ def _source(kind: str, tail: str) -> str:
     if kind == "theme":
         return f"theme person {tail}\n"
     if kind == "component":
-        return f'{PRELUDE}container api "API" {{ component c "C" {tail} }}\nview components api\n'
+        return f'{PRELUDE}container api "API" {{ component c "C" {tail} }}\n'
     return f'{PRELUDE}{kind} c "C" {tail}\n'
 
 

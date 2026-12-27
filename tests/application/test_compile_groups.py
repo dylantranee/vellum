@@ -16,7 +16,7 @@ BANK = (
 
 
 def test_a_landscape_draws_a_group_around_its_members(compile_diagram):
-    result = compile_diagram.execute(BANK + "view landscape\n")
+    result = compile_diagram.execute(BANK)
 
     assert result.errors == ()
     doc = parse_svg(result.drawing("landscape").svg)
@@ -32,7 +32,7 @@ def test_a_landscape_draws_a_group_around_its_members(compile_diagram):
 
 
 def test_a_group_is_dotted_with_the_rounded_corners_of_a_boundary(compile_diagram):
-    [group] = parse_svg(compile_diagram.execute(BANK + "view landscape\n").drawing("landscape").svg).boundaries()
+    [group] = parse_svg(compile_diagram.execute(BANK).drawing("landscape").svg).boundaries()
     [rect] = [el for el in group.el if el.tag.endswith("rect")]
 
     assert (rect.get("stroke-dasharray"), rect.get("stroke-linecap")) == ("0.1 6", "round")
@@ -41,7 +41,7 @@ def test_a_group_is_dotted_with_the_rounded_corners_of_a_boundary(compile_diagra
 
 
 def test_other_views_draw_no_group(compile_diagram):
-    result = compile_diagram.execute(BANK + "view landscape\nview context atm\nview containers atm\n")
+    result = compile_diagram.execute(BANK)
 
     assert result.errors == ()
     kinds = {d.key: [b.kind for b in parse_svg(d.svg).boundaries()] for d in result.drawings}
@@ -49,7 +49,9 @@ def test_other_views_draw_no_group(compile_diagram):
 
 
 def test_the_label_of_a_persons_arrow_stays_outside_the_group(compile_diagram):
-    result = compile_diagram.execute(BANK + "view landscape { atm right-of buyer gap=500 clerk below atm }\n")
+    result = compile_diagram.execute(
+        BANK.replace('"App" }\n', '"App" }\n  atm right-of buyer gap=500\n  clerk below atm\n')
+    )
 
     assert result.errors == ()
     doc = parse_svg(result.drawing("landscape").svg)
@@ -57,32 +59,21 @@ def test_the_label_of_a_persons_arrow_stays_outside_the_group(compile_diagram):
     assert x + w <= doc.boundary("Big Bank").x
 
 
-def test_an_outsider_placed_onto_a_group_is_an_error_at_its_line(compile_diagram):
-    result = compile_diagram.execute(BANK + "view landscape {\n  clerk below atm\n  mail right-of atm gap=20\n}\n")
-
-    [error] = result.errors
-    assert (error.message, error.line) == ("'mail' overlaps group \"Big Bank\"", 12)
-
-
 def test_two_groups_that_overlap_are_an_error(compile_diagram):
     source = (
-        'group "A" { system a "A" }\ngroup "B" { system b "B" }\n'
-        "view landscape {\n  b right-of a gap=100\n}\n"
+        'group "A" { system a "A" }\ngroup "B" {\n  system b "B"\n'
+        "  b right-of a gap=100\n}\n"
     )
 
     [error] = compile_diagram.execute(source).errors
     assert (error.message, error.line) == ('group "B" overlaps group "A"', 4)
 
 
-@pytest.mark.parametrize(
-    "views, context", [("", "context-atm"), ("view context mail\n", "context-mail")]
-)
-def test_a_group_makes_the_landscape(compile_diagram, views, context):
-    result = compile_diagram.execute(BANK + views)
+def test_a_group_makes_the_landscape(compile_diagram):
+    result = compile_diagram.execute(BANK)
 
     assert (result.errors, result.warnings) == ((), ())
-    assert [d.key for d in result.drawings] == ["landscape", context, "containers-atm"]
-    assert result.drawing("landscape") == compile_diagram.execute(BANK + "view landscape\n").drawing("landscape")
+    assert [d.key for d in result.drawings] == ["landscape", "context-atm", "containers-atm"]
 
 
 def test_a_group_of_people_alone_makes_only_the_landscape(compile_diagram):
@@ -109,20 +100,12 @@ PLACED = BANK.replace('"App" }\n', '"App" }\n  atm right-of buyer gap=500\n  mai
 
 def test_placement_in_a_group_is_for_the_landscape_alone(compile_diagram):
     placed, plain = compile_diagram.execute(PLACED), compile_diagram.execute(BANK)
-    view = compile_diagram.execute(
-        BANK + "view landscape {\n  atm right-of buyer gap=500\n  mail right-of atm gap=300\n}\n"
-    )
 
     assert (placed.errors, placed.warnings) == ((), ())
-    assert placed.drawings == view.drawings
+    doc = parse_svg(placed.drawing("landscape").svg)
+    assert doc.node("atm").x - doc.node("buyer").right == pytest.approx(500)
+    assert doc.node("mail").x - doc.node("atm").right == pytest.approx(300)
     assert placed.drawings[1:] == plain.drawings[1:]
-
-
-def test_a_view_replaces_the_placement_in_a_group(compile_diagram):
-    result = compile_diagram.execute(PLACED + "view landscape {\n  atm below buyer\n}\n")
-
-    doc = parse_svg(result.drawing("landscape").svg)
-    assert doc.node("atm").y > doc.node("buyer").bottom
 
 
 @pytest.mark.parametrize(
@@ -149,14 +132,15 @@ def test_two_groups_cannot_place_one_box_twice(compile_diagram):
 
 
 def test_an_empty_group_warns(compile_diagram):
-    result = compile_diagram.execute('system a "A"\ngroup "B" { }\nview landscape\n')
+    result = compile_diagram.execute('system a "A"\ngroup "B" { }\n')
 
     assert [(w.message, w.line) for w in result.warnings] == [('group "B" has no people or systems', 2)]
-    assert parse_svg(result.drawing("landscape").svg).boundaries() == []
+    [drawing] = result.drawings
+    assert parse_svg(drawing.svg).boundaries() == []
 
 
 def test_a_group_can_share_its_name_with_an_id(compile_diagram):
-    result = compile_diagram.execute('group "atm" { system atm "ATM" }\nview landscape\n')
+    result = compile_diagram.execute('group "atm" { system atm "ATM" }\n')
 
     assert result.errors == ()
     assert [b.id for b in parse_svg(result.drawing("landscape").svg).boundaries()] == ["atm"]

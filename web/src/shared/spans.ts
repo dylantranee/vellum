@@ -17,7 +17,6 @@ const isWord = (text: string): boolean =>
 
 const ID = VellumLexer.symbolicNames.indexOf("ID");
 const EQUALS = VellumLexer.literalNames.indexOf("'='");
-const VIEW = VellumLexer.literalNames.indexOf("'view'");
 const ARROW = VellumLexer.literalNames.indexOf("'->'");
 
 function classOf(token: Token, previous: Token | undefined, next: Token | undefined): string | null {
@@ -27,8 +26,6 @@ function classOf(token: Token, previous: Token | undefined, next: Token | undefi
   if (named && next?.type === EQUALS) return "tok-attribute";
   if (token.type === ARROW) return "tok-arrow";
   if (word) return isWord(word) ? "tok-keyword" : "tok-operator";
-  // The grammar reads a view's kind as a name, and only on the line of its view.
-  if (token.type === ID && previous?.type === VIEW && previous.line === token.line) return "tok-keyword";
   if (token.type === ID && previous?.type === EQUALS) return "tok-value";
   const name = symbolic(token.type);
   return name ? `tok-${name.toLowerCase().replaceAll("_", "-")}` : null;

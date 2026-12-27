@@ -38,7 +38,7 @@ class UnknownElement(ModelError):
 
 
 class SystemReference(ModelError):
-    """``use`` is "relate to", "relate from", "place against", "place" or "hide"."""
+    """``use`` is "place against" or "place"."""
 
     def __init__(
         self,
@@ -138,17 +138,12 @@ class InvalidColor(ModelError):
 class NotInView(ModelError):
     """With ``unjoined`` an arrow is all it lacks to be drawn there."""
 
-    def __init__(
-        self, element_id: ElementId, view: ViewId, unjoined: bool = False, inside: bool = False
-    ) -> None:
-        """``inside`` is for a line in the braces of the scope or a group instead of a view."""
-        where = "this view"
-        if inside:
-            where = f"the {view.kind.value} drawing of '{view.scope}'" if view.scope else "the landscape"
+    def __init__(self, element_id: ElementId, view: ViewId, unjoined: bool = False) -> None:
+        where = f"the {view.kind.value} drawing of '{view.scope}'" if view.scope else "the landscape"
         message = f"'{element_id}' is not in {where}"
         if unjoined and view.scope:
-            inside = {ViewKind.CONTAINERS: "a container of ", ViewKind.COMPONENTS: "a component of "}
-            message += f"; no arrow joins it to {inside.get(view.kind, '')}'{view.scope}'"
+            member = {ViewKind.CONTAINERS: "a container of ", ViewKind.COMPONENTS: "a component of "}
+            message += f"; no arrow joins it to {member.get(view.kind, '')}'{view.scope}'"
         super().__init__(message, (element_id,))
         self.element_id = element_id
         self.view = view
@@ -165,51 +160,6 @@ class NoDrawing(ModelError):
         self.view = view
 
 
-class HiddenInView(ModelError):
-    """Named on another line of a view that hides it."""
-
-    def __init__(self, element_id: ElementId, view: ViewId) -> None:
-        super().__init__(f"'{element_id}' is hidden", (element_id,))
-        self.element_id = element_id
-        self.view = view
-
-
-class NoSuchArrow(ModelError):
-    def __init__(self, source: ElementId, target: ElementId, view: ViewId) -> None:
-        super().__init__(f"no arrow {source} -> {target} in this view", (source, target))
-        self.source = source
-        self.target = target
-        self.view = view
-
-
-type ViewMistake = NotInView | HiddenInView | NoSuchArrow
-
-
-class UnknownViewKind(ModelError):
-    def __init__(self, kind: str) -> None:
-        super().__init__(
-            f"unknown view '{kind}'; expected {_either(k.value for k in ViewKind)}", ()
-        )
-        self.kind = kind
-
-
-class WrongScope(ModelError):
-    def __init__(
-        self, kind: ViewKind, scope: ElementId | None, actual: ElementKind | None
-    ) -> None:
-        expected = kind.scope_kind
-        if expected is None:
-            message = f"a {kind.value} view takes no scope"
-        elif scope is None:
-            message = f"expected a {expected.value} after 'view {kind.value}'"
-        else:
-            message = f"'{scope}' is a {actual.value}; a {kind.value} view takes a {expected.value}"
-        super().__init__(message, () if scope is None else (scope,))
-        self.kind = kind
-        self.scope = scope
-        self.actual = actual
-
-
 class DuplicateGroup(ModelError):
     def __init__(self, name: Name) -> None:
         super().__init__(f'group "{name.value}" is already declared', ())
@@ -222,48 +172,9 @@ class UnknownGroup(ModelError):
         self.name = name
 
 
-class DuplicateView(ModelError):
-    def __init__(self, view: ViewId) -> None:
-        super().__init__(f"view {view} is already declared", ())
-        self.view = view
-
-
-class TooManyViews(ModelError):
-    def __init__(self, view: ViewId, limit: int) -> None:
-        super().__init__(f"a file has at most {limit} views", ())
-        self.view = view
-        self.limit = limit
-
-
 class UnknownView(ModelError):
     """A bug in the caller, not a mistake in the source."""
 
     def __init__(self, view: ViewId | None) -> None:
         super().__init__(f"unknown view {view}", ())
         self.view = view
-
-
-class HiddenScope(ModelError):
-    def __init__(self, element_id: ElementId) -> None:
-        super().__init__(f"'{element_id}' is what the view shows; it cannot be hidden", (element_id,))
-        self.element_id = element_id
-
-
-class AlreadyHidden(ModelError):
-    def __init__(self, element_id: ElementId) -> None:
-        super().__init__(f"'{element_id}' is already hidden", (element_id,))
-        self.element_id = element_id
-
-
-class MissingSides(ModelError):
-    def __init__(self, source: ElementId, target: ElementId) -> None:
-        super().__init__(f"expected from= or to= for {source} -> {target}", (source, target))
-        self.source = source
-        self.target = target
-
-
-class ConflictingSides(ModelError):
-    def __init__(self, source: ElementId, target: ElementId) -> None:
-        super().__init__(f"the sides of {source} -> {target} are already set", (source, target))
-        self.source = source
-        self.target = target

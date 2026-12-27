@@ -83,11 +83,9 @@ function placementLines({ placement: p }: LanguageReference): CheatLine[] {
 }
 
 export function cheatSections(reference: LanguageReference): CheatSection[] {
-  const { views } = reference;
   return [
     { title: "Statements", lines: statementLines(reference) },
     { title: "Attributes", lines: attributeLines(reference) },
     { title: "Placement", lines: placementLines(reference) },
-    { title: "Views", lines: views.forms.map((code) => ({ code })) },
   ];
 }

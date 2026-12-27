@@ -1,11 +1,9 @@
 grammar Vellum;
 
 // The lexer never makes SOURCE: the parser adapter retypes an ID that starts a
-// line and is followed by '->', so no statement before it can take it. Nor does
-// it make SCOPE: the adapter retypes the id after a view's kind on the same line,
-// so a view without one never takes it from the next line. An ID that starts a
+// line and is followed by '->', so no statement before it can take it. An ID that starts a
 // placement line in the braces of a group, a system or a container is retyped to PLACED.
-tokens { SOURCE, SCOPE, PLACED }
+tokens { SOURCE, PLACED }
 
 // Newlines are insignificant. Comments start with // (# is for hex colors).
 
@@ -17,13 +15,11 @@ statement     : themeDecl
               | systemDecl
               | groupDecl
               | relationshipDecl
-              | viewDecl
               ;
 
 themeDecl     : keyword='theme' themeKind[$keyword.line] attribute* ;
 
-// A newline matters here, in viewKind and in SCOPE: a kind on the next line starts
-// a statement.
+// A newline matters here: a kind on the next line starts a statement.
 themeKind[int line] : {$start.line == $line}? kind=( 'person' | 'container' | 'system' | 'component' | ID ) ;
 
 personDecl    : 'person' ID STRING property* ;
@@ -38,26 +34,8 @@ componentDecl : 'component' ID STRING property* ;
 
 relationshipDecl : source=( SOURCE | ID ) '->' target=ID STRING attribute* ;
 
-viewDecl      : keyword='view' viewKind[$keyword.line] SCOPE? ( '{' viewLine* '}' )? ;
-
-// The kinds are not keywords. Three keywords are accepted so that a near miss,
-// 'view container x', is reported as an unknown kind.
-viewKind[int line] : {$start.line == $line}? kind=( ID | 'container' | 'component' | 'system' ) ;
-
-viewLine      : viewPlacement
-              | viewHide
-              | viewSides
-              ;
-
-viewPlacement : ID placement+ ;
-
 // For the drawing of what the system or container holds; in a group, the landscape.
 blockPlacement : PLACED placement+ ;
-
-viewHide      : 'hide' ID ;
-
-// A description is accepted so that the parser adapter can report it.
-viewSides     : source=( SOURCE | ID ) '->' target=ID STRING? attribute* ;
 
 property      : attribute
               | placement

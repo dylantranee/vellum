@@ -1,6 +1,6 @@
 import pytest
 
-from tests.svgquery import drawn, label_rect, parse_svg, tspan_lines
+from tests.svgquery import label_rect, parse_svg, tspan_lines
 from vellum.adapters.antlr.parser import AntlrModelSourceParser
 from vellum.adapters.svg.renderer import SvgSceneRenderer
 from vellum.adapters.text.estimated import EstimatedTextLayout
@@ -19,9 +19,8 @@ def middle(node):
     return (top + node.bottom) / 2
 
 
-@pytest.mark.parametrize("views", ["", "view containers shop\n"])
-def test_people_stand_in_a_column_and_the_rest_in_a_row(compile_diagram, views):
-    result = compile_diagram.execute(SHOP + views)
+def test_people_stand_in_a_column_and_the_rest_in_a_row(compile_diagram):
+    result = compile_diagram.execute(SHOP)
 
     assert (result.errors, result.warnings) == ((), ())
     doc = parse_svg(result.drawings[-1].svg)
@@ -36,11 +35,11 @@ def test_people_stand_in_a_column_and_the_rest_in_a_row(compile_diagram, views):
     assert arrow.points[0][1] == pytest.approx(middle(buyer), abs=0.02)
 
 
-def test_components_in_a_view_with_nothing_placed_do_too(compile_diagram):
+def test_components_with_nothing_placed_do_too(compile_diagram):
     result = compile_diagram.execute(
         'person ann "Ann"\nperson bob "Bob"\n'
         'container api "API" { component a "A"  component b "B" }\n'
-        'ann -> a "Uses"\nbob -> b "Uses"\nview components api\n'
+        'ann -> a "Uses"\nbob -> b "Uses"\n'
     )
 
     doc = parse_svg(result.drawing("components-api").svg)
@@ -55,7 +54,7 @@ def test_people_alone_stay_in_a_row(compile_diagram):
 
 
 def test_a_landscape_is_one_row_lined_up_by_the_middle(compile_diagram):
-    source = 'person a "A"\nperson b "B"\nsystem s "S"\na -> s "Uses"\nview landscape\n'
+    source = 'group "G" {\nperson a "A"\nperson b "B"\nsystem s "S"\n}\na -> s "Uses"\n'
     doc = parse_svg(compile_diagram.execute(source).drawing("landscape").svg)
 
     a, b, s = (doc.node(id) for id in "abs")
@@ -66,7 +65,8 @@ def test_a_landscape_is_one_row_lined_up_by_the_middle(compile_diagram):
 def draw(source):
     result = CompileDiagram(AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()).execute(source)
     assert (result.errors, result.warnings) == ((), ())
-    return drawn(result, source)
+    keys = [d.key for d in result.drawings]
+    return parse_svg(result.drawing("landscape" if "landscape" in keys else keys[-1]).svg)
 
 
 def clear_of_boxes(doc, key):
@@ -80,9 +80,8 @@ ROW = (
 )
 
 
-@pytest.mark.parametrize("views", ["", "view containers m\n"])
-def test_the_space_between_two_boxes_grows_for_the_label_between_them(views):
-    doc = draw(ROW + views)
+def test_the_space_between_two_boxes_grows_for_the_label_between_them():
+    doc = draw(ROW)
 
     a, b, c = (doc.node(id) for id in "abc")
     assert clear_of_boxes(doc, "a->b")
@@ -112,14 +111,14 @@ def arrow_left_visible(doc, key):
 def test_the_space_between_two_systems_grows_when_the_label_would_hide_the_arrow(group):
     systems = 'system a "A"\nsystem b "B"\n'
     declared = f'group "{group}" {{\n{systems}}}\n' if group else systems
-    doc = draw(declared + 'a -> b "Reads from"\nview landscape\n')
+    doc = draw(declared + 'a -> b "Reads from"\n')
 
     assert len(tspan_lines(doc.labels()["a->b"])) == 1
     assert arrow_left_visible(doc, "a->b") >= 16
 
 
 def test_a_label_that_would_hide_the_arrow_of_a_written_gap_stands_beside_it():
-    source = 'system a "A"\nsystem b "B"\na -> b "Reads from"\nview landscape { b right-of a gap=80 }\n'
+    source = 'system a "A"\nsystem b "B" right-of a gap=80\na -> b "Reads from"\n'
     doc = draw(source)
 
     assert doc.node("b").x - doc.node("a").right == pytest.approx(80)
@@ -132,11 +131,11 @@ def test_a_label_that_would_hide_the_arrow_of_a_written_gap_stands_beside_it():
 def test_the_label_of_an_arrow_past_a_box_stands_clear_of_it():
     source = (
         'system shop "Shop"\nsystem mid "Mid"\nsystem pay "Payments"\n'
-        'shop -> pay "Charges cards through"\nview landscape\n'
+        'shop -> pay "Charges cards through"\n'
     )
     result = CompileDiagram(AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()).execute(source)
 
-    doc = parse_svg(result.drawing("landscape").svg)
+    doc = parse_svg(result.svg)
     assert clear_of_boxes(doc, "shop->pay")
     assert len(tspan_lines(doc.labels()["shop->pay"])) == 1
     assert result.warnings == ()
@@ -144,12 +143,11 @@ def test_the_label_of_an_arrow_past_a_box_stands_clear_of_it():
 
 def test_the_label_of_an_arrow_past_a_placed_box_goes_where_there_is_room():
     source = (
-        'system shop "Shop"\nsystem mid "Mid"\nsystem pay "Payments"\n'
+        'system shop "Shop"\nsystem mid "Mid" right-of shop gap=200\nsystem pay "Payments" right-of mid gap=60\n'
         'shop -> pay "Charges cards through" from=right to=left\n'
-        "view landscape { mid right-of shop gap=200  pay right-of mid gap=60 }\n"
     )
     result = CompileDiagram(AntlrModelSourceParser(), EstimatedTextLayout(), SvgSceneRenderer()).execute(source)
 
-    doc = parse_svg(result.drawing("landscape").svg)
+    doc = parse_svg(result.svg)
     x, _, w, _ = label_rect(doc.labels()["shop->pay"])
     assert doc.node("shop").right < x and x + w < doc.node("mid").x
