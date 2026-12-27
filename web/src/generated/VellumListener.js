@@ -23,21 +23,12 @@ export default class VellumListener extends antlr4.tree.ParseTreeListener {
 	}
 
 
-	// Enter a parse tree produced by VellumParser#themeDecl.
-	enterThemeDecl(ctx) {
+	// Enter a parse tree produced by VellumParser#groupDecl.
+	enterGroupDecl(ctx) {
 	}
 
-	// Exit a parse tree produced by VellumParser#themeDecl.
-	exitThemeDecl(ctx) {
-	}
-
-
-	// Enter a parse tree produced by VellumParser#themeKind.
-	enterThemeKind(ctx) {
-	}
-
-	// Exit a parse tree produced by VellumParser#themeKind.
-	exitThemeKind(ctx) {
+	// Exit a parse tree produced by VellumParser#groupDecl.
+	exitGroupDecl(ctx) {
 	}
 
 
@@ -50,15 +41,6 @@ export default class VellumListener extends antlr4.tree.ParseTreeListener {
 	}
 
 
-	// Enter a parse tree produced by VellumParser#containerDecl.
-	enterContainerDecl(ctx) {
-	}
-
-	// Exit a parse tree produced by VellumParser#containerDecl.
-	exitContainerDecl(ctx) {
-	}
-
-
 	// Enter a parse tree produced by VellumParser#systemDecl.
 	enterSystemDecl(ctx) {
 	}
@@ -68,12 +50,12 @@ export default class VellumListener extends antlr4.tree.ParseTreeListener {
 	}
 
 
-	// Enter a parse tree produced by VellumParser#groupDecl.
-	enterGroupDecl(ctx) {
+	// Enter a parse tree produced by VellumParser#containerDecl.
+	enterContainerDecl(ctx) {
 	}
 
-	// Exit a parse tree produced by VellumParser#groupDecl.
-	exitGroupDecl(ctx) {
+	// Exit a parse tree produced by VellumParser#containerDecl.
+	exitContainerDecl(ctx) {
 	}
 
 
@@ -95,12 +77,21 @@ export default class VellumListener extends antlr4.tree.ParseTreeListener {
 	}
 
 
-	// Enter a parse tree produced by VellumParser#blockPlacement.
-	enterBlockPlacement(ctx) {
+	// Enter a parse tree produced by VellumParser#themeDecl.
+	enterThemeDecl(ctx) {
 	}
 
-	// Exit a parse tree produced by VellumParser#blockPlacement.
-	exitBlockPlacement(ctx) {
+	// Exit a parse tree produced by VellumParser#themeDecl.
+	exitThemeDecl(ctx) {
+	}
+
+
+	// Enter a parse tree produced by VellumParser#themeKind.
+	enterThemeKind(ctx) {
+	}
+
+	// Exit a parse tree produced by VellumParser#themeKind.
+	exitThemeKind(ctx) {
 	}
 
 
@@ -128,6 +119,15 @@ export default class VellumListener extends antlr4.tree.ParseTreeListener {
 
 	// Exit a parse tree produced by VellumParser#value.
 	exitValue(ctx) {
+	}
+
+
+	// Enter a parse tree produced by VellumParser#blockPlacement.
+	enterBlockPlacement(ctx) {
+	}
+
+	// Exit a parse tree produced by VellumParser#blockPlacement.
+	exitBlockPlacement(ctx) {
 	}
 
 
