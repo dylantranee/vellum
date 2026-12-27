@@ -67,23 +67,29 @@ class Grid:
             if overlaps(rect, self._items[i][1]):
                 yield self._items[i]
 
-    def hits(self, rect: Rect) -> bool:
-        cells = self._cells_of(rect)
-        if cells is None:
-            return any(overlaps(rect, other) for _, other in self._items)
-        near = (i for indices in (*(self._cells.get(c, ()) for c in cells), self._big) for i in indices)
-        return any(overlaps(rect, self._items[i][1]) for i in near)
+    def hits(self, rect: Rect, margin: float = 0.0) -> bool:
+        """``margin`` widens ``rect`` on every side."""
+        return self._hits(rect, margin, None)
 
-    def hits_other(self, rect: Rect, id: str) -> bool:
+    def hits_other(self, rect: Rect, id: str, margin: float = 0.0) -> bool:
         """Something added under another id."""
-        cells = self._cells_of(rect)
-        if cells is None:
-            return any(other != id and overlaps(rect, r) for other, r in self._items)
-        for indices in (*(self._cells.get(c, ()) for c in cells), self._big):
-            for i in indices:
-                other, r = self._items[i]
-                if overlaps(rect, r) and other != id:
-                    return True
+        return self._hits(rect, margin, id)
+
+    def _hits(self, rect: Rect, margin: float, own: str | None) -> bool:
+        # overlaps() and grown() inlined: a drawing with many arrows asks this 100,000 times.
+        left, top = rect.x - margin, rect.y - margin
+        right, bottom = left + (rect.w + 2 * margin), top + (rect.h + 2 * margin)
+        items = self._items
+        for i in self._along(left, top, right, bottom):
+            id, other = items[i]
+            if (
+                left < other.x + other.w
+                and other.x < right
+                and top < other.y + other.h
+                and other.y < bottom
+                and id != own
+            ):
+                return True
         return False
 
     def crossed(self, points: Sequence[Point]) -> list[str]:

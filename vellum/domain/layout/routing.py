@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import chain
 from math import ceil
 
 from vellum.domain.layout.errors import named
@@ -410,10 +411,10 @@ class OrthogonalRouter:
             part = step.label_part if step is not None and points == step.points else None
 
             def covers_arrow(label: Rect, own: str = str(i)) -> bool:
-                return lines.hits_other(grown(label, LABEL_PADDING), own)
+                return lines.hits_other(label, own, LABEL_PADDING)
 
             def covers_jump(label: Rect, covers_arrow: _CoversArrow = covers_arrow) -> bool:
-                return hops.hits(grown(label, LABEL_PADDING)) or covers_arrow(label)
+                return hops.hits(label, LABEL_PADDING) or covers_arrow(label)
 
             avoid = (covers_jump, covers_arrow) if any(jumps) else (covers_arrow,)
             crossed = obstacles.crossed(points)
@@ -661,11 +662,12 @@ class OrthogonalRouter:
         ]
         parts.sort(key=lambda s: -_length(*s))
         margins = (LABEL_PADDING + OUTLINE, 0.0)
+        full: set[tuple[Point, Point, float, bool]] = set()
         for covered, margin in [(c, m) for c in (*avoid, None) for m in margins]:
             for p, q in parts:
                 cut = q not in points and (p not in points or p == points[0])
                 label = self._clear_slot(
-                    edge, p, q, cut, taken, boundaries, names.values(), margin, clearance, covered
+                    edge, p, q, cut, taken, boundaries, names.values(), margin, clearance, covered, full
                 )
                 if label is not None and not any(overlaps(label.rect, area) for area in crossed):
                     return label
@@ -683,22 +685,34 @@ class OrthogonalRouter:
         margin: float,
         clearance: float,
         covers_arrow: _CoversArrow | None,
+        full: set[tuple[Point, Point, float, bool]],
         narrow: bool = False,
     ) -> PlacedLabel | None:
         """``margin`` is how far the label stays from the boxes and labels in ``taken``. With
-        ``covers_arrow`` it may slide along its line, to a spot where it covers no arrow."""
+        ``covers_arrow`` it may slide along its line, to a spot where it covers no arrow. A part
+        where ``taken`` leaves no slot is added to ``full``, and has none without ``covers_arrow``
+        or with another one."""
+        key = (p, q, margin, narrow)
+        if key in full:
+            return None
+        any_free = False
         block, candidates = self._label_slots(edge, p, q, cut, clearance, narrow)
         if covers_arrow is not None:
-            candidates = (*candidates, *_slid(candidates[0], p, q, cut))
+            candidates = chain(candidates, _slid(candidates[0], p, q, cut))
         for rect in candidates:
-            background = grown(rect, LABEL_PADDING + OUTLINE)
+            if taken.hits(rect, margin):
+                continue
+            any_free = True
             if (
-                not taken.hits(grown(rect, margin))
-                and not any(_straddles(background, area) for area in boundaries)
+                not any(
+                    _straddles(grown(rect, LABEL_PADDING + OUTLINE), area) for area in boundaries
+                )
                 and not any(_covers(rect, name) for name in names)
                 and (covers_arrow is None or not covers_arrow(rect))
             ):
                 return PlacedLabel(rect, block)
+        if not any_free:
+            full.add(key)
         return None
 
     def _place_label(
@@ -742,13 +756,14 @@ class OrthogonalRouter:
         passes = [(names.values(), *fit, c) for c in (*avoid, None) for fit in fits]
         if names:
             passes.append(((), 0.0, False, None))
+        full: set[tuple[Point, Point, float, bool]] = set()
         for avoided, margin, narrow, covered in passes:
             for a, b in (*pieces, *elsewhere) if covered is not None else pieces:
                 if narrow and not _may_narrow(a, b):
                     continue
                 cut = b not in ends and (a not in ends or a == points[0])
                 label = self._clear_slot(
-                    edge, a, b, cut, taken, boundaries, avoided, margin, clearance, covered, narrow
+                    edge, a, b, cut, taken, boundaries, avoided, margin, clearance, covered, full, narrow
                 )
                 if label is not None:
                     return label, True
@@ -870,7 +885,7 @@ def _same_ends(edge: LayoutEdge, other: LayoutEdge) -> bool:
     return {edge.source, edge.target} == {other.source, other.target}
 
 
-def _slid(slot: Rect, p: Point, q: Point, cut: bool) -> list[Rect]:
+def _slid(slot: Rect, p: Point, q: Point, cut: bool) -> Iterator[Rect]:
     """``slot`` along the line from its middle outwards, clear of the ends."""
     level = p.y == q.y
     size = slot.w if level else slot.h
@@ -879,10 +894,10 @@ def _slid(slot: Rect, p: Point, q: Point, cut: bool) -> list[Rect]:
     middle = Point((p.x + q.x) / 2 - slot.w / 2, (p.y + q.y) / 2 - slot.h / 2)
     step = max(SLIDE_STEP, room / MAX_SLIDES)
     offsets = [n * step * way for n in range(1, int(max(room, 0) // step) + 1) for way in (1, -1)]
-    return [
+    return (
         Rect(middle.x + by, middle.y, slot.w, slot.h) if level else Rect(middle.x, middle.y + by, slot.w, slot.h)
         for by in offsets
-    ]
+    )
 
 
 def _beside(part: Rect, level: bool) -> Rect:
