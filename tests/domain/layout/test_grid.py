@@ -3,7 +3,8 @@ import random
 import pytest
 
 from vellum.domain.layout.geometry import Point, Rect
-from vellum.domain.layout.grid import Grid, crosses
+from vellum.domain.layout.grid import Grid, crosses, overlaps
+from vellum.domain.layout.paths import grown
 
 
 def _grid(boxes):
@@ -55,3 +56,21 @@ def test_a_line_to_a_far_away_box_is_looked_up_by_box_not_by_cell():
     grid = _grid([("a", Rect(0, 0, 100, 100)), ("b", Rect(far, 0, 100, 100))])
 
     assert grid.crossed((Point(50, 50), Point(far + 50, 50))) == ["a", "b"]
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_a_rect_with_a_margin_hits_the_same_boxes_as_a_check_of_every_box(seed):
+    rng = random.Random(seed)
+
+    def rect(size):
+        at = lambda: rng.choice((rng.uniform(-3000, 3000), Grid.CELL * rng.randint(-10, 10)))
+        return Rect(at(), at(), rng.uniform(5, size), rng.uniform(5, size))
+
+    boxes = [(f"b{i % 30}", rect(300)) for i in range(60)]
+    grid = _grid(boxes)
+
+    for _ in range(200):
+        asked, margin = rect(rng.choice((200, 6000))), rng.choice((0.0, 5.0))
+        found = {id for id, box in boxes if overlaps(grown(asked, margin), box)}
+        assert grid.hits(asked, margin) == bool(found)
+        assert grid.hits_other(asked, "b0", margin) == bool(found - {"b0"})
