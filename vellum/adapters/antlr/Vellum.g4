@@ -42,7 +42,7 @@ direction        : 'left-of' | 'right-of' | 'above' | 'below' ;
 gap              : 'gap' '=' NUMBER ;
 
 ID           : [a-zA-Z_] [a-zA-Z0-9_]* ;
-STRING       : '"' ( ~["\\\r\n] | '\\' . )* '"' ;
+STRING       : '"' ( ~["\\\r\n] | '\\' ~[\r\n] )* '"' ;
 NUMBER       : [0-9]+ ( '.' [0-9]+ )? ;
 HEX          : '#' [0-9a-zA-Z]+ ;
 LINE_COMMENT : '//' ~[\r\n]* -> channel(HIDDEN) ;

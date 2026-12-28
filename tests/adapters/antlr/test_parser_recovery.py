@@ -45,6 +45,20 @@ def test_an_unclosed_quote_is_one_error_for_its_statement():
     assert _errors(source) == [(30, 23, "missing closing '\"'")]
 
 
+@pytest.mark.parametrize("ending", ["\n", "\r\n"])
+def test_a_backslash_at_the_end_of_a_line_leaves_the_string_unclosed_on_that_line(ending):
+    source = f'person a "Ann\\{ending}person b "B"{ending}'
+
+    assert _errors(source) == [(1, 10, "missing closing '\"'")]
+
+
+def test_a_string_does_not_go_on_after_a_backslash_and_a_line_break():
+    broken = [(1, 10, "missing closing '\"'"), (2, 4, "missing closing '\"'")]
+
+    assert _errors('person a "Ann\\\nBob"\nperson b "B"\n') == broken
+    assert _errors('person a "Ann\nBob"\nperson b "B"\n') == broken
+
+
 def test_a_placement_without_its_target_is_one_error():
     source = _edit(12, "right-of reader", "right-of")
 
