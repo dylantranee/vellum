@@ -47,11 +47,10 @@ test("placement starts with an example on both axes, then the words", () => {
   assert.deepEqual(lines("Placement"), [
     "right-of tui gap=230  below tui",
     "left-of | right-of | above | below",
-    "align-left | align-right | align-center | align-top | align-bottom | align-middle",
   ]);
 });
 
 test("only the lists of choices are muted", () => {
   const muted = cheatSections(LANGUAGE).flatMap((s) => s.lines.filter((l) => l.choices).map((l) => l.code.split(" ")[0]));
-  assert.deepEqual(muted, ["green", "box", "top", "left-of", "align-left"]);
+  assert.deepEqual(muted, ["green", "box", "top", "left-of"]);
 });

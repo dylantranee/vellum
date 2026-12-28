@@ -44,8 +44,6 @@ from vellum.domain.model.errors import (
 from vellum.domain.model.invalid import LengthOutOfRange
 from vellum.domain.model.values import (
     COLOR_NAMES,
-    Aligned,
-    Alignment,
     AxisPlacement,
     Color,
     ContainerShape,
@@ -114,9 +112,7 @@ def _opt(cls, value: str | None):
 
 def _axis_placement(placement, gap: Length | None) -> AxisPlacement:
     target = ElementId(placement.ID().getText())
-    if placement.direction() is not None:
-        return Directional(Direction(placement.direction().getText()), target, gap)
-    return Aligned(Alignment(placement.alignment().getText()), target)
+    return Directional(Direction(placement.direction().getText()), target, gap)
 
 
 def _placements(decl) -> list:
@@ -424,7 +420,7 @@ class _Translator:
                 holder = scope if isinstance(scope, ElementId) else None
                 drawing.append(self.model.place_inside(holder, element_id, axis_placement))
 
-        keyword = (placement.direction() or placement.alignment()).start
+        keyword = placement.direction().start
         written = placement.gap().NUMBER().getSymbol() if placement.gap() is not None else None
         gap = self._length(written, "gap") if written is not None else None
         if written is not None and gap is None:
@@ -574,7 +570,7 @@ def _declarations(tree, group_of) -> list[tuple[object, ElementId | Name | None]
             out.extend((component, own) for component in decl.componentDecl())
 
     for statement in tree.statement():
-        decl = statement.personDecl() or statement.containerDecl() or statement.systemDecl()
+        decl = statement.personDecl() or statement.systemDecl()
         if decl is not None:
             add(decl, None)
         elif statement.groupDecl() is not None:

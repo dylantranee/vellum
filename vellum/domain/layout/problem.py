@@ -55,18 +55,12 @@ class Direction(Enum):
 
 
 class Alignment(Enum):
-    LEFT = "align-left"
-    RIGHT = "align-right"
-    CENTER = "align-center"
-    TOP = "align-top"
-    BOTTOM = "align-bottom"
-    MIDDLE = "align-middle"
+    CENTER = "center"
+    MIDDLE = "middle"
 
     @property
     def axis(self) -> Axis:
-        if self in (Alignment.LEFT, Alignment.RIGHT, Alignment.CENTER):
-            return Axis.X
-        return Axis.Y
+        return Axis.X if self is Alignment.CENTER else Axis.Y
 
 
 @dataclass(frozen=True)

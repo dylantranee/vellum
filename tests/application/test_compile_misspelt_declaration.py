@@ -81,8 +81,8 @@ def test_a_well_used_declaration_is_not_blamed(compile_diagram):
         'person reader "R"\n'
         'person a "A" below reader\n'
         'person b "B" right-of reader\n'
-        'container c "C" below redaer\n'
-        'container d "D" right-of redaer\n'
+        'system c "C" below redaer\n'
+        'system d "D" right-of redaer\n'
         'a -> reader "Uses"\n'
     )
 
@@ -91,7 +91,7 @@ def test_a_well_used_declaration_is_not_blamed(compile_diagram):
     assert error.suggestion == "reader"
     assert [(n.line, n.col, n.message) for n in result.notes] == [
         (1, 8, "used as 'redaer' on lines 4 and 5"),
-        (5, 26, "unknown element 'redaer'"),
+        (5, 23, "unknown element 'redaer'"),
     ]
 
 
@@ -136,7 +136,7 @@ REUSED = (
 
 
 @pytest.mark.parametrize(
-    "line", ['backend -> catalog "Reads"', 'person p "P" below catalog', 'container web "Web" right-of catalog below catalog']
+    "line", ['backend -> catalog "Reads"', 'person p "P" below catalog', 'system web "Web" right-of catalog below catalog']
 )
 def test_what_a_twice_declared_id_is_used_for_adds_no_error(compile_diagram, line):
     [error] = compile_diagram.execute(REUSED + line + "\n").errors

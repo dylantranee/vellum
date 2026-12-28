@@ -19,13 +19,8 @@ class VellumVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
-    # Visit a parse tree produced by VellumParser#themeDecl.
-    def visitThemeDecl(self, ctx:VellumParser.ThemeDeclContext):
-        return self.visitChildren(ctx)
-
-
-    # Visit a parse tree produced by VellumParser#themeKind.
-    def visitThemeKind(self, ctx:VellumParser.ThemeKindContext):
+    # Visit a parse tree produced by VellumParser#groupDecl.
+    def visitGroupDecl(self, ctx:VellumParser.GroupDeclContext):
         return self.visitChildren(ctx)
 
 
@@ -34,18 +29,13 @@ class VellumVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
-    # Visit a parse tree produced by VellumParser#containerDecl.
-    def visitContainerDecl(self, ctx:VellumParser.ContainerDeclContext):
-        return self.visitChildren(ctx)
-
-
     # Visit a parse tree produced by VellumParser#systemDecl.
     def visitSystemDecl(self, ctx:VellumParser.SystemDeclContext):
         return self.visitChildren(ctx)
 
 
-    # Visit a parse tree produced by VellumParser#groupDecl.
-    def visitGroupDecl(self, ctx:VellumParser.GroupDeclContext):
+    # Visit a parse tree produced by VellumParser#containerDecl.
+    def visitContainerDecl(self, ctx:VellumParser.ContainerDeclContext):
         return self.visitChildren(ctx)
 
 
@@ -59,8 +49,13 @@ class VellumVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
-    # Visit a parse tree produced by VellumParser#blockPlacement.
-    def visitBlockPlacement(self, ctx:VellumParser.BlockPlacementContext):
+    # Visit a parse tree produced by VellumParser#themeDecl.
+    def visitThemeDecl(self, ctx:VellumParser.ThemeDeclContext):
+        return self.visitChildren(ctx)
+
+
+    # Visit a parse tree produced by VellumParser#themeKind.
+    def visitThemeKind(self, ctx:VellumParser.ThemeKindContext):
         return self.visitChildren(ctx)
 
 
@@ -79,6 +74,11 @@ class VellumVisitor(ParseTreeVisitor):
         return self.visitChildren(ctx)
 
 
+    # Visit a parse tree produced by VellumParser#blockPlacement.
+    def visitBlockPlacement(self, ctx:VellumParser.BlockPlacementContext):
+        return self.visitChildren(ctx)
+
+
     # Visit a parse tree produced by VellumParser#placement.
     def visitPlacement(self, ctx:VellumParser.PlacementContext):
         return self.visitChildren(ctx)
@@ -86,11 +86,6 @@ class VellumVisitor(ParseTreeVisitor):
 
     # Visit a parse tree produced by VellumParser#direction.
     def visitDirection(self, ctx:VellumParser.DirectionContext):
-        return self.visitChildren(ctx)
-
-
-    # Visit a parse tree produced by VellumParser#alignment.
-    def visitAlignment(self, ctx:VellumParser.AlignmentContext):
         return self.visitChildren(ctx)
 
 

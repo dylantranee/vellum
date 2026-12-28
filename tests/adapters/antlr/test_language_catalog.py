@@ -27,13 +27,20 @@ def _value(attribute: AttributeReference) -> str:
     return "#123456" if attribute.name == "color" else '"text"'
 
 
+def _inside(kind: str, text: str) -> str:
+    """``text`` in the braces that a nested ``kind`` stands in."""
+    if kind == "component":
+        text = f'container outer "Outer" {{ {text} }}'
+    return f'system whole "Whole" {{ {text} }}\n'
+
+
 def _source(kind: str, attribute: str) -> str:
     if kind == "relationship":
         return f'{PRELUDE}a -> b "uses" {attribute}\n'
     if kind == "theme":
         return f"theme person {attribute}\n"
     if kind in REFERENCE.nested:
-        return f'container outer "Outer" {{ {kind} c "C" {attribute} }}\n'
+        return _inside(kind, f'{kind} c "C" {attribute}')
     return f'{PRELUDE}{kind} c "C" {attribute}\n'
 
 
@@ -49,7 +56,6 @@ def test_statements_are_the_declaration_keywords():
 
 def test_placement_words_match_the_grammar():
     assert sorted(REFERENCE.placement.directions) == sorted(_rule_literals("direction"))
-    assert sorted(REFERENCE.placement.alignments) == sorted(_rule_literals("alignment"))
     assert REFERENCE.placement.gap == "gap"
 
 
@@ -82,7 +88,6 @@ def test_the_language_doc_mentions_every_word_in_the_reference():
         *(a.name for attrs in REFERENCE.attributes.values() for a in attrs),
         *(c for attrs in REFERENCE.attributes.values() for a in attrs for c in a.choices or ()),
         *REFERENCE.placement.directions,
-        *REFERENCE.placement.alignments,
         REFERENCE.placement.gap,
         REFERENCE.relationship_arrow,
     }
@@ -105,8 +110,8 @@ def test_blocks_say_which_statements_hold_others_and_in_which_braces():
     assert (REFERENCE.blocks.open, REFERENCE.blocks.close) == ("{", "}")
 
 
-def test_a_component_only_stands_inside_a_block():
-    assert REFERENCE.nested == ("component",)
+def test_a_container_and_a_component_only_stand_inside_a_block():
+    assert REFERENCE.nested == ("container", "component")
 
 
 def test_placement_lists_the_statements_that_take_it():
@@ -118,7 +123,7 @@ def test_a_listed_block_parses_with_its_braces():
     for outer, inner in blocks.holds.items():
         head = outer if outer == "group" else f"{outer} s"
         source = f'{head} "S" {blocks.open}\n  {inner[0]} c "C"\n{blocks.close}\n'
-        AntlrModelSourceParser().parse(source)
+        AntlrModelSourceParser().parse(_inside(outer, source) if outer in REFERENCE.nested else source)
 
 
 def test_each_kind_has_the_form_it_is_written_in():
@@ -138,6 +143,6 @@ def test_each_kind_has_the_form_it_is_written_in():
 )
 def test_each_form_parses_with_an_empty_block(kind, written):
     form = re.sub(r"\{ .* \}", "{ }", written)
-    source = f'container c "C" {{ {form} }}\n' if kind in REFERENCE.nested else f"{form}\n"
+    source = _inside(kind, form) if kind in REFERENCE.nested else f"{form}\n"
 
     AntlrModelSourceParser().parse(PRELUDE + source if kind == "relationship" else source)

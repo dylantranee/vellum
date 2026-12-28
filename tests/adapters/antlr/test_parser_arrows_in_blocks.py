@@ -72,11 +72,14 @@ def test_an_arrow_draws_the_same_inside_a_block_and_after_it(compile_diagram):
         ),
         ('system s "S" {\n  container a "A"\n  a -> s\n}\n', (3, 9, "expected a description in quotes", None)),
         ('system s "S" {\n  component -> s "x"\n}\n', (2, 3, "'component' is a keyword", None)),
-        ('container c "C" {\n  componnt d "D"\n}\n', (2, 3, "unknown keyword 'componnt'", "component")),
+        ('system s "S" {\n  container c "C" {\n    componnt d "D"\n  }\n}\n', (3, 5, "unknown keyword 'componnt'", "component")),
         ('system s "S" {\n  contaner d "D"\n}\n', (2, 3, "unknown keyword 'contaner'", "container")),
         ('group "G" {\n  persn d "D"\n}\n', (2, 3, "unknown keyword 'persn'", "person")),
         ('system s "S" {\n  person p "P"\n}\n', (2, 3, "only containers, placement and arrows can go inside a system", None)),
-        ('container c "C" {\n  person p "P"\n}\n', (2, 3, "only components, placement and arrows can go inside a container", None)),
+        (
+            'system s "S" {\n  container c "C" {\n    person p "P"\n  }\n}\n',
+            (3, 5, "only components, placement and arrows can go inside a container", None),
+        ),
         ('group "G" {\n  container c "C"\n}\n', (2, 3, "only people, systems, placement and arrows can go inside a group", None)),
         (
             'person p "P"\nsystem s "S" {\n  container a "A"\n  p -> a "x"\nperson q "Q"\n',

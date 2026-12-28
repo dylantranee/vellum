@@ -185,7 +185,6 @@ class AttributeReference:
 @dataclass(frozen=True)
 class PlacementReference:
     directions: tuple[str, ...]
-    alignments: tuple[str, ...]
     gap: str
     gap_example: str | None = None
     axis_examples: tuple[str, ...] | None = None

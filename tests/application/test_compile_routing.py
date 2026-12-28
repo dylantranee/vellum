@@ -61,8 +61,8 @@ def test_edges_sharing_a_side_get_distinct_ports_ordered_by_the_other_end(
     # Both edges use k's top; t sits left of r, so t's port comes first.
     result = compile_diagram.execute(
         'person t "T"\n'
-        'container k "K" right-of t gap=100 below t gap=100\n'
-        'person r "R" right-of k gap=100 align-top t\n'
+        'system k "K" right-of t gap=100 below t gap=100\n'
+        'person r "R" right-of k gap=100 above k gap=100\n'
         't -> k "In" from=right to=top\n'
         'k -> r "Out" from=top to=left\n'
     )
@@ -152,7 +152,7 @@ def test_a_bend_is_a_curve_of_10px(compile_diagram):
 def test_a_bend_takes_at_most_half_of_a_short_part(compile_diagram):
     # The arrow steps down 16px, so each of its two curves gets 8px of that.
     result = compile_diagram.execute(
-        'container a "A"\ncontainer z "Z" above a gap=100\ncontainer b "B" right-of a gap=200 below z gap=116\n'
+        'system a "A"\nsystem z "Z" above a gap=100\nsystem b "B" right-of a gap=200 below z gap=116\n'
         'a -> b "Uses" from=right to=left\n'
     )
 

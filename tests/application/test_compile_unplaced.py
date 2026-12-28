@@ -38,7 +38,7 @@ def test_people_stand_in_a_column_and_the_rest_in_a_row(compile_diagram):
 def test_components_with_nothing_placed_do_too(compile_diagram):
     result = compile_diagram.execute(
         'person ann "Ann"\nperson bob "Bob"\n'
-        'container api "API" { component a "A"  component b "B" }\n'
+        'system s "S" { container api "API" { component a "A"  component b "B" } }\n'
         'ann -> a "Uses"\nbob -> b "Uses"\n'
     )
 

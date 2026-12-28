@@ -2,7 +2,7 @@ import pytest
 
 from vellum.application.dto import CompileResult, DiagramSummary, Drawing
 
-SOURCE = 'person a "A"\ncontainer b "B" right-of a\na -> b "uses"\n'
+SOURCE = 'person a "A"\nsystem b "B" right-of a\na -> b "uses"\n'
 
 
 def test_a_file_with_no_view_has_one_drawing_called_diagram_with_no_label(compile_diagram):
@@ -11,7 +11,7 @@ def test_a_file_with_no_view_has_one_drawing_called_diagram_with_no_label(compil
     [drawing] = result.drawings
     assert (drawing.key, drawing.label) == ("diagram", "")
     assert drawing.svg.startswith("<svg")
-    assert drawing.summary == DiagramSummary(people=1, systems=0, containers=1, relationships=1)
+    assert drawing.summary == DiagramSummary(people=1, systems=1, containers=0, relationships=1)
 
 
 def test_the_only_drawing_is_the_results_svg_and_summary(compile_diagram):

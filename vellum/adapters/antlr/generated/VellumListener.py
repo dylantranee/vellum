@@ -26,21 +26,12 @@ class VellumListener(ParseTreeListener):
         pass
 
 
-    # Enter a parse tree produced by VellumParser#themeDecl.
-    def enterThemeDecl(self, ctx:VellumParser.ThemeDeclContext):
+    # Enter a parse tree produced by VellumParser#groupDecl.
+    def enterGroupDecl(self, ctx:VellumParser.GroupDeclContext):
         pass
 
-    # Exit a parse tree produced by VellumParser#themeDecl.
-    def exitThemeDecl(self, ctx:VellumParser.ThemeDeclContext):
-        pass
-
-
-    # Enter a parse tree produced by VellumParser#themeKind.
-    def enterThemeKind(self, ctx:VellumParser.ThemeKindContext):
-        pass
-
-    # Exit a parse tree produced by VellumParser#themeKind.
-    def exitThemeKind(self, ctx:VellumParser.ThemeKindContext):
+    # Exit a parse tree produced by VellumParser#groupDecl.
+    def exitGroupDecl(self, ctx:VellumParser.GroupDeclContext):
         pass
 
 
@@ -53,15 +44,6 @@ class VellumListener(ParseTreeListener):
         pass
 
 
-    # Enter a parse tree produced by VellumParser#containerDecl.
-    def enterContainerDecl(self, ctx:VellumParser.ContainerDeclContext):
-        pass
-
-    # Exit a parse tree produced by VellumParser#containerDecl.
-    def exitContainerDecl(self, ctx:VellumParser.ContainerDeclContext):
-        pass
-
-
     # Enter a parse tree produced by VellumParser#systemDecl.
     def enterSystemDecl(self, ctx:VellumParser.SystemDeclContext):
         pass
@@ -71,12 +53,12 @@ class VellumListener(ParseTreeListener):
         pass
 
 
-    # Enter a parse tree produced by VellumParser#groupDecl.
-    def enterGroupDecl(self, ctx:VellumParser.GroupDeclContext):
+    # Enter a parse tree produced by VellumParser#containerDecl.
+    def enterContainerDecl(self, ctx:VellumParser.ContainerDeclContext):
         pass
 
-    # Exit a parse tree produced by VellumParser#groupDecl.
-    def exitGroupDecl(self, ctx:VellumParser.GroupDeclContext):
+    # Exit a parse tree produced by VellumParser#containerDecl.
+    def exitContainerDecl(self, ctx:VellumParser.ContainerDeclContext):
         pass
 
 
@@ -98,12 +80,21 @@ class VellumListener(ParseTreeListener):
         pass
 
 
-    # Enter a parse tree produced by VellumParser#blockPlacement.
-    def enterBlockPlacement(self, ctx:VellumParser.BlockPlacementContext):
+    # Enter a parse tree produced by VellumParser#themeDecl.
+    def enterThemeDecl(self, ctx:VellumParser.ThemeDeclContext):
         pass
 
-    # Exit a parse tree produced by VellumParser#blockPlacement.
-    def exitBlockPlacement(self, ctx:VellumParser.BlockPlacementContext):
+    # Exit a parse tree produced by VellumParser#themeDecl.
+    def exitThemeDecl(self, ctx:VellumParser.ThemeDeclContext):
+        pass
+
+
+    # Enter a parse tree produced by VellumParser#themeKind.
+    def enterThemeKind(self, ctx:VellumParser.ThemeKindContext):
+        pass
+
+    # Exit a parse tree produced by VellumParser#themeKind.
+    def exitThemeKind(self, ctx:VellumParser.ThemeKindContext):
         pass
 
 
@@ -134,6 +125,15 @@ class VellumListener(ParseTreeListener):
         pass
 
 
+    # Enter a parse tree produced by VellumParser#blockPlacement.
+    def enterBlockPlacement(self, ctx:VellumParser.BlockPlacementContext):
+        pass
+
+    # Exit a parse tree produced by VellumParser#blockPlacement.
+    def exitBlockPlacement(self, ctx:VellumParser.BlockPlacementContext):
+        pass
+
+
     # Enter a parse tree produced by VellumParser#placement.
     def enterPlacement(self, ctx:VellumParser.PlacementContext):
         pass
@@ -149,15 +149,6 @@ class VellumListener(ParseTreeListener):
 
     # Exit a parse tree produced by VellumParser#direction.
     def exitDirection(self, ctx:VellumParser.DirectionContext):
-        pass
-
-
-    # Enter a parse tree produced by VellumParser#alignment.
-    def enterAlignment(self, ctx:VellumParser.AlignmentContext):
-        pass
-
-    # Exit a parse tree produced by VellumParser#alignment.
-    def exitAlignment(self, ctx:VellumParser.AlignmentContext):
         pass
 
 

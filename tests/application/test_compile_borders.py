@@ -39,7 +39,7 @@ def test_an_arrow_takes_another_way_rather_than_run_along_a_group(draw):
         'group "Shoes" {\n  system shop "Shop"\n  system warehouse "Warehouse"\n'
         "  shop below customer gap=300\n  warehouse below shop gap=130\n"
         "  courier right-of warehouse gap=420\n  driver right-of courier gap=200\n"
-        "  stripe right-of shop gap=420  align-middle customer\n}\n"
+        "  stripe right-of customer gap=420\n}\n"
         'group "Parcels" {\n  system courier "Tracking"\n  person driver "Driver"\n}\n'
         'system stripe "Stripe"\n'
         'customer -> shop "Orders"\nshop -> warehouse "Sends to"\nshop -> stripe "Charges with"\n'

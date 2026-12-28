@@ -12,7 +12,7 @@ from vellum.application.snippets import source_lines
 from vellum.adapters.antlr.generated.VellumParser import VellumParser
 from vellum.adapters.antlr.vocabulary import ATTRIBUTES
 from vellum.application.dto import DiagramError
-from vellum.domain.model.values import Alignment, Direction, ElementKind, ViewKind
+from vellum.domain.model.values import Direction, ElementKind, ViewKind
 
 KEYWORDS = [
     name.strip("'")
@@ -27,10 +27,10 @@ _LITERAL = {name.strip("'"): i for i, name in enumerate(VellumParser.literalName
 _ATTRIBUTE_NAMES = {name for _, names in ATTRIBUTES.values() for name in names}
 _VALUE_TOKENS = {VellumParser.STRING, VellumParser.HEX, VellumParser.NUMBER, VellumParser.ID}
 _KINDS = [kind.value for kind in ElementKind]
-_TOP_LEVEL_KINDS = [kind.value for kind in ElementKind if kind is not ElementKind.COMPONENT]
+_TOP_LEVEL_KINDS = [ElementKind.PERSON.value, ElementKind.SYSTEM.value]
 _TOP_LEVEL_KEYWORDS = [*_TOP_LEVEL_KINDS, "group", "theme"]
 # Every keyword that starts a statement or a line of a block.
-_LINE_KEYWORDS = [*_TOP_LEVEL_KEYWORDS, "component"]
+_LINE_KEYWORDS = [*_TOP_LEVEL_KEYWORDS, "container", "component"]
 _STATEMENT_STARTS = {*(_LITERAL[word] for word in _LINE_KEYWORDS), VellumParser.ID, VellumParser.SOURCE, VellumParser.PLACED}
 BLOCKS = {
     VellumParser.GroupDeclContext: "people, systems, placement and arrows can go inside a group",
@@ -42,7 +42,7 @@ _HELD_KEYWORDS = {
     VellumParser.SystemDeclContext: ["container"],
     VellumParser.ContainerDeclContext: ["component"],
 }
-_PLACEMENT_KEYWORDS = [d.value for d in Direction] + [a.value for a in Alignment]
+_PLACEMENT_KEYWORDS = [d.value for d in Direction]
 _HYPHENATED = [k for k in KEYWORDS if "-" in k]
 _TOKEN_WORDS = {
     VellumParser.STRING: "a name in quotes",
@@ -104,7 +104,7 @@ def _keywords_starting(recognizer, token) -> list[str]:
     statements = diagram.statement() if diagram is not None else []
     if len(statements) >= 2 and token.column > 0:
         previous = statements[-2]
-        if previous.personDecl() is not None or previous.containerDecl() is not None:
+        if previous.personDecl() is not None:
             words += _PLACEMENT_KEYWORDS
     return words
 
@@ -326,6 +326,8 @@ def _meant(recognizer, offending, e):
         return f"attributes of {closed} go before '{{'", offending, None
     if isinstance(statement, VellumParser.DiagramContext) and offending.type == _LITERAL["component"]:
         return "a component goes inside a container", offending, None
+    if isinstance(statement, VellumParser.DiagramContext) and offending.type == _LITERAL["container"]:
+        return "a container goes inside a system", offending, None
     if offending.type == _LITERAL["="] and _LITERAL["="] not in expected:
         return "expected an attribute name before '='", offending, None
     after_placement = previous is not None and previous.text in _PLACEMENT_KEYWORDS
@@ -389,7 +391,7 @@ def _closed_before(recognizer, token) -> str | None:
     while ctx is not None:
         for child in reversed(ctx.children or []):
             if isinstance(child, VellumParser.StatementContext):
-                child = child.systemDecl() or child.containerDecl()
+                child = child.systemDecl()
             if isinstance(child, (VellumParser.SystemDeclContext, VellumParser.ContainerDeclContext)):
                 if child.stop is not None and child.stop.tokenIndex == previous.tokenIndex:
                     return _block_name(child)
@@ -422,11 +424,15 @@ def _lexer_message(
             keyword = suggest(word, _HYPHENATED)
             if keyword is not None:
                 return f"unknown keyword '{word}'", keyword, left.start(), len(word)
+            if left.group() == "align":
+                # Older files have alignment.
+                message = f"'{word}' is not a placement; use right-of, left-of, above or below"
+                return message, None, left.start(), len(word)
         if following.isdigit():
             return "numbers can't be negative", None, column, 1
     if char == ":" and re.search(r"\b[xy]$", text[:column]):
         # Older files have coordinates.
-        message = f"'{text[column - 1]}:' is not a placement; use right-of, left-of, above, below or an align- word"
+        message = f"'{text[column - 1]}:' is not a placement; use right-of, left-of, above or below"
         return message, None, column - 1, 2
     if char == "'" and _DECLARED_ID.search(text[:column]):
         return "names use double quotes", None, column, 1

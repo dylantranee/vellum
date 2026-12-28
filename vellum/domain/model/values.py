@@ -166,21 +166,6 @@ class Direction(Enum):
         return Axis.X if self in (Direction.LEFT_OF, Direction.RIGHT_OF) else Axis.Y
 
 
-class Alignment(Enum):
-    LEFT = "align-left"
-    RIGHT = "align-right"
-    CENTER = "align-center"
-    TOP = "align-top"
-    BOTTOM = "align-bottom"
-    MIDDLE = "align-middle"
-
-    @property
-    def axis(self) -> Axis:
-        if self in (Alignment.LEFT, Alignment.RIGHT, Alignment.CENTER):
-            return Axis.X
-        return Axis.Y
-
-
 @dataclass(frozen=True)
 class Directional:
     """``gap`` is None when it is not written."""
@@ -194,17 +179,7 @@ class Directional:
         return self.direction.axis
 
 
-@dataclass(frozen=True)
-class Aligned:
-    alignment: Alignment
-    target: ElementId
-
-    @property
-    def axis(self) -> Axis:
-        return self.alignment.axis
-
-
-AxisPlacement = Directional | Aligned
+AxisPlacement = Directional
 
 
 @dataclass(frozen=True)

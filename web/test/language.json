@@ -169,14 +169,6 @@
       "above",
       "below"
     ],
-    "alignments": [
-      "align-left",
-      "align-right",
-      "align-center",
-      "align-top",
-      "align-bottom",
-      "align-middle"
-    ],
     "gap": "gap",
     "gap_example": "230",
     "axis_examples": [
@@ -214,6 +206,7 @@
     }
   },
   "nested": [
+    "container",
     "component"
   ],
   "forms": {

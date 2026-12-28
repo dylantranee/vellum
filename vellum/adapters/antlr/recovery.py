@@ -157,7 +157,7 @@ class StatementRecovery(DefaultErrorStrategy):
                 self._unclosed_before = token.tokenIndex
             if token.tokenIndex == self._unclosed_before:
                 return
-        if not self._unmatched_brace_after_an_error(recognizer):
+        if not (self._unmatched_brace_after_an_error(recognizer) or self._in_a_broken_block(recognizer)):
             self.reportUnwantedToken(recognizer)
         while stream.LA(1) != Token.EOF:
             self._drop(recognizer)
@@ -165,6 +165,9 @@ class StatementRecovery(DefaultErrorStrategy):
             if stream.LA(1) in expected:
                 self.endErrorCondition(recognizer)
                 return
+            if stream.LA(1) == _LITERAL["container"] and not self._braces_open_before(stream.LT(1)):
+                self.endErrorCondition(recognizer)
+                self.reportUnwantedToken(recognizer)
 
     def _unmatched_brace_after_an_error(self, recognizer) -> bool:
         """It most likely closes a block whose opening line is the broken one."""
@@ -175,6 +178,20 @@ class StatementRecovery(DefaultErrorStrategy):
         return recognizer.getNumberOfSyntaxErrors() > 0 or any(
             _position(error) < position for error in self.lexer_errors
         )
+
+    def _in_a_broken_block(self, recognizer) -> bool:
+        """A container whose system has a broken opening line is not one more error."""
+        token = recognizer.getCurrentToken()
+        if token.type != _LITERAL["container"] or not isinstance(recognizer._ctx, VellumParser.DiagramContext):
+            return False
+        return self._braces_open_before(token) > 0 and recognizer.getNumberOfSyntaxErrors() > 0
+
+    def _braces_open_before(self, token) -> int:
+        depth = 0
+        for other in self._stream.tokens[: token.tokenIndex]:
+            if other.channel == Token.DEFAULT_CHANNEL:
+                depth += {_LITERAL["{"]: 1, _LITERAL["}"]: -1}.get(other.type, 0)
+        return max(depth, 0)
 
     def _skip(self, recognizer, to_block: bool = False) -> None:
         stream = recognizer.getTokenStream()

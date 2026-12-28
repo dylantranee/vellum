@@ -45,6 +45,20 @@ def test_an_unclosed_quote_is_one_error_for_its_statement():
     assert _errors(source) == [(30, 23, "missing closing '\"'")]
 
 
+@pytest.mark.parametrize("ending", ["\n", "\r\n"])
+def test_a_backslash_at_the_end_of_a_line_leaves_the_string_unclosed_on_that_line(ending):
+    source = f'person a "Ann\\{ending}person b "B"{ending}'
+
+    assert _errors(source) == [(1, 10, "missing closing '\"'")]
+
+
+def test_a_string_does_not_go_on_after_a_backslash_and_a_line_break():
+    broken = [(1, 10, "missing closing '\"'"), (2, 4, "missing closing '\"'")]
+
+    assert _errors('person a "Ann\\\nBob"\nperson b "B"\n') == broken
+    assert _errors('person a "Ann\nBob"\nperson b "B"\n') == broken
+
+
 def test_a_placement_without_its_target_is_one_error():
     source = _edit(12, "right-of reader", "right-of")
 
@@ -108,6 +122,16 @@ def test_a_broken_system_line_does_not_report_its_closing_brace():
     assert _errors(source) == [(1, 10, 'expected a name in quotes, e.g. "S"')]
 
 
+def test_each_container_outside_a_system_is_its_own_error():
+    source = 'container a "A" {\n  component c "C"\n}\ncontainer b "B"\nprson p "P"\n'
+
+    assert _errors(source) == [
+        (1, 1, "a container goes inside a system"),
+        (4, 1, "a container goes inside a system"),
+        (5, 1, "unknown keyword 'prson'"),
+    ]
+
+
 def test_statements_after_an_unclosed_system_add_no_errors_of_their_own():
     source = (
         'system s "S" {\n'
@@ -150,7 +174,7 @@ def test_a_token_missing_at_the_end_of_a_line_is_reported_just_after_the_token_b
 
 @pytest.mark.parametrize(
     "next_line",
-    ['person b "B"', 'container c "C"', 'system s "S"', 'a -> b "uses"'],
+    ['person b "B"', 'system s "S"', 'a -> b "uses"'],
 )
 def test_a_theme_takes_its_kind_from_its_own_line_only(next_line):
     assert _errors(f"theme\n{next_line}\n") == [

@@ -642,14 +642,9 @@ class _Solver:
                 return target.bottom + gap
             return target.top - gap - size
         target = self.rect(constraint.target)
-        return {
-            Alignment.LEFT: target.left,
-            Alignment.RIGHT: target.right - size,
-            Alignment.CENTER: target.center.x - size / 2,
-            Alignment.TOP: target.top,
-            Alignment.BOTTOM: target.bottom - size,
-            Alignment.MIDDLE: target.top + _middle(self._nodes[constraint.target]) - _middle(node),
-        }[constraint.alignment]
+        if constraint.alignment is Alignment.CENTER:
+            return target.center.x - size / 2
+        return target.top + _middle(self._nodes[constraint.target]) - _middle(node)
 
 
 def grown_together(

@@ -36,7 +36,6 @@ def _hints(source: str):
             'system s "S" {\n  container c "C" {\n    component d "D"\nperson p "P"\ngroup "G" { }\n',
             (3, 20, "missing '}' to close container 'c'"),
         ),
-        ('container c "C" {\n  component d "D"\n', (2, 18, "missing '}' to close container 'c'")),
         ('person p "P"\ngroup "G" {\n  p below q\n', (3, 12, "missing '}' to close group \"G\"")),
         ('group "G" {\nperson p "P"\n', (2, 13, "missing '}' to close group \"G\"")),
         (
@@ -119,7 +118,6 @@ def test_a_block_on_a_component_is_one_error():
         ("p 100", (3, "expected '->' after 'p'", None)),
         ("p right-of", (11, "expected an element id after 'right-of'", None)),
         ("p ->", (5, "expected an element id after '->'", None)),
-        ("p align-top q gap=20", (15, "'gap' must follow right-of, left-of, above or below", None)),
         ('p -> q "x" from', (16, "missing '=' after 'from'", None)),
     ],
 )
@@ -135,12 +133,11 @@ def test_a_broken_line_in_braces_is_one_error(block, line, expected):
     [
         ('person {0} "V"', 8),
         ("person {0}", 8),
-        ('container {0} "V"', 11),
+        ('system s "S" {{ container {0} "V" }}', 26),
         ('system {0} "V"', 8),
         ('{0} -> p "x"', 1),
         ('p -> {0} "x"', 6),
         ('person q "Q" right-of {0}', 23),
-        ('person q "Q" align-left {0} below p', 25),
     ],
 )
 def test_a_keyword_used_as_an_id_is_called_a_keyword(line, col):
@@ -194,14 +191,14 @@ def test_a_view_as_it_used_to_be_written_is_one_error_and_the_next_statement_is_
     "source, expected",
     [
         ('component c "C"\n', (1, 1, "a component goes inside a container", None)),
+        ('container c "C"\n', (1, 1, "a container goes inside a system", None)),
+        ('container c "C" {\n  component d "D"\n}\nperson p "P"\n', (1, 1, "a container goes inside a system", None)),
         (f"{P}p right-of q\n", (2, 3, "placement goes on a declaration or inside a group, system or container", None)),
         ("component c 'C'\n", (1, 13, "names use double quotes", None)),
         (
             'system s "S" {\n  container c "C" { } desc="x"\n}\n',
             (2, 23, "attributes of container 'c' go before '{'", None),
         ),
-        ('container c "C" { } desc="x"\n', (1, 21, "attributes of container 'c' go before '{'", None)),
-        (f'{P}container c "C" {{ }} below p\n', (2, 21, "placement of container 'c' goes before '{'", None)),
         (
             f'system s "S" {{\n  container c "C" {{ }} below p\n}}\n{P}',
             (2, 23, "placement of container 'c' goes before '{'", None),

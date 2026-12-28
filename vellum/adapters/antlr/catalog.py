@@ -21,7 +21,7 @@ from vellum.application.dto import (
     LanguageReference,
     PlacementReference,
 )
-from vellum.domain.model.values import Alignment, Direction, ElementKind
+from vellum.domain.model.values import Direction, ElementKind
 
 _LITERALS = {name.strip("'") for name in VellumParser.literalNames}
 
@@ -98,7 +98,6 @@ class AntlrLanguageCatalog:
             },
             placement=PlacementReference(
                 directions=tuple(_literal(d.value) for d in Direction),
-                alignments=tuple(_literal(a.value) for a in Alignment),
                 gap=_literal("gap"),
                 gap_example=GAP_EXAMPLE,
                 axis_examples=AXIS_EXAMPLES,

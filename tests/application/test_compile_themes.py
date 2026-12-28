@@ -1,4 +1,5 @@
 from tests.svgquery import SVG_NS, parse_svg
+from tests.whole import containers, in_system
 
 
 def _colors(group) -> set[str]:
@@ -27,12 +28,11 @@ def test_theme_colors_every_element_of_its_kind(compile_diagram):
 def test_inline_color_overrides_the_theme(compile_diagram):
     result = compile_diagram.execute(
         "theme container color=#aa0000\n"
-        'container a "A"\n'
-        'container b "B" color=#00aa00 right-of a gap=100\n'
+        + in_system('container a "A"\ncontainer b "B" color=#00aa00 right-of a gap=100')
     )
 
     assert result.errors == ()
-    doc = parse_svg(result.svg)
+    doc = containers(result)
     assert _colors(doc.node("a")) == {"#aa0000"}
     assert _colors(doc.node("b")) == {"#00aa00"}
 
